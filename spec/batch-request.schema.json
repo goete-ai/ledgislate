@@ -1,0 +1,192 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "request_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "expected": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "candidate_id": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "policy_revision": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "population_revision": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "revision",
+          "candidate_id",
+          "policy_revision",
+          "population_revision"
+        ]
+      },
+      "propertyNames": {
+        "type": "string",
+        "pattern": "\\S"
+      }
+    },
+    "operations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "op": {
+                "const": "reset"
+              },
+              "qualification_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "gate_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "\\S"
+                },
+                "uniqueItems": true
+              },
+              "expected_epochs": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "reason": {
+                "type": "string",
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "op",
+              "qualification_id",
+              "gate_ids",
+              "expected_epochs",
+              "reason"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "op": {
+                "const": "record_result"
+              },
+              "qualification_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "gate_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "expected_epoch": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "original_candidate_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "ticket_id": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "outcome": {
+                "enum": [
+                  "passed",
+                  "failed",
+                  "interrupted",
+                  "not_run"
+                ]
+              },
+              "provenance": {
+                "const": "imported_report"
+              },
+              "message": {
+                "type": "string"
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "file",
+                        "directory"
+                      ]
+                    },
+                    "path": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "\\S"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "path"
+                  ]
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "op",
+              "qualification_id",
+              "gate_id",
+              "expected_epoch",
+              "original_candidate_id",
+              "ticket_id",
+              "outcome",
+              "provenance",
+              "message",
+              "evidence"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "request_id",
+    "expected",
+    "operations"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ledgislate proposed v1 reset/import example subset"
+}

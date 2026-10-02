@@ -1,0 +1,3109 @@
+{
+  "schema": 1,
+  "purpose": "Frozen first-creation input only; TASKS.md is authoritative after creation.",
+  "sequences": [
+    {
+      "group": "00",
+      "name": "foundations",
+      "title": "Executable contracts and implementation foundations",
+      "description": "Establish the implementation package and executable specification harness. This delivered planning bundle does not count as production implementation. Keep every initial implementation item pending.",
+      "docs": [
+        "architecture.md",
+        "implementation-strategy.md",
+        "testing.md",
+        "decisions.md"
+      ],
+      "items": [
+        "00.01",
+        "00.02",
+        "00.03",
+        "00.04",
+        "G00.1"
+      ]
+    },
+    {
+      "group": "01",
+      "name": "catalogue",
+      "title": "Readable gates, profiles and policy revisions",
+      "description": "Implement authored gate definitions and action profiles before qualifications consume them. Ledgislate GATES.md is not the top-level Queuetie TASKS.md used to implement this project.",
+      "docs": [
+        "format.md",
+        "domain-model.md",
+        "configuration.md",
+        "requirements.md"
+      ],
+      "items": [
+        "01.01",
+        "01.02",
+        "01.03",
+        "01.04",
+        "01.05",
+        "G01.1"
+      ]
+    },
+    {
+      "group": "02",
+      "name": "storage",
+      "title": "Recoverable local storage and coherent readers",
+      "description": "Build the local state engine outside Git. One durable generation publication governs logical changes; evidence is staged before referenced records become visible. No distributed transaction or hostile-user security claim.",
+      "docs": [
+        "storage-and-recovery.md",
+        "architecture.md",
+        "security.md",
+        "format.md"
+      ],
+      "items": [
+        "02.01",
+        "02.02",
+        "02.03",
+        "02.04",
+        "02.05",
+        "02.06",
+        "G02.1"
+      ]
+    },
+    {
+      "group": "03",
+      "name": "candidates",
+      "title": "Repository identity and immutable candidate capture",
+      "description": "Capture the exact proposed change and execution input domain. Branch labels and HEAD alone are insufficient; staged, working-tree, artifact and merge-result candidates remain distinct.",
+      "docs": [
+        "candidates.md",
+        "git-integration.md",
+        "invalidation.md",
+        "domain-model.md"
+      ],
+      "items": [
+        "03.01",
+        "03.02",
+        "03.03",
+        "03.04",
+        "03.05",
+        "03.06",
+        "03.07",
+        "G03.1"
+      ]
+    },
+    {
+      "group": "04",
+      "name": "evidence",
+      "title": "Owned evidence and truthful provenance",
+      "description": "Capture messages, files and directories as evidence objects, separate from claims that consume them. Original bytes remain identifiable through compression, derivation and deletion.",
+      "docs": [
+        "evidence.md",
+        "retention.md",
+        "security.md",
+        "format.md"
+      ],
+      "items": [
+        "04.01",
+        "04.02",
+        "04.03",
+        "04.04",
+        "04.05",
+        "04.06",
+        "G04.1"
+      ]
+    },
+    {
+      "group": "05",
+      "name": "qualifications",
+      "title": "Qualification cases, attempts and clearance selection",
+      "description": "Implement the stateful qualification lifecycle. Recorded results are immutable facts; current gate satisfaction is a derived decision over selected results, policy, input bindings and reset epochs.",
+      "docs": [
+        "domain-model.md",
+        "lifecycle.md",
+        "evidence.md",
+        "reset.md"
+      ],
+      "items": [
+        "05.01",
+        "05.02",
+        "05.03",
+        "05.04",
+        "05.05",
+        "05.06",
+        "G05.1"
+      ]
+    },
+    {
+      "group": "06",
+      "name": "invalidation",
+      "title": "Declared inputs and selective automatic invalidation",
+      "description": "Preserve independent checks when their exact declared inputs are unchanged. The required witness changes test/integration while retaining test/unit; shared source/config changes invalidate both. Unknown input relationships never mean unaffected.",
+      "docs": [
+        "invalidation.md",
+        "rule-language.md",
+        "candidates.md",
+        "testing.md"
+      ],
+      "items": [
+        "06.01",
+        "06.02",
+        "06.03",
+        "06.04",
+        "06.05",
+        "06.06",
+        "06.07",
+        "G06.1"
+      ]
+    },
+    {
+      "group": "07",
+      "name": "reset",
+      "title": "Explicit resets, epoch barriers and in-flight safety",
+      "description": "Provide reset of named checks, explicit sets, a profile or all current instances. Preserve history, advance affected gate epochs and prevent old or in-flight results from undoing the reset.",
+      "docs": [
+        "reset.md",
+        "lifecycle.md",
+        "scripting.md",
+        "actions.md"
+      ],
+      "items": [
+        "07.01",
+        "07.02",
+        "07.03",
+        "07.04",
+        "07.05",
+        "G07.1"
+      ]
+    },
+    {
+      "group": "08",
+      "name": "cli",
+      "title": "Small agent-friendly CLI and explanations",
+      "description": "Expose ordinary use through thin adapters over the same domain services used by scripts. Normal reads do not execute checks or repair state.",
+      "docs": [
+        "cli.md",
+        "workflows.md",
+        "configuration.md",
+        "security.md"
+      ],
+      "items": [
+        "08.01",
+        "08.02",
+        "08.03",
+        "08.04",
+        "08.05",
+        "08.06",
+        "G08.1"
+      ]
+    },
+    {
+      "group": "09",
+      "name": "scripting",
+      "title": "Public temporary-script API and atomic bulk requests",
+      "description": "Make agents productive without parsing Markdown or editing private state. Provide a supported Python API and a language-neutral request protocol over the same mutation services; do not embed a new scripting language.",
+      "docs": [
+        "scripting.md",
+        "api.md",
+        "cli.md",
+        "storage-and-recovery.md"
+      ],
+      "items": [
+        "09.01",
+        "09.02",
+        "09.03",
+        "09.04",
+        "09.05",
+        "09.06",
+        "G09.1"
+      ]
+    },
+    {
+      "group": "10",
+      "name": "execution",
+      "title": "Optional execution capture and structured test accounting",
+      "description": "Capture executions only when explicitly requested. Isolated candidate execution and workspace observation have different assurance levels; exit zero is not universal proof of complete required checks.",
+      "docs": [
+        "execution.md",
+        "evidence.md",
+        "candidates.md",
+        "testing.md"
+      ],
+      "items": [
+        "10.01",
+        "10.02",
+        "10.03",
+        "10.04",
+        "10.05",
+        "G10.1"
+      ]
+    },
+    {
+      "group": "11",
+      "name": "actions",
+      "title": "Recoverable action handoff and ledger finalization",
+      "description": "Prepare, observe and finalize external actions without claiming an atomic transaction with Git. A successful Git action followed by ledger failure is pending reconciliation, never permission to repeat Git.",
+      "docs": [
+        "actions.md",
+        "lifecycle.md",
+        "storage-and-recovery.md",
+        "reset.md"
+      ],
+      "items": [
+        "11.01",
+        "11.02",
+        "11.03",
+        "11.04",
+        "11.05",
+        "G11.1"
+      ]
+    },
+    {
+      "group": "12",
+      "name": "git-commit",
+      "title": "Commit and amend qualification",
+      "description": "Integrate actual Git commit invocations rather than assuming HEAD identifies tested contents. Verification checks the produced object and action context; local ledger state never becomes part of the qualified patch.",
+      "docs": [
+        "git-integration.md",
+        "actions.md",
+        "candidates.md",
+        "workflows.md"
+      ],
+      "items": [
+        "12.01",
+        "12.02",
+        "12.03",
+        "12.04",
+        "12.05",
+        "G12.1"
+      ]
+    },
+    {
+      "group": "13",
+      "name": "git-merge",
+      "title": "Branch and merge-result qualification",
+      "description": "Treat a branch tip and a proposed integration result as different subjects. Preserve merge, fast-forward and squash distinctions and recheck target movement.",
+      "docs": [
+        "git-integration.md",
+        "candidates.md",
+        "workflows.md",
+        "actions.md"
+      ],
+      "items": [
+        "13.01",
+        "13.02",
+        "13.03",
+        "13.04",
+        "13.05",
+        "G13.1"
+      ]
+    },
+    {
+      "group": "14",
+      "name": "hooks",
+      "title": "Optional cooperative Git hook integration",
+      "description": "Provide optional checks and finalization hooks as adapters over the shared protocol, not the foundation of the data model or a security boundary. Preserve existing hook integrations.",
+      "docs": [
+        "hooks.md",
+        "git-integration.md",
+        "actions.md",
+        "security.md"
+      ],
+      "items": [
+        "14.01",
+        "14.02",
+        "14.03",
+        "14.04",
+        "14.05",
+        "14.06",
+        "G14.1"
+      ]
+    },
+    {
+      "group": "15",
+      "name": "lineage",
+      "title": "Rebase and history-rewrite lineage",
+      "description": "Keep immutable action receipts and append explicit old/new relations. Lineage is not proof of unchanged check inputs; applicability is reevaluated by the same rule engine.",
+      "docs": [
+        "lineage.md",
+        "git-integration.md",
+        "invalidation.md",
+        "domain-model.md"
+      ],
+      "items": [
+        "15.01",
+        "15.02",
+        "15.03",
+        "15.04",
+        "G15.1"
+      ]
+    },
+    {
+      "group": "16",
+      "name": "retention",
+      "title": "Staged evidence compaction, retention and deletion",
+      "description": "Separate evidence storage reduction from result validity. Keep original identities and minimal accounting while configurable policy progresses through lossless, lossy and deletion stages.",
+      "docs": [
+        "retention.md",
+        "evidence.md",
+        "storage-and-recovery.md",
+        "configuration.md"
+      ],
+      "items": [
+        "16.01",
+        "16.02",
+        "16.03",
+        "16.04",
+        "16.05",
+        "16.06",
+        "G16.1"
+      ]
+    },
+    {
+      "group": "17",
+      "name": "maintenance",
+      "title": "Integrity, export and local recovery administration",
+      "description": "Make local state maintainable without a server: verify, diagnose, export/import and back up coherent generations while preserving truth about imported evidence.",
+      "docs": [
+        "operations.md",
+        "storage-and-recovery.md",
+        "evidence.md",
+        "security.md"
+      ],
+      "items": [
+        "17.01",
+        "17.02",
+        "17.03",
+        "17.04",
+        "G17.1"
+      ]
+    },
+    {
+      "group": "18",
+      "name": "hardening",
+      "title": "Correctness-preserving scalability and adversarial boundaries",
+      "description": "Harden the implemented product rather than restricting model size to mask cost. Security claims remain cooperative correctness and trusted-code fault containment, not control over a hostile workspace owner.",
+      "docs": [
+        "performance.md",
+        "security.md",
+        "testing.md",
+        "architecture.md"
+      ],
+      "items": [
+        "18.01",
+        "18.02",
+        "18.03",
+        "18.04",
+        "G18.1"
+      ]
+    },
+    {
+      "group": "19",
+      "name": "qualification",
+      "title": "Integrated product qualification and contract ownership",
+      "description": "Exercise the complete promised workflows through actual APIs, scripts, Git operations and installed artifacts. Test plans and mock-only fixtures do not replace execution evidence.",
+      "docs": [
+        "testing.md",
+        "requirements.md",
+        "workflows.md",
+        "implementation-strategy.md"
+      ],
+      "items": [
+        "19.01",
+        "19.02",
+        "19.03",
+        "19.04",
+        "19.05",
+        "G19.1"
+      ]
+    },
+    {
+      "group": "20",
+      "name": "release",
+      "title": "Installable release and exact-artifact acceptance",
+      "description": "Qualify claimed platforms and distributions from frozen inputs. Release acceptance is not implied by configuration, focused tests or a planning bundle.",
+      "docs": [
+        "implementation-strategy.md",
+        "testing.md",
+        "operations.md",
+        "sources.md"
+      ],
+      "items": [
+        "20.01",
+        "20.02",
+        "20.03",
+        "20.04",
+        "G20.1"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "00.01",
+      "title": "Establish the package, supported interfaces and import-safe entry points",
+      "scope": "Create src/ledgislate with a Python 3.11+ standard-library runtime, package metadata, module/console entry points and typed error foundation. Separate domain, services, filesystem/Git adapters, public API and CLI packages. Keep development Queuetie independent of runtime dependencies.",
+      "acceptance": "Source and isolated installed entry points report the same version and capabilities. Import, help and version perform no workspace discovery, writes, code loading or network access. Unsupported commands do not masquerade as implemented features.",
+      "verification": "Build a wheel from an sdist, import outside the checkout, exercise missing-workspace help/version and guard filesystem/network access. Record the actual interpreter and package inputs.",
+      "requires": [],
+      "after": [],
+      "priority": 10,
+      "unit": null,
+      "docs": [
+        "architecture.md",
+        "implementation-strategy.md",
+        "testing.md",
+        "decisions.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "00.02",
+      "title": "Turn the design invariants into executable domain contracts",
+      "scope": "Adopt the delivered fixture vocabulary and reference model as specification inputs, then add production-facing tests for candidate identity, result applicability, manual reset epochs, unknown inputs and action finalization. Keep independently authored expected outputs separate from production algorithms.",
+      "acceptance": "Tests distinguish recorded success from current clearance and historical action qualification. At least one negative control intentionally breaks each foundational invariant and is detected. No reference-model result is advertised as a Git integration test.",
+      "verification": "Execute deterministic table tests, randomized replay with retained seeds and explicit failing negative controls. Verify fixture IDs remain stable.",
+      "requires": [
+        "00.01"
+      ],
+      "after": [],
+      "priority": 10,
+      "unit": null,
+      "docs": [
+        "architecture.md",
+        "implementation-strategy.md",
+        "testing.md",
+        "decisions.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "00.03",
+      "title": "Create test isolation, process barriers and exact-input reporting",
+      "scope": "Implement reusable temporary repositories/workspaces, injected clocks, fault checkpoints, process barriers and structured test-outcome recording. Capture discovery IDs, executed IDs, outcome classes and source/test manifests without requiring the ledger being tested to certify itself.",
+      "acceptance": "Zero-test, missing-case, source-drift, interrupted and unavailable-environment rows cannot pass. Tests do not modify the source-root Queuetie files or use arbitrary sleeps to prove concurrency.",
+      "verification": "Exercise reporter self-tests and real subprocess failures, kill paths and a missing prerequisite. Confirm test isolation with before/after source hashes.",
+      "requires": [
+        "00.02"
+      ],
+      "after": [],
+      "priority": 10,
+      "unit": null,
+      "docs": [
+        "architecture.md",
+        "implementation-strategy.md",
+        "testing.md",
+        "decisions.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "00.04",
+      "title": "Enforce architecture boundaries and maintain the requirement crosswalk",
+      "scope": "Add import-boundary checks, document/example link checks and stable requirement-to-task/test ownership. Make reset, selective invalidation, bulk scripting and evidence lifecycle first-class required capabilities, not optional follow-ups.",
+      "acceptance": "Every required capability has an implementation owner and verification obligation. Domain code imports neither CLI nor filesystem/Git adapters; API reports cannot expose mutable engine state. The product has no compulsory daemon or database.",
+      "verification": "Run import graph checks and deliberately introduce a forbidden edge, broken local link and missing requirement owner to verify failures.",
+      "requires": [
+        "00.03"
+      ],
+      "after": [],
+      "priority": 10,
+      "unit": null,
+      "docs": [
+        "architecture.md",
+        "implementation-strategy.md",
+        "testing.md",
+        "decisions.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "G00.1",
+      "title": "Accept executable implementation foundations",
+      "scope": "Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.",
+      "acceptance": "Package entry points, isolated harness, typed failures and architecture checks run against real source and an installed build. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.",
+      "verification": "Run source/installed bootstrap scenarios and all foundational contract tests. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.",
+      "requires": [],
+      "after": [],
+      "priority": 19,
+      "unit": null,
+      "docs": [
+        "architecture.md",
+        "implementation-strategy.md",
+        "testing.md",
+        "decisions.md"
+      ],
+      "boundary": "Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence."
+    },
+    {
+      "id": "01.01",
+      "title": "Parse lossless gate and profile Markdown with strict metadata",
+      "scope": "Implement fence-aware parsing of gate/profile HTML-comment JSON, source spans, stable IDs and descriptions. Validate duplicate keys, unknown fields, Unicode and comment delimiters; preserve unrelated bytes, modes and line endings on localized edits.",
+      "acceptance": "Examples inside fences cannot become definitions. Invalid metadata cannot be defaulted into a permissive gate. Template checkboxes are not authoritative runtime completion.",
+      "verification": "Test CRLF, Unicode, delimiter-like content, duplicate identities, malformed JSON and fenced fake headings. Assert write-nothing rejection and unrelated byte preservation.",
+      "requires": [
+        "00.02"
+      ],
+      "after": [],
+      "priority": 20,
+      "unit": null,
+      "docs": [
+        "format.md",
+        "domain-model.md",
+        "configuration.md",
+        "requirements.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "01.02",
+      "title": "Resolve action profiles and explicit gate instance populations",
+      "scope": "Resolve named profiles to exact gate IDs, requirement dispositions and optional environment-matrix instances. Freeze profile membership and distinguish disabled optional gates from missing required gates.",
+      "acceptance": "A profile cannot silently become ready by dropping required instances. Missing runtime rows remain obligations; no-instance profiles require explicit empty-profile policy and visible reporting.",
+      "verification": "Test independent profiles, shared definitions, matrix expansion, empty and missing members, stable instance IDs and deterministic ordering.",
+      "requires": [
+        "01.01"
+      ],
+      "after": [],
+      "priority": 20,
+      "unit": null,
+      "docs": [
+        "format.md",
+        "domain-model.md",
+        "configuration.md",
+        "requirements.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "01.03",
+      "title": "Validate dependency and certification relationships independently",
+      "scope": "Represent requires as readiness prerequisites, after as execution order, and consumes as result/artifact validity dependencies. Build iterative cycle-safe graph analysis with typed explanatory edges; reject ambiguous dependencies and readiness cycles.",
+      "acceptance": "Independent unit and integration checks have no inferred dependency from names or order. Only declared result-sensitive relations invalidate downstream evidence; unmet readiness remains visible separately.",
+      "verification": "Test diamonds, mixed edges, deep finite chains, cycles, independent gates and prerequisite replacement.",
+      "requires": [
+        "01.02"
+      ],
+      "after": [],
+      "priority": 20,
+      "unit": null,
+      "docs": [
+        "format.md",
+        "domain-model.md",
+        "configuration.md",
+        "requirements.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "01.04",
+      "title": "Freeze policy revisions and reconcile catalogue changes explicitly",
+      "scope": "Capture effective profile/gate/input-rule revisions at qualification creation. Add explicit policy refresh with exact old/new obligations, retained unaffected results and changed gate requirements. Store original action policy snapshots permanently with receipts.",
+      "acceptance": "Changed acceptance text, runner definitions or input rules cannot retroactively bless old reports. Removing a required gate needs an auditable scope decision; policy refresh never edits historical action meaning.",
+      "verification": "Test prose-only display edits versus normative descriptions, added/removed gates, scope narrowing, concurrent edits and completed qualifications.",
+      "requires": [
+        "01.03"
+      ],
+      "after": [],
+      "priority": 20,
+      "unit": null,
+      "docs": [
+        "format.md",
+        "domain-model.md",
+        "configuration.md",
+        "requirements.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "01.05",
+      "title": "Expose authored catalogue changes through validated proposals",
+      "scope": "Implement add/edit/retire/profile authoring services, preview and consistent config precedence. Preserve stable identity and keep retired definitions inspectable through captured policy revisions; import catalogue files only on explicit request.",
+      "acceptance": "Whole proposals validate before publication; references cannot dangle. Reading a repository-provided file cannot automatically execute runners or activate new policy.",
+      "verification": "Test batch graph changes, unknown IDs, stale revision and imported definitions with executable-looking descriptions.",
+      "requires": [
+        "01.04",
+        "02.04"
+      ],
+      "after": [],
+      "priority": 20,
+      "unit": null,
+      "docs": [
+        "format.md",
+        "domain-model.md",
+        "configuration.md",
+        "requirements.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "G01.1",
+      "title": "Accept readable catalogue and frozen policy semantics",
+      "scope": "Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.",
+      "acceptance": "Authored definitions, profile instances, distinct dependency kinds and explicit revision refresh agree through the public service boundary. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.",
+      "verification": "Run one multi-profile lifecycle and a changed-policy refusal scenario. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.",
+      "requires": [
+        "02.05"
+      ],
+      "after": [],
+      "priority": 29,
+      "unit": null,
+      "docs": [
+        "format.md",
+        "domain-model.md",
+        "configuration.md",
+        "requirements.md"
+      ],
+      "boundary": "Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence."
+    },
+    {
+      "id": "02.01",
+      "title": "Implement typed identities, canonical digests and record envelopes",
+      "scope": "Separate random operation/result/candidate IDs from content digests. Define algorithm-tagged object IDs, canonical serialization and versioned transaction envelopes with previous-generation binding and typed record references.",
+      "acceptance": "Identical result messages after different reset cycles have distinct identities. Same-operation retry does not create another event. Unknown algorithms/schema versions fail explicitly.",
+      "verification": "Test canonicalization, Unicode, prohibited non-finite values, identity collisions, hash mismatch and deterministic fixtures.",
+      "requires": [
+        "00.02"
+      ],
+      "after": [],
+      "priority": 30,
+      "unit": null,
+      "docs": [
+        "storage-and-recovery.md",
+        "architecture.md",
+        "security.md",
+        "format.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "02.02",
+      "title": "Admit state paths and implement filesystem durability primitives",
+      "scope": "Create user-owned local workspace roots, safe regular-file reads, durable temporary writes, replacement and directory sync abstractions. Keep stable lock identities, reject FIFO/device/symlink substitutions and distinguish supported filesystem guarantees.",
+      "acceptance": "Read-only inspection creates no lock or cache file. Source-tree state roots are refused by default; explicit overrides require exclusion from candidates and a visible warning. Disk/permission failures cannot report success.",
+      "verification": "Use real permission-denial probes, special files, exchanged descriptors, absent locks and low-space/failure injection. Verify descriptor cleanup.",
+      "requires": [
+        "02.01"
+      ],
+      "after": [],
+      "priority": 30,
+      "unit": null,
+      "docs": [
+        "storage-and-recovery.md",
+        "architecture.md",
+        "security.md",
+        "format.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "02.03",
+      "title": "Publish complete logical batches at one generation boundary",
+      "scope": "Stage immutable evidence objects and transaction records, then atomically advance a root generation pointer under the local writer lock. Maintain only current per-qualification projections in copy-on-write generations; avoid copying historical evidence into state.",
+      "acceptance": "Readers see an old or new coherent generation, never half a batch. Pending intent names exact before/after roots, policy and staged references. External commands are outside this guarantee.",
+      "verification": "Inject failure before/after each file sync, object publication, transaction placement, root replacement and cleanup. Compare full visible states.",
+      "requires": [
+        "02.02"
+      ],
+      "after": [],
+      "priority": 30,
+      "unit": null,
+      "docs": [
+        "storage-and-recovery.md",
+        "architecture.md",
+        "security.md",
+        "format.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "02.04",
+      "title": "Recover pending publications and make exact requests idempotent",
+      "scope": "Implement durable request IDs and request-body bindings with explicit recovery/diagnosis. Roll forward only recognized generations; reject mismatched retries, ambiguous intent, edited policy and conflicting noncooperating changes.",
+      "acceptance": "Crash after success before output returns the original receipt on retry. A different body with the same request ID cannot publish. Unrelated writes do not implicitly recover another action.",
+      "verification": "Use abrupt process termination, competing recovery workers, altered intents and duplicate submissions at every publication boundary.",
+      "requires": [
+        "02.03"
+      ],
+      "after": [],
+      "priority": 30,
+      "unit": null,
+      "docs": [
+        "storage-and-recovery.md",
+        "architecture.md",
+        "security.md",
+        "format.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "02.05",
+      "title": "Provide coherent read-only snapshots and projection verification",
+      "scope": "Capture root generation, referenced per-qualification state, policy and structural receipts consistently. Validate projection bindings and return detached reports. Missing/corrupt derived indexes are diagnosed; explicit rebuild uses the same publisher.",
+      "acceptance": "An inspection reads one logical generation and does not repair it. A stale rendered LEDGER.md is not authoritative. Permissions permitting reads but not writes still support ordinary inspection.",
+      "verification": "Pause writers with barriers and run readers before/after root publication. Test missing/corrupted projections, unreadable payloads and immutable returned data.",
+      "requires": [
+        "02.04"
+      ],
+      "after": [],
+      "priority": 30,
+      "unit": null,
+      "docs": [
+        "storage-and-recovery.md",
+        "architecture.md",
+        "security.md",
+        "format.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "02.06",
+      "title": "Define version admission, upgrades and backup-compatible generations",
+      "scope": "Version storage separately from API and policy schemas. Provide explicit upgrade previews and durable migrations with retained rollback source; never auto-upgrade during reads. Make backup/export capture a complete reachable generation.",
+      "acceptance": "New unsupported versions refuse safely. Migration cannot invent execution provenance, reset epochs or completion claims. Recovery recognizes the exact original and migrated states.",
+      "verification": "Use oldest supported fixtures, mid-migration kills, repeated requests and backups with missing reachable objects.",
+      "requires": [
+        "02.05"
+      ],
+      "after": [],
+      "priority": 30,
+      "unit": null,
+      "docs": [
+        "storage-and-recovery.md",
+        "architecture.md",
+        "security.md",
+        "format.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "G02.1",
+      "title": "Accept local publication, retry and coherent-read guarantees",
+      "scope": "Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.",
+      "acceptance": "All logical writes are generation-bound, exact retries converge, and corruption or partial publication cannot produce a successful qualification. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.",
+      "verification": "Run multi-process crash/recovery and read-only inspection against actual filesystem operations. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.",
+      "requires": [],
+      "after": [],
+      "priority": 39,
+      "unit": null,
+      "docs": [
+        "storage-and-recovery.md",
+        "architecture.md",
+        "security.md",
+        "format.md"
+      ],
+      "boundary": "Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence."
+    },
+    {
+      "id": "03.01",
+      "title": "Define versioned candidate and action adapter contracts",
+      "scope": "Add typed candidate kinds and adapter methods for capture, input enumeration, proposed-action description and result verification. Keep generic ledger logic independent of Git and allow explicitly supplied trusted adapters without discovery-time execution.",
+      "acceptance": "Every candidate carries a complete/unknown input inventory marker and capture provenance. An unsupported kind is not coerced into a commit candidate.",
+      "verification": "Test a fake adapter, malformed inventories, unsupported capabilities and explicit loading boundaries.",
+      "requires": [
+        "00.04",
+        "02.01"
+      ],
+      "after": [],
+      "priority": 40,
+      "unit": null,
+      "docs": [
+        "candidates.md",
+        "git-integration.md",
+        "invalidation.md",
+        "domain-model.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "03.02",
+      "title": "Discover repositories and worktrees with explicit local identity",
+      "scope": "Resolve Git paths via Git interfaces, preserving common-repository versus worktree identity, alternate indexes, detached and unborn HEADs, object formats and branch labels. Register local repository/worktree IDs without writing evidence into Git.",
+      "acceptance": "Worktrees share repository identity but cannot accidentally share current qualification or index context. Path relocation, copied directories and identical remote URLs do not silently merge ledger identities.",
+      "verification": "Create real linked worktrees, detached/unborn repositories, paths with spaces, alternate indexes and SHA-256 repositories when supported; label unsupported test rows.",
+      "requires": [
+        "03.01"
+      ],
+      "after": [],
+      "priority": 40,
+      "unit": null,
+      "docs": [
+        "candidates.md",
+        "git-integration.md",
+        "invalidation.md",
+        "domain-model.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "03.03",
+      "title": "Capture complete staged commit candidates without modifying the real index",
+      "scope": "Capture the effective index tree, parent expectations and full path/type/mode/object inventory. Respect alternate-index context. Reject unmerged entries and unsupported index modes or capture them by a verified explicit path.",
+      "acceptance": "Partial staging remains exact. Capture never stages files, repairs conflicts or fetches missing objects implicitly. Original index bytes and source paths remain unchanged.",
+      "verification": "Use staged-versus-unstaged divergence, deletions, mode/type changes, intent-to-add, sparse/skip-worktree cases and unavailable objects.",
+      "requires": [
+        "03.02",
+        "02.05"
+      ],
+      "after": [],
+      "priority": 40,
+      "unit": null,
+      "docs": [
+        "candidates.md",
+        "git-integration.md",
+        "invalidation.md",
+        "domain-model.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "03.04",
+      "title": "Capture workspace and non-Git file-set candidates with honest consistency",
+      "scope": "Inventory declared tracked/untracked inputs, metadata, symlinks and external named inputs. Detect observed drift and distinguish cooperative snapshot capture from before/after workspace observation. Do not claim an atomic filesystem snapshot without one.",
+      "acceptance": "Excluded untracked or ignored inputs cannot be silently treated as tested candidate content. Unknown or unstable inventory marks affected checks unknown, not unchanged.",
+      "verification": "Test changing directories/files, untracked additions, ignored fixtures, symlinks, invalid filename encodings and ABA changes; document undetectable transient changes.",
+      "requires": [
+        "03.03"
+      ],
+      "after": [],
+      "priority": 40,
+      "unit": null,
+      "docs": [
+        "candidates.md",
+        "git-integration.md",
+        "invalidation.md",
+        "domain-model.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "03.05",
+      "title": "Materialize captured candidates in isolated execution directories",
+      "scope": "Create private execution trees from captured candidate content without modifying the agent checkout. Specify materialization profile, attributes/filters, executable modes, symlinks, submodules and LFS content availability; no automatic downloads or project hook execution.",
+      "acceptance": "The materialization receipt identifies effective bytes used by checks. Unsupported filters, unavailable submodule/LFS content or path collisions produce explicit inability to qualify, not approximate execution.",
+      "verification": "Compare manifests of materialized versus captured inputs; run real mode/symlink/filter and missing-dependency cases.",
+      "requires": [
+        "03.04",
+        "04.03"
+      ],
+      "after": [],
+      "priority": 40,
+      "unit": null,
+      "docs": [
+        "candidates.md",
+        "git-integration.md",
+        "invalidation.md",
+        "domain-model.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "03.06",
+      "title": "Publish candidate refresh with immutable history and exact comparison bases",
+      "scope": "Advance a qualification to a new candidate while retaining old candidates and result origins. Compare each retained result to its actual input baseline, not always HEAD or merely the preceding candidate. Revalidate publication against captured index/worktree context.",
+      "acceptance": "Refresh never rewrites an old result candidate ID. Stale observations cannot qualify newly edited sources. Independent concurrent worktree contexts remain isolated.",
+      "verification": "Test multiple refreshes, different gate baselines, unchanged candidate no-ops, ref movement and concurrent capture/publication.",
+      "requires": [
+        "03.04",
+        "05.01"
+      ],
+      "after": [],
+      "priority": 40,
+      "unit": null,
+      "docs": [
+        "candidates.md",
+        "git-integration.md",
+        "invalidation.md",
+        "domain-model.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "03.07",
+      "title": "Represent branch, integration and artifact candidates explicitly",
+      "scope": "Capture source tip, destination tip, merge base, operation mode and proposed result for integrations; represent branch-level checks separately. Add generic immutable artifact manifest candidates for non-Git actions.",
+      "acceptance": "Source-only branch evidence cannot silently qualify a changed target integration. Artifact and Git source identities remain related only through explicit receipts.",
+      "verification": "Test target advancement, source movement, multiple merge bases/unknown resolution, file artifacts and missing descriptors.",
+      "requires": [
+        "03.06"
+      ],
+      "after": [],
+      "priority": 40,
+      "unit": null,
+      "docs": [
+        "candidates.md",
+        "git-integration.md",
+        "invalidation.md",
+        "domain-model.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "G03.1",
+      "title": "Accept immutable candidate and input-domain capture",
+      "scope": "Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.",
+      "acceptance": "Staged, workspace, integration and artifact identities are distinct and retained; isolation guarantees and unsupported cases are visible. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.",
+      "verification": "Run capture/materialization scenarios in real repositories and ordinary directories. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.",
+      "requires": [],
+      "after": [],
+      "priority": 49,
+      "unit": null,
+      "docs": [
+        "candidates.md",
+        "git-integration.md",
+        "invalidation.md",
+        "domain-model.md"
+      ],
+      "boundary": "Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence."
+    },
+    {
+      "id": "04.01",
+      "title": "Stream message and regular-file evidence into owned objects",
+      "scope": "Ingest message text, stdin and files into private staging with streaming digests, size accounting and content-addressed identity. Read each input once and avoid long writer locks. Store sensitive message bodies as deletable payloads rather than permanent event copies.",
+      "acceptance": "An attachment refers to captured bytes rather than a mutable pathname. Empty/binary/Unicode behavior is explicit. Resource limits reject incomplete ingestion instead of silently truncating successful evidence.",
+      "verification": "Test overwritten sources, interrupted stdin, large files, identical bytes, empty input policies and staging cleanup.",
+      "requires": [
+        "02.03"
+      ],
+      "after": [],
+      "priority": 50,
+      "unit": null,
+      "docs": [
+        "evidence.md",
+        "retention.md",
+        "security.md",
+        "format.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "04.02",
+      "title": "Capture directories with complete manifests and safe entry semantics",
+      "scope": "Recursively capture every admitted relative path, type, relevant mode and digest. Treat symlinks explicitly without following outside the root; reject special files, path traversal, duplicate/colliding entries and unstable directory populations.",
+      "acceptance": "Directory evidence has a full manifest including empty directories where declared relevant. Deleted/changed files during ingestion cannot become a purported complete report set.",
+      "verification": "Test deep trees, zero-byte files, empty directories, invalid names, symlink escapes, hard links, case collisions and real concurrent changes.",
+      "requires": [
+        "04.01"
+      ],
+      "after": [],
+      "priority": 50,
+      "unit": null,
+      "docs": [
+        "evidence.md",
+        "retention.md",
+        "security.md",
+        "format.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "04.03",
+      "title": "Bind capture handles, manifests and staged-object lifetimes",
+      "scope": "Return immutable captured handles with integrity and provenance metadata. Pin staged content for validated requests, publish only referenced content and define abandoned staging reclamation. Separate attachment identity from deduplicated blob identity.",
+      "acceptance": "Preview/application checks can bind exact content without reserving completion. Shared content survives until every live reference and staging hold permits reclamation.",
+      "verification": "Test concurrent captures, deduplication, expired staging tokens, changed sources after preview and missing staged objects.",
+      "requires": [
+        "04.02"
+      ],
+      "after": [],
+      "priority": 50,
+      "unit": null,
+      "docs": [
+        "evidence.md",
+        "retention.md",
+        "security.md",
+        "format.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "04.04",
+      "title": "Support external references without pretending to own their bytes",
+      "scope": "Provide explicit reference-only evidence with origin locator, captured digest when available and current availability. Reject unmet gate retention/integrity requirements rather than treating a missing external file as an owned report.",
+      "acceptance": "Owned and external evidence are distinguishable in human/API results. Reference resolution never fetches network content implicitly or executes attachments.",
+      "verification": "Test moved/deleted/exchanged files, permission loss, absent digests and gates requiring retained evidence.",
+      "requires": [
+        "04.03"
+      ],
+      "after": [],
+      "priority": 50,
+      "unit": null,
+      "docs": [
+        "evidence.md",
+        "retention.md",
+        "security.md",
+        "format.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "04.05",
+      "title": "Record assertion, import and execution provenance independently",
+      "scope": "Define origin classes, actor assertions, claimed run identity, source candidate and optional trusted receipt verification. Preserve imported report identity; reject caller attempts to label an import as directly observed execution.",
+      "acceptance": "A hash proves byte identity only. Manual success statements remain allowed where policy permits, but cannot satisfy execution-only gates by choosing a provenance field.",
+      "verification": "Test forged execution tags, old reports attached today, missing candidate IDs, contradictory manifests and manual-message policies.",
+      "requires": [
+        "04.03"
+      ],
+      "after": [],
+      "priority": 50,
+      "unit": null,
+      "docs": [
+        "evidence.md",
+        "retention.md",
+        "security.md",
+        "format.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "04.06",
+      "title": "Expose integrity inspection, withdrawal and derivation relations",
+      "scope": "Implement evidence lookup, explicit verification, availability status and withdrawal with reasons. Add immutable original-to-derivative relations used later by retention. Withdrawal invalidates current consumers and annotates historical use without rewriting action receipts.",
+      "acceptance": "Corruption, deletion-by-policy, missing external data and withdrawal are distinct. A summary is never presented as the original evidence.",
+      "verification": "Test altered blobs/manifests, shared consumers across qualifications, historical action inspection and read-only verification.",
+      "requires": [
+        "04.04",
+        "04.05"
+      ],
+      "after": [],
+      "priority": 50,
+      "unit": null,
+      "docs": [
+        "evidence.md",
+        "retention.md",
+        "security.md",
+        "format.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "G04.1",
+      "title": "Accept owned evidence and provenance boundaries",
+      "scope": "Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.",
+      "acceptance": "Messages, files, directories and explicit references work with exact identities, safe capture and honest availability/provenance. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.",
+      "verification": "Execute real ingestion/inspection and withdrawal scenarios including concurrent and interrupted capture. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.",
+      "requires": [],
+      "after": [],
+      "priority": 59,
+      "unit": null,
+      "docs": [
+        "evidence.md",
+        "retention.md",
+        "security.md",
+        "format.md"
+      ],
+      "boundary": "Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence."
+    },
+    {
+      "id": "05.01",
+      "title": "Create, select, close and archive stable qualification cases",
+      "scope": "Instantiate exact gate populations for a profile and candidate, with stable local case IDs and worktree-scoped current selection. Distinguish open, closed-finalized, abandoned and unresolved cases. Archive is not evidence deletion.",
+      "acceptance": "A new candidate does not create a new case automatically. Closing without an action records abandonment, not successful qualification consumption. Closed historical cases cannot be reset in place.",
+      "verification": "Test multiple cases/worktrees, repeated creation, explicit no-Git cases, empty profile policy and historical lookup.",
+      "requires": [
+        "01.02",
+        "02.05",
+        "03.03"
+      ],
+      "after": [],
+      "priority": 60,
+      "unit": null,
+      "docs": [
+        "domain-model.md",
+        "lifecycle.md",
+        "evidence.md",
+        "reset.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "05.02",
+      "title": "Issue run tickets bound to gate epochs and exact inputs",
+      "scope": "Create attempt IDs and tickets capturing qualification, candidate, gate/instance ID, gate epoch, policy/input-contract revision, environment and consumed prerequisite receipts. Record start/interruption information independently of result completion.",
+      "acceptance": "A ticket does not clear a gate. Late results from a previous manual-reset epoch cannot clear the current gate even when all source bytes match.",
+      "verification": "Test multiple concurrent attempts, reset between start/finish, result arrival order, reused request IDs and unknown epoch.",
+      "requires": [
+        "05.01",
+        "04.05"
+      ],
+      "after": [],
+      "priority": 60,
+      "unit": null,
+      "docs": [
+        "domain-model.md",
+        "lifecycle.md",
+        "evidence.md",
+        "reset.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "05.03",
+      "title": "Record immutable results and explicit qualifying selections",
+      "scope": "Accept passed/failed/interrupted/not-run outcomes with captured evidence. Select admissible results under an explicit policy; do not treat the latest timestamp or any historical pass as authoritative. Preserve failed attempts and resolve supersession deliberately.",
+      "acceptance": "A newer relevant failure prevents silent fallback to an older pass. A result for another candidate can be retained historically and reused only through verified applicability, retaining its original identity.",
+      "verification": "Test retry success, out-of-order completion, old-pass laundering, incompatible evidence, duplicate requests and missing reports.",
+      "requires": [
+        "05.02"
+      ],
+      "after": [],
+      "priority": 60,
+      "unit": null,
+      "docs": [
+        "domain-model.md",
+        "lifecycle.md",
+        "evidence.md",
+        "reset.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "05.04",
+      "title": "Implement waivers and not-applicable decisions as distinct satisfaction types",
+      "scope": "Record explicit scoped waiver/not-applicable decisions with reasons, actor, policy revision, expiry and epoch. Support deterministic applicability predicates as separately evaluated policy facts, not fake test outcomes.",
+      "acceptance": "Waived and not-applicable do not render as passed. Manual resets clear satisfaction choices by default; a still-false deterministic applicability predicate may report not applicable under a fresh evaluation, not retained old clearance.",
+      "verification": "Test expiry, revoked waiver, reset, changed predicate input, forbidden waiver policy and all-required profiles.",
+      "requires": [
+        "05.03"
+      ],
+      "after": [],
+      "priority": 60,
+      "unit": null,
+      "docs": [
+        "domain-model.md",
+        "lifecycle.md",
+        "evidence.md",
+        "reset.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "05.05",
+      "title": "Evaluate readiness, result dependencies and aggregate gates",
+      "scope": "Compute current satisfaction from selected outcomes, epoch, input compatibility, evidence requirements and consumed-result vectors. Distinguish blocking prerequisites from staleness. Aggregate gates recompute over exact member instances instead of retaining a stale green bit.",
+      "acceptance": "Reset or replacement of a consumed result invalidates dependent conclusions transitively; unrelated checks retain their own applicability. A missing prerequisite never becomes satisfied by omitting it from output.",
+      "verification": "Test deep/diamond graphs, changed consumed artifacts, unchanged readiness-only prerequisites, aggregate membership and complete typed reasons.",
+      "requires": [
+        "05.04",
+        "01.03"
+      ],
+      "after": [],
+      "priority": 60,
+      "unit": null,
+      "docs": [
+        "domain-model.md",
+        "lifecycle.md",
+        "evidence.md",
+        "reset.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "05.06",
+      "title": "Expose case and result history with immutable action-use links",
+      "scope": "Provide ordered event/history queries for candidates, attempts, clearances, resets, waivers, withdrawals and action uses. Keep query pagination independent from correctness computation and preserve recorded-versus-inferred labels.",
+      "acceptance": "Historical successes remain inspectable after resets and compaction. History does not rewrite missing timestamps or invent an observed run from a supplied message.",
+      "verification": "Test identical messages across cycles, missing legacy provenance, current/history disagreement detection and detached snapshots.",
+      "requires": [
+        "05.05"
+      ],
+      "after": [],
+      "priority": 60,
+      "unit": null,
+      "docs": [
+        "domain-model.md",
+        "lifecycle.md",
+        "evidence.md",
+        "reset.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "G05.1",
+      "title": "Accept qualification lifecycle and honest gate readiness",
+      "scope": "Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.",
+      "acceptance": "Open cases, attempts, results and explicit dispositions interact without stale-pass reuse or erased history. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.",
+      "verification": "Run one complete multi-attempt qualification including failure, waiver, invalid prerequisite and historical inspection. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.",
+      "requires": [],
+      "after": [],
+      "priority": 69,
+      "unit": null,
+      "docs": [
+        "domain-model.md",
+        "lifecycle.md",
+        "evidence.md",
+        "reset.md"
+      ],
+      "boundary": "Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence."
+    },
+    {
+      "id": "06.01",
+      "title": "Implement a deterministic path-selector grammar",
+      "scope": "Implement repository-relative literal paths, directory prefixes and segment globs with ** matching zero or more segments. Define union/exclusion rules, old/new path treatment and byte-safe filename matching. Do not borrow host glob semantics implicitly.",
+      "acceptance": "Patterns have stable cross-platform meaning, include dotfiles, and never execute shell expansion. Invalid patterns fail policy validation. Exclusions cannot remove explicitly global inputs.",
+      "verification": "Run grammar fixtures for root/nested matches, zero-segment **, literal metacharacters, Unicode/non-UTF8 names, directory/file boundaries and rejected syntax.",
+      "requires": [
+        "01.01",
+        "03.03"
+      ],
+      "after": [],
+      "priority": 70,
+      "unit": null,
+      "docs": [
+        "invalidation.md",
+        "rule-language.md",
+        "candidates.md",
+        "testing.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "06.02",
+      "title": "Compute complete typed changes from captured inventories",
+      "scope": "Compare content, presence, type, mode and symlink target for full input inventories. Represent renames conservatively as deletion plus addition for validity; rename heuristics may only improve explanations. Compare from each result baseline.",
+      "acceptance": "Added, deleted, renamed, copied and type/mode-only inputs cannot escape invalidation. A partial/unavailable inventory yields unknown rather than an empty diff.",
+      "verification": "Test byte-equal renames, rename across unit/integration boundaries, new files matching formerly empty globs, deletions, binaries and shallow/missing Git objects.",
+      "requires": [
+        "06.01",
+        "03.04"
+      ],
+      "after": [],
+      "priority": 70,
+      "unit": null,
+      "docs": [
+        "invalidation.md",
+        "rule-language.md",
+        "candidates.md",
+        "testing.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "06.03",
+      "title": "Fingerprint complete gate input projections",
+      "scope": "Hash each gate input-contract revision, complete matching path population with content/type/mode, named environment/toolchain/config inputs and consumed artifact identities. Cache immutable projections by exact input identity only.",
+      "acceptance": "A whole-tree candidate ID change does not by itself invalidate a declared-input gate. Absence and empty glob membership are represented so additions change the fingerprint. mtime-only equality is not sufficient.",
+      "verification": "Compare projection hashes against an independent enumerating oracle across deterministic mutations and unchanged excluded files.",
+      "requires": [
+        "06.02",
+        "05.02"
+      ],
+      "after": [],
+      "priority": 70,
+      "unit": null,
+      "docs": [
+        "invalidation.md",
+        "rule-language.md",
+        "candidates.md",
+        "testing.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "06.04",
+      "title": "Enforce global inputs, explicit coverage and unknown-change fallback",
+      "scope": "Classify every candidate change through the union of declared input sets and explicit irrelevant classifications. Unclassified changes trigger the profile unknown-change policy, conservative for required gates. Global inputs affect all gates regardless of local exclusions.",
+      "acceptance": "test/integration changes are known integration inputs and do not hit the unknown fallback for unit. New unclassified root configuration is not silently ignored. Declared irrelevance requires a retained rationale and policy revision.",
+      "verification": "Test shared source, runner scripts, lockfiles, .gitattributes, unknown paths, explicit irrelevant paths and contradictory coverage declarations.",
+      "requires": [
+        "06.03"
+      ],
+      "after": [],
+      "priority": 70,
+      "unit": null,
+      "docs": [
+        "invalidation.md",
+        "rule-language.md",
+        "candidates.md",
+        "testing.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "06.05",
+      "title": "Carry applicable selections across candidate refresh without relabeling evidence",
+      "scope": "Use input projection equality, epoch, policy and evidence availability to carry a selected result to the new candidate with a recorded applicability relation. Distinguish reversible content staleness from a deliberate epoch reset and from known later failures.",
+      "acceptance": "Independent integration edits preserve unit clearance. A content revert may make the still-selected result applicable again only when no epoch/failure/policy barrier intervened; no arbitrary search for an older pass is performed.",
+      "verification": "Test unit/integration witnesses, A-to-B-to-A, manual reset at B, later relevant failure, multiple result baselines and changed environment.",
+      "requires": [
+        "06.04",
+        "03.06",
+        "05.05"
+      ],
+      "after": [],
+      "priority": 70,
+      "unit": null,
+      "docs": [
+        "invalidation.md",
+        "rule-language.md",
+        "candidates.md",
+        "testing.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "06.06",
+      "title": "Explain, preview and test impact rules through public services",
+      "scope": "Expose per-gate retained/stale/unknown decisions, matched selectors, changed inputs and dependency paths. Provide rule-test requests with independent expected outcomes. Read-only status evaluates current candidate observations without writing refresh/reset events.",
+      "acceptance": "Machine and human reports explain why unit remained current and integration did not. Automatic invalidation is evaluated on relevant commands even without a watcher or hook; explicit refresh records durable transitions.",
+      "verification": "Run rule-test fixtures, stale disk observations, no-daemon workflows and read-only byte/mtime guards.",
+      "requires": [
+        "06.05"
+      ],
+      "after": [],
+      "priority": 70,
+      "unit": null,
+      "docs": [
+        "invalidation.md",
+        "rule-language.md",
+        "candidates.md",
+        "testing.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "06.07",
+      "title": "Optimize impact computation without pruning valid work",
+      "scope": "Build immutable input-set indexes, reuse identical projections and traverse only affected validity edges while preserving complete population accounting. Keep a simple test-only oracle and invalidate caches on all semantic inputs.",
+      "acceptance": "No maximum gate/path/dependency count is used as a correctness shortcut. Memory/time policy exhaustion returns an explicit incomplete/unknown result; pagination cannot make omitted gates pass.",
+      "verification": "Run oracle differentials and structural work-count tests on large/deep graphs, many unchanged paths and broad patterns; retain measurements with exact workloads.",
+      "requires": [
+        "06.06"
+      ],
+      "after": [],
+      "priority": 70,
+      "unit": null,
+      "docs": [
+        "invalidation.md",
+        "rule-language.md",
+        "candidates.md",
+        "testing.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "G06.1",
+      "title": "Accept selective invalidation and conservative unknown handling",
+      "scope": "Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.",
+      "acceptance": "The integration-only edit witness preserves unit clearance; shared, newly added and unknown inputs invalidate exactly as the declared policy requires. No watcher is necessary for correctness. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.",
+      "verification": "Run real Git index and workspace variants of every core fixture plus projection-oracle parity. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.",
+      "requires": [],
+      "after": [],
+      "priority": 79,
+      "unit": null,
+      "docs": [
+        "invalidation.md",
+        "rule-language.md",
+        "candidates.md",
+        "testing.md"
+      ],
+      "boundary": "Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence."
+    },
+    {
+      "id": "07.01",
+      "title": "Implement exact targeted and all-gate reset proposals",
+      "scope": "Resolve --gate/explicit lists and --all to captured instance IDs. Require a nonblank reason, expected case/policy generation and request identity; preview targets and satisfaction/dependency effects. All targets include current optional, waived and pending instances unless deliberately filtered before capture.",
+      "acceptance": "A reset changes no candidate content and deletes no evidence. Resetting an already-pending gate still creates a new epoch when a new request is submitted. Unknown/duplicate targets refuse the whole request.",
+      "verification": "Test named/subset/all/reset-pending, empty scopes, changed profile populations and frozen selection sets.",
+      "requires": [
+        "05.05",
+        "06.06",
+        "02.04"
+      ],
+      "after": [],
+      "priority": 80,
+      "unit": null,
+      "docs": [
+        "reset.md",
+        "lifecycle.md",
+        "scripting.md",
+        "actions.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "07.02",
+      "title": "Advance gate epochs and reject pre-reset completions",
+      "scope": "Publish reset events and per-gate monotonic epochs, clear result/waiver selections and bind all later results to new tickets. Preserve old results as history. Guard stale APIs and scripts that submit a completion after reset.",
+      "acceptance": "A run begun before reset never clears the current gate just because it finishes afterward. Reattaching identical old bytes cannot bypass the epoch. An exact retry increments once.",
+      "verification": "Use barriers for run-start/reset/run-finish, result-import after reset, duplicate reset requests and same message across new genuine cycles.",
+      "requires": [
+        "07.01"
+      ],
+      "after": [],
+      "priority": 80,
+      "unit": null,
+      "docs": [
+        "reset.md",
+        "lifecycle.md",
+        "scripting.md",
+        "actions.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "07.03",
+      "title": "Derive downstream staleness without inventing unrelated resets",
+      "scope": "Propagate validity impact through consumes edges and aggregates, not numeric order or organizational membership. Leave downstream epochs unchanged unless explicitly targeted, while making dependent conclusions unusable with explanatory dependency paths.",
+      "acceptance": "Resetting integration cannot reset independent unit. A package certification consuming integration becomes stale even when its files are unchanged. Readiness-only dependencies block use without fabricating a failed run.",
+      "verification": "Test diamonds, mixed edge types, stale aggregates and selective explicit downstream resets.",
+      "requires": [
+        "07.02"
+      ],
+      "after": [],
+      "priority": 80,
+      "unit": null,
+      "docs": [
+        "reset.md",
+        "lifecycle.md",
+        "scripting.md",
+        "actions.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "07.04",
+      "title": "Compose resets with batches and enforce anti-laundering semantics",
+      "scope": "Allow reset operations in the shared batch protocol. Specify operation order, bind newly created epochs to later operations, and refuse same-batch old-ticket clearance or stale reuse. Fresh post-reset ticket issuance is separate from importing pre-reset execution.",
+      "acceptance": "A batch cannot reset then restore the same historical clearance under a new label. All named effects publish together or remain recoverably pending; previews enumerate every epoch change.",
+      "verification": "Test valid multi-gate reset, mixed invalid batch, reset/result conflicts, cancellation and request recovery.",
+      "requires": [
+        "07.03",
+        "09.03"
+      ],
+      "after": [],
+      "priority": 80,
+      "unit": null,
+      "docs": [
+        "reset.md",
+        "lifecycle.md",
+        "scripting.md",
+        "actions.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "07.05",
+      "title": "Integrate reset with policy revisions and action preparation",
+      "scope": "Advance or invalidate relevant clearance bindings when acceptance/input contracts change. A reset invalidates unconsumed prepared action permissions; races with an external Git action are recorded as unresolved or observed-unqualified, never retroactively certified.",
+      "acceptance": "No local reset claims to roll back a Git commit. A finalized historical qualification requires a new successor case or explicit challenge event rather than in-place reset.",
+      "verification": "Test reset before/after prepare, reset overlapping action observation, policy narrowing, closed-case refusal and exact finalization retry.",
+      "requires": [
+        "07.04",
+        "11.03"
+      ],
+      "after": [],
+      "priority": 80,
+      "unit": null,
+      "docs": [
+        "reset.md",
+        "lifecycle.md",
+        "scripting.md",
+        "actions.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "G07.1",
+      "title": "Accept manual reset and stale-result barriers",
+      "scope": "Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.",
+      "acceptance": "Some/all checks reset atomically with retained history, distinct epochs and safe in-flight/action behavior. Automatic input staleness remains a different operation. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.",
+      "verification": "Run direct CLI and bulk-API reset scenarios, including late results and competing action observations. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.",
+      "requires": [],
+      "after": [],
+      "priority": 89,
+      "unit": null,
+      "docs": [
+        "reset.md",
+        "lifecycle.md",
+        "scripting.md",
+        "actions.md"
+      ],
+      "boundary": "Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence."
+    },
+    {
+      "id": "08.01",
+      "title": "Implement explicit initialization and scoped context discovery",
+      "scope": "Add init, begin, explicit qualification selection and state-root configuration with deterministic precedence. Refuse ambiguous repository/worktree/current-case context instead of guessing. Keep init separate from inspection.",
+      "acceptance": "A temporary script can operate from outside the checkout with explicit IDs. No command creates a Git commit, fetches data or writes evidence into the source tree merely to initialize.",
+      "verification": "Test ordinary directories, multiple worktrees/cases, relocated roots, environment overrides, read-only paths and uninitialized help.",
+      "requires": [
+        "02.05",
+        "05.01"
+      ],
+      "after": [],
+      "priority": 90,
+      "unit": null,
+      "docs": [
+        "cli.md",
+        "workflows.md",
+        "configuration.md",
+        "security.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "08.02",
+      "title": "Expose recording, gate checking and candidate refresh",
+      "scope": "Add record/done, attempt start/finish, check and refresh commands with message/file/directory evidence and explicit candidate binding. Keep done as a passed-result convenience, not a separate validation path.",
+      "acceptance": "Readiness failures are distinct from malformed input. Missing required checks, stale results and unknown input domains cannot return a ready status. Refresh does not rerun tests.",
+      "verification": "Exercise complete minimal workflows with all three evidence types, failure reports, incompatible candidates and policy dispositions.",
+      "requires": [
+        "08.01",
+        "05.05",
+        "06.06"
+      ],
+      "after": [],
+      "priority": 90,
+      "unit": null,
+      "docs": [
+        "cli.md",
+        "workflows.md",
+        "configuration.md",
+        "security.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "08.03",
+      "title": "Expose reset, impact and rule-test with coherent previews",
+      "scope": "Add some/all reset commands, impact comparisons and policy rule tests. Show exact targeted gates, implicit derived staleness, retained unaffected results and expected revisions before consequential mutations.",
+      "acceptance": "A stale --all preview cannot silently include or omit a new gate. Human explanations distinguish reset-required from changed-input staleness. CLI and API reset semantics agree.",
+      "verification": "Run the unit/integration example plus all-gate reset, pending gate reset and stale-preview conflicts.",
+      "requires": [
+        "08.02",
+        "07.03"
+      ],
+      "after": [],
+      "priority": 90,
+      "unit": null,
+      "docs": [
+        "cli.md",
+        "workflows.md",
+        "configuration.md",
+        "security.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "08.04",
+      "title": "Provide focused status, history and evidence inspection",
+      "scope": "Implement why-not-ready output, exact action-use lookup and paginated history/evidence views with escaped paths and text. Report total/matched/displayed counts and explicit unavailable/deleted/withdrawn evidence states.",
+      "acceptance": "Pagination never affects readiness evaluation. An old pass is visible historically without being shown as current clearance. Terminal controls cannot affect rendering.",
+      "verification": "Test filters, empty/large views, invalid encodings, corrupt records, history after reset and escaped control content.",
+      "requires": [
+        "08.03",
+        "05.06",
+        "04.06"
+      ],
+      "after": [],
+      "priority": 90,
+      "unit": null,
+      "docs": [
+        "cli.md",
+        "workflows.md",
+        "configuration.md",
+        "security.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "08.05",
+      "title": "Stabilize JSON envelopes, errors and process exit behavior",
+      "scope": "Define versioned command identifiers, success/results, typed error codes and publication-status fields. Keep machine output separate from runner chatter. Preserve committed-operation receipts when output fails.",
+      "acceptance": "Scripts never classify failures by English text. Not-ready, conflict, pending recovery, unsupported and already-applied results are distinguishable. Broken output pipes never cause an operation replay.",
+      "verification": "Test every public command envelope, usage before discovery, signals, buffered flush failures and mutation followed by closed stdout.",
+      "requires": [
+        "08.04"
+      ],
+      "after": [],
+      "priority": 90,
+      "unit": null,
+      "docs": [
+        "cli.md",
+        "workflows.md",
+        "configuration.md",
+        "security.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "08.06",
+      "title": "Support safe stdin, explicit editors and offline completion",
+      "scope": "Acquire text/request input outside locks; define single stdin-consumer policy, literal filenames and explicit editor invocation. Provide metadata-only shell completion and help with no runner/adapter import side effects.",
+      "acceptance": "Omitted arguments do not trigger prompts in agent scripts. Editor conflicts retain useful drafts. Uninitialized or corrupt state cannot make completion initialize or repair the ledger.",
+      "verification": "Use fake editors, real stdin/pipe failures, quoted paths and available shell completion tests; document unexecuted shells.",
+      "requires": [
+        "08.05"
+      ],
+      "after": [],
+      "priority": 90,
+      "unit": null,
+      "docs": [
+        "cli.md",
+        "workflows.md",
+        "configuration.md",
+        "security.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "G08.1",
+      "title": "Accept ordinary CLI workflows and machine contracts",
+      "scope": "Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.",
+      "acceptance": "Human and JSON workflows expose the same correct candidate, evidence, applicability and reset semantics without hidden execution. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.",
+      "verification": "Run source/module/installed CLI scenarios and every typed failure family. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.",
+      "requires": [],
+      "after": [],
+      "priority": 99,
+      "unit": null,
+      "docs": [
+        "cli.md",
+        "workflows.md",
+        "configuration.md",
+        "security.md"
+      ],
+      "boundary": "Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence."
+    },
+    {
+      "id": "09.01",
+      "title": "Publish detached versioned Python API types and services",
+      "scope": "Expose Ledger.open, snapshots, exact queries, candidate handles, evidence handles, batch builders and typed receipts in ledgislate.api.v1. Keep all returned structures immutable or detached and accept ordinary user-written scripts.",
+      "acceptance": "The supported API requires no private imports or live mutable engine handles. Listing/querying does not execute project code, run tests or mutate current selection.",
+      "verification": "Run scripts outside the checkout against installed packages and mutation-isolation tests for every nested returned value.",
+      "requires": [
+        "05.05",
+        "06.06",
+        "02.05"
+      ],
+      "after": [],
+      "priority": 100,
+      "unit": null,
+      "docs": [
+        "scripting.md",
+        "api.md",
+        "cli.md",
+        "storage-and-recovery.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "09.02",
+      "title": "Define strict declarative batch requests and result receipts",
+      "scope": "Implement versioned JSON schema with request ID, target qualification(s), exact instance IDs, captured revisions and ordered operations. Reject unknown fields, duplicate/conflicting targets and ambiguous implicit scope; support stdin/file transport.",
+      "acceptance": "A request names every affected qualification for cross-case bulk operations in one state root. Cross-root transactions are explicitly unsupported. Query selectors resolve before application, not during publication.",
+      "verification": "Validate positive/negative request fixtures, Unicode/duplicates, explicit empty operations, schema versions and repeatability.",
+      "requires": [
+        "09.01"
+      ],
+      "after": [],
+      "priority": 100,
+      "unit": null,
+      "docs": [
+        "scripting.md",
+        "api.md",
+        "cli.md",
+        "storage-and-recovery.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "09.03",
+      "title": "Validate complete proposals and stage evidence without long locks",
+      "scope": "Apply all operations to one captured proposed generation, validate graph/epoch/policy effects and bind captured evidence handles. Preview reads/hashes inputs without managed writes; explicit stage may create pinned objects. Acquire the publication lock only for final validation/publication.",
+      "acceptance": "The tenth invalid operation cannot leave the first nine cleared. Preview is not a reservation; changed file bytes or relevant revisions conflict. External commands executed by the script are not rolled back.",
+      "verification": "Test long-running input acquisition with competing writers, changed file sources, whole-request failure and complete effect previews.",
+      "requires": [
+        "09.02",
+        "02.04",
+        "04.03"
+      ],
+      "after": [],
+      "priority": 100,
+      "unit": null,
+      "docs": [
+        "scripting.md",
+        "api.md",
+        "cli.md",
+        "storage-and-recovery.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "09.04",
+      "title": "Implement granular revision checks and retry receipts for bulk changes",
+      "scope": "Bind per-gate/qualification policy/candidate epochs and exact selected target population. Permit independently safe updates under explicit expected-field semantics while detecting conflicting results/reset/all-population changes. Preserve one durable receipt per request.",
+      "acceptance": "Same request/body returns the original applied receipt; different body conflicts. Concurrent disjoint gate results can succeed without lost updates, but reset and result on one epoch cannot both clear it.",
+      "verification": "Use barriers for overlapping/disjoint batches, reset conflicts, request-output loss and multiple recovery processes.",
+      "requires": [
+        "09.03"
+      ],
+      "after": [],
+      "priority": 100,
+      "unit": null,
+      "docs": [
+        "scripting.md",
+        "api.md",
+        "cli.md",
+        "storage-and-recovery.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "09.05",
+      "title": "Ship temporary Python and language-neutral bulk workflow examples",
+      "scope": "Provide an import-results script, a batch reset script, a scoped report-selection script and a second-language request producer. Bind imported report candidate/epoch provenance and supply dry-run output before applying.",
+      "acceptance": "Examples use only public APIs/protocols, require no source-tree imports and cannot promote imported assertions to directly observed execution. Unknown or mismatched reports are refused.",
+      "verification": "Execute the exact examples against installed code with valid, stale, mixed-invalid and reset-racing inputs.",
+      "requires": [
+        "09.04",
+        "07.04"
+      ],
+      "after": [],
+      "priority": 100,
+      "unit": null,
+      "docs": [
+        "scripting.md",
+        "api.md",
+        "cli.md",
+        "storage-and-recovery.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "09.06",
+      "title": "Qualify API and CLI semantic equivalence",
+      "scope": "Run identical operation streams through direct services, public Python API and JSON batch CLI; compare resulting identities, epochs, readiness, evidence provenance and recovery effects with controlled ID/clock sources.",
+      "acceptance": "Adapters cannot bypass checks or alter reset propagation. Error categories and externally visible publication states agree even when process output fails.",
+      "verification": "Use reference-operation replay, fault injection and source/installed execution. Record all three actual paths.",
+      "requires": [
+        "09.05",
+        "08.05"
+      ],
+      "after": [],
+      "priority": 100,
+      "unit": null,
+      "docs": [
+        "scripting.md",
+        "api.md",
+        "cli.md",
+        "storage-and-recovery.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "G09.1",
+      "title": "Accept the first-class bulk scripting interface",
+      "scope": "Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.",
+      "acceptance": "Temporary scripts perform efficient whole-request actions with exact input/revision binding and the same integrity guarantees as ordinary commands. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.",
+      "verification": "Run a many-gate import, a selective reset and a failed mixed batch through installed Python and JSON interfaces. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.",
+      "requires": [],
+      "after": [],
+      "priority": 109,
+      "unit": null,
+      "docs": [
+        "scripting.md",
+        "api.md",
+        "cli.md",
+        "storage-and-recovery.md"
+      ],
+      "boundary": "Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence."
+    },
+    {
+      "id": "10.01",
+      "title": "Run explicit argv commands against captured candidates",
+      "scope": "Connect run tickets to private materializations, argv/cwd invocation and declared environment overlays. Use no implicit shell; an explicit shell is a recorded executable. Never run catalogue prose or execute during status/check.",
+      "acceptance": "Execution receipts identify the materialized candidate and command. A check requiring staged inputs cannot be qualified by unrelated working-tree execution.",
+      "verification": "Run commands against partial staging, private snapshots and explicit workspace mode; verify original checkout/index unchanged.",
+      "requires": [
+        "03.05",
+        "05.02",
+        "08.05"
+      ],
+      "after": [],
+      "priority": 110,
+      "unit": null,
+      "docs": [
+        "execution.md",
+        "evidence.md",
+        "candidates.md",
+        "testing.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "10.02",
+      "title": "Capture processes, output, cancellation and incomplete runs honestly",
+      "scope": "Stream stdout/stderr to separate evidence objects with start/end/exit/signal records. Handle cancellation and supported process-group cleanup, background descendants and output exhaustion. Mark truncated or interrupted output explicitly.",
+      "acceptance": "No hanging child or broken output pipe leaves a passed gate. A process exit is not a claim that every descendant finished. The ledger lock is never held while a command runs.",
+      "verification": "Use flood, hang, signal, descendant, closed pipe and disk-full subprocesses with positive controls.",
+      "requires": [
+        "10.01"
+      ],
+      "after": [],
+      "priority": 110,
+      "unit": null,
+      "docs": [
+        "execution.md",
+        "evidence.md",
+        "candidates.md",
+        "testing.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "10.03",
+      "title": "Bind execution environment and non-file inputs",
+      "scope": "Capture declared toolchain, platform, runner flags, environment whitelist and external service/data versions. Keep secrets out by default and distinguish hashed declarations from independently observed values. Uncaptured material inputs remain unknown.",
+      "acceptance": "Environment-sensitive gates invalidate when their declared dimensions change. Exact source equality does not imply equal external services or tool versions.",
+      "verification": "Test variable/toolchain changes, missing environment dimensions, secret redaction and workspace drift classification.",
+      "requires": [
+        "10.02",
+        "06.03"
+      ],
+      "after": [],
+      "priority": 110,
+      "unit": null,
+      "docs": [
+        "execution.md",
+        "evidence.md",
+        "candidates.md",
+        "testing.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "10.04",
+      "title": "Validate structured reports and required test-instance coverage",
+      "scope": "Add a generic report contract with expected/discovered/executed case identities and outcomes, import provenance and original run ticket/candidate binding. Let gate policy specify no-skips, complete inventory and required matrix rows.",
+      "acceptance": "Exit zero with missing cases, wrong candidate, skipped required cases or truncated reports cannot clear a completeness gate. Unsupported report formats remain attachable evidence, not automatically validated passes.",
+      "verification": "Test zero cases, duplicate IDs, missing/failing/skipped cases, merged shards, stale reports and corrupted manifests.",
+      "requires": [
+        "10.03"
+      ],
+      "after": [],
+      "priority": 110,
+      "unit": null,
+      "docs": [
+        "execution.md",
+        "evidence.md",
+        "candidates.md",
+        "testing.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "10.05",
+      "title": "Expose captured execution workflows and explicit result selection",
+      "scope": "Provide run and import-report adapters with stable machine receipts. Allow automatic clearance only for a gate whose acceptance rule explicitly interprets the recorded outcome/report. Preserve interrupted/failed attempts without selecting old successes.",
+      "acceptance": "Recorded execution, policy evaluation and clearance selection remain separate records. Tests are not rerun merely because evidence is inspected or a hook runs.",
+      "verification": "Execute source/installed run/import workflows including a late result after reset and independent integration-only source changes.",
+      "requires": [
+        "10.04",
+        "07.02"
+      ],
+      "after": [],
+      "priority": 110,
+      "unit": null,
+      "docs": [
+        "execution.md",
+        "evidence.md",
+        "candidates.md",
+        "testing.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "G10.1",
+      "title": "Accept explicit execution capture and complete-check policies",
+      "scope": "Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.",
+      "acceptance": "Observed runs retain exact candidate/environment provenance and report completeness without overstating workspace isolation. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.",
+      "verification": "Run real process scenarios and structured report-negative controls. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.",
+      "requires": [],
+      "after": [],
+      "priority": 119,
+      "unit": null,
+      "docs": [
+        "execution.md",
+        "evidence.md",
+        "candidates.md",
+        "testing.md"
+      ],
+      "boundary": "Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence."
+    },
+    {
+      "id": "11.01",
+      "title": "Define action descriptors and a versioned state machine",
+      "scope": "Represent operation kind, repository/worktree scope, candidate, expected external state, policy, selected result vector and action ID. Define prepared, observed, finalized, aborted, unresolved and observed-unqualified states with allowed transitions.",
+      "acceptance": "Readiness and action preparation are distinct. A new commit, fast-forward ref update and artifact publication have different result descriptors. No ambiguous state maps to successful finalization.",
+      "verification": "Test every permitted/forbidden transition and duplicate observation using an independent model.",
+      "requires": [
+        "05.05",
+        "03.07",
+        "02.04"
+      ],
+      "after": [],
+      "priority": 120,
+      "unit": null,
+      "docs": [
+        "actions.md",
+        "lifecycle.md",
+        "storage-and-recovery.md",
+        "reset.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "11.02",
+      "title": "Prepare exact actions and pin required evidence",
+      "scope": "Refresh applicable inputs, check every gate/instance, capture epoch/revision/result vectors and pin necessary evidence before returning a short-lived preparation receipt. Define expiry and cancellation without holding locks during external work.",
+      "acceptance": "Stale input, reset or relevant policy changes invalidate unconsumed preparation. Preparation neither executes the action nor closes the case.",
+      "verification": "Test preparation with stale gates, missing evidence, expiration, duplicate request, ref drift and concurrent reset.",
+      "requires": [
+        "11.01"
+      ],
+      "after": [],
+      "priority": 120,
+      "unit": null,
+      "docs": [
+        "actions.md",
+        "lifecycle.md",
+        "storage-and-recovery.md",
+        "reset.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "11.03",
+      "title": "Observe and finalize verified external outcomes",
+      "scope": "Record externally observed facts under a typed verifier, compare result descriptor with preparation and current validity barriers, then finalize immutable action-use links. Inconclusive ordering or reset overlap produces unresolved/observed-unqualified data.",
+      "acceptance": "A supplied result ID is verified, not trusted. Finalization cannot bless a different tree/parents/ref transition or a preparation invalidated before observation. Already finalized retries return original receipts.",
+      "verification": "Test correct and mismatched result descriptors, observation-after-reset, late post hooks, repeated observations and output loss.",
+      "requires": [
+        "11.02"
+      ],
+      "after": [],
+      "priority": 120,
+      "unit": null,
+      "docs": [
+        "actions.md",
+        "lifecycle.md",
+        "storage-and-recovery.md",
+        "reset.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "11.04",
+      "title": "Reconcile crashes and distinguish external success from ledger failure",
+      "scope": "Implement action diagnosis and explicit reconciliation using durable intent, captured external observations and adapter verification. Recognize abort/no-op/partial outcomes and retain unresolved ambiguity without rerunning the external command.",
+      "acceptance": "Git success with missing final ledger write never returns advice to commit again. Missing proof cannot be reconstructed from newest HEAD alone. Recovery has no implicit network or history-rewrite side effect.",
+      "verification": "Kill before invocation, after external success, during observation and after finalization-before-output; test competing reconciliation.",
+      "requires": [
+        "11.03"
+      ],
+      "after": [],
+      "priority": 120,
+      "unit": null,
+      "docs": [
+        "actions.md",
+        "lifecycle.md",
+        "storage-and-recovery.md",
+        "reset.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "11.05",
+      "title": "Provide one non-Git action adapter and conformance harness",
+      "scope": "Implement a local artifact-publication descriptor/verification adapter and a public trusted adapter protocol. Verify expected digest and observed destination state while retaining caller-owned external execution; no hosted release integration required.",
+      "acceptance": "Generic actions use the same readiness, reset, evidence-pin and recovery contracts as Git. Adapter imports/execution occur only after explicit selection, outside ledger locks.",
+      "verification": "Run artifact digest mismatch, publication failure, changed destination and adapter crash conformance cases.",
+      "requires": [
+        "11.04"
+      ],
+      "after": [],
+      "priority": 120,
+      "unit": null,
+      "docs": [
+        "actions.md",
+        "lifecycle.md",
+        "storage-and-recovery.md",
+        "reset.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "G11.1",
+      "title": "Accept recoverable action finalization",
+      "scope": "Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.",
+      "acceptance": "External actions consume exact qualification results once, and every interrupted/ambiguous outcome remains truthfully classified. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.",
+      "verification": "Run real local artifact action and modeled Git observation cases with fault injection. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.",
+      "requires": [
+        "07.05"
+      ],
+      "after": [],
+      "priority": 129,
+      "unit": null,
+      "docs": [
+        "actions.md",
+        "lifecycle.md",
+        "storage-and-recovery.md",
+        "reset.md"
+      ],
+      "boundary": "Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence."
+    },
+    {
+      "id": "12.01",
+      "title": "Capture the effective commit invocation and supported modes",
+      "scope": "Resolve ordinary staged commits, --all, explicit path selection, --only, --include and alternate index behavior using a verified invocation adapter. Do not silently translate unsupported options into plain staged commits; report capabilities precisely.",
+      "acceptance": "The qualified candidate equals what the invocation intends to commit. Source and real index are not altered merely to inspect. Hooks that modify effective inputs require renewed qualification or mismatch refusal.",
+      "verification": "Create real repositories for each declared mode, partial staging, pathspec magic/quoting, executable modes and conflicting options.",
+      "requires": [
+        "11.03",
+        "03.03",
+        "10.05"
+      ],
+      "after": [],
+      "priority": 130,
+      "unit": null,
+      "docs": [
+        "git-integration.md",
+        "actions.md",
+        "candidates.md",
+        "workflows.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "12.02",
+      "title": "Wrap Git commit with durable prepare and observation",
+      "scope": "Add ledgislate git commit --qualification ... -- <git args> using operation identity handoff to cooperating hooks. Release all ledger locks around Git execution; preserve real Git output separately from machine receipts.",
+      "acceptance": "One wrapper invocation corresponds to one action receipt. Native Git failure is not a finalized action; native Git success plus ledger failure is visibly recoverable without rerunning commit.",
+      "verification": "Exercise commit success, cancellation, signing failure, editor failure, hook rejection, nested hook callbacks and crash-after-commit.",
+      "requires": [
+        "12.01"
+      ],
+      "after": [],
+      "priority": 130,
+      "unit": null,
+      "docs": [
+        "git-integration.md",
+        "actions.md",
+        "candidates.md",
+        "workflows.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "12.03",
+      "title": "Verify produced trees, parents and final commit metadata",
+      "scope": "Inspect the actual resulting object, algorithm-tagged ID, expected parent vector and configured metadata obligations. Compare final message at the appropriate boundary when a message gate exists, not at an early pre-commit assumption.",
+      "acceptance": "A correct tree with wrong parents or wrong metadata does not satisfy an action-sensitive gate. Post-commit mismatch remains observed-unqualified; no automatic reset/amend is used to hide it.",
+      "verification": "Test parent movement, altered messages, changed index by another hook, empty commits and commit object mismatch.",
+      "requires": [
+        "12.02"
+      ],
+      "after": [],
+      "priority": 130,
+      "unit": null,
+      "docs": [
+        "git-integration.md",
+        "actions.md",
+        "candidates.md",
+        "workflows.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "12.04",
+      "title": "Handle amend, detached and unborn commits without losing lineage",
+      "scope": "Represent amend as a rewrite-related action with new candidate/metadata/parent bindings; support ordinary first and detached commits. Retain original action receipts and capture mappings for the later rewrite subsystem.",
+      "acceptance": "Message-only amend may reuse content-scoped results but not invalidated message checks. Initial commits have explicit empty parent vectors, not fabricated HEADs.",
+      "verification": "Run first commit, detached commit, message-only and content-changing amend; inspect original/current receipt distinctions.",
+      "requires": [
+        "12.03"
+      ],
+      "after": [],
+      "priority": 130,
+      "unit": null,
+      "docs": [
+        "git-integration.md",
+        "actions.md",
+        "candidates.md",
+        "workflows.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "12.05",
+      "title": "Qualify reset races and unsupported commit invocation paths",
+      "scope": "Audit the wrapper/ref/hook ordering boundary with concurrent reset, source/index drift and competing commits. Refuse unverifiable action modes before invoking Git when possible; after Git success retain truthful nonqualifying outcomes.",
+      "acceptance": "No check reset can be undone by late commit finalization. No blanket claim covers Git invocations outside the configured adapter or cooperative hooks.",
+      "verification": "Use actual process barriers around Git and ledger publication; retain capability matrix and negative controls.",
+      "requires": [
+        "12.04",
+        "07.05"
+      ],
+      "after": [],
+      "priority": 130,
+      "unit": null,
+      "docs": [
+        "git-integration.md",
+        "actions.md",
+        "candidates.md",
+        "workflows.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "G12.1",
+      "title": "Accept qualified commit and amend workflows",
+      "scope": "Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.",
+      "acceptance": "Every claimed commit mode produces verified object/action receipts or a precise refusal/uncertainty, without stale clearance consumption. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.",
+      "verification": "Run source and installed commit scenarios with exact Git versions and reset/failure races. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.",
+      "requires": [],
+      "after": [],
+      "priority": 139,
+      "unit": null,
+      "docs": [
+        "git-integration.md",
+        "actions.md",
+        "candidates.md",
+        "workflows.md"
+      ],
+      "boundary": "Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence."
+    },
+    {
+      "id": "13.01",
+      "title": "Create branch and destination-bound integration cases",
+      "scope": "Capture branch source identity independently of labels and instantiate integration cases bound to exact source/destination tips, merge bases and strategy options. Link usable source-scoped evidence explicitly into the integration case.",
+      "acceptance": "Source branch checks do not alone qualify integration against a new destination. Branch rename does not change identity; tip movement changes candidate context.",
+      "verification": "Test branch rename/delete, target advancement, source-only evidence reuse and distinct worktrees.",
+      "requires": [
+        "12.03",
+        "03.07"
+      ],
+      "after": [],
+      "priority": 140,
+      "unit": null,
+      "docs": [
+        "git-integration.md",
+        "candidates.md",
+        "workflows.md",
+        "actions.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "13.02",
+      "title": "Capture and test proposed merge results without mutating the checkout",
+      "scope": "Use a supported Git merge-result construction path or isolated worktree with explicit strategy/config inputs. Model conflicts as incomplete candidates until a resolution is captured; no guessed result is qualified.",
+      "acceptance": "The candidate tested is the actual proposed integration tree. Missing objects, multiple-base ambiguity or unsupported strategy capabilities fail explicitly without fetching or resolving conflicts automatically.",
+      "verification": "Run clean/conflicted merges, changed strategies and target drift with manifest verification.",
+      "requires": [
+        "13.01",
+        "03.05"
+      ],
+      "after": [],
+      "priority": 140,
+      "unit": null,
+      "docs": [
+        "git-integration.md",
+        "candidates.md",
+        "workflows.md",
+        "actions.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "13.03",
+      "title": "Wrap merge commits and resumed conflict-resolution commits",
+      "scope": "Carry one action identity through merge preparation, conflict resolution, requalification and final commit observation. Handle --no-commit as an intermediate state rather than completed merge qualification consumption.",
+      "acceptance": "A conflict-resolution edit invalidates affected checks. A later git commit can finalize only the matching prepared/resumed merge action after exact result verification.",
+      "verification": "Test clean merge, conflicts/resolution, abort, --no-commit, interrupted handoff and an unrelated subsequent commit.",
+      "requires": [
+        "13.02"
+      ],
+      "after": [],
+      "priority": 140,
+      "unit": null,
+      "docs": [
+        "git-integration.md",
+        "candidates.md",
+        "workflows.md",
+        "actions.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "13.04",
+      "title": "Handle fast-forward and squash as different action outcomes",
+      "scope": "Verify old/new destination refs for fast-forward without expecting a newly created commit. Represent squash preparation separately from its later single-parent commit and retain source/destination context.",
+      "acceptance": "A squash operation that only stages content does not prematurely close the eventual commit qualification. A no-op up-to-date merge is recorded as no action where appropriate.",
+      "verification": "Run fast-forward, ff-only failure, no-op merge, squash then edit/commit, and destination movement races.",
+      "requires": [
+        "13.03"
+      ],
+      "after": [],
+      "priority": 140,
+      "unit": null,
+      "docs": [
+        "git-integration.md",
+        "candidates.md",
+        "workflows.md",
+        "actions.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "13.05",
+      "title": "Explain and requalify merge-context changes",
+      "scope": "Reuse only gates whose declared inputs remain equivalent when source/destination/strategy change. Keep original integration receipts and reasons; unsupported remote-host merge events require explicit imported observations and cannot claim local enforcement.",
+      "acceptance": "Content-only gates and action-context gates can diverge in applicability. No source branch label or patch correspondence alone preserves integration clearance.",
+      "verification": "Run target-only changes, identical resulting trees with changed parents, imported merge receipts and deleted refs.",
+      "requires": [
+        "13.04",
+        "06.05"
+      ],
+      "after": [],
+      "priority": 140,
+      "unit": null,
+      "docs": [
+        "git-integration.md",
+        "candidates.md",
+        "workflows.md",
+        "actions.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "G13.1",
+      "title": "Accept branch and merge qualification modes",
+      "scope": "Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.",
+      "acceptance": "Merge commits, conflict resumes, fast-forwards, squash preparation/commit and no-op outcomes have correct separate accounting. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.",
+      "verification": "Run the real Git action matrix with final object/ref checks and current evidence bindings. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.",
+      "requires": [],
+      "after": [],
+      "priority": 149,
+      "unit": null,
+      "docs": [
+        "git-integration.md",
+        "candidates.md",
+        "workflows.md",
+        "actions.md"
+      ],
+      "boundary": "Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence."
+    },
+    {
+      "id": "14.01",
+      "title": "Install and remove owned hook components without clobbering others",
+      "scope": "Discover effective hook paths and supported Git capabilities. Install explicit forwarding integration with ownership manifests, backups or composition instructions. Refuse ambiguous existing-hook composition instead of overwriting user files.",
+      "acceptance": "Uninstall removes only unchanged owned components and preserves unrelated hooks/config. Worktree/common hook scope is explicit; paths/argv are safely quoted.",
+      "verification": "Test core.hooksPath, existing hooks, edited owned hooks, partial installation, worktrees and paths with spaces.",
+      "requires": [
+        "12.05",
+        "13.05"
+      ],
+      "after": [],
+      "priority": 150,
+      "unit": null,
+      "docs": [
+        "hooks.md",
+        "git-integration.md",
+        "actions.md",
+        "security.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "14.02",
+      "title": "Check effective commit candidates in pre-commit integration",
+      "scope": "Honor hook-provided index context and action IDs. Perform short readiness checks using exact current candidate and recorded evidence; never run the whole suite under the hook or assume early message availability.",
+      "acceptance": "A pre-commit pass is not action finalization. --no-verify and uninstrumented paths remain documented bypasses; the feature is cooperative accounting.",
+      "verification": "Run plain/wrapped commits, alternate indexes, bypassed hooks and modified candidate rejection.",
+      "requires": [
+        "14.01"
+      ],
+      "after": [],
+      "priority": 150,
+      "unit": null,
+      "docs": [
+        "hooks.md",
+        "git-integration.md",
+        "actions.md",
+        "security.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "14.03",
+      "title": "Observe post-commit outcomes and persist recovery spools",
+      "scope": "Make post-commit callbacks idempotent, verify matching action descriptors and durably spool observations when immediate finalization cannot finish. Mark unmatched observations as such rather than selecting the newest open qualification.",
+      "acceptance": "A post-hook failure cannot undo Git and must not report an external failure as if no commit exists. Duplicate wrapper/hook observations converge.",
+      "verification": "Test duplicate callbacks, state-root write failure, post-hook interruption and multiple open cases.",
+      "requires": [
+        "14.02"
+      ],
+      "after": [],
+      "priority": 150,
+      "unit": null,
+      "docs": [
+        "hooks.md",
+        "git-integration.md",
+        "actions.md",
+        "security.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "14.04",
+      "title": "Integrate pre-merge-commit and post-merge with mode-specific semantics",
+      "scope": "Bind clean automatic merges to exact result candidates; route separately resolved conflict commits through commit integration. Interpret post-merge squash flags and fast-forward outcomes without pretending a universal pre-merge hook exists.",
+      "acceptance": "No documented coverage extends beyond actual installed hooks and verified modes. Squash preparation does not masquerade as commit consumption.",
+      "verification": "Exercise automatic/conflicted/ff/squash merges with real hooks and receipt comparisons.",
+      "requires": [
+        "14.03"
+      ],
+      "after": [],
+      "priority": 150,
+      "unit": null,
+      "docs": [
+        "hooks.md",
+        "git-integration.md",
+        "actions.md",
+        "security.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "14.05",
+      "title": "Add narrowly scoped reference-transaction verification",
+      "scope": "Optionally inspect proposed old/new reference updates at prepared/committed/aborted phases using a known action token and supported Git version. Keep checks short and avoid blocking unrelated fetch/reset/rebase intermediate refs.",
+      "acceptance": "Only owned, matching action scopes enforce qualification. Lock ordering cannot deadlock Git callbacks and the ledger; absent token behavior is explicit policy, not guessing.",
+      "verification": "Use multi-ref transactions, aborts, nested callbacks, unrelated refs and competing writers with process barriers.",
+      "requires": [
+        "14.04"
+      ],
+      "after": [],
+      "priority": 150,
+      "unit": null,
+      "docs": [
+        "hooks.md",
+        "git-integration.md",
+        "actions.md",
+        "security.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "14.06",
+      "title": "Capture checkout and rewrite observations without unsafe inference",
+      "scope": "Optionally record label/tip movement and post-rewrite mapping spools. Resolve them through the lineage service; do not automatically clear checks, reset all history or follow arbitrary reflog guesses.",
+      "acceptance": "Hooks remain small, idempotent and nonexecuting with respect to checks. Compaction never runs in Git callbacks.",
+      "verification": "Run checkout/amend/rebase and lost callback recovery tests; verify unchanged evidence and no recursive hook activity.",
+      "requires": [
+        "14.05",
+        "15.02"
+      ],
+      "after": [],
+      "priority": 150,
+      "unit": null,
+      "docs": [
+        "hooks.md",
+        "git-integration.md",
+        "actions.md",
+        "security.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "G14.1",
+      "title": "Accept optional hooks and honest enforcement coverage",
+      "scope": "Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.",
+      "acceptance": "Installed integrations preserve user hooks, avoid deadlocks and report actual supported action coverage and recovery behavior. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.",
+      "verification": "Run install/use/uninstall plus pre/post/ref callback fault cases against actual Git. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.",
+      "requires": [],
+      "after": [],
+      "priority": 159,
+      "unit": null,
+      "docs": [
+        "hooks.md",
+        "git-integration.md",
+        "actions.md",
+        "security.md"
+      ],
+      "boundary": "Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence."
+    },
+    {
+      "id": "15.01",
+      "title": "Define validated rewrite mapping and event schemas",
+      "scope": "Represent one-to-one, many-to-one, one-to-many, dropped and unknown rewrite relations with repository identity, operation kind, original/new IDs and source provenance. Reject conflicting mappings, cycles and ambiguous object formats.",
+      "acceptance": "Split/squash mappings preserve every original identity and cannot blindly clone gate clearance. Missing objects may preserve lineage claims but make verification unknown.",
+      "verification": "Test amend/rebase/squash/split/drop fixtures, duplicate exact mappings and conflicting relations.",
+      "requires": [
+        "11.03",
+        "03.02"
+      ],
+      "after": [],
+      "priority": 160,
+      "unit": null,
+      "docs": [
+        "lineage.md",
+        "git-integration.md",
+        "invalidation.md",
+        "domain-model.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "15.02",
+      "title": "Import explicit mappings and native post-rewrite input",
+      "scope": "Parse actual post-rewrite stdin and separately support a versioned explicit mapping file for tools that do not call the hook. Capture bytes once, preserve invocation identity and publish mapping imports idempotently.",
+      "acceptance": "No branch-name or newest-commit heuristic invents a rewrite map. Unknown trailing/native fields follow a deliberate version policy rather than silent truncation.",
+      "verification": "Run actual amend/rebase/squash callbacks and explicit split/drop imports with bad input and interrupted publication.",
+      "requires": [
+        "15.01",
+        "12.04"
+      ],
+      "after": [],
+      "priority": 160,
+      "unit": null,
+      "docs": [
+        "lineage.md",
+        "git-integration.md",
+        "invalidation.md",
+        "domain-model.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "15.03",
+      "title": "Reevaluate result applicability across related objects",
+      "scope": "Use exact content/input projections, reset barriers, action-context requirements and evidence provenance to determine candidate reuse. Patch-id may generate a candidate correspondence suggestion only; never a qualifying equality decision.",
+      "acceptance": "Metadata-only rewrites may retain source checks but invalidate metadata gates. Changed rebase bases invalidate integration-sensitive results. Manual resets survive every rewrite mapping.",
+      "verification": "Test byte-equal trees with changed parents, changed bases, whitespace-only patch-id collisions, split/squash and reset epochs.",
+      "requires": [
+        "15.02",
+        "06.05",
+        "07.02"
+      ],
+      "after": [],
+      "priority": 160,
+      "unit": null,
+      "docs": [
+        "lineage.md",
+        "git-integration.md",
+        "invalidation.md",
+        "domain-model.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "15.04",
+      "title": "Reconcile missing observations and maintain inspectable lineage",
+      "scope": "Use retained mapping records and external object verification to reconcile missed hooks. Treat reflogs as optional recovery hints with explicit availability, not permanent authority. Provide forward/backward lineage views and orphaned-ref labels.",
+      "acceptance": "Garbage-collected objects or expired reflogs never cause fabricated continuity. Original qualified action receipts remain unchanged; current aliases cannot rebind historical identity.",
+      "verification": "Test object loss, reflog expiry, branch deletion/rename, multiple possible mappings and conflicting concurrent imports.",
+      "requires": [
+        "15.03"
+      ],
+      "after": [],
+      "priority": 160,
+      "unit": null,
+      "docs": [
+        "lineage.md",
+        "git-integration.md",
+        "invalidation.md",
+        "domain-model.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "G15.1",
+      "title": "Accept rewrite lineage without false requalification",
+      "scope": "Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.",
+      "acceptance": "Provided mappings preserve accounting through amend, rebase and broader rewrites while every reused clearance passes its actual applicability contract. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.",
+      "verification": "Run real rewrite scenarios plus explicit split/drop mappings and retained-history inspection. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.",
+      "requires": [],
+      "after": [],
+      "priority": 169,
+      "unit": null,
+      "docs": [
+        "lineage.md",
+        "git-integration.md",
+        "invalidation.md",
+        "domain-model.md"
+      ],
+      "boundary": "Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence."
+    },
+    {
+      "id": "16.01",
+      "title": "Implement retention policy classes, stages and injectable clocks",
+      "scope": "Define ordered age thresholds relative to last applicable case closure/use with explicit policy snapshots. Support different passing/failing/release classes, multiple compaction stages and manual pins. Distinguish expiry of validity from storage age.",
+      "acceptance": "Changing retention policy does not silently delete evidence on read. Clock rollback/skew and open cases are conservative. Stage definitions cannot confuse compression with lossy summarization.",
+      "verification": "Test threshold boundaries, UTC timestamps, clock shifts, reopened/successor cases, policy revisions and class conflicts.",
+      "requires": [
+        "04.06",
+        "11.04"
+      ],
+      "after": [],
+      "priority": 170,
+      "unit": null,
+      "docs": [
+        "retention.md",
+        "evidence.md",
+        "storage-and-recovery.md",
+        "configuration.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "16.02",
+      "title": "Compute live references and retention holds across cases/actions",
+      "scope": "Find all active result selections, open cases, prepared/unresolved actions, staged imports, explicit pins and shared blob references. Build a reachability-based deletion proposal tied to one generation.",
+      "acceptance": "An object is not collectible merely because one attachment aged out. Deletion cannot break action recovery or active qualification requirements. Finite graphs are fully traversed.",
+      "verification": "Test shared evidence, multiple closed/open cases, pinned derivatives, staging leases and deep reference graphs.",
+      "requires": [
+        "16.01"
+      ],
+      "after": [],
+      "priority": 170,
+      "unit": null,
+      "docs": [
+        "retention.md",
+        "evidence.md",
+        "storage-and-recovery.md",
+        "configuration.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "16.03",
+      "title": "Implement reversible lossless compression and packing",
+      "scope": "Add representation objects that preserve original digest, size and exact decompressed bytes. Verify new representations before changing locators, keep recovery intent and handle partial packs safely.",
+      "acceptance": "Compression does not change evidence identity or provenance. A corrupt compressed representation cannot be reported as available original evidence.",
+      "verification": "Test round trips for text/binary/directories, corrupted packs, failures before/after locator publication and duplicate content.",
+      "requires": [
+        "16.02"
+      ],
+      "after": [],
+      "priority": 170,
+      "unit": null,
+      "docs": [
+        "retention.md",
+        "evidence.md",
+        "storage-and-recovery.md",
+        "configuration.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "16.04",
+      "title": "Create explicit lossy derivatives without laundering their authority",
+      "scope": "Support declared report extraction/summaries as new evidence objects with source references, transformation identity/config and completeness/loss annotations. Execute optional transformations explicitly outside locks; no implicit model call.",
+      "acceptance": "A derivative cannot claim facts missing from its source or substitute for original-byte requirements. Removing originals reduces future reuse where policy requires them, while retaining historical accounting.",
+      "verification": "Test failed/partial transforms, missing source reports, hallucinated completeness fields, pinned originals and multiple reduction stages.",
+      "requires": [
+        "16.03"
+      ],
+      "after": [],
+      "priority": 170,
+      "unit": null,
+      "docs": [
+        "retention.md",
+        "evidence.md",
+        "storage-and-recovery.md",
+        "configuration.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "16.05",
+      "title": "Delete eligible payloads with tombstones and retained minimal receipts",
+      "scope": "Publish availability transitions before reclaiming now-unreferenced bytes. Retain evidence identities, action-use links and deletion-policy receipts without duplicating messages/logs in journals. Define explicit all-metadata purge separately from ordinary retention.",
+      "acceptance": "A deleted payload is reported deleted-by-policy, not corrupt or passed anew. Ordinary retention cannot erase reset epochs, request identities needed for recovery or action history.",
+      "verification": "Inspect every on-disk representation for retained message bodies after deletion; test shared blobs, derivation references and missing-byte recovery.",
+      "requires": [
+        "16.04"
+      ],
+      "after": [],
+      "priority": 170,
+      "unit": null,
+      "docs": [
+        "retention.md",
+        "evidence.md",
+        "storage-and-recovery.md",
+        "configuration.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "16.06",
+      "title": "Make reclamation race-safe, resumable and policy-visible",
+      "scope": "Revalidate generation and live holds before destructive unlink, coordinate new references/staging with collection, and recover compaction/deletion crashes. Provide maintenance plan/apply and retained receipts; no automatic work in hooks/status.",
+      "acceptance": "A concurrent new pin/import/action cannot lose required bytes to an old deletion preview. Unrelated retained objects remain intact after interrupted maintenance.",
+      "verification": "Use barrier races for GC versus capture/pin/prepare, disk failures, process kills and exact retry; verify root reachability.",
+      "requires": [
+        "16.05",
+        "09.04"
+      ],
+      "after": [],
+      "priority": 170,
+      "unit": null,
+      "docs": [
+        "retention.md",
+        "evidence.md",
+        "storage-and-recovery.md",
+        "configuration.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "G16.1",
+      "title": "Accept staged retention and safe evidence reclamation",
+      "scope": "Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.",
+      "acceptance": "Configured multiple stages reduce/delete evidence without confusing derivative availability, historical clearance and present reuse eligibility. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.",
+      "verification": "Advance an injected clock through every stage with active holds, shared blobs and crash recovery. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.",
+      "requires": [],
+      "after": [],
+      "priority": 179,
+      "unit": null,
+      "docs": [
+        "retention.md",
+        "evidence.md",
+        "storage-and-recovery.md",
+        "configuration.md"
+      ],
+      "boundary": "Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence."
+    },
+    {
+      "id": "17.01",
+      "title": "Implement full structural and payload integrity checking",
+      "scope": "Verify generation chains, record references, policy revisions, result bindings, epoch monotonicity, manifests and optionally every retained payload representation. Distinguish missing retained objects from legitimately deleted evidence.",
+      "acceptance": "A successful structural check is not test execution evidence. Partial verification explicitly reports its scope and cannot stand in for full evidence integrity.",
+      "verification": "Mutate one field/blob/reference at a time and prove detection; test deep graphs, unknown schemas and deleted-byte tombstones.",
+      "requires": [
+        "16.05",
+        "02.06"
+      ],
+      "after": [],
+      "priority": 180,
+      "unit": null,
+      "docs": [
+        "operations.md",
+        "storage-and-recovery.md",
+        "evidence.md",
+        "security.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "17.02",
+      "title": "Expose diagnosis, explicit recovery and projection rebuild",
+      "scope": "Add read-only diagnosis of interrupted publication/actions, corrupt projections and orphan staging. Explicit commands recover recognized operations or rebuild derived data from authoritative records without rewriting history.",
+      "acceptance": "Diagnosis never mutates state. Unrecognized corruption requires a visible repair decision rather than guessed reconstruction. Rebuilt views reflect the same immutable receipts.",
+      "verification": "Test interrupted transactions, altered policy, missing projection, ambiguous Git action and rejected unsafe repair.",
+      "requires": [
+        "17.01"
+      ],
+      "after": [],
+      "priority": 180,
+      "unit": null,
+      "docs": [
+        "operations.md",
+        "storage-and-recovery.md",
+        "evidence.md",
+        "security.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "17.03",
+      "title": "Export and import portable qualification records explicitly",
+      "scope": "Package selected cases/policies/manifests/evidence with declared scope and integrity inventory. Import into local state with source identities and provenance retained, avoiding automatic repository matching or trust upgrades.",
+      "acceptance": "Metadata-only exports state missing payloads. Imported results remain imported; local repository/worktree attachment is explicit. Reset barriers and historical action bindings survive round trips.",
+      "verification": "Round-trip full/metadata-only exports, duplicate IDs, conflicting histories, hostile archive paths and imported action claims.",
+      "requires": [
+        "17.02",
+        "09.04"
+      ],
+      "after": [],
+      "priority": 180,
+      "unit": null,
+      "docs": [
+        "operations.md",
+        "storage-and-recovery.md",
+        "evidence.md",
+        "security.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "17.04",
+      "title": "Create and restore consistent backups with operational guidance",
+      "scope": "Back up a reachable generation and relevant evidence/pending operations, verify after restore and require explicit workspace rebinding. Document local-state loss, retention behavior, unsupported filesystems and disaster recovery.",
+      "acceptance": "Backup restore cannot silently reset epochs or treat stale external action observations as current permission. Live partial file copies are not called coherent backups.",
+      "verification": "Run backups while writers/GC operate, restore to a new path and verify missing/inconsistent object detection.",
+      "requires": [
+        "17.03"
+      ],
+      "after": [],
+      "priority": 180,
+      "unit": null,
+      "docs": [
+        "operations.md",
+        "storage-and-recovery.md",
+        "evidence.md",
+        "security.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "G17.1",
+      "title": "Accept integrity and local maintenance workflows",
+      "scope": "Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.",
+      "acceptance": "Operators can inspect, preserve and recover local accounting without inventing proof or accidentally executing checks. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.",
+      "verification": "Run backup/export/import/recovery workflows from an installed build with corrupted and incomplete controls. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.",
+      "requires": [],
+      "after": [],
+      "priority": 189,
+      "unit": null,
+      "docs": [
+        "operations.md",
+        "storage-and-recovery.md",
+        "evidence.md",
+        "security.md"
+      ],
+      "boundary": "Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence."
+    },
+    {
+      "id": "18.01",
+      "title": "Audit hostile inputs, path boundaries and secret retention",
+      "scope": "Audit JSON/Markdown/path/argv boundaries, symlinks/special files, terminal escapes, external commands and archive import. Ensure logs/messages can actually be deleted and capture whitelist defaults avoid credentials.",
+      "acceptance": "Malformed input causes typed failures before publication, not tracebacks/hangs. No claimed sandbox or encryption guarantee is implied by hashing or worker separation.",
+      "verification": "Run hostile corpora, real FIFO/descriptor/permission probes, path traversal, control-character output and secret canary scans.",
+      "requires": [
+        "17.04",
+        "10.05",
+        "14.06"
+      ],
+      "after": [],
+      "priority": 190,
+      "unit": null,
+      "docs": [
+        "performance.md",
+        "security.md",
+        "testing.md",
+        "architecture.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "18.02",
+      "title": "Measure and optimize storage, projection and query work",
+      "scope": "Measure many cases/gates/results and large evidence inventories. Keep per-gate historical scans and whole-history rewrites out of ordinary operations; optimize indexes and structural sharing only against semantic oracles.",
+      "acceptance": "No arbitrary maximum number of checks, files, dependencies or directory depth silently changes readiness. Budgets produce explicit failure/unknown and retain retryable state.",
+      "verification": "Use structural operation counts, peak memory and identical-input timings with environment details; compare complete outputs against simple models.",
+      "requires": [
+        "18.01",
+        "06.07"
+      ],
+      "after": [],
+      "priority": 190,
+      "unit": null,
+      "docs": [
+        "performance.md",
+        "security.md",
+        "testing.md",
+        "architecture.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "18.03",
+      "title": "Audit lock ordering and concurrent external-action paths",
+      "scope": "Review every writer, capture, script, run, hook, maintenance and recovery interaction. Add deterministic barriers and deadlock-negative tests; prohibit executing arbitrary code or waiting on Git under ledger locks.",
+      "acceptance": "Independent cases can make progress, conflicting same-epoch operations serialize safely, and hooks cannot recursively deadlock finalization. Lock wait policy is explicit.",
+      "verification": "Execute concurrent reset/result/prepare/GC/recovery permutations with real processes and retained traces.",
+      "requires": [
+        "18.02"
+      ],
+      "after": [],
+      "priority": 190,
+      "unit": null,
+      "docs": [
+        "performance.md",
+        "security.md",
+        "testing.md",
+        "architecture.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "18.04",
+      "title": "Verify pure reads and optional execution boundaries",
+      "scope": "Instrument status, check, impact, history, rule-test, help and completion for hidden writes, source execution, automatic downloads or compaction. Separate explicit provider/runner loading from metadata reads.",
+      "acceptance": "Ordinary inspection is usable offline and read-only. Current applicability is computed without persistent watcher state and cannot be stale solely because a callback was missed.",
+      "verification": "Use positive-controlled filesystem/network/import sentinels and remove hook/watcher observations before live checking.",
+      "requires": [
+        "18.03"
+      ],
+      "after": [],
+      "priority": 190,
+      "unit": null,
+      "docs": [
+        "performance.md",
+        "security.md",
+        "testing.md",
+        "architecture.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "G18.1",
+      "title": "Accept measured hardening without semantic caps",
+      "scope": "Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.",
+      "acceptance": "Measured improvements preserve full results, concurrency safety and all truthfulness boundaries; unsupported environments remain visible. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.",
+      "verification": "Run the complete hardening corpus and compare all optimized decisions to retained reference oracles. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.",
+      "requires": [],
+      "after": [],
+      "priority": 199,
+      "unit": null,
+      "docs": [
+        "performance.md",
+        "security.md",
+        "testing.md",
+        "architecture.md"
+      ],
+      "boundary": "Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence."
+    },
+    {
+      "id": "19.01",
+      "title": "Complete model-based and mutation-based invariant coverage",
+      "scope": "Map every requirement to focused production tests and integrated witnesses. Generate deterministic operation traces for results, resets, refreshes, policy changes, preparation, observations, retention and recovery.",
+      "acceptance": "The crosswalk includes manual some/all reset, selective unit/integration invalidation, unknown inputs, epoch barriers and every originally requested capability. Broken reference/production behavior triggers independent expectations.",
+      "verification": "Run exhaustive small states plus seeded large traces and mutation negative controls; retain seeds/case IDs.",
+      "requires": [
+        "G07.1",
+        "G09.1",
+        "G16.1",
+        "G18.1"
+      ],
+      "after": [],
+      "priority": 200,
+      "unit": null,
+      "docs": [
+        "testing.md",
+        "requirements.md",
+        "workflows.md",
+        "implementation-strategy.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "19.02",
+      "title": "Run complete agent workflows through CLI and temporary scripts",
+      "scope": "Execute begin/capture/checks/import/reset/refresh/prepare/finalize/inspect workflows in source and installed modes, using messages/files/directories and multiple worktrees. Exercise the exact supplied examples after replacing design placeholders.",
+      "acceptance": "No workflow directly edits ledger state or private imports. Script and CLI receipts agree; independent checks are retained only with matching declared input contracts.",
+      "verification": "Run example programs, full batch failures, reset races and history-after-compaction scenarios.",
+      "requires": [
+        "19.01",
+        "G08.1",
+        "G10.1"
+      ],
+      "after": [],
+      "priority": 200,
+      "unit": null,
+      "docs": [
+        "testing.md",
+        "requirements.md",
+        "workflows.md",
+        "implementation-strategy.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "19.03",
+      "title": "Run the real Git action and rewrite acceptance matrix",
+      "scope": "Cover every claimed staged/path/amend/merge/ff/squash/conflict/rebase mode with actual Git versions and configured hooks. Verify resulting trees/parents/ref movements and preserved original action receipts.",
+      "acceptance": "Missing hook coverage or unsupported Git capability remains a distinct limitation. Remote-host merge operations are not claimed locally enforced.",
+      "verification": "Execute wrapper-only, hooks-only and combined modes, bypass probes, reset overlap and explicit mapping recovery.",
+      "requires": [
+        "19.02",
+        "G12.1",
+        "G13.1",
+        "G14.1",
+        "G15.1"
+      ],
+      "after": [],
+      "priority": 200,
+      "unit": null,
+      "docs": [
+        "testing.md",
+        "requirements.md",
+        "workflows.md",
+        "implementation-strategy.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "19.04",
+      "title": "Run comprehensive crash and concurrent-publication qualification",
+      "scope": "Apply abrupt-death injection at every publication, action handoff and retention boundary. Cover exact retries and conflicting external edits with multiple independent processes rather than mock-only exceptions.",
+      "acceptance": "No fault yields a false pass, silent evidence loss or instruction to repeat an already successful Git action. Recovery outcomes are deterministic for the same recorded generation.",
+      "verification": "Run the maintained failpoint matrix, coherent-reader checks and GC/pin/result/reset/action races; retain all outcomes.",
+      "requires": [
+        "19.03",
+        "G17.1"
+      ],
+      "after": [],
+      "priority": 200,
+      "unit": null,
+      "docs": [
+        "testing.md",
+        "requirements.md",
+        "workflows.md",
+        "implementation-strategy.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "19.05",
+      "title": "Reconcile documentation, public schemas and executable examples",
+      "scope": "Replace speculative syntax with implemented commands only where delivered, retain clear planned/unsupported labels elsewhere, and validate local links plus example/schema drift. Verify every documented invariant has a maintained owner.",
+      "acceptance": "Documentation cannot advertise unimplemented behavior or universal platform guarantees. Rule grammar, reset semantics and API batch fields agree across files.",
+      "verification": "Run documentation/example tests and a requirement-to-test audit with missing-owner negative controls.",
+      "requires": [
+        "19.04",
+        "G01.1",
+        "G02.1",
+        "G03.1",
+        "G04.1",
+        "G05.1",
+        "G06.1",
+        "G11.1"
+      ],
+      "after": [],
+      "priority": 200,
+      "unit": null,
+      "docs": [
+        "testing.md",
+        "requirements.md",
+        "workflows.md",
+        "implementation-strategy.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "G19.1",
+      "title": "Accept the integrated Ledgislate feature set",
+      "scope": "Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.",
+      "acceptance": "All promised local qualification, reset/invalidation, scripting, Git/lineage, evidence and maintenance behavior is actually implemented and tested. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.",
+      "verification": "Review source/installed integration results and exact requirement ownership; preserve outstanding release-platform rows separately. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.",
+      "requires": [],
+      "after": [],
+      "priority": 209,
+      "unit": null,
+      "docs": [
+        "testing.md",
+        "requirements.md",
+        "workflows.md",
+        "implementation-strategy.md"
+      ],
+      "boundary": "Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence."
+    },
+    {
+      "id": "20.01",
+      "title": "Execute the declared runtime and platform matrix",
+      "scope": "Run the minimum supported Python and a selected newer supported interpreter on actual Linux and macOS local filesystems, with real Git/process/permission behavior. State exact Git/shell capabilities required by each adapter.",
+      "acceptance": "Claim only platform/runtime rows with actual unchanged-input execution. Missing hosts remain open requirements for a release claiming those hosts; configuration or emulation of labels is not evidence.",
+      "verification": "Run full test discovery and installed workflows per available row; preserve exact host/interpreter/Git identities and unexecuted rows.",
+      "requires": [
+        "G19.1"
+      ],
+      "after": [],
+      "priority": 210,
+      "unit": null,
+      "docs": [
+        "implementation-strategy.md",
+        "testing.md",
+        "operations.md",
+        "sources.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "20.02",
+      "title": "Build complete source distributions and isolated installations",
+      "scope": "Build ZIP/sdist/wheel from the frozen maintained inputs, include source/tests/fixtures/docs/schemas/examples and top-level Queuetie records, and exclude caches/locks/private runtime evidence. Keep Queuetie dev tooling outside the runtime wheel.",
+      "acceptance": "An extracted sdist builds a wheel that works outside the source checkout offline once declared build dependencies are provisioned. No invented license or network installation is included.",
+      "verification": "Compare member hashes/modes, run source and isolated-wheel smoke/complete required tests, and inspect dependency declarations.",
+      "requires": [
+        "20.01"
+      ],
+      "after": [],
+      "priority": 210,
+      "unit": null,
+      "docs": [
+        "implementation-strategy.md",
+        "testing.md",
+        "operations.md",
+        "sources.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "20.03",
+      "title": "Verify the exact delivered archive and retained qualification evidence",
+      "scope": "Produce an external checksum and verification record for the final archive, freshly extract it and run artifact-sensitive acceptance. Keep the archive checksum outside the archive to avoid self-reference; preserve tested-input manifests.",
+      "acceptance": "The delivered payload matches the tested source/test bytes. A later tracker-only closure update is distinguished from production inputs and followed by final structural artifact checks.",
+      "verification": "Verify ZIP member safety/hashes/modes, fresh-extraction tests, Queuetie strict generated checks and explicit source-versus-tracker difference reports.",
+      "requires": [
+        "20.02"
+      ],
+      "after": [],
+      "priority": 210,
+      "unit": null,
+      "docs": [
+        "implementation-strategy.md",
+        "testing.md",
+        "operations.md",
+        "sources.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "20.04",
+      "title": "Close evidence-backed tasks and publish the operational handoff",
+      "scope": "Record actual implementation notes, checks, limitations and artifact identities using native Queuetie completion. Regenerate remaining-work views and document installation, state backup, hook recovery, reset and rule maintenance.",
+      "acceptance": "Every closed item has the evidence demanded by its acceptance contract. No required unavailable row is waived merely to finish. Historical completion records and unresolved action warnings remain intact.",
+      "verification": "Run strict Queuetie checks, inspect every sequence and gate, validate final handoff links and compare deliverable manifests.",
+      "requires": [
+        "20.03"
+      ],
+      "after": [],
+      "priority": 210,
+      "unit": null,
+      "docs": [
+        "implementation-strategy.md",
+        "testing.md",
+        "operations.md",
+        "sources.md"
+      ],
+      "boundary": "Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item."
+    },
+    {
+      "id": "G20.1",
+      "title": "Accept the complete verified Ledgislate release",
+      "scope": "Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.",
+      "acceptance": "All required feature and release items are evidenced, the exact artifact is usable on every claimed platform, and no planned capability is reported as implemented. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.",
+      "verification": "Review exact archive verification, runtime rows, native tracker state and consumer workflows. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.",
+      "requires": [
+        "G19.1"
+      ],
+      "after": [],
+      "priority": 219,
+      "unit": null,
+      "docs": [
+        "implementation-strategy.md",
+        "testing.md",
+        "operations.md",
+        "sources.md"
+      ],
+      "boundary": "Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence."
+    }
+  ]
+}

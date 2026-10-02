@@ -1,0 +1,93 @@
+# Selective automatic invalidation
+
+## The required witness
+
+A qualification has cleared `test/unit` and `test/integration`. Both depend on
+shared production source and test support. Each additionally depends on its own
+test directory. A change only to `test/integration/test_sync.py` must leave unit
+clearance current and make integration clearance stale. A change to a shared
+fixture or source file must invalidate both. A new unclassified configuration
+file must not silently preserve either.
+
+This behavior follows a **declared closed input contract**, not the heuristic that
+anything under a directory named integration can never affect unit tests. When
+unit tests import integration fixtures, that dependency must appear in the unit
+input set. The tool exposes the declaration and can test it, but does not prove
+semantic independence from names alone.
+
+## Input sets and coverage
+
+A profile declares named sets such as source, shared harness/configuration, unit
+tests and integration tests. A declared-input gate includes every set it depends
+on plus profile-global inputs. Named non-file values cover platform, toolchain,
+runner flags, artifact digests and relevant external versions. Action-sensitive
+gates add parents, source/destination tips, strategy or message identity.
+
+Every changed path is classified against named declared sets or an explicit
+irrelevant class with a reason. A whole-candidate review gate matches everything
+for its own applicability, but **does not classify every path as understood for
+other gates**. Otherwise its broad match would defeat unknown-change safeguards.
+Unclassified changes trigger `unknown_changes = "invalidate-required"` by default.
+They may leave optional gates visibly unknown; they never establish readiness for
+a required gate.
+
+An irrelevant classification controls coverage only. It does not override a gate
+whose own input selector matches the path, and cannot suppress global inputs.
+Overlapping classifications combine conservatively: any relevant/global match
+wins. No last-rule-wins precedence can erase a material dependency.
+
+## Comparison algorithm
+
+For each currently selected result R and new candidate C:
+
+1. Verify R's original candidate/contract, current epoch, evidence eligibility and
+   any failure/withdrawal/policy barrier. A failed check at this step cannot be
+   repaired by matching file hashes.
+2. Obtain complete inventory and context for R's baseline and C. Incomplete or
+   unavailable data yields unknown. A hook event or path hint alone is not a
+   complete inventory.
+3. Compute changes including addition, deletion, path, type, executable mode,
+   symlink target and content identity. For validity, a rename is deletion plus
+   addition; similarity heuristics are explanatory only.
+4. Classify changes for the coverage fallback. Reevaluate newly added path
+   membership, not just files present in the original run.
+5. Build the gate's input projection: semantic contract revision, all matching
+   current entries including absence/population information, global inputs,
+   named context and consumed artifact/result bindings. Compare to R's captured
+   projection, not to HEAD or only the immediately preceding candidate.
+6. Derive current/stale/unknown and propagate exact consumed-result consequences
+   through the validity graph. Preserve the old result and return reasons.
+
+Projection equality can hold while whole-candidate IDs differ. Do not put the
+whole candidate digest into every declared-input fingerprint: that would silently
+reduce selective invalidation to global reruns. The result still records its full
+original candidate for provenance.
+
+## Selection, reverts and resets
+
+Candidate refresh retains the selected result identity, even when it becomes
+stale. An exact input revert can make that same selection applicable again if all
+other barriers still hold. It does not choose another older success. A manual
+reset clears the selection and advances its epoch, so a subsequent revert never
+restores old clearance. A newer relevant failure similarly cannot be hidden by
+falling back to a pre-failure pass.
+
+Input invalidation is evaluated whenever readiness matters: explicit refresh,
+impact/check, action preparation and final verification. `status` can display live
+computed consequences without persisting them. Explicit refresh publishes the new
+candidate and durable applicability decisions. No background watcher is required;
+a future watcher can only supply hints that are revalidated at the same boundary.
+
+## Failure and performance boundaries
+
+Missing objects, ambiguous materialization, inaccessible files, unreadable context
+or unsupported encodings are explicit unknown/failure reasons. They are never an
+empty successful diff. Resource limits may stop work only with an explicit
+nonready/incomplete outcome; no path or gate count cap may silently prune work.
+
+Cache only immutable, exact-input computations. Index path sets and consumed-result
+edges; compare optimized decisions to an independent full-enumeration oracle.
+History and output pagination do not bound correctness evaluation.
+
+See [rules](rule-language.md), [reset](reset.md), [candidates](candidates.md),
+[reference cases](../spec/invalidation-cases.json) and [testing](testing.md).

@@ -1,0 +1,91 @@
+# Public API and protocol contract
+
+## Namespaces and versions
+
+`ledgislate.api.v1` is the proposed stable Python surface. It exports immutable or
+detached value objects, typed errors and service facades. On-disk schemas, wire
+requests, API major versions, input-rule versions and adapter capabilities are
+versioned separately. The library may evolve internal storage without making
+scripts import parsers or manipulate files.
+
+Proposed operations are `Ledger.open`, `qualification(...).snapshot`, snapshot
+queries, `capture_evidence`, `batch`, `preview`, `apply`, `check`, `impact`,
+`prepare_action`, `observe_action`, `finalize_action` and explicit maintenance
+services. Concrete signatures become tested in Sequence 09. Naming sketches are
+not claims that these methods are delivered.
+
+## Snapshot
+
+A snapshot includes `schema`, `qualification_id`, `revision`, `candidate_id`,
+`policy_revision`, `population_revision`, gate instances with `id`/`epoch` and
+selected-result/disposition references, plus observation/completeness metadata.
+Snapshot identity is stable for the captured read. Mutating a returned nested
+collection cannot change future engine decisions. Large history is explicitly
+queried rather than hydrated for every status call.
+
+The scaffold's [snapshot example](../examples/snapshot.json) is a small declared
+fixture subset used by request producers. Production snapshots will include the
+complete domain fields; unknown or omitted fields cannot be treated as wildcards.
+
+## Batch request, version 1 starting subset
+
+```json
+{
+  "schema": 1,
+  "request_id": "reset-17",
+  "expected": {
+    "Q42": {
+      "revision": 7,
+      "candidate_id": "C3",
+      "policy_revision": "policy-example-1",
+      "population_revision": 1
+    }
+  },
+  "operations": [
+    {
+      "op": "reset",
+      "qualification_id": "Q42",
+      "gate_ids": ["test/integration"],
+      "expected_epochs": {"test/integration": 2},
+      "reason": "Runner configuration was wrong"
+    }
+  ]
+}
+```
+
+The delivered JSON schema covers reset and imported result examples. It is a
+starting request subset, not the final complete protocol or storage schema.
+Additional public operations are implemented explicitly with fixtures rather than
+silently allowing arbitrary fields. A record-result operation preserves original
+candidate/ticket/epoch and report evidence; clients cannot choose local-observation
+provenance for imported reports.
+
+## Errors and results
+
+Use one versioned JSON envelope and typed library exceptions. Codes include
+`invalid_request`, `unknown_identity`, `not_ready`, `stale_revision`,
+`epoch_mismatch`, `candidate_mismatch`, `unknown_inputs`, `evidence_unavailable`,
+`unsupported_capability`, `request_conflict`, `pending_recovery`,
+`external_succeeded_ledger_pending` and `observed_unqualified`. Preserve full
+structured reason arrays; display text is not a classifier.
+
+A successful mutation receipt includes request/operation identity, prior and new
+generation, exact effects, no-op/already-applied classification and any pending
+view refresh. Read results include captured generation and external observation
+scope. An action response separately reports external and ledger outcomes.
+
+## Ports and extensions
+
+The candidate port captures a descriptor and complete/unknown inventory. The action
+port describes and verifies observed external outcomes. Clock/identity providers
+make deterministic tests possible. Evidence capture takes byte streams or admitted
+paths and returns immutable owned handles. No port receives the ledger writer or
+mutable case internals.
+
+Explicit trusted adapter code is ordinary native code, not sandboxed. Imports and
+callbacks happen only for the requested adapter outside publication locks.
+Inspection of names/capabilities must not trigger project code. No network service
+or auto-discovered plugin framework is necessary to support temporary scripts.
+
+See [scripting](scripting.md), [architecture](architecture.md) and
+[CLI envelopes](cli.md).

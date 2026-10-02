@@ -1,0 +1,494 @@
+{
+  "schema": 1,
+  "scope": "Required complete product; ownership is not evidence of implementation.",
+  "requirements": [
+    {
+      "id": "R01",
+      "requirement": "Readable catalogue and native implementation tracker",
+      "implementation_tasks": [
+        "01.01",
+        "01.05"
+      ],
+      "documents": [
+        "format.md"
+      ],
+      "planned_verification": "Lossless parser and native tracker checks",
+      "production_status": "pending"
+    },
+    {
+      "id": "R02",
+      "requirement": "Local workspace state and evidence outside Git",
+      "implementation_tasks": [
+        "02.02",
+        "03.02"
+      ],
+      "documents": [
+        "storage-and-recovery.md"
+      ],
+      "planned_verification": "No evidence Git commits/refs and external root checks",
+      "production_status": "pending"
+    },
+    {
+      "id": "R03",
+      "requirement": "Stable qualification cases and candidate revisions",
+      "implementation_tasks": [
+        "05.01",
+        "03.06"
+      ],
+      "documents": [
+        "domain-model.md"
+      ],
+      "planned_verification": "Multiple immutable candidate histories",
+      "production_status": "pending"
+    },
+    {
+      "id": "R04",
+      "requirement": "Exact effective staged/commit inputs",
+      "implementation_tasks": [
+        "03.03",
+        "12.01"
+      ],
+      "documents": [
+        "candidates.md"
+      ],
+      "planned_verification": "Partial staging and actual commit mode matrix",
+      "production_status": "pending"
+    },
+    {
+      "id": "R05",
+      "requirement": "Branch and destination-bound merge qualification",
+      "implementation_tasks": [
+        "13.01",
+        "13.02"
+      ],
+      "documents": [
+        "git-integration.md"
+      ],
+      "planned_verification": "Source/destination movement and integration tree tests",
+      "production_status": "pending"
+    },
+    {
+      "id": "R06",
+      "requirement": "Generic non-Git action flow",
+      "implementation_tasks": [
+        "11.05"
+      ],
+      "documents": [
+        "actions.md"
+      ],
+      "planned_verification": "Local artifact publication verifier",
+      "production_status": "pending"
+    },
+    {
+      "id": "R07",
+      "requirement": "Message, file and directory evidence",
+      "implementation_tasks": [
+        "04.01",
+        "04.02"
+      ],
+      "documents": [
+        "evidence.md"
+      ],
+      "planned_verification": "Owned byte capture and full directory manifests",
+      "production_status": "pending"
+    },
+    {
+      "id": "R08",
+      "requirement": "Imported versus observed provenance",
+      "implementation_tasks": [
+        "04.05",
+        "10.05"
+      ],
+      "documents": [
+        "execution.md"
+      ],
+      "planned_verification": "Forged provenance and stale report negative controls",
+      "production_status": "pending"
+    },
+    {
+      "id": "R09",
+      "requirement": "Immutable attempts/results and explicit current selections",
+      "implementation_tasks": [
+        "05.02",
+        "05.03"
+      ],
+      "documents": [
+        "lifecycle.md"
+      ],
+      "planned_verification": "Out-of-order results and no historical-pass laundering",
+      "production_status": "pending"
+    },
+    {
+      "id": "R10",
+      "requirement": "Targeted, subset and all-instance reset",
+      "implementation_tasks": [
+        "07.01",
+        "07.02",
+        "08.03"
+      ],
+      "documents": [
+        "reset.md"
+      ],
+      "planned_verification": "Some/all/pending reset and exact retries",
+      "production_status": "pending"
+    },
+    {
+      "id": "R11",
+      "requirement": "Pre-reset late runs/imports cannot clear new epochs",
+      "implementation_tasks": [
+        "07.02",
+        "07.04"
+      ],
+      "documents": [
+        "reset.md"
+      ],
+      "planned_verification": "Barrier-controlled run/reset/finish and batch laundering",
+      "production_status": "pending"
+    },
+    {
+      "id": "R12",
+      "requirement": "Integration-only edit preserves independent unit clearance",
+      "implementation_tasks": [
+        "06.03",
+        "06.05"
+      ],
+      "documents": [
+        "invalidation.md"
+      ],
+      "planned_verification": "I02 real Git and workspace counterparts",
+      "production_status": "pending"
+    },
+    {
+      "id": "R13",
+      "requirement": "Shared files, new paths and non-content changes invalidate",
+      "implementation_tasks": [
+        "06.02",
+        "06.04"
+      ],
+      "documents": [
+        "rule-language.md"
+      ],
+      "planned_verification": "Add/delete/rename/mode/type/symlink/lockfile matrix",
+      "production_status": "pending"
+    },
+    {
+      "id": "R14",
+      "requirement": "Unknown coverage and incomplete inputs fail conservatively",
+      "implementation_tasks": [
+        "06.04"
+      ],
+      "documents": [
+        "invalidation.md"
+      ],
+      "planned_verification": "Unknown new config and incomplete inventory",
+      "production_status": "pending"
+    },
+    {
+      "id": "R15",
+      "requirement": "Separate readiness/order/result dependencies",
+      "implementation_tasks": [
+        "01.03",
+        "05.05",
+        "07.03"
+      ],
+      "documents": [
+        "domain-model.md"
+      ],
+      "planned_verification": "Mixed-edge diamonds and independent resets",
+      "production_status": "pending"
+    },
+    {
+      "id": "R16",
+      "requirement": "Policy revisions and explicit changed obligations",
+      "implementation_tasks": [
+        "01.04",
+        "07.05"
+      ],
+      "documents": [
+        "configuration.md"
+      ],
+      "planned_verification": "No silent scope narrowing or stale policy reuse",
+      "production_status": "pending"
+    },
+    {
+      "id": "R17",
+      "requirement": "Waivers and not-applicable distinct from passes",
+      "implementation_tasks": [
+        "05.04"
+      ],
+      "documents": [
+        "lifecycle.md"
+      ],
+      "planned_verification": "Epoch/expiry/predicate disposition matrix",
+      "production_status": "pending"
+    },
+    {
+      "id": "R18",
+      "requirement": "Public temporary-script Python API",
+      "implementation_tasks": [
+        "09.01",
+        "09.05"
+      ],
+      "documents": [
+        "api.md"
+      ],
+      "planned_verification": "Installed scripts without private imports",
+      "production_status": "pending"
+    },
+    {
+      "id": "R19",
+      "requirement": "Language-neutral whole-request bulk protocol",
+      "implementation_tasks": [
+        "09.02",
+        "09.03",
+        "09.04"
+      ],
+      "documents": [
+        "scripting.md"
+      ],
+      "planned_verification": "Invalid final operation and concurrent exact retries",
+      "production_status": "pending"
+    },
+    {
+      "id": "R20",
+      "requirement": "Read-only explanations, previews and live invalidation",
+      "implementation_tasks": [
+        "06.06",
+        "08.04",
+        "18.04"
+      ],
+      "documents": [
+        "cli.md"
+      ],
+      "planned_verification": "No watcher/hook required and no-write sentinels",
+      "production_status": "pending"
+    },
+    {
+      "id": "R21",
+      "requirement": "Optional captured executions and complete test reports",
+      "implementation_tasks": [
+        "10.01",
+        "10.04"
+      ],
+      "documents": [
+        "execution.md"
+      ],
+      "planned_verification": "Real processes plus missing/zero/skipped case refusal",
+      "production_status": "pending"
+    },
+    {
+      "id": "R22",
+      "requirement": "Prepare, observe and finalize an action once",
+      "implementation_tasks": [
+        "11.02",
+        "11.03",
+        "12.02"
+      ],
+      "documents": [
+        "actions.md"
+      ],
+      "planned_verification": "Verified outcome vectors and duplicate observations",
+      "production_status": "pending"
+    },
+    {
+      "id": "R23",
+      "requirement": "Recover Git success with pending ledger accounting",
+      "implementation_tasks": [
+        "11.04",
+        "12.05"
+      ],
+      "documents": [
+        "actions.md"
+      ],
+      "planned_verification": "Crash-after-commit and reset-order ambiguity",
+      "production_status": "pending"
+    },
+    {
+      "id": "R24",
+      "requirement": "Optional pre/post/ref hook integration",
+      "implementation_tasks": [
+        "14.01",
+        "14.02",
+        "14.03",
+        "14.04",
+        "14.05"
+      ],
+      "documents": [
+        "hooks.md"
+      ],
+      "planned_verification": "Owned installation and actual hook coverage",
+      "production_status": "pending"
+    },
+    {
+      "id": "R25",
+      "requirement": "Amend, ff, squash and conflict-specific outcomes",
+      "implementation_tasks": [
+        "12.04",
+        "13.03",
+        "13.04"
+      ],
+      "documents": [
+        "git-integration.md"
+      ],
+      "planned_verification": "Real mode-specific action receipts",
+      "production_status": "pending"
+    },
+    {
+      "id": "R26",
+      "requirement": "Follow explicit rebase and rewrite lineage",
+      "implementation_tasks": [
+        "15.01",
+        "15.02",
+        "15.03",
+        "15.04"
+      ],
+      "documents": [
+        "lineage.md"
+      ],
+      "planned_verification": "Native maps plus split/drop and missing objects",
+      "production_status": "pending"
+    },
+    {
+      "id": "R27",
+      "requirement": "Multiple configurable evidence compaction stages",
+      "implementation_tasks": [
+        "16.01",
+        "16.03",
+        "16.04"
+      ],
+      "documents": [
+        "retention.md"
+      ],
+      "planned_verification": "Clock-driven lossless then lossy transitions",
+      "production_status": "pending"
+    },
+    {
+      "id": "R28",
+      "requirement": "Deletion, pins and shared-reference safety",
+      "implementation_tasks": [
+        "16.02",
+        "16.05",
+        "16.06"
+      ],
+      "documents": [
+        "retention.md"
+      ],
+      "planned_verification": "GC/new-pin/action races and payload canary scan",
+      "production_status": "pending"
+    },
+    {
+      "id": "R29",
+      "requirement": "Durable logical publication and exact idempotency",
+      "implementation_tasks": [
+        "02.03",
+        "02.04"
+      ],
+      "documents": [
+        "storage-and-recovery.md"
+      ],
+      "planned_verification": "Every root/object publication failpoint",
+      "production_status": "pending"
+    },
+    {
+      "id": "R30",
+      "requirement": "Coherent reads and explicit migrations/rebuild",
+      "implementation_tasks": [
+        "02.05",
+        "02.06",
+        "17.02"
+      ],
+      "documents": [
+        "storage-and-recovery.md"
+      ],
+      "planned_verification": "Reader/writer barriers and upgrade kills",
+      "production_status": "pending"
+    },
+    {
+      "id": "R31",
+      "requirement": "Backup, export, import and integrity",
+      "implementation_tasks": [
+        "17.01",
+        "17.03",
+        "17.04"
+      ],
+      "documents": [
+        "operations.md"
+      ],
+      "planned_verification": "Reachable-generation round trips and corruption",
+      "production_status": "pending"
+    },
+    {
+      "id": "R32",
+      "requirement": "No hidden code execution, network or privilege claims",
+      "implementation_tasks": [
+        "18.01",
+        "18.04"
+      ],
+      "documents": [
+        "security.md"
+      ],
+      "planned_verification": "Positive-controlled import/network/write sentinels",
+      "production_status": "pending"
+    },
+    {
+      "id": "R33",
+      "requirement": "Correctness-preserving scale, no silent semantic caps",
+      "implementation_tasks": [
+        "06.07",
+        "18.02"
+      ],
+      "documents": [
+        "performance.md"
+      ],
+      "planned_verification": "Full-oracle parity and structural work counts",
+      "production_status": "pending"
+    },
+    {
+      "id": "R34",
+      "requirement": "Machine errors, safe text and shell conveniences",
+      "implementation_tasks": [
+        "08.05",
+        "08.06"
+      ],
+      "documents": [
+        "cli.md"
+      ],
+      "planned_verification": "All command envelope/pipe/editor tests",
+      "production_status": "pending"
+    },
+    {
+      "id": "R35",
+      "requirement": "Real end-to-end, platform and exact-artifact acceptance",
+      "implementation_tasks": [
+        "19.01",
+        "19.02",
+        "19.03",
+        "19.04",
+        "19.05",
+        "20.01",
+        "20.02",
+        "20.03",
+        "20.04"
+      ],
+      "documents": [
+        "testing.md"
+      ],
+      "planned_verification": "Complete discovery, installed modes and final extraction",
+      "production_status": "pending"
+    },
+    {
+      "id": "R36",
+      "requirement": "History survives reset, policy edits, rewrite and retention",
+      "implementation_tasks": [
+        "05.06",
+        "15.04",
+        "16.05"
+      ],
+      "documents": [
+        "domain-model.md"
+      ],
+      "planned_verification": "Original immutable receipts with later annotations",
+      "production_status": "pending"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "fixture": true,
+  "run_id": "synthetic-run-1",
+  "qualification_id": "Q42",
+  "candidate_id": "C3",
+  "results": [
+    {
+      "gate_id": "test/unit",
+      "epoch": 1,
+      "ticket_id": "synthetic-ticket-unit",
+      "outcome": "passed",
+      "summary": "Synthetic example, not actual execution.",
+      "evidence": [
+        {
+          "kind": "file",
+          "path": "example-evidence/unit.json"
+        }
+      ]
+    },
+    {
+      "gate_id": "test/integration",
+      "epoch": 2,
+      "ticket_id": "synthetic-ticket-integration",
+      "outcome": "passed",
+      "summary": "Synthetic example, not actual execution.",
+      "evidence": [
+        {
+          "kind": "directory",
+          "path": "example-evidence/integration"
+        }
+      ]
+    }
+  ]
+}

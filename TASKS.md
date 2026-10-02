@@ -1,0 +1,2285 @@
+# Task catalogue
+
+This file owns task definitions and completion checkboxes.
+Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to maintain it.
+
+## 00 — Tasks
+
+<a id="todo-00-01"></a>
+
+- [ ] **00.01 — Establish the package, supported interfaces and import-safe entry points**
+
+<!-- task: {"requires": [], "after": [], "priority": 10, "unit": null} -->
+
+**Implementation scope:** Create src/ledgislate with a Python 3.11+ standard-library runtime, package metadata, module/console entry points and typed error foundation. Separate domain, services, filesystem/Git adapters, public API and CLI packages. Keep development Queuetie independent of runtime dependencies.
+
+**Acceptance criteria:** Source and isolated installed entry points report the same version and capabilities. Import, help and version perform no workspace discovery, writes, code loading or network access. Unsupported commands do not masquerade as implemented features.
+
+**Verification and completion evidence:** Build a wheel from an sdist, import outside the checkout, exercise missing-workspace help/version and guard filesystem/network access. Record the actual interpreter and package inputs.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [architecture](doc/architecture.md); [implementation-strategy](doc/implementation-strategy.md); [testing](doc/testing.md); [decisions](doc/decisions.md).
+
+<a id="todo-00-02"></a>
+
+- [ ] **00.02 — Turn the design invariants into executable domain contracts**
+
+<!-- task: {"requires": ["00.01"], "after": [], "priority": 10, "unit": null} -->
+
+**Implementation scope:** Adopt the delivered fixture vocabulary and reference model as specification inputs, then add production-facing tests for candidate identity, result applicability, manual reset epochs, unknown inputs and action finalization. Keep independently authored expected outputs separate from production algorithms.
+
+**Acceptance criteria:** Tests distinguish recorded success from current clearance and historical action qualification. At least one negative control intentionally breaks each foundational invariant and is detected. No reference-model result is advertised as a Git integration test.
+
+**Verification and completion evidence:** Execute deterministic table tests, randomized replay with retained seeds and explicit failing negative controls. Verify fixture IDs remain stable.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [architecture](doc/architecture.md); [implementation-strategy](doc/implementation-strategy.md); [testing](doc/testing.md); [decisions](doc/decisions.md).
+
+<a id="todo-00-03"></a>
+
+- [ ] **00.03 — Create test isolation, process barriers and exact-input reporting**
+
+<!-- task: {"requires": ["00.02"], "after": [], "priority": 10, "unit": null} -->
+
+**Implementation scope:** Implement reusable temporary repositories/workspaces, injected clocks, fault checkpoints, process barriers and structured test-outcome recording. Capture discovery IDs, executed IDs, outcome classes and source/test manifests without requiring the ledger being tested to certify itself.
+
+**Acceptance criteria:** Zero-test, missing-case, source-drift, interrupted and unavailable-environment rows cannot pass. Tests do not modify the source-root Queuetie files or use arbitrary sleeps to prove concurrency.
+
+**Verification and completion evidence:** Exercise reporter self-tests and real subprocess failures, kill paths and a missing prerequisite. Confirm test isolation with before/after source hashes.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [architecture](doc/architecture.md); [implementation-strategy](doc/implementation-strategy.md); [testing](doc/testing.md); [decisions](doc/decisions.md).
+
+<a id="todo-00-04"></a>
+
+- [ ] **00.04 — Enforce architecture boundaries and maintain the requirement crosswalk**
+
+<!-- task: {"requires": ["00.03"], "after": [], "priority": 10, "unit": null} -->
+
+**Implementation scope:** Add import-boundary checks, document/example link checks and stable requirement-to-task/test ownership. Make reset, selective invalidation, bulk scripting and evidence lifecycle first-class required capabilities, not optional follow-ups.
+
+**Acceptance criteria:** Every required capability has an implementation owner and verification obligation. Domain code imports neither CLI nor filesystem/Git adapters; API reports cannot expose mutable engine state. The product has no compulsory daemon or database.
+
+**Verification and completion evidence:** Run import graph checks and deliberately introduce a forbidden edge, broken local link and missing requirement owner to verify failures.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [architecture](doc/architecture.md); [implementation-strategy](doc/implementation-strategy.md); [testing](doc/testing.md); [decisions](doc/decisions.md).
+
+<a id="todo-g00-1"></a>
+
+- [ ] **G00.1 — Accept executable implementation foundations**
+
+<!-- task: {"requires": [], "after": [], "priority": 19, "unit": null} -->
+
+**Implementation scope:** Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.
+
+**Acceptance criteria:** Package entry points, isolated harness, typed failures and architecture checks run against real source and an installed build. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.
+
+**Verification and completion evidence:** Run source/installed bootstrap scenarios and all foundational contract tests. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.
+
+**Dependencies and boundaries:** Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence.
+
+**Design references:** [architecture](doc/architecture.md); [implementation-strategy](doc/implementation-strategy.md); [testing](doc/testing.md); [decisions](doc/decisions.md).
+
+## 01 — Tasks
+
+<a id="todo-01-01"></a>
+
+- [ ] **01.01 — Parse lossless gate and profile Markdown with strict metadata**
+
+<!-- task: {"requires": ["00.02"], "after": [], "priority": 20, "unit": null} -->
+
+**Implementation scope:** Implement fence-aware parsing of gate/profile HTML-comment JSON, source spans, stable IDs and descriptions. Validate duplicate keys, unknown fields, Unicode and comment delimiters; preserve unrelated bytes, modes and line endings on localized edits.
+
+**Acceptance criteria:** Examples inside fences cannot become definitions. Invalid metadata cannot be defaulted into a permissive gate. Template checkboxes are not authoritative runtime completion.
+
+**Verification and completion evidence:** Test CRLF, Unicode, delimiter-like content, duplicate identities, malformed JSON and fenced fake headings. Assert write-nothing rejection and unrelated byte preservation.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [format](doc/format.md); [domain-model](doc/domain-model.md); [configuration](doc/configuration.md); [requirements](doc/requirements.md).
+
+<a id="todo-01-02"></a>
+
+- [ ] **01.02 — Resolve action profiles and explicit gate instance populations**
+
+<!-- task: {"requires": ["01.01"], "after": [], "priority": 20, "unit": null} -->
+
+**Implementation scope:** Resolve named profiles to exact gate IDs, requirement dispositions and optional environment-matrix instances. Freeze profile membership and distinguish disabled optional gates from missing required gates.
+
+**Acceptance criteria:** A profile cannot silently become ready by dropping required instances. Missing runtime rows remain obligations; no-instance profiles require explicit empty-profile policy and visible reporting.
+
+**Verification and completion evidence:** Test independent profiles, shared definitions, matrix expansion, empty and missing members, stable instance IDs and deterministic ordering.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [format](doc/format.md); [domain-model](doc/domain-model.md); [configuration](doc/configuration.md); [requirements](doc/requirements.md).
+
+<a id="todo-01-03"></a>
+
+- [ ] **01.03 — Validate dependency and certification relationships independently**
+
+<!-- task: {"requires": ["01.02"], "after": [], "priority": 20, "unit": null} -->
+
+**Implementation scope:** Represent requires as readiness prerequisites, after as execution order, and consumes as result/artifact validity dependencies. Build iterative cycle-safe graph analysis with typed explanatory edges; reject ambiguous dependencies and readiness cycles.
+
+**Acceptance criteria:** Independent unit and integration checks have no inferred dependency from names or order. Only declared result-sensitive relations invalidate downstream evidence; unmet readiness remains visible separately.
+
+**Verification and completion evidence:** Test diamonds, mixed edges, deep finite chains, cycles, independent gates and prerequisite replacement.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [format](doc/format.md); [domain-model](doc/domain-model.md); [configuration](doc/configuration.md); [requirements](doc/requirements.md).
+
+<a id="todo-01-04"></a>
+
+- [ ] **01.04 — Freeze policy revisions and reconcile catalogue changes explicitly**
+
+<!-- task: {"requires": ["01.03"], "after": [], "priority": 20, "unit": null} -->
+
+**Implementation scope:** Capture effective profile/gate/input-rule revisions at qualification creation. Add explicit policy refresh with exact old/new obligations, retained unaffected results and changed gate requirements. Store original action policy snapshots permanently with receipts.
+
+**Acceptance criteria:** Changed acceptance text, runner definitions or input rules cannot retroactively bless old reports. Removing a required gate needs an auditable scope decision; policy refresh never edits historical action meaning.
+
+**Verification and completion evidence:** Test prose-only display edits versus normative descriptions, added/removed gates, scope narrowing, concurrent edits and completed qualifications.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [format](doc/format.md); [domain-model](doc/domain-model.md); [configuration](doc/configuration.md); [requirements](doc/requirements.md).
+
+<a id="todo-01-05"></a>
+
+- [ ] **01.05 — Expose authored catalogue changes through validated proposals**
+
+<!-- task: {"requires": ["01.04", "02.04"], "after": [], "priority": 20, "unit": null} -->
+
+**Implementation scope:** Implement add/edit/retire/profile authoring services, preview and consistent config precedence. Preserve stable identity and keep retired definitions inspectable through captured policy revisions; import catalogue files only on explicit request.
+
+**Acceptance criteria:** Whole proposals validate before publication; references cannot dangle. Reading a repository-provided file cannot automatically execute runners or activate new policy.
+
+**Verification and completion evidence:** Test batch graph changes, unknown IDs, stale revision and imported definitions with executable-looking descriptions.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [format](doc/format.md); [domain-model](doc/domain-model.md); [configuration](doc/configuration.md); [requirements](doc/requirements.md).
+
+<a id="todo-g01-1"></a>
+
+- [ ] **G01.1 — Accept readable catalogue and frozen policy semantics**
+
+<!-- task: {"requires": ["02.05"], "after": [], "priority": 29, "unit": null} -->
+
+**Implementation scope:** Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.
+
+**Acceptance criteria:** Authored definitions, profile instances, distinct dependency kinds and explicit revision refresh agree through the public service boundary. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.
+
+**Verification and completion evidence:** Run one multi-profile lifecycle and a changed-policy refusal scenario. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.
+
+**Dependencies and boundaries:** Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence.
+
+**Design references:** [format](doc/format.md); [domain-model](doc/domain-model.md); [configuration](doc/configuration.md); [requirements](doc/requirements.md).
+
+## 02 — Tasks
+
+<a id="todo-02-01"></a>
+
+- [ ] **02.01 — Implement typed identities, canonical digests and record envelopes**
+
+<!-- task: {"requires": ["00.02"], "after": [], "priority": 30, "unit": null} -->
+
+**Implementation scope:** Separate random operation/result/candidate IDs from content digests. Define algorithm-tagged object IDs, canonical serialization and versioned transaction envelopes with previous-generation binding and typed record references.
+
+**Acceptance criteria:** Identical result messages after different reset cycles have distinct identities. Same-operation retry does not create another event. Unknown algorithms/schema versions fail explicitly.
+
+**Verification and completion evidence:** Test canonicalization, Unicode, prohibited non-finite values, identity collisions, hash mismatch and deterministic fixtures.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [storage-and-recovery](doc/storage-and-recovery.md); [architecture](doc/architecture.md); [security](doc/security.md); [format](doc/format.md).
+
+<a id="todo-02-02"></a>
+
+- [ ] **02.02 — Admit state paths and implement filesystem durability primitives**
+
+<!-- task: {"requires": ["02.01"], "after": [], "priority": 30, "unit": null} -->
+
+**Implementation scope:** Create user-owned local workspace roots, safe regular-file reads, durable temporary writes, replacement and directory sync abstractions. Keep stable lock identities, reject FIFO/device/symlink substitutions and distinguish supported filesystem guarantees.
+
+**Acceptance criteria:** Read-only inspection creates no lock or cache file. Source-tree state roots are refused by default; explicit overrides require exclusion from candidates and a visible warning. Disk/permission failures cannot report success.
+
+**Verification and completion evidence:** Use real permission-denial probes, special files, exchanged descriptors, absent locks and low-space/failure injection. Verify descriptor cleanup.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [storage-and-recovery](doc/storage-and-recovery.md); [architecture](doc/architecture.md); [security](doc/security.md); [format](doc/format.md).
+
+<a id="todo-02-03"></a>
+
+- [ ] **02.03 — Publish complete logical batches at one generation boundary**
+
+<!-- task: {"requires": ["02.02"], "after": [], "priority": 30, "unit": null} -->
+
+**Implementation scope:** Stage immutable evidence objects and transaction records, then atomically advance a root generation pointer under the local writer lock. Maintain only current per-qualification projections in copy-on-write generations; avoid copying historical evidence into state.
+
+**Acceptance criteria:** Readers see an old or new coherent generation, never half a batch. Pending intent names exact before/after roots, policy and staged references. External commands are outside this guarantee.
+
+**Verification and completion evidence:** Inject failure before/after each file sync, object publication, transaction placement, root replacement and cleanup. Compare full visible states.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [storage-and-recovery](doc/storage-and-recovery.md); [architecture](doc/architecture.md); [security](doc/security.md); [format](doc/format.md).
+
+<a id="todo-02-04"></a>
+
+- [ ] **02.04 — Recover pending publications and make exact requests idempotent**
+
+<!-- task: {"requires": ["02.03"], "after": [], "priority": 30, "unit": null} -->
+
+**Implementation scope:** Implement durable request IDs and request-body bindings with explicit recovery/diagnosis. Roll forward only recognized generations; reject mismatched retries, ambiguous intent, edited policy and conflicting noncooperating changes.
+
+**Acceptance criteria:** Crash after success before output returns the original receipt on retry. A different body with the same request ID cannot publish. Unrelated writes do not implicitly recover another action.
+
+**Verification and completion evidence:** Use abrupt process termination, competing recovery workers, altered intents and duplicate submissions at every publication boundary.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [storage-and-recovery](doc/storage-and-recovery.md); [architecture](doc/architecture.md); [security](doc/security.md); [format](doc/format.md).
+
+<a id="todo-02-05"></a>
+
+- [ ] **02.05 — Provide coherent read-only snapshots and projection verification**
+
+<!-- task: {"requires": ["02.04"], "after": [], "priority": 30, "unit": null} -->
+
+**Implementation scope:** Capture root generation, referenced per-qualification state, policy and structural receipts consistently. Validate projection bindings and return detached reports. Missing/corrupt derived indexes are diagnosed; explicit rebuild uses the same publisher.
+
+**Acceptance criteria:** An inspection reads one logical generation and does not repair it. A stale rendered LEDGER.md is not authoritative. Permissions permitting reads but not writes still support ordinary inspection.
+
+**Verification and completion evidence:** Pause writers with barriers and run readers before/after root publication. Test missing/corrupted projections, unreadable payloads and immutable returned data.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [storage-and-recovery](doc/storage-and-recovery.md); [architecture](doc/architecture.md); [security](doc/security.md); [format](doc/format.md).
+
+<a id="todo-02-06"></a>
+
+- [ ] **02.06 — Define version admission, upgrades and backup-compatible generations**
+
+<!-- task: {"requires": ["02.05"], "after": [], "priority": 30, "unit": null} -->
+
+**Implementation scope:** Version storage separately from API and policy schemas. Provide explicit upgrade previews and durable migrations with retained rollback source; never auto-upgrade during reads. Make backup/export capture a complete reachable generation.
+
+**Acceptance criteria:** New unsupported versions refuse safely. Migration cannot invent execution provenance, reset epochs or completion claims. Recovery recognizes the exact original and migrated states.
+
+**Verification and completion evidence:** Use oldest supported fixtures, mid-migration kills, repeated requests and backups with missing reachable objects.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [storage-and-recovery](doc/storage-and-recovery.md); [architecture](doc/architecture.md); [security](doc/security.md); [format](doc/format.md).
+
+<a id="todo-g02-1"></a>
+
+- [ ] **G02.1 — Accept local publication, retry and coherent-read guarantees**
+
+<!-- task: {"requires": [], "after": [], "priority": 39, "unit": null} -->
+
+**Implementation scope:** Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.
+
+**Acceptance criteria:** All logical writes are generation-bound, exact retries converge, and corruption or partial publication cannot produce a successful qualification. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.
+
+**Verification and completion evidence:** Run multi-process crash/recovery and read-only inspection against actual filesystem operations. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.
+
+**Dependencies and boundaries:** Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence.
+
+**Design references:** [storage-and-recovery](doc/storage-and-recovery.md); [architecture](doc/architecture.md); [security](doc/security.md); [format](doc/format.md).
+
+## 03 — Tasks
+
+<a id="todo-03-01"></a>
+
+- [ ] **03.01 — Define versioned candidate and action adapter contracts**
+
+<!-- task: {"requires": ["00.04", "02.01"], "after": [], "priority": 40, "unit": null} -->
+
+**Implementation scope:** Add typed candidate kinds and adapter methods for capture, input enumeration, proposed-action description and result verification. Keep generic ledger logic independent of Git and allow explicitly supplied trusted adapters without discovery-time execution.
+
+**Acceptance criteria:** Every candidate carries a complete/unknown input inventory marker and capture provenance. An unsupported kind is not coerced into a commit candidate.
+
+**Verification and completion evidence:** Test a fake adapter, malformed inventories, unsupported capabilities and explicit loading boundaries.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [candidates](doc/candidates.md); [git-integration](doc/git-integration.md); [invalidation](doc/invalidation.md); [domain-model](doc/domain-model.md).
+
+<a id="todo-03-02"></a>
+
+- [ ] **03.02 — Discover repositories and worktrees with explicit local identity**
+
+<!-- task: {"requires": ["03.01"], "after": [], "priority": 40, "unit": null} -->
+
+**Implementation scope:** Resolve Git paths via Git interfaces, preserving common-repository versus worktree identity, alternate indexes, detached and unborn HEADs, object formats and branch labels. Register local repository/worktree IDs without writing evidence into Git.
+
+**Acceptance criteria:** Worktrees share repository identity but cannot accidentally share current qualification or index context. Path relocation, copied directories and identical remote URLs do not silently merge ledger identities.
+
+**Verification and completion evidence:** Create real linked worktrees, detached/unborn repositories, paths with spaces, alternate indexes and SHA-256 repositories when supported; label unsupported test rows.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [candidates](doc/candidates.md); [git-integration](doc/git-integration.md); [invalidation](doc/invalidation.md); [domain-model](doc/domain-model.md).
+
+<a id="todo-03-03"></a>
+
+- [ ] **03.03 — Capture complete staged commit candidates without modifying the real index**
+
+<!-- task: {"requires": ["03.02", "02.05"], "after": [], "priority": 40, "unit": null} -->
+
+**Implementation scope:** Capture the effective index tree, parent expectations and full path/type/mode/object inventory. Respect alternate-index context. Reject unmerged entries and unsupported index modes or capture them by a verified explicit path.
+
+**Acceptance criteria:** Partial staging remains exact. Capture never stages files, repairs conflicts or fetches missing objects implicitly. Original index bytes and source paths remain unchanged.
+
+**Verification and completion evidence:** Use staged-versus-unstaged divergence, deletions, mode/type changes, intent-to-add, sparse/skip-worktree cases and unavailable objects.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [candidates](doc/candidates.md); [git-integration](doc/git-integration.md); [invalidation](doc/invalidation.md); [domain-model](doc/domain-model.md).
+
+<a id="todo-03-04"></a>
+
+- [ ] **03.04 — Capture workspace and non-Git file-set candidates with honest consistency**
+
+<!-- task: {"requires": ["03.03"], "after": [], "priority": 40, "unit": null} -->
+
+**Implementation scope:** Inventory declared tracked/untracked inputs, metadata, symlinks and external named inputs. Detect observed drift and distinguish cooperative snapshot capture from before/after workspace observation. Do not claim an atomic filesystem snapshot without one.
+
+**Acceptance criteria:** Excluded untracked or ignored inputs cannot be silently treated as tested candidate content. Unknown or unstable inventory marks affected checks unknown, not unchanged.
+
+**Verification and completion evidence:** Test changing directories/files, untracked additions, ignored fixtures, symlinks, invalid filename encodings and ABA changes; document undetectable transient changes.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [candidates](doc/candidates.md); [git-integration](doc/git-integration.md); [invalidation](doc/invalidation.md); [domain-model](doc/domain-model.md).
+
+<a id="todo-03-05"></a>
+
+- [ ] **03.05 — Materialize captured candidates in isolated execution directories**
+
+<!-- task: {"requires": ["03.04", "04.03"], "after": [], "priority": 40, "unit": null} -->
+
+**Implementation scope:** Create private execution trees from captured candidate content without modifying the agent checkout. Specify materialization profile, attributes/filters, executable modes, symlinks, submodules and LFS content availability; no automatic downloads or project hook execution.
+
+**Acceptance criteria:** The materialization receipt identifies effective bytes used by checks. Unsupported filters, unavailable submodule/LFS content or path collisions produce explicit inability to qualify, not approximate execution.
+
+**Verification and completion evidence:** Compare manifests of materialized versus captured inputs; run real mode/symlink/filter and missing-dependency cases.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [candidates](doc/candidates.md); [git-integration](doc/git-integration.md); [invalidation](doc/invalidation.md); [domain-model](doc/domain-model.md).
+
+<a id="todo-03-06"></a>
+
+- [ ] **03.06 — Publish candidate refresh with immutable history and exact comparison bases**
+
+<!-- task: {"requires": ["03.04", "05.01"], "after": [], "priority": 40, "unit": null} -->
+
+**Implementation scope:** Advance a qualification to a new candidate while retaining old candidates and result origins. Compare each retained result to its actual input baseline, not always HEAD or merely the preceding candidate. Revalidate publication against captured index/worktree context.
+
+**Acceptance criteria:** Refresh never rewrites an old result candidate ID. Stale observations cannot qualify newly edited sources. Independent concurrent worktree contexts remain isolated.
+
+**Verification and completion evidence:** Test multiple refreshes, different gate baselines, unchanged candidate no-ops, ref movement and concurrent capture/publication.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [candidates](doc/candidates.md); [git-integration](doc/git-integration.md); [invalidation](doc/invalidation.md); [domain-model](doc/domain-model.md).
+
+<a id="todo-03-07"></a>
+
+- [ ] **03.07 — Represent branch, integration and artifact candidates explicitly**
+
+<!-- task: {"requires": ["03.06"], "after": [], "priority": 40, "unit": null} -->
+
+**Implementation scope:** Capture source tip, destination tip, merge base, operation mode and proposed result for integrations; represent branch-level checks separately. Add generic immutable artifact manifest candidates for non-Git actions.
+
+**Acceptance criteria:** Source-only branch evidence cannot silently qualify a changed target integration. Artifact and Git source identities remain related only through explicit receipts.
+
+**Verification and completion evidence:** Test target advancement, source movement, multiple merge bases/unknown resolution, file artifacts and missing descriptors.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [candidates](doc/candidates.md); [git-integration](doc/git-integration.md); [invalidation](doc/invalidation.md); [domain-model](doc/domain-model.md).
+
+<a id="todo-g03-1"></a>
+
+- [ ] **G03.1 — Accept immutable candidate and input-domain capture**
+
+<!-- task: {"requires": [], "after": [], "priority": 49, "unit": null} -->
+
+**Implementation scope:** Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.
+
+**Acceptance criteria:** Staged, workspace, integration and artifact identities are distinct and retained; isolation guarantees and unsupported cases are visible. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.
+
+**Verification and completion evidence:** Run capture/materialization scenarios in real repositories and ordinary directories. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.
+
+**Dependencies and boundaries:** Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence.
+
+**Design references:** [candidates](doc/candidates.md); [git-integration](doc/git-integration.md); [invalidation](doc/invalidation.md); [domain-model](doc/domain-model.md).
+
+## 04 — Tasks
+
+<a id="todo-04-01"></a>
+
+- [ ] **04.01 — Stream message and regular-file evidence into owned objects**
+
+<!-- task: {"requires": ["02.03"], "after": [], "priority": 50, "unit": null} -->
+
+**Implementation scope:** Ingest message text, stdin and files into private staging with streaming digests, size accounting and content-addressed identity. Read each input once and avoid long writer locks. Store sensitive message bodies as deletable payloads rather than permanent event copies.
+
+**Acceptance criteria:** An attachment refers to captured bytes rather than a mutable pathname. Empty/binary/Unicode behavior is explicit. Resource limits reject incomplete ingestion instead of silently truncating successful evidence.
+
+**Verification and completion evidence:** Test overwritten sources, interrupted stdin, large files, identical bytes, empty input policies and staging cleanup.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [evidence](doc/evidence.md); [retention](doc/retention.md); [security](doc/security.md); [format](doc/format.md).
+
+<a id="todo-04-02"></a>
+
+- [ ] **04.02 — Capture directories with complete manifests and safe entry semantics**
+
+<!-- task: {"requires": ["04.01"], "after": [], "priority": 50, "unit": null} -->
+
+**Implementation scope:** Recursively capture every admitted relative path, type, relevant mode and digest. Treat symlinks explicitly without following outside the root; reject special files, path traversal, duplicate/colliding entries and unstable directory populations.
+
+**Acceptance criteria:** Directory evidence has a full manifest including empty directories where declared relevant. Deleted/changed files during ingestion cannot become a purported complete report set.
+
+**Verification and completion evidence:** Test deep trees, zero-byte files, empty directories, invalid names, symlink escapes, hard links, case collisions and real concurrent changes.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [evidence](doc/evidence.md); [retention](doc/retention.md); [security](doc/security.md); [format](doc/format.md).
+
+<a id="todo-04-03"></a>
+
+- [ ] **04.03 — Bind capture handles, manifests and staged-object lifetimes**
+
+<!-- task: {"requires": ["04.02"], "after": [], "priority": 50, "unit": null} -->
+
+**Implementation scope:** Return immutable captured handles with integrity and provenance metadata. Pin staged content for validated requests, publish only referenced content and define abandoned staging reclamation. Separate attachment identity from deduplicated blob identity.
+
+**Acceptance criteria:** Preview/application checks can bind exact content without reserving completion. Shared content survives until every live reference and staging hold permits reclamation.
+
+**Verification and completion evidence:** Test concurrent captures, deduplication, expired staging tokens, changed sources after preview and missing staged objects.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [evidence](doc/evidence.md); [retention](doc/retention.md); [security](doc/security.md); [format](doc/format.md).
+
+<a id="todo-04-04"></a>
+
+- [ ] **04.04 — Support external references without pretending to own their bytes**
+
+<!-- task: {"requires": ["04.03"], "after": [], "priority": 50, "unit": null} -->
+
+**Implementation scope:** Provide explicit reference-only evidence with origin locator, captured digest when available and current availability. Reject unmet gate retention/integrity requirements rather than treating a missing external file as an owned report.
+
+**Acceptance criteria:** Owned and external evidence are distinguishable in human/API results. Reference resolution never fetches network content implicitly or executes attachments.
+
+**Verification and completion evidence:** Test moved/deleted/exchanged files, permission loss, absent digests and gates requiring retained evidence.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [evidence](doc/evidence.md); [retention](doc/retention.md); [security](doc/security.md); [format](doc/format.md).
+
+<a id="todo-04-05"></a>
+
+- [ ] **04.05 — Record assertion, import and execution provenance independently**
+
+<!-- task: {"requires": ["04.03"], "after": [], "priority": 50, "unit": null} -->
+
+**Implementation scope:** Define origin classes, actor assertions, claimed run identity, source candidate and optional trusted receipt verification. Preserve imported report identity; reject caller attempts to label an import as directly observed execution.
+
+**Acceptance criteria:** A hash proves byte identity only. Manual success statements remain allowed where policy permits, but cannot satisfy execution-only gates by choosing a provenance field.
+
+**Verification and completion evidence:** Test forged execution tags, old reports attached today, missing candidate IDs, contradictory manifests and manual-message policies.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [evidence](doc/evidence.md); [retention](doc/retention.md); [security](doc/security.md); [format](doc/format.md).
+
+<a id="todo-04-06"></a>
+
+- [ ] **04.06 — Expose integrity inspection, withdrawal and derivation relations**
+
+<!-- task: {"requires": ["04.04", "04.05"], "after": [], "priority": 50, "unit": null} -->
+
+**Implementation scope:** Implement evidence lookup, explicit verification, availability status and withdrawal with reasons. Add immutable original-to-derivative relations used later by retention. Withdrawal invalidates current consumers and annotates historical use without rewriting action receipts.
+
+**Acceptance criteria:** Corruption, deletion-by-policy, missing external data and withdrawal are distinct. A summary is never presented as the original evidence.
+
+**Verification and completion evidence:** Test altered blobs/manifests, shared consumers across qualifications, historical action inspection and read-only verification.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [evidence](doc/evidence.md); [retention](doc/retention.md); [security](doc/security.md); [format](doc/format.md).
+
+<a id="todo-g04-1"></a>
+
+- [ ] **G04.1 — Accept owned evidence and provenance boundaries**
+
+<!-- task: {"requires": [], "after": [], "priority": 59, "unit": null} -->
+
+**Implementation scope:** Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.
+
+**Acceptance criteria:** Messages, files, directories and explicit references work with exact identities, safe capture and honest availability/provenance. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.
+
+**Verification and completion evidence:** Execute real ingestion/inspection and withdrawal scenarios including concurrent and interrupted capture. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.
+
+**Dependencies and boundaries:** Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence.
+
+**Design references:** [evidence](doc/evidence.md); [retention](doc/retention.md); [security](doc/security.md); [format](doc/format.md).
+
+## 05 — Tasks
+
+<a id="todo-05-01"></a>
+
+- [ ] **05.01 — Create, select, close and archive stable qualification cases**
+
+<!-- task: {"requires": ["01.02", "02.05", "03.03"], "after": [], "priority": 60, "unit": null} -->
+
+**Implementation scope:** Instantiate exact gate populations for a profile and candidate, with stable local case IDs and worktree-scoped current selection. Distinguish open, closed-finalized, abandoned and unresolved cases. Archive is not evidence deletion.
+
+**Acceptance criteria:** A new candidate does not create a new case automatically. Closing without an action records abandonment, not successful qualification consumption. Closed historical cases cannot be reset in place.
+
+**Verification and completion evidence:** Test multiple cases/worktrees, repeated creation, explicit no-Git cases, empty profile policy and historical lookup.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [domain-model](doc/domain-model.md); [lifecycle](doc/lifecycle.md); [evidence](doc/evidence.md); [reset](doc/reset.md).
+
+<a id="todo-05-02"></a>
+
+- [ ] **05.02 — Issue run tickets bound to gate epochs and exact inputs**
+
+<!-- task: {"requires": ["05.01", "04.05"], "after": [], "priority": 60, "unit": null} -->
+
+**Implementation scope:** Create attempt IDs and tickets capturing qualification, candidate, gate/instance ID, gate epoch, policy/input-contract revision, environment and consumed prerequisite receipts. Record start/interruption information independently of result completion.
+
+**Acceptance criteria:** A ticket does not clear a gate. Late results from a previous manual-reset epoch cannot clear the current gate even when all source bytes match.
+
+**Verification and completion evidence:** Test multiple concurrent attempts, reset between start/finish, result arrival order, reused request IDs and unknown epoch.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [domain-model](doc/domain-model.md); [lifecycle](doc/lifecycle.md); [evidence](doc/evidence.md); [reset](doc/reset.md).
+
+<a id="todo-05-03"></a>
+
+- [ ] **05.03 — Record immutable results and explicit qualifying selections**
+
+<!-- task: {"requires": ["05.02"], "after": [], "priority": 60, "unit": null} -->
+
+**Implementation scope:** Accept passed/failed/interrupted/not-run outcomes with captured evidence. Select admissible results under an explicit policy; do not treat the latest timestamp or any historical pass as authoritative. Preserve failed attempts and resolve supersession deliberately.
+
+**Acceptance criteria:** A newer relevant failure prevents silent fallback to an older pass. A result for another candidate can be retained historically and reused only through verified applicability, retaining its original identity.
+
+**Verification and completion evidence:** Test retry success, out-of-order completion, old-pass laundering, incompatible evidence, duplicate requests and missing reports.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [domain-model](doc/domain-model.md); [lifecycle](doc/lifecycle.md); [evidence](doc/evidence.md); [reset](doc/reset.md).
+
+<a id="todo-05-04"></a>
+
+- [ ] **05.04 — Implement waivers and not-applicable decisions as distinct satisfaction types**
+
+<!-- task: {"requires": ["05.03"], "after": [], "priority": 60, "unit": null} -->
+
+**Implementation scope:** Record explicit scoped waiver/not-applicable decisions with reasons, actor, policy revision, expiry and epoch. Support deterministic applicability predicates as separately evaluated policy facts, not fake test outcomes.
+
+**Acceptance criteria:** Waived and not-applicable do not render as passed. Manual resets clear satisfaction choices by default; a still-false deterministic applicability predicate may report not applicable under a fresh evaluation, not retained old clearance.
+
+**Verification and completion evidence:** Test expiry, revoked waiver, reset, changed predicate input, forbidden waiver policy and all-required profiles.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [domain-model](doc/domain-model.md); [lifecycle](doc/lifecycle.md); [evidence](doc/evidence.md); [reset](doc/reset.md).
+
+<a id="todo-05-05"></a>
+
+- [ ] **05.05 — Evaluate readiness, result dependencies and aggregate gates**
+
+<!-- task: {"requires": ["05.04", "01.03"], "after": [], "priority": 60, "unit": null} -->
+
+**Implementation scope:** Compute current satisfaction from selected outcomes, epoch, input compatibility, evidence requirements and consumed-result vectors. Distinguish blocking prerequisites from staleness. Aggregate gates recompute over exact member instances instead of retaining a stale green bit.
+
+**Acceptance criteria:** Reset or replacement of a consumed result invalidates dependent conclusions transitively; unrelated checks retain their own applicability. A missing prerequisite never becomes satisfied by omitting it from output.
+
+**Verification and completion evidence:** Test deep/diamond graphs, changed consumed artifacts, unchanged readiness-only prerequisites, aggregate membership and complete typed reasons.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [domain-model](doc/domain-model.md); [lifecycle](doc/lifecycle.md); [evidence](doc/evidence.md); [reset](doc/reset.md).
+
+<a id="todo-05-06"></a>
+
+- [ ] **05.06 — Expose case and result history with immutable action-use links**
+
+<!-- task: {"requires": ["05.05"], "after": [], "priority": 60, "unit": null} -->
+
+**Implementation scope:** Provide ordered event/history queries for candidates, attempts, clearances, resets, waivers, withdrawals and action uses. Keep query pagination independent from correctness computation and preserve recorded-versus-inferred labels.
+
+**Acceptance criteria:** Historical successes remain inspectable after resets and compaction. History does not rewrite missing timestamps or invent an observed run from a supplied message.
+
+**Verification and completion evidence:** Test identical messages across cycles, missing legacy provenance, current/history disagreement detection and detached snapshots.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [domain-model](doc/domain-model.md); [lifecycle](doc/lifecycle.md); [evidence](doc/evidence.md); [reset](doc/reset.md).
+
+<a id="todo-g05-1"></a>
+
+- [ ] **G05.1 — Accept qualification lifecycle and honest gate readiness**
+
+<!-- task: {"requires": [], "after": [], "priority": 69, "unit": null} -->
+
+**Implementation scope:** Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.
+
+**Acceptance criteria:** Open cases, attempts, results and explicit dispositions interact without stale-pass reuse or erased history. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.
+
+**Verification and completion evidence:** Run one complete multi-attempt qualification including failure, waiver, invalid prerequisite and historical inspection. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.
+
+**Dependencies and boundaries:** Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence.
+
+**Design references:** [domain-model](doc/domain-model.md); [lifecycle](doc/lifecycle.md); [evidence](doc/evidence.md); [reset](doc/reset.md).
+
+## 06 — Tasks
+
+<a id="todo-06-01"></a>
+
+- [ ] **06.01 — Implement a deterministic path-selector grammar**
+
+<!-- task: {"requires": ["01.01", "03.03"], "after": [], "priority": 70, "unit": null} -->
+
+**Implementation scope:** Implement repository-relative literal paths, directory prefixes and segment globs with ** matching zero or more segments. Define union/exclusion rules, old/new path treatment and byte-safe filename matching. Do not borrow host glob semantics implicitly.
+
+**Acceptance criteria:** Patterns have stable cross-platform meaning, include dotfiles, and never execute shell expansion. Invalid patterns fail policy validation. Exclusions cannot remove explicitly global inputs.
+
+**Verification and completion evidence:** Run grammar fixtures for root/nested matches, zero-segment **, literal metacharacters, Unicode/non-UTF8 names, directory/file boundaries and rejected syntax.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [invalidation](doc/invalidation.md); [rule-language](doc/rule-language.md); [candidates](doc/candidates.md); [testing](doc/testing.md).
+
+<a id="todo-06-02"></a>
+
+- [ ] **06.02 — Compute complete typed changes from captured inventories**
+
+<!-- task: {"requires": ["06.01", "03.04"], "after": [], "priority": 70, "unit": null} -->
+
+**Implementation scope:** Compare content, presence, type, mode and symlink target for full input inventories. Represent renames conservatively as deletion plus addition for validity; rename heuristics may only improve explanations. Compare from each result baseline.
+
+**Acceptance criteria:** Added, deleted, renamed, copied and type/mode-only inputs cannot escape invalidation. A partial/unavailable inventory yields unknown rather than an empty diff.
+
+**Verification and completion evidence:** Test byte-equal renames, rename across unit/integration boundaries, new files matching formerly empty globs, deletions, binaries and shallow/missing Git objects.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [invalidation](doc/invalidation.md); [rule-language](doc/rule-language.md); [candidates](doc/candidates.md); [testing](doc/testing.md).
+
+<a id="todo-06-03"></a>
+
+- [ ] **06.03 — Fingerprint complete gate input projections**
+
+<!-- task: {"requires": ["06.02", "05.02"], "after": [], "priority": 70, "unit": null} -->
+
+**Implementation scope:** Hash each gate input-contract revision, complete matching path population with content/type/mode, named environment/toolchain/config inputs and consumed artifact identities. Cache immutable projections by exact input identity only.
+
+**Acceptance criteria:** A whole-tree candidate ID change does not by itself invalidate a declared-input gate. Absence and empty glob membership are represented so additions change the fingerprint. mtime-only equality is not sufficient.
+
+**Verification and completion evidence:** Compare projection hashes against an independent enumerating oracle across deterministic mutations and unchanged excluded files.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [invalidation](doc/invalidation.md); [rule-language](doc/rule-language.md); [candidates](doc/candidates.md); [testing](doc/testing.md).
+
+<a id="todo-06-04"></a>
+
+- [ ] **06.04 — Enforce global inputs, explicit coverage and unknown-change fallback**
+
+<!-- task: {"requires": ["06.03"], "after": [], "priority": 70, "unit": null} -->
+
+**Implementation scope:** Classify every candidate change through the union of declared input sets and explicit irrelevant classifications. Unclassified changes trigger the profile unknown-change policy, conservative for required gates. Global inputs affect all gates regardless of local exclusions.
+
+**Acceptance criteria:** test/integration changes are known integration inputs and do not hit the unknown fallback for unit. New unclassified root configuration is not silently ignored. Declared irrelevance requires a retained rationale and policy revision.
+
+**Verification and completion evidence:** Test shared source, runner scripts, lockfiles, .gitattributes, unknown paths, explicit irrelevant paths and contradictory coverage declarations.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [invalidation](doc/invalidation.md); [rule-language](doc/rule-language.md); [candidates](doc/candidates.md); [testing](doc/testing.md).
+
+<a id="todo-06-05"></a>
+
+- [ ] **06.05 — Carry applicable selections across candidate refresh without relabeling evidence**
+
+<!-- task: {"requires": ["06.04", "03.06", "05.05"], "after": [], "priority": 70, "unit": null} -->
+
+**Implementation scope:** Use input projection equality, epoch, policy and evidence availability to carry a selected result to the new candidate with a recorded applicability relation. Distinguish reversible content staleness from a deliberate epoch reset and from known later failures.
+
+**Acceptance criteria:** Independent integration edits preserve unit clearance. A content revert may make the still-selected result applicable again only when no epoch/failure/policy barrier intervened; no arbitrary search for an older pass is performed.
+
+**Verification and completion evidence:** Test unit/integration witnesses, A-to-B-to-A, manual reset at B, later relevant failure, multiple result baselines and changed environment.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [invalidation](doc/invalidation.md); [rule-language](doc/rule-language.md); [candidates](doc/candidates.md); [testing](doc/testing.md).
+
+<a id="todo-06-06"></a>
+
+- [ ] **06.06 — Explain, preview and test impact rules through public services**
+
+<!-- task: {"requires": ["06.05"], "after": [], "priority": 70, "unit": null} -->
+
+**Implementation scope:** Expose per-gate retained/stale/unknown decisions, matched selectors, changed inputs and dependency paths. Provide rule-test requests with independent expected outcomes. Read-only status evaluates current candidate observations without writing refresh/reset events.
+
+**Acceptance criteria:** Machine and human reports explain why unit remained current and integration did not. Automatic invalidation is evaluated on relevant commands even without a watcher or hook; explicit refresh records durable transitions.
+
+**Verification and completion evidence:** Run rule-test fixtures, stale disk observations, no-daemon workflows and read-only byte/mtime guards.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [invalidation](doc/invalidation.md); [rule-language](doc/rule-language.md); [candidates](doc/candidates.md); [testing](doc/testing.md).
+
+<a id="todo-06-07"></a>
+
+- [ ] **06.07 — Optimize impact computation without pruning valid work**
+
+<!-- task: {"requires": ["06.06"], "after": [], "priority": 70, "unit": null} -->
+
+**Implementation scope:** Build immutable input-set indexes, reuse identical projections and traverse only affected validity edges while preserving complete population accounting. Keep a simple test-only oracle and invalidate caches on all semantic inputs.
+
+**Acceptance criteria:** No maximum gate/path/dependency count is used as a correctness shortcut. Memory/time policy exhaustion returns an explicit incomplete/unknown result; pagination cannot make omitted gates pass.
+
+**Verification and completion evidence:** Run oracle differentials and structural work-count tests on large/deep graphs, many unchanged paths and broad patterns; retain measurements with exact workloads.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [invalidation](doc/invalidation.md); [rule-language](doc/rule-language.md); [candidates](doc/candidates.md); [testing](doc/testing.md).
+
+<a id="todo-g06-1"></a>
+
+- [ ] **G06.1 — Accept selective invalidation and conservative unknown handling**
+
+<!-- task: {"requires": [], "after": [], "priority": 79, "unit": null} -->
+
+**Implementation scope:** Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.
+
+**Acceptance criteria:** The integration-only edit witness preserves unit clearance; shared, newly added and unknown inputs invalidate exactly as the declared policy requires. No watcher is necessary for correctness. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.
+
+**Verification and completion evidence:** Run real Git index and workspace variants of every core fixture plus projection-oracle parity. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.
+
+**Dependencies and boundaries:** Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence.
+
+**Design references:** [invalidation](doc/invalidation.md); [rule-language](doc/rule-language.md); [candidates](doc/candidates.md); [testing](doc/testing.md).
+
+## 08 — Tasks
+
+<a id="todo-08-01"></a>
+
+- [ ] **08.01 — Implement explicit initialization and scoped context discovery**
+
+<!-- task: {"requires": ["02.05", "05.01"], "after": [], "priority": 90, "unit": null} -->
+
+**Implementation scope:** Add init, begin, explicit qualification selection and state-root configuration with deterministic precedence. Refuse ambiguous repository/worktree/current-case context instead of guessing. Keep init separate from inspection.
+
+**Acceptance criteria:** A temporary script can operate from outside the checkout with explicit IDs. No command creates a Git commit, fetches data or writes evidence into the source tree merely to initialize.
+
+**Verification and completion evidence:** Test ordinary directories, multiple worktrees/cases, relocated roots, environment overrides, read-only paths and uninitialized help.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [cli](doc/cli.md); [workflows](doc/workflows.md); [configuration](doc/configuration.md); [security](doc/security.md).
+
+<a id="todo-08-02"></a>
+
+- [ ] **08.02 — Expose recording, gate checking and candidate refresh**
+
+<!-- task: {"requires": ["08.01", "05.05", "06.06"], "after": [], "priority": 90, "unit": null} -->
+
+**Implementation scope:** Add record/done, attempt start/finish, check and refresh commands with message/file/directory evidence and explicit candidate binding. Keep done as a passed-result convenience, not a separate validation path.
+
+**Acceptance criteria:** Readiness failures are distinct from malformed input. Missing required checks, stale results and unknown input domains cannot return a ready status. Refresh does not rerun tests.
+
+**Verification and completion evidence:** Exercise complete minimal workflows with all three evidence types, failure reports, incompatible candidates and policy dispositions.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [cli](doc/cli.md); [workflows](doc/workflows.md); [configuration](doc/configuration.md); [security](doc/security.md).
+
+<a id="todo-08-03"></a>
+
+- [ ] **08.03 — Expose reset, impact and rule-test with coherent previews**
+
+<!-- task: {"requires": ["08.02", "07.03"], "after": [], "priority": 90, "unit": null} -->
+
+**Implementation scope:** Add some/all reset commands, impact comparisons and policy rule tests. Show exact targeted gates, implicit derived staleness, retained unaffected results and expected revisions before consequential mutations.
+
+**Acceptance criteria:** A stale --all preview cannot silently include or omit a new gate. Human explanations distinguish reset-required from changed-input staleness. CLI and API reset semantics agree.
+
+**Verification and completion evidence:** Run the unit/integration example plus all-gate reset, pending gate reset and stale-preview conflicts.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [cli](doc/cli.md); [workflows](doc/workflows.md); [configuration](doc/configuration.md); [security](doc/security.md).
+
+<a id="todo-08-04"></a>
+
+- [ ] **08.04 — Provide focused status, history and evidence inspection**
+
+<!-- task: {"requires": ["08.03", "05.06", "04.06"], "after": [], "priority": 90, "unit": null} -->
+
+**Implementation scope:** Implement why-not-ready output, exact action-use lookup and paginated history/evidence views with escaped paths and text. Report total/matched/displayed counts and explicit unavailable/deleted/withdrawn evidence states.
+
+**Acceptance criteria:** Pagination never affects readiness evaluation. An old pass is visible historically without being shown as current clearance. Terminal controls cannot affect rendering.
+
+**Verification and completion evidence:** Test filters, empty/large views, invalid encodings, corrupt records, history after reset and escaped control content.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [cli](doc/cli.md); [workflows](doc/workflows.md); [configuration](doc/configuration.md); [security](doc/security.md).
+
+<a id="todo-08-05"></a>
+
+- [ ] **08.05 — Stabilize JSON envelopes, errors and process exit behavior**
+
+<!-- task: {"requires": ["08.04"], "after": [], "priority": 90, "unit": null} -->
+
+**Implementation scope:** Define versioned command identifiers, success/results, typed error codes and publication-status fields. Keep machine output separate from runner chatter. Preserve committed-operation receipts when output fails.
+
+**Acceptance criteria:** Scripts never classify failures by English text. Not-ready, conflict, pending recovery, unsupported and already-applied results are distinguishable. Broken output pipes never cause an operation replay.
+
+**Verification and completion evidence:** Test every public command envelope, usage before discovery, signals, buffered flush failures and mutation followed by closed stdout.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [cli](doc/cli.md); [workflows](doc/workflows.md); [configuration](doc/configuration.md); [security](doc/security.md).
+
+<a id="todo-08-06"></a>
+
+- [ ] **08.06 — Support safe stdin, explicit editors and offline completion**
+
+<!-- task: {"requires": ["08.05"], "after": [], "priority": 90, "unit": null} -->
+
+**Implementation scope:** Acquire text/request input outside locks; define single stdin-consumer policy, literal filenames and explicit editor invocation. Provide metadata-only shell completion and help with no runner/adapter import side effects.
+
+**Acceptance criteria:** Omitted arguments do not trigger prompts in agent scripts. Editor conflicts retain useful drafts. Uninitialized or corrupt state cannot make completion initialize or repair the ledger.
+
+**Verification and completion evidence:** Use fake editors, real stdin/pipe failures, quoted paths and available shell completion tests; document unexecuted shells.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [cli](doc/cli.md); [workflows](doc/workflows.md); [configuration](doc/configuration.md); [security](doc/security.md).
+
+<a id="todo-g08-1"></a>
+
+- [ ] **G08.1 — Accept ordinary CLI workflows and machine contracts**
+
+<!-- task: {"requires": [], "after": [], "priority": 99, "unit": null} -->
+
+**Implementation scope:** Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.
+
+**Acceptance criteria:** Human and JSON workflows expose the same correct candidate, evidence, applicability and reset semantics without hidden execution. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.
+
+**Verification and completion evidence:** Run source/module/installed CLI scenarios and every typed failure family. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.
+
+**Dependencies and boundaries:** Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence.
+
+**Design references:** [cli](doc/cli.md); [workflows](doc/workflows.md); [configuration](doc/configuration.md); [security](doc/security.md).
+
+## 11 — Tasks
+
+<a id="todo-11-01"></a>
+
+- [ ] **11.01 — Define action descriptors and a versioned state machine**
+
+<!-- task: {"requires": ["05.05", "03.07", "02.04"], "after": [], "priority": 120, "unit": null} -->
+
+**Implementation scope:** Represent operation kind, repository/worktree scope, candidate, expected external state, policy, selected result vector and action ID. Define prepared, observed, finalized, aborted, unresolved and observed-unqualified states with allowed transitions.
+
+**Acceptance criteria:** Readiness and action preparation are distinct. A new commit, fast-forward ref update and artifact publication have different result descriptors. No ambiguous state maps to successful finalization.
+
+**Verification and completion evidence:** Test every permitted/forbidden transition and duplicate observation using an independent model.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [actions](doc/actions.md); [lifecycle](doc/lifecycle.md); [storage-and-recovery](doc/storage-and-recovery.md); [reset](doc/reset.md).
+
+<a id="todo-11-02"></a>
+
+- [ ] **11.02 — Prepare exact actions and pin required evidence**
+
+<!-- task: {"requires": ["11.01"], "after": [], "priority": 120, "unit": null} -->
+
+**Implementation scope:** Refresh applicable inputs, check every gate/instance, capture epoch/revision/result vectors and pin necessary evidence before returning a short-lived preparation receipt. Define expiry and cancellation without holding locks during external work.
+
+**Acceptance criteria:** Stale input, reset or relevant policy changes invalidate unconsumed preparation. Preparation neither executes the action nor closes the case.
+
+**Verification and completion evidence:** Test preparation with stale gates, missing evidence, expiration, duplicate request, ref drift and concurrent reset.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [actions](doc/actions.md); [lifecycle](doc/lifecycle.md); [storage-and-recovery](doc/storage-and-recovery.md); [reset](doc/reset.md).
+
+<a id="todo-11-03"></a>
+
+- [ ] **11.03 — Observe and finalize verified external outcomes**
+
+<!-- task: {"requires": ["11.02"], "after": [], "priority": 120, "unit": null} -->
+
+**Implementation scope:** Record externally observed facts under a typed verifier, compare result descriptor with preparation and current validity barriers, then finalize immutable action-use links. Inconclusive ordering or reset overlap produces unresolved/observed-unqualified data.
+
+**Acceptance criteria:** A supplied result ID is verified, not trusted. Finalization cannot bless a different tree/parents/ref transition or a preparation invalidated before observation. Already finalized retries return original receipts.
+
+**Verification and completion evidence:** Test correct and mismatched result descriptors, observation-after-reset, late post hooks, repeated observations and output loss.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [actions](doc/actions.md); [lifecycle](doc/lifecycle.md); [storage-and-recovery](doc/storage-and-recovery.md); [reset](doc/reset.md).
+
+<a id="todo-11-04"></a>
+
+- [ ] **11.04 — Reconcile crashes and distinguish external success from ledger failure**
+
+<!-- task: {"requires": ["11.03"], "after": [], "priority": 120, "unit": null} -->
+
+**Implementation scope:** Implement action diagnosis and explicit reconciliation using durable intent, captured external observations and adapter verification. Recognize abort/no-op/partial outcomes and retain unresolved ambiguity without rerunning the external command.
+
+**Acceptance criteria:** Git success with missing final ledger write never returns advice to commit again. Missing proof cannot be reconstructed from newest HEAD alone. Recovery has no implicit network or history-rewrite side effect.
+
+**Verification and completion evidence:** Kill before invocation, after external success, during observation and after finalization-before-output; test competing reconciliation.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [actions](doc/actions.md); [lifecycle](doc/lifecycle.md); [storage-and-recovery](doc/storage-and-recovery.md); [reset](doc/reset.md).
+
+<a id="todo-11-05"></a>
+
+- [ ] **11.05 — Provide one non-Git action adapter and conformance harness**
+
+<!-- task: {"requires": ["11.04"], "after": [], "priority": 120, "unit": null} -->
+
+**Implementation scope:** Implement a local artifact-publication descriptor/verification adapter and a public trusted adapter protocol. Verify expected digest and observed destination state while retaining caller-owned external execution; no hosted release integration required.
+
+**Acceptance criteria:** Generic actions use the same readiness, reset, evidence-pin and recovery contracts as Git. Adapter imports/execution occur only after explicit selection, outside ledger locks.
+
+**Verification and completion evidence:** Run artifact digest mismatch, publication failure, changed destination and adapter crash conformance cases.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [actions](doc/actions.md); [lifecycle](doc/lifecycle.md); [storage-and-recovery](doc/storage-and-recovery.md); [reset](doc/reset.md).
+
+<a id="todo-g11-1"></a>
+
+- [ ] **G11.1 — Accept recoverable action finalization**
+
+<!-- task: {"requires": ["07.05"], "after": [], "priority": 129, "unit": null} -->
+
+**Implementation scope:** Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.
+
+**Acceptance criteria:** External actions consume exact qualification results once, and every interrupted/ambiguous outcome remains truthfully classified. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.
+
+**Verification and completion evidence:** Run real local artifact action and modeled Git observation cases with fault injection. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.
+
+**Dependencies and boundaries:** Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence.
+
+**Design references:** [actions](doc/actions.md); [lifecycle](doc/lifecycle.md); [storage-and-recovery](doc/storage-and-recovery.md); [reset](doc/reset.md).
+
+## 07 — Tasks
+
+<a id="todo-07-01"></a>
+
+- [ ] **07.01 — Implement exact targeted and all-gate reset proposals**
+
+<!-- task: {"requires": ["05.05", "06.06", "02.04"], "after": [], "priority": 80, "unit": null} -->
+
+**Implementation scope:** Resolve --gate/explicit lists and --all to captured instance IDs. Require a nonblank reason, expected case/policy generation and request identity; preview targets and satisfaction/dependency effects. All targets include current optional, waived and pending instances unless deliberately filtered before capture.
+
+**Acceptance criteria:** A reset changes no candidate content and deletes no evidence. Resetting an already-pending gate still creates a new epoch when a new request is submitted. Unknown/duplicate targets refuse the whole request.
+
+**Verification and completion evidence:** Test named/subset/all/reset-pending, empty scopes, changed profile populations and frozen selection sets.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [reset](doc/reset.md); [lifecycle](doc/lifecycle.md); [scripting](doc/scripting.md); [actions](doc/actions.md).
+
+<a id="todo-07-02"></a>
+
+- [ ] **07.02 — Advance gate epochs and reject pre-reset completions**
+
+<!-- task: {"requires": ["07.01"], "after": [], "priority": 80, "unit": null} -->
+
+**Implementation scope:** Publish reset events and per-gate monotonic epochs, clear result/waiver selections and bind all later results to new tickets. Preserve old results as history. Guard stale APIs and scripts that submit a completion after reset.
+
+**Acceptance criteria:** A run begun before reset never clears the current gate just because it finishes afterward. Reattaching identical old bytes cannot bypass the epoch. An exact retry increments once.
+
+**Verification and completion evidence:** Use barriers for run-start/reset/run-finish, result-import after reset, duplicate reset requests and same message across new genuine cycles.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [reset](doc/reset.md); [lifecycle](doc/lifecycle.md); [scripting](doc/scripting.md); [actions](doc/actions.md).
+
+<a id="todo-07-03"></a>
+
+- [ ] **07.03 — Derive downstream staleness without inventing unrelated resets**
+
+<!-- task: {"requires": ["07.02"], "after": [], "priority": 80, "unit": null} -->
+
+**Implementation scope:** Propagate validity impact through consumes edges and aggregates, not numeric order or organizational membership. Leave downstream epochs unchanged unless explicitly targeted, while making dependent conclusions unusable with explanatory dependency paths.
+
+**Acceptance criteria:** Resetting integration cannot reset independent unit. A package certification consuming integration becomes stale even when its files are unchanged. Readiness-only dependencies block use without fabricating a failed run.
+
+**Verification and completion evidence:** Test diamonds, mixed edge types, stale aggregates and selective explicit downstream resets.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [reset](doc/reset.md); [lifecycle](doc/lifecycle.md); [scripting](doc/scripting.md); [actions](doc/actions.md).
+
+<a id="todo-07-04"></a>
+
+- [ ] **07.04 — Compose resets with batches and enforce anti-laundering semantics**
+
+<!-- task: {"requires": ["07.03", "09.03"], "after": [], "priority": 80, "unit": null} -->
+
+**Implementation scope:** Allow reset operations in the shared batch protocol. Specify operation order, bind newly created epochs to later operations, and refuse same-batch old-ticket clearance or stale reuse. Fresh post-reset ticket issuance is separate from importing pre-reset execution.
+
+**Acceptance criteria:** A batch cannot reset then restore the same historical clearance under a new label. All named effects publish together or remain recoverably pending; previews enumerate every epoch change.
+
+**Verification and completion evidence:** Test valid multi-gate reset, mixed invalid batch, reset/result conflicts, cancellation and request recovery.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [reset](doc/reset.md); [lifecycle](doc/lifecycle.md); [scripting](doc/scripting.md); [actions](doc/actions.md).
+
+<a id="todo-07-05"></a>
+
+- [ ] **07.05 — Integrate reset with policy revisions and action preparation**
+
+<!-- task: {"requires": ["07.04", "11.03"], "after": [], "priority": 80, "unit": null} -->
+
+**Implementation scope:** Advance or invalidate relevant clearance bindings when acceptance/input contracts change. A reset invalidates unconsumed prepared action permissions; races with an external Git action are recorded as unresolved or observed-unqualified, never retroactively certified.
+
+**Acceptance criteria:** No local reset claims to roll back a Git commit. A finalized historical qualification requires a new successor case or explicit challenge event rather than in-place reset.
+
+**Verification and completion evidence:** Test reset before/after prepare, reset overlapping action observation, policy narrowing, closed-case refusal and exact finalization retry.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [reset](doc/reset.md); [lifecycle](doc/lifecycle.md); [scripting](doc/scripting.md); [actions](doc/actions.md).
+
+<a id="todo-g07-1"></a>
+
+- [ ] **G07.1 — Accept manual reset and stale-result barriers**
+
+<!-- task: {"requires": [], "after": [], "priority": 89, "unit": null} -->
+
+**Implementation scope:** Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.
+
+**Acceptance criteria:** Some/all checks reset atomically with retained history, distinct epochs and safe in-flight/action behavior. Automatic input staleness remains a different operation. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.
+
+**Verification and completion evidence:** Run direct CLI and bulk-API reset scenarios, including late results and competing action observations. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.
+
+**Dependencies and boundaries:** Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence.
+
+**Design references:** [reset](doc/reset.md); [lifecycle](doc/lifecycle.md); [scripting](doc/scripting.md); [actions](doc/actions.md).
+
+## 09 — Tasks
+
+<a id="todo-09-01"></a>
+
+- [ ] **09.01 — Publish detached versioned Python API types and services**
+
+<!-- task: {"requires": ["05.05", "06.06", "02.05"], "after": [], "priority": 100, "unit": null} -->
+
+**Implementation scope:** Expose Ledger.open, snapshots, exact queries, candidate handles, evidence handles, batch builders and typed receipts in ledgislate.api.v1. Keep all returned structures immutable or detached and accept ordinary user-written scripts.
+
+**Acceptance criteria:** The supported API requires no private imports or live mutable engine handles. Listing/querying does not execute project code, run tests or mutate current selection.
+
+**Verification and completion evidence:** Run scripts outside the checkout against installed packages and mutation-isolation tests for every nested returned value.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [scripting](doc/scripting.md); [api](doc/api.md); [cli](doc/cli.md); [storage-and-recovery](doc/storage-and-recovery.md).
+
+<a id="todo-09-02"></a>
+
+- [ ] **09.02 — Define strict declarative batch requests and result receipts**
+
+<!-- task: {"requires": ["09.01"], "after": [], "priority": 100, "unit": null} -->
+
+**Implementation scope:** Implement versioned JSON schema with request ID, target qualification(s), exact instance IDs, captured revisions and ordered operations. Reject unknown fields, duplicate/conflicting targets and ambiguous implicit scope; support stdin/file transport.
+
+**Acceptance criteria:** A request names every affected qualification for cross-case bulk operations in one state root. Cross-root transactions are explicitly unsupported. Query selectors resolve before application, not during publication.
+
+**Verification and completion evidence:** Validate positive/negative request fixtures, Unicode/duplicates, explicit empty operations, schema versions and repeatability.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [scripting](doc/scripting.md); [api](doc/api.md); [cli](doc/cli.md); [storage-and-recovery](doc/storage-and-recovery.md).
+
+<a id="todo-09-03"></a>
+
+- [ ] **09.03 — Validate complete proposals and stage evidence without long locks**
+
+<!-- task: {"requires": ["09.02", "02.04", "04.03"], "after": [], "priority": 100, "unit": null} -->
+
+**Implementation scope:** Apply all operations to one captured proposed generation, validate graph/epoch/policy effects and bind captured evidence handles. Preview reads/hashes inputs without managed writes; explicit stage may create pinned objects. Acquire the publication lock only for final validation/publication.
+
+**Acceptance criteria:** The tenth invalid operation cannot leave the first nine cleared. Preview is not a reservation; changed file bytes or relevant revisions conflict. External commands executed by the script are not rolled back.
+
+**Verification and completion evidence:** Test long-running input acquisition with competing writers, changed file sources, whole-request failure and complete effect previews.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [scripting](doc/scripting.md); [api](doc/api.md); [cli](doc/cli.md); [storage-and-recovery](doc/storage-and-recovery.md).
+
+<a id="todo-09-04"></a>
+
+- [ ] **09.04 — Implement granular revision checks and retry receipts for bulk changes**
+
+<!-- task: {"requires": ["09.03"], "after": [], "priority": 100, "unit": null} -->
+
+**Implementation scope:** Bind per-gate/qualification policy/candidate epochs and exact selected target population. Permit independently safe updates under explicit expected-field semantics while detecting conflicting results/reset/all-population changes. Preserve one durable receipt per request.
+
+**Acceptance criteria:** Same request/body returns the original applied receipt; different body conflicts. Concurrent disjoint gate results can succeed without lost updates, but reset and result on one epoch cannot both clear it.
+
+**Verification and completion evidence:** Use barriers for overlapping/disjoint batches, reset conflicts, request-output loss and multiple recovery processes.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [scripting](doc/scripting.md); [api](doc/api.md); [cli](doc/cli.md); [storage-and-recovery](doc/storage-and-recovery.md).
+
+<a id="todo-09-05"></a>
+
+- [ ] **09.05 — Ship temporary Python and language-neutral bulk workflow examples**
+
+<!-- task: {"requires": ["09.04", "07.04"], "after": [], "priority": 100, "unit": null} -->
+
+**Implementation scope:** Provide an import-results script, a batch reset script, a scoped report-selection script and a second-language request producer. Bind imported report candidate/epoch provenance and supply dry-run output before applying.
+
+**Acceptance criteria:** Examples use only public APIs/protocols, require no source-tree imports and cannot promote imported assertions to directly observed execution. Unknown or mismatched reports are refused.
+
+**Verification and completion evidence:** Execute the exact examples against installed code with valid, stale, mixed-invalid and reset-racing inputs.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [scripting](doc/scripting.md); [api](doc/api.md); [cli](doc/cli.md); [storage-and-recovery](doc/storage-and-recovery.md).
+
+<a id="todo-09-06"></a>
+
+- [ ] **09.06 — Qualify API and CLI semantic equivalence**
+
+<!-- task: {"requires": ["09.05", "08.05"], "after": [], "priority": 100, "unit": null} -->
+
+**Implementation scope:** Run identical operation streams through direct services, public Python API and JSON batch CLI; compare resulting identities, epochs, readiness, evidence provenance and recovery effects with controlled ID/clock sources.
+
+**Acceptance criteria:** Adapters cannot bypass checks or alter reset propagation. Error categories and externally visible publication states agree even when process output fails.
+
+**Verification and completion evidence:** Use reference-operation replay, fault injection and source/installed execution. Record all three actual paths.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [scripting](doc/scripting.md); [api](doc/api.md); [cli](doc/cli.md); [storage-and-recovery](doc/storage-and-recovery.md).
+
+<a id="todo-g09-1"></a>
+
+- [ ] **G09.1 — Accept the first-class bulk scripting interface**
+
+<!-- task: {"requires": [], "after": [], "priority": 109, "unit": null} -->
+
+**Implementation scope:** Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.
+
+**Acceptance criteria:** Temporary scripts perform efficient whole-request actions with exact input/revision binding and the same integrity guarantees as ordinary commands. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.
+
+**Verification and completion evidence:** Run a many-gate import, a selective reset and a failed mixed batch through installed Python and JSON interfaces. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.
+
+**Dependencies and boundaries:** Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence.
+
+**Design references:** [scripting](doc/scripting.md); [api](doc/api.md); [cli](doc/cli.md); [storage-and-recovery](doc/storage-and-recovery.md).
+
+## 15 — Tasks
+
+<a id="todo-15-01"></a>
+
+- [ ] **15.01 — Define validated rewrite mapping and event schemas**
+
+<!-- task: {"requires": ["11.03", "03.02"], "after": [], "priority": 160, "unit": null} -->
+
+**Implementation scope:** Represent one-to-one, many-to-one, one-to-many, dropped and unknown rewrite relations with repository identity, operation kind, original/new IDs and source provenance. Reject conflicting mappings, cycles and ambiguous object formats.
+
+**Acceptance criteria:** Split/squash mappings preserve every original identity and cannot blindly clone gate clearance. Missing objects may preserve lineage claims but make verification unknown.
+
+**Verification and completion evidence:** Test amend/rebase/squash/split/drop fixtures, duplicate exact mappings and conflicting relations.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [lineage](doc/lineage.md); [git-integration](doc/git-integration.md); [invalidation](doc/invalidation.md); [domain-model](doc/domain-model.md).
+
+<a id="todo-15-02"></a>
+
+- [ ] **15.02 — Import explicit mappings and native post-rewrite input**
+
+<!-- task: {"requires": ["15.01", "12.04"], "after": [], "priority": 160, "unit": null} -->
+
+**Implementation scope:** Parse actual post-rewrite stdin and separately support a versioned explicit mapping file for tools that do not call the hook. Capture bytes once, preserve invocation identity and publish mapping imports idempotently.
+
+**Acceptance criteria:** No branch-name or newest-commit heuristic invents a rewrite map. Unknown trailing/native fields follow a deliberate version policy rather than silent truncation.
+
+**Verification and completion evidence:** Run actual amend/rebase/squash callbacks and explicit split/drop imports with bad input and interrupted publication.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [lineage](doc/lineage.md); [git-integration](doc/git-integration.md); [invalidation](doc/invalidation.md); [domain-model](doc/domain-model.md).
+
+<a id="todo-15-03"></a>
+
+- [ ] **15.03 — Reevaluate result applicability across related objects**
+
+<!-- task: {"requires": ["15.02", "06.05", "07.02"], "after": [], "priority": 160, "unit": null} -->
+
+**Implementation scope:** Use exact content/input projections, reset barriers, action-context requirements and evidence provenance to determine candidate reuse. Patch-id may generate a candidate correspondence suggestion only; never a qualifying equality decision.
+
+**Acceptance criteria:** Metadata-only rewrites may retain source checks but invalidate metadata gates. Changed rebase bases invalidate integration-sensitive results. Manual resets survive every rewrite mapping.
+
+**Verification and completion evidence:** Test byte-equal trees with changed parents, changed bases, whitespace-only patch-id collisions, split/squash and reset epochs.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [lineage](doc/lineage.md); [git-integration](doc/git-integration.md); [invalidation](doc/invalidation.md); [domain-model](doc/domain-model.md).
+
+<a id="todo-15-04"></a>
+
+- [ ] **15.04 — Reconcile missing observations and maintain inspectable lineage**
+
+<!-- task: {"requires": ["15.03"], "after": [], "priority": 160, "unit": null} -->
+
+**Implementation scope:** Use retained mapping records and external object verification to reconcile missed hooks. Treat reflogs as optional recovery hints with explicit availability, not permanent authority. Provide forward/backward lineage views and orphaned-ref labels.
+
+**Acceptance criteria:** Garbage-collected objects or expired reflogs never cause fabricated continuity. Original qualified action receipts remain unchanged; current aliases cannot rebind historical identity.
+
+**Verification and completion evidence:** Test object loss, reflog expiry, branch deletion/rename, multiple possible mappings and conflicting concurrent imports.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [lineage](doc/lineage.md); [git-integration](doc/git-integration.md); [invalidation](doc/invalidation.md); [domain-model](doc/domain-model.md).
+
+<a id="todo-g15-1"></a>
+
+- [ ] **G15.1 — Accept rewrite lineage without false requalification**
+
+<!-- task: {"requires": [], "after": [], "priority": 169, "unit": null} -->
+
+**Implementation scope:** Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.
+
+**Acceptance criteria:** Provided mappings preserve accounting through amend, rebase and broader rewrites while every reused clearance passes its actual applicability contract. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.
+
+**Verification and completion evidence:** Run real rewrite scenarios plus explicit split/drop mappings and retained-history inspection. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.
+
+**Dependencies and boundaries:** Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence.
+
+**Design references:** [lineage](doc/lineage.md); [git-integration](doc/git-integration.md); [invalidation](doc/invalidation.md); [domain-model](doc/domain-model.md).
+
+## 16 — Tasks
+
+<a id="todo-16-01"></a>
+
+- [ ] **16.01 — Implement retention policy classes, stages and injectable clocks**
+
+<!-- task: {"requires": ["04.06", "11.04"], "after": [], "priority": 170, "unit": null} -->
+
+**Implementation scope:** Define ordered age thresholds relative to last applicable case closure/use with explicit policy snapshots. Support different passing/failing/release classes, multiple compaction stages and manual pins. Distinguish expiry of validity from storage age.
+
+**Acceptance criteria:** Changing retention policy does not silently delete evidence on read. Clock rollback/skew and open cases are conservative. Stage definitions cannot confuse compression with lossy summarization.
+
+**Verification and completion evidence:** Test threshold boundaries, UTC timestamps, clock shifts, reopened/successor cases, policy revisions and class conflicts.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [retention](doc/retention.md); [evidence](doc/evidence.md); [storage-and-recovery](doc/storage-and-recovery.md); [configuration](doc/configuration.md).
+
+<a id="todo-16-02"></a>
+
+- [ ] **16.02 — Compute live references and retention holds across cases/actions**
+
+<!-- task: {"requires": ["16.01"], "after": [], "priority": 170, "unit": null} -->
+
+**Implementation scope:** Find all active result selections, open cases, prepared/unresolved actions, staged imports, explicit pins and shared blob references. Build a reachability-based deletion proposal tied to one generation.
+
+**Acceptance criteria:** An object is not collectible merely because one attachment aged out. Deletion cannot break action recovery or active qualification requirements. Finite graphs are fully traversed.
+
+**Verification and completion evidence:** Test shared evidence, multiple closed/open cases, pinned derivatives, staging leases and deep reference graphs.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [retention](doc/retention.md); [evidence](doc/evidence.md); [storage-and-recovery](doc/storage-and-recovery.md); [configuration](doc/configuration.md).
+
+<a id="todo-16-03"></a>
+
+- [ ] **16.03 — Implement reversible lossless compression and packing**
+
+<!-- task: {"requires": ["16.02"], "after": [], "priority": 170, "unit": null} -->
+
+**Implementation scope:** Add representation objects that preserve original digest, size and exact decompressed bytes. Verify new representations before changing locators, keep recovery intent and handle partial packs safely.
+
+**Acceptance criteria:** Compression does not change evidence identity or provenance. A corrupt compressed representation cannot be reported as available original evidence.
+
+**Verification and completion evidence:** Test round trips for text/binary/directories, corrupted packs, failures before/after locator publication and duplicate content.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [retention](doc/retention.md); [evidence](doc/evidence.md); [storage-and-recovery](doc/storage-and-recovery.md); [configuration](doc/configuration.md).
+
+<a id="todo-16-04"></a>
+
+- [ ] **16.04 — Create explicit lossy derivatives without laundering their authority**
+
+<!-- task: {"requires": ["16.03"], "after": [], "priority": 170, "unit": null} -->
+
+**Implementation scope:** Support declared report extraction/summaries as new evidence objects with source references, transformation identity/config and completeness/loss annotations. Execute optional transformations explicitly outside locks; no implicit model call.
+
+**Acceptance criteria:** A derivative cannot claim facts missing from its source or substitute for original-byte requirements. Removing originals reduces future reuse where policy requires them, while retaining historical accounting.
+
+**Verification and completion evidence:** Test failed/partial transforms, missing source reports, hallucinated completeness fields, pinned originals and multiple reduction stages.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [retention](doc/retention.md); [evidence](doc/evidence.md); [storage-and-recovery](doc/storage-and-recovery.md); [configuration](doc/configuration.md).
+
+<a id="todo-16-05"></a>
+
+- [ ] **16.05 — Delete eligible payloads with tombstones and retained minimal receipts**
+
+<!-- task: {"requires": ["16.04"], "after": [], "priority": 170, "unit": null} -->
+
+**Implementation scope:** Publish availability transitions before reclaiming now-unreferenced bytes. Retain evidence identities, action-use links and deletion-policy receipts without duplicating messages/logs in journals. Define explicit all-metadata purge separately from ordinary retention.
+
+**Acceptance criteria:** A deleted payload is reported deleted-by-policy, not corrupt or passed anew. Ordinary retention cannot erase reset epochs, request identities needed for recovery or action history.
+
+**Verification and completion evidence:** Inspect every on-disk representation for retained message bodies after deletion; test shared blobs, derivation references and missing-byte recovery.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [retention](doc/retention.md); [evidence](doc/evidence.md); [storage-and-recovery](doc/storage-and-recovery.md); [configuration](doc/configuration.md).
+
+<a id="todo-16-06"></a>
+
+- [ ] **16.06 — Make reclamation race-safe, resumable and policy-visible**
+
+<!-- task: {"requires": ["16.05", "09.04"], "after": [], "priority": 170, "unit": null} -->
+
+**Implementation scope:** Revalidate generation and live holds before destructive unlink, coordinate new references/staging with collection, and recover compaction/deletion crashes. Provide maintenance plan/apply and retained receipts; no automatic work in hooks/status.
+
+**Acceptance criteria:** A concurrent new pin/import/action cannot lose required bytes to an old deletion preview. Unrelated retained objects remain intact after interrupted maintenance.
+
+**Verification and completion evidence:** Use barrier races for GC versus capture/pin/prepare, disk failures, process kills and exact retry; verify root reachability.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [retention](doc/retention.md); [evidence](doc/evidence.md); [storage-and-recovery](doc/storage-and-recovery.md); [configuration](doc/configuration.md).
+
+<a id="todo-g16-1"></a>
+
+- [ ] **G16.1 — Accept staged retention and safe evidence reclamation**
+
+<!-- task: {"requires": [], "after": [], "priority": 179, "unit": null} -->
+
+**Implementation scope:** Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.
+
+**Acceptance criteria:** Configured multiple stages reduce/delete evidence without confusing derivative availability, historical clearance and present reuse eligibility. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.
+
+**Verification and completion evidence:** Advance an injected clock through every stage with active holds, shared blobs and crash recovery. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.
+
+**Dependencies and boundaries:** Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence.
+
+**Design references:** [retention](doc/retention.md); [evidence](doc/evidence.md); [storage-and-recovery](doc/storage-and-recovery.md); [configuration](doc/configuration.md).
+
+## 10 — Tasks
+
+<a id="todo-10-01"></a>
+
+- [ ] **10.01 — Run explicit argv commands against captured candidates**
+
+<!-- task: {"requires": ["03.05", "05.02", "08.05"], "after": [], "priority": 110, "unit": null} -->
+
+**Implementation scope:** Connect run tickets to private materializations, argv/cwd invocation and declared environment overlays. Use no implicit shell; an explicit shell is a recorded executable. Never run catalogue prose or execute during status/check.
+
+**Acceptance criteria:** Execution receipts identify the materialized candidate and command. A check requiring staged inputs cannot be qualified by unrelated working-tree execution.
+
+**Verification and completion evidence:** Run commands against partial staging, private snapshots and explicit workspace mode; verify original checkout/index unchanged.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [execution](doc/execution.md); [evidence](doc/evidence.md); [candidates](doc/candidates.md); [testing](doc/testing.md).
+
+<a id="todo-10-02"></a>
+
+- [ ] **10.02 — Capture processes, output, cancellation and incomplete runs honestly**
+
+<!-- task: {"requires": ["10.01"], "after": [], "priority": 110, "unit": null} -->
+
+**Implementation scope:** Stream stdout/stderr to separate evidence objects with start/end/exit/signal records. Handle cancellation and supported process-group cleanup, background descendants and output exhaustion. Mark truncated or interrupted output explicitly.
+
+**Acceptance criteria:** No hanging child or broken output pipe leaves a passed gate. A process exit is not a claim that every descendant finished. The ledger lock is never held while a command runs.
+
+**Verification and completion evidence:** Use flood, hang, signal, descendant, closed pipe and disk-full subprocesses with positive controls.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [execution](doc/execution.md); [evidence](doc/evidence.md); [candidates](doc/candidates.md); [testing](doc/testing.md).
+
+<a id="todo-10-03"></a>
+
+- [ ] **10.03 — Bind execution environment and non-file inputs**
+
+<!-- task: {"requires": ["10.02", "06.03"], "after": [], "priority": 110, "unit": null} -->
+
+**Implementation scope:** Capture declared toolchain, platform, runner flags, environment whitelist and external service/data versions. Keep secrets out by default and distinguish hashed declarations from independently observed values. Uncaptured material inputs remain unknown.
+
+**Acceptance criteria:** Environment-sensitive gates invalidate when their declared dimensions change. Exact source equality does not imply equal external services or tool versions.
+
+**Verification and completion evidence:** Test variable/toolchain changes, missing environment dimensions, secret redaction and workspace drift classification.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [execution](doc/execution.md); [evidence](doc/evidence.md); [candidates](doc/candidates.md); [testing](doc/testing.md).
+
+<a id="todo-10-04"></a>
+
+- [ ] **10.04 — Validate structured reports and required test-instance coverage**
+
+<!-- task: {"requires": ["10.03"], "after": [], "priority": 110, "unit": null} -->
+
+**Implementation scope:** Add a generic report contract with expected/discovered/executed case identities and outcomes, import provenance and original run ticket/candidate binding. Let gate policy specify no-skips, complete inventory and required matrix rows.
+
+**Acceptance criteria:** Exit zero with missing cases, wrong candidate, skipped required cases or truncated reports cannot clear a completeness gate. Unsupported report formats remain attachable evidence, not automatically validated passes.
+
+**Verification and completion evidence:** Test zero cases, duplicate IDs, missing/failing/skipped cases, merged shards, stale reports and corrupted manifests.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [execution](doc/execution.md); [evidence](doc/evidence.md); [candidates](doc/candidates.md); [testing](doc/testing.md).
+
+<a id="todo-10-05"></a>
+
+- [ ] **10.05 — Expose captured execution workflows and explicit result selection**
+
+<!-- task: {"requires": ["10.04", "07.02"], "after": [], "priority": 110, "unit": null} -->
+
+**Implementation scope:** Provide run and import-report adapters with stable machine receipts. Allow automatic clearance only for a gate whose acceptance rule explicitly interprets the recorded outcome/report. Preserve interrupted/failed attempts without selecting old successes.
+
+**Acceptance criteria:** Recorded execution, policy evaluation and clearance selection remain separate records. Tests are not rerun merely because evidence is inspected or a hook runs.
+
+**Verification and completion evidence:** Execute source/installed run/import workflows including a late result after reset and independent integration-only source changes.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [execution](doc/execution.md); [evidence](doc/evidence.md); [candidates](doc/candidates.md); [testing](doc/testing.md).
+
+<a id="todo-g10-1"></a>
+
+- [ ] **G10.1 — Accept explicit execution capture and complete-check policies**
+
+<!-- task: {"requires": [], "after": [], "priority": 119, "unit": null} -->
+
+**Implementation scope:** Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.
+
+**Acceptance criteria:** Observed runs retain exact candidate/environment provenance and report completeness without overstating workspace isolation. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.
+
+**Verification and completion evidence:** Run real process scenarios and structured report-negative controls. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.
+
+**Dependencies and boundaries:** Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence.
+
+**Design references:** [execution](doc/execution.md); [evidence](doc/evidence.md); [candidates](doc/candidates.md); [testing](doc/testing.md).
+
+## 17 — Tasks
+
+<a id="todo-17-01"></a>
+
+- [ ] **17.01 — Implement full structural and payload integrity checking**
+
+<!-- task: {"requires": ["16.05", "02.06"], "after": [], "priority": 180, "unit": null} -->
+
+**Implementation scope:** Verify generation chains, record references, policy revisions, result bindings, epoch monotonicity, manifests and optionally every retained payload representation. Distinguish missing retained objects from legitimately deleted evidence.
+
+**Acceptance criteria:** A successful structural check is not test execution evidence. Partial verification explicitly reports its scope and cannot stand in for full evidence integrity.
+
+**Verification and completion evidence:** Mutate one field/blob/reference at a time and prove detection; test deep graphs, unknown schemas and deleted-byte tombstones.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [operations](doc/operations.md); [storage-and-recovery](doc/storage-and-recovery.md); [evidence](doc/evidence.md); [security](doc/security.md).
+
+<a id="todo-17-02"></a>
+
+- [ ] **17.02 — Expose diagnosis, explicit recovery and projection rebuild**
+
+<!-- task: {"requires": ["17.01"], "after": [], "priority": 180, "unit": null} -->
+
+**Implementation scope:** Add read-only diagnosis of interrupted publication/actions, corrupt projections and orphan staging. Explicit commands recover recognized operations or rebuild derived data from authoritative records without rewriting history.
+
+**Acceptance criteria:** Diagnosis never mutates state. Unrecognized corruption requires a visible repair decision rather than guessed reconstruction. Rebuilt views reflect the same immutable receipts.
+
+**Verification and completion evidence:** Test interrupted transactions, altered policy, missing projection, ambiguous Git action and rejected unsafe repair.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [operations](doc/operations.md); [storage-and-recovery](doc/storage-and-recovery.md); [evidence](doc/evidence.md); [security](doc/security.md).
+
+<a id="todo-17-03"></a>
+
+- [ ] **17.03 — Export and import portable qualification records explicitly**
+
+<!-- task: {"requires": ["17.02", "09.04"], "after": [], "priority": 180, "unit": null} -->
+
+**Implementation scope:** Package selected cases/policies/manifests/evidence with declared scope and integrity inventory. Import into local state with source identities and provenance retained, avoiding automatic repository matching or trust upgrades.
+
+**Acceptance criteria:** Metadata-only exports state missing payloads. Imported results remain imported; local repository/worktree attachment is explicit. Reset barriers and historical action bindings survive round trips.
+
+**Verification and completion evidence:** Round-trip full/metadata-only exports, duplicate IDs, conflicting histories, hostile archive paths and imported action claims.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [operations](doc/operations.md); [storage-and-recovery](doc/storage-and-recovery.md); [evidence](doc/evidence.md); [security](doc/security.md).
+
+<a id="todo-17-04"></a>
+
+- [ ] **17.04 — Create and restore consistent backups with operational guidance**
+
+<!-- task: {"requires": ["17.03"], "after": [], "priority": 180, "unit": null} -->
+
+**Implementation scope:** Back up a reachable generation and relevant evidence/pending operations, verify after restore and require explicit workspace rebinding. Document local-state loss, retention behavior, unsupported filesystems and disaster recovery.
+
+**Acceptance criteria:** Backup restore cannot silently reset epochs or treat stale external action observations as current permission. Live partial file copies are not called coherent backups.
+
+**Verification and completion evidence:** Run backups while writers/GC operate, restore to a new path and verify missing/inconsistent object detection.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [operations](doc/operations.md); [storage-and-recovery](doc/storage-and-recovery.md); [evidence](doc/evidence.md); [security](doc/security.md).
+
+<a id="todo-g17-1"></a>
+
+- [ ] **G17.1 — Accept integrity and local maintenance workflows**
+
+<!-- task: {"requires": [], "after": [], "priority": 189, "unit": null} -->
+
+**Implementation scope:** Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.
+
+**Acceptance criteria:** Operators can inspect, preserve and recover local accounting without inventing proof or accidentally executing checks. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.
+
+**Verification and completion evidence:** Run backup/export/import/recovery workflows from an installed build with corrupted and incomplete controls. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.
+
+**Dependencies and boundaries:** Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence.
+
+**Design references:** [operations](doc/operations.md); [storage-and-recovery](doc/storage-and-recovery.md); [evidence](doc/evidence.md); [security](doc/security.md).
+
+## 12 — Tasks
+
+<a id="todo-12-01"></a>
+
+- [ ] **12.01 — Capture the effective commit invocation and supported modes**
+
+<!-- task: {"requires": ["11.03", "03.03", "10.05"], "after": [], "priority": 130, "unit": null} -->
+
+**Implementation scope:** Resolve ordinary staged commits, --all, explicit path selection, --only, --include and alternate index behavior using a verified invocation adapter. Do not silently translate unsupported options into plain staged commits; report capabilities precisely.
+
+**Acceptance criteria:** The qualified candidate equals what the invocation intends to commit. Source and real index are not altered merely to inspect. Hooks that modify effective inputs require renewed qualification or mismatch refusal.
+
+**Verification and completion evidence:** Create real repositories for each declared mode, partial staging, pathspec magic/quoting, executable modes and conflicting options.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [git-integration](doc/git-integration.md); [actions](doc/actions.md); [candidates](doc/candidates.md); [workflows](doc/workflows.md).
+
+<a id="todo-12-02"></a>
+
+- [ ] **12.02 — Wrap Git commit with durable prepare and observation**
+
+<!-- task: {"requires": ["12.01"], "after": [], "priority": 130, "unit": null} -->
+
+**Implementation scope:** Add ledgislate git commit --qualification ... -- <git args> using operation identity handoff to cooperating hooks. Release all ledger locks around Git execution; preserve real Git output separately from machine receipts.
+
+**Acceptance criteria:** One wrapper invocation corresponds to one action receipt. Native Git failure is not a finalized action; native Git success plus ledger failure is visibly recoverable without rerunning commit.
+
+**Verification and completion evidence:** Exercise commit success, cancellation, signing failure, editor failure, hook rejection, nested hook callbacks and crash-after-commit.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [git-integration](doc/git-integration.md); [actions](doc/actions.md); [candidates](doc/candidates.md); [workflows](doc/workflows.md).
+
+<a id="todo-12-03"></a>
+
+- [ ] **12.03 — Verify produced trees, parents and final commit metadata**
+
+<!-- task: {"requires": ["12.02"], "after": [], "priority": 130, "unit": null} -->
+
+**Implementation scope:** Inspect the actual resulting object, algorithm-tagged ID, expected parent vector and configured metadata obligations. Compare final message at the appropriate boundary when a message gate exists, not at an early pre-commit assumption.
+
+**Acceptance criteria:** A correct tree with wrong parents or wrong metadata does not satisfy an action-sensitive gate. Post-commit mismatch remains observed-unqualified; no automatic reset/amend is used to hide it.
+
+**Verification and completion evidence:** Test parent movement, altered messages, changed index by another hook, empty commits and commit object mismatch.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [git-integration](doc/git-integration.md); [actions](doc/actions.md); [candidates](doc/candidates.md); [workflows](doc/workflows.md).
+
+<a id="todo-12-04"></a>
+
+- [ ] **12.04 — Handle amend, detached and unborn commits without losing lineage**
+
+<!-- task: {"requires": ["12.03"], "after": [], "priority": 130, "unit": null} -->
+
+**Implementation scope:** Represent amend as a rewrite-related action with new candidate/metadata/parent bindings; support ordinary first and detached commits. Retain original action receipts and capture mappings for the later rewrite subsystem.
+
+**Acceptance criteria:** Message-only amend may reuse content-scoped results but not invalidated message checks. Initial commits have explicit empty parent vectors, not fabricated HEADs.
+
+**Verification and completion evidence:** Run first commit, detached commit, message-only and content-changing amend; inspect original/current receipt distinctions.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [git-integration](doc/git-integration.md); [actions](doc/actions.md); [candidates](doc/candidates.md); [workflows](doc/workflows.md).
+
+<a id="todo-12-05"></a>
+
+- [ ] **12.05 — Qualify reset races and unsupported commit invocation paths**
+
+<!-- task: {"requires": ["12.04", "07.05"], "after": [], "priority": 130, "unit": null} -->
+
+**Implementation scope:** Audit the wrapper/ref/hook ordering boundary with concurrent reset, source/index drift and competing commits. Refuse unverifiable action modes before invoking Git when possible; after Git success retain truthful nonqualifying outcomes.
+
+**Acceptance criteria:** No check reset can be undone by late commit finalization. No blanket claim covers Git invocations outside the configured adapter or cooperative hooks.
+
+**Verification and completion evidence:** Use actual process barriers around Git and ledger publication; retain capability matrix and negative controls.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [git-integration](doc/git-integration.md); [actions](doc/actions.md); [candidates](doc/candidates.md); [workflows](doc/workflows.md).
+
+<a id="todo-g12-1"></a>
+
+- [ ] **G12.1 — Accept qualified commit and amend workflows**
+
+<!-- task: {"requires": [], "after": [], "priority": 139, "unit": null} -->
+
+**Implementation scope:** Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.
+
+**Acceptance criteria:** Every claimed commit mode produces verified object/action receipts or a precise refusal/uncertainty, without stale clearance consumption. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.
+
+**Verification and completion evidence:** Run source and installed commit scenarios with exact Git versions and reset/failure races. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.
+
+**Dependencies and boundaries:** Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence.
+
+**Design references:** [git-integration](doc/git-integration.md); [actions](doc/actions.md); [candidates](doc/candidates.md); [workflows](doc/workflows.md).
+
+## 13 — Tasks
+
+<a id="todo-13-01"></a>
+
+- [ ] **13.01 — Create branch and destination-bound integration cases**
+
+<!-- task: {"requires": ["12.03", "03.07"], "after": [], "priority": 140, "unit": null} -->
+
+**Implementation scope:** Capture branch source identity independently of labels and instantiate integration cases bound to exact source/destination tips, merge bases and strategy options. Link usable source-scoped evidence explicitly into the integration case.
+
+**Acceptance criteria:** Source branch checks do not alone qualify integration against a new destination. Branch rename does not change identity; tip movement changes candidate context.
+
+**Verification and completion evidence:** Test branch rename/delete, target advancement, source-only evidence reuse and distinct worktrees.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [git-integration](doc/git-integration.md); [candidates](doc/candidates.md); [workflows](doc/workflows.md); [actions](doc/actions.md).
+
+<a id="todo-13-02"></a>
+
+- [ ] **13.02 — Capture and test proposed merge results without mutating the checkout**
+
+<!-- task: {"requires": ["13.01", "03.05"], "after": [], "priority": 140, "unit": null} -->
+
+**Implementation scope:** Use a supported Git merge-result construction path or isolated worktree with explicit strategy/config inputs. Model conflicts as incomplete candidates until a resolution is captured; no guessed result is qualified.
+
+**Acceptance criteria:** The candidate tested is the actual proposed integration tree. Missing objects, multiple-base ambiguity or unsupported strategy capabilities fail explicitly without fetching or resolving conflicts automatically.
+
+**Verification and completion evidence:** Run clean/conflicted merges, changed strategies and target drift with manifest verification.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [git-integration](doc/git-integration.md); [candidates](doc/candidates.md); [workflows](doc/workflows.md); [actions](doc/actions.md).
+
+<a id="todo-13-03"></a>
+
+- [ ] **13.03 — Wrap merge commits and resumed conflict-resolution commits**
+
+<!-- task: {"requires": ["13.02"], "after": [], "priority": 140, "unit": null} -->
+
+**Implementation scope:** Carry one action identity through merge preparation, conflict resolution, requalification and final commit observation. Handle --no-commit as an intermediate state rather than completed merge qualification consumption.
+
+**Acceptance criteria:** A conflict-resolution edit invalidates affected checks. A later git commit can finalize only the matching prepared/resumed merge action after exact result verification.
+
+**Verification and completion evidence:** Test clean merge, conflicts/resolution, abort, --no-commit, interrupted handoff and an unrelated subsequent commit.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [git-integration](doc/git-integration.md); [candidates](doc/candidates.md); [workflows](doc/workflows.md); [actions](doc/actions.md).
+
+<a id="todo-13-04"></a>
+
+- [ ] **13.04 — Handle fast-forward and squash as different action outcomes**
+
+<!-- task: {"requires": ["13.03"], "after": [], "priority": 140, "unit": null} -->
+
+**Implementation scope:** Verify old/new destination refs for fast-forward without expecting a newly created commit. Represent squash preparation separately from its later single-parent commit and retain source/destination context.
+
+**Acceptance criteria:** A squash operation that only stages content does not prematurely close the eventual commit qualification. A no-op up-to-date merge is recorded as no action where appropriate.
+
+**Verification and completion evidence:** Run fast-forward, ff-only failure, no-op merge, squash then edit/commit, and destination movement races.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [git-integration](doc/git-integration.md); [candidates](doc/candidates.md); [workflows](doc/workflows.md); [actions](doc/actions.md).
+
+<a id="todo-13-05"></a>
+
+- [ ] **13.05 — Explain and requalify merge-context changes**
+
+<!-- task: {"requires": ["13.04", "06.05"], "after": [], "priority": 140, "unit": null} -->
+
+**Implementation scope:** Reuse only gates whose declared inputs remain equivalent when source/destination/strategy change. Keep original integration receipts and reasons; unsupported remote-host merge events require explicit imported observations and cannot claim local enforcement.
+
+**Acceptance criteria:** Content-only gates and action-context gates can diverge in applicability. No source branch label or patch correspondence alone preserves integration clearance.
+
+**Verification and completion evidence:** Run target-only changes, identical resulting trees with changed parents, imported merge receipts and deleted refs.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [git-integration](doc/git-integration.md); [candidates](doc/candidates.md); [workflows](doc/workflows.md); [actions](doc/actions.md).
+
+<a id="todo-g13-1"></a>
+
+- [ ] **G13.1 — Accept branch and merge qualification modes**
+
+<!-- task: {"requires": [], "after": [], "priority": 149, "unit": null} -->
+
+**Implementation scope:** Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.
+
+**Acceptance criteria:** Merge commits, conflict resumes, fast-forwards, squash preparation/commit and no-op outcomes have correct separate accounting. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.
+
+**Verification and completion evidence:** Run the real Git action matrix with final object/ref checks and current evidence bindings. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.
+
+**Dependencies and boundaries:** Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence.
+
+**Design references:** [git-integration](doc/git-integration.md); [candidates](doc/candidates.md); [workflows](doc/workflows.md); [actions](doc/actions.md).
+
+## 14 — Tasks
+
+<a id="todo-14-01"></a>
+
+- [ ] **14.01 — Install and remove owned hook components without clobbering others**
+
+<!-- task: {"requires": ["12.05", "13.05"], "after": [], "priority": 150, "unit": null} -->
+
+**Implementation scope:** Discover effective hook paths and supported Git capabilities. Install explicit forwarding integration with ownership manifests, backups or composition instructions. Refuse ambiguous existing-hook composition instead of overwriting user files.
+
+**Acceptance criteria:** Uninstall removes only unchanged owned components and preserves unrelated hooks/config. Worktree/common hook scope is explicit; paths/argv are safely quoted.
+
+**Verification and completion evidence:** Test core.hooksPath, existing hooks, edited owned hooks, partial installation, worktrees and paths with spaces.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [hooks](doc/hooks.md); [git-integration](doc/git-integration.md); [actions](doc/actions.md); [security](doc/security.md).
+
+<a id="todo-14-02"></a>
+
+- [ ] **14.02 — Check effective commit candidates in pre-commit integration**
+
+<!-- task: {"requires": ["14.01"], "after": [], "priority": 150, "unit": null} -->
+
+**Implementation scope:** Honor hook-provided index context and action IDs. Perform short readiness checks using exact current candidate and recorded evidence; never run the whole suite under the hook or assume early message availability.
+
+**Acceptance criteria:** A pre-commit pass is not action finalization. --no-verify and uninstrumented paths remain documented bypasses; the feature is cooperative accounting.
+
+**Verification and completion evidence:** Run plain/wrapped commits, alternate indexes, bypassed hooks and modified candidate rejection.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [hooks](doc/hooks.md); [git-integration](doc/git-integration.md); [actions](doc/actions.md); [security](doc/security.md).
+
+<a id="todo-14-03"></a>
+
+- [ ] **14.03 — Observe post-commit outcomes and persist recovery spools**
+
+<!-- task: {"requires": ["14.02"], "after": [], "priority": 150, "unit": null} -->
+
+**Implementation scope:** Make post-commit callbacks idempotent, verify matching action descriptors and durably spool observations when immediate finalization cannot finish. Mark unmatched observations as such rather than selecting the newest open qualification.
+
+**Acceptance criteria:** A post-hook failure cannot undo Git and must not report an external failure as if no commit exists. Duplicate wrapper/hook observations converge.
+
+**Verification and completion evidence:** Test duplicate callbacks, state-root write failure, post-hook interruption and multiple open cases.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [hooks](doc/hooks.md); [git-integration](doc/git-integration.md); [actions](doc/actions.md); [security](doc/security.md).
+
+<a id="todo-14-04"></a>
+
+- [ ] **14.04 — Integrate pre-merge-commit and post-merge with mode-specific semantics**
+
+<!-- task: {"requires": ["14.03"], "after": [], "priority": 150, "unit": null} -->
+
+**Implementation scope:** Bind clean automatic merges to exact result candidates; route separately resolved conflict commits through commit integration. Interpret post-merge squash flags and fast-forward outcomes without pretending a universal pre-merge hook exists.
+
+**Acceptance criteria:** No documented coverage extends beyond actual installed hooks and verified modes. Squash preparation does not masquerade as commit consumption.
+
+**Verification and completion evidence:** Exercise automatic/conflicted/ff/squash merges with real hooks and receipt comparisons.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [hooks](doc/hooks.md); [git-integration](doc/git-integration.md); [actions](doc/actions.md); [security](doc/security.md).
+
+<a id="todo-14-05"></a>
+
+- [ ] **14.05 — Add narrowly scoped reference-transaction verification**
+
+<!-- task: {"requires": ["14.04"], "after": [], "priority": 150, "unit": null} -->
+
+**Implementation scope:** Optionally inspect proposed old/new reference updates at prepared/committed/aborted phases using a known action token and supported Git version. Keep checks short and avoid blocking unrelated fetch/reset/rebase intermediate refs.
+
+**Acceptance criteria:** Only owned, matching action scopes enforce qualification. Lock ordering cannot deadlock Git callbacks and the ledger; absent token behavior is explicit policy, not guessing.
+
+**Verification and completion evidence:** Use multi-ref transactions, aborts, nested callbacks, unrelated refs and competing writers with process barriers.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [hooks](doc/hooks.md); [git-integration](doc/git-integration.md); [actions](doc/actions.md); [security](doc/security.md).
+
+<a id="todo-14-06"></a>
+
+- [ ] **14.06 — Capture checkout and rewrite observations without unsafe inference**
+
+<!-- task: {"requires": ["14.05", "15.02"], "after": [], "priority": 150, "unit": null} -->
+
+**Implementation scope:** Optionally record label/tip movement and post-rewrite mapping spools. Resolve them through the lineage service; do not automatically clear checks, reset all history or follow arbitrary reflog guesses.
+
+**Acceptance criteria:** Hooks remain small, idempotent and nonexecuting with respect to checks. Compaction never runs in Git callbacks.
+
+**Verification and completion evidence:** Run checkout/amend/rebase and lost callback recovery tests; verify unchanged evidence and no recursive hook activity.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [hooks](doc/hooks.md); [git-integration](doc/git-integration.md); [actions](doc/actions.md); [security](doc/security.md).
+
+<a id="todo-g14-1"></a>
+
+- [ ] **G14.1 — Accept optional hooks and honest enforcement coverage**
+
+<!-- task: {"requires": [], "after": [], "priority": 159, "unit": null} -->
+
+**Implementation scope:** Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.
+
+**Acceptance criteria:** Installed integrations preserve user hooks, avoid deadlocks and report actual supported action coverage and recovery behavior. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.
+
+**Verification and completion evidence:** Run install/use/uninstall plus pre/post/ref callback fault cases against actual Git. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.
+
+**Dependencies and boundaries:** Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence.
+
+**Design references:** [hooks](doc/hooks.md); [git-integration](doc/git-integration.md); [actions](doc/actions.md); [security](doc/security.md).
+
+## 18 — Tasks
+
+<a id="todo-18-01"></a>
+
+- [ ] **18.01 — Audit hostile inputs, path boundaries and secret retention**
+
+<!-- task: {"requires": ["17.04", "10.05", "14.06"], "after": [], "priority": 190, "unit": null} -->
+
+**Implementation scope:** Audit JSON/Markdown/path/argv boundaries, symlinks/special files, terminal escapes, external commands and archive import. Ensure logs/messages can actually be deleted and capture whitelist defaults avoid credentials.
+
+**Acceptance criteria:** Malformed input causes typed failures before publication, not tracebacks/hangs. No claimed sandbox or encryption guarantee is implied by hashing or worker separation.
+
+**Verification and completion evidence:** Run hostile corpora, real FIFO/descriptor/permission probes, path traversal, control-character output and secret canary scans.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [performance](doc/performance.md); [security](doc/security.md); [testing](doc/testing.md); [architecture](doc/architecture.md).
+
+<a id="todo-18-02"></a>
+
+- [ ] **18.02 — Measure and optimize storage, projection and query work**
+
+<!-- task: {"requires": ["18.01", "06.07"], "after": [], "priority": 190, "unit": null} -->
+
+**Implementation scope:** Measure many cases/gates/results and large evidence inventories. Keep per-gate historical scans and whole-history rewrites out of ordinary operations; optimize indexes and structural sharing only against semantic oracles.
+
+**Acceptance criteria:** No arbitrary maximum number of checks, files, dependencies or directory depth silently changes readiness. Budgets produce explicit failure/unknown and retain retryable state.
+
+**Verification and completion evidence:** Use structural operation counts, peak memory and identical-input timings with environment details; compare complete outputs against simple models.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [performance](doc/performance.md); [security](doc/security.md); [testing](doc/testing.md); [architecture](doc/architecture.md).
+
+<a id="todo-18-03"></a>
+
+- [ ] **18.03 — Audit lock ordering and concurrent external-action paths**
+
+<!-- task: {"requires": ["18.02"], "after": [], "priority": 190, "unit": null} -->
+
+**Implementation scope:** Review every writer, capture, script, run, hook, maintenance and recovery interaction. Add deterministic barriers and deadlock-negative tests; prohibit executing arbitrary code or waiting on Git under ledger locks.
+
+**Acceptance criteria:** Independent cases can make progress, conflicting same-epoch operations serialize safely, and hooks cannot recursively deadlock finalization. Lock wait policy is explicit.
+
+**Verification and completion evidence:** Execute concurrent reset/result/prepare/GC/recovery permutations with real processes and retained traces.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [performance](doc/performance.md); [security](doc/security.md); [testing](doc/testing.md); [architecture](doc/architecture.md).
+
+<a id="todo-18-04"></a>
+
+- [ ] **18.04 — Verify pure reads and optional execution boundaries**
+
+<!-- task: {"requires": ["18.03"], "after": [], "priority": 190, "unit": null} -->
+
+**Implementation scope:** Instrument status, check, impact, history, rule-test, help and completion for hidden writes, source execution, automatic downloads or compaction. Separate explicit provider/runner loading from metadata reads.
+
+**Acceptance criteria:** Ordinary inspection is usable offline and read-only. Current applicability is computed without persistent watcher state and cannot be stale solely because a callback was missed.
+
+**Verification and completion evidence:** Use positive-controlled filesystem/network/import sentinels and remove hook/watcher observations before live checking.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [performance](doc/performance.md); [security](doc/security.md); [testing](doc/testing.md); [architecture](doc/architecture.md).
+
+<a id="todo-g18-1"></a>
+
+- [ ] **G18.1 — Accept measured hardening without semantic caps**
+
+<!-- task: {"requires": [], "after": [], "priority": 199, "unit": null} -->
+
+**Implementation scope:** Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.
+
+**Acceptance criteria:** Measured improvements preserve full results, concurrency safety and all truthfulness boundaries; unsupported environments remain visible. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.
+
+**Verification and completion evidence:** Run the complete hardening corpus and compare all optimized decisions to retained reference oracles. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.
+
+**Dependencies and boundaries:** Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence.
+
+**Design references:** [performance](doc/performance.md); [security](doc/security.md); [testing](doc/testing.md); [architecture](doc/architecture.md).
+
+## 19 — Tasks
+
+<a id="todo-19-01"></a>
+
+- [ ] **19.01 — Complete model-based and mutation-based invariant coverage**
+
+<!-- task: {"requires": ["G07.1", "G09.1", "G16.1", "G18.1"], "after": [], "priority": 200, "unit": null} -->
+
+**Implementation scope:** Map every requirement to focused production tests and integrated witnesses. Generate deterministic operation traces for results, resets, refreshes, policy changes, preparation, observations, retention and recovery.
+
+**Acceptance criteria:** The crosswalk includes manual some/all reset, selective unit/integration invalidation, unknown inputs, epoch barriers and every originally requested capability. Broken reference/production behavior triggers independent expectations.
+
+**Verification and completion evidence:** Run exhaustive small states plus seeded large traces and mutation negative controls; retain seeds/case IDs.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [testing](doc/testing.md); [requirements](doc/requirements.md); [workflows](doc/workflows.md); [implementation-strategy](doc/implementation-strategy.md).
+
+<a id="todo-19-02"></a>
+
+- [ ] **19.02 — Run complete agent workflows through CLI and temporary scripts**
+
+<!-- task: {"requires": ["19.01", "G08.1", "G10.1"], "after": [], "priority": 200, "unit": null} -->
+
+**Implementation scope:** Execute begin/capture/checks/import/reset/refresh/prepare/finalize/inspect workflows in source and installed modes, using messages/files/directories and multiple worktrees. Exercise the exact supplied examples after replacing design placeholders.
+
+**Acceptance criteria:** No workflow directly edits ledger state or private imports. Script and CLI receipts agree; independent checks are retained only with matching declared input contracts.
+
+**Verification and completion evidence:** Run example programs, full batch failures, reset races and history-after-compaction scenarios.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [testing](doc/testing.md); [requirements](doc/requirements.md); [workflows](doc/workflows.md); [implementation-strategy](doc/implementation-strategy.md).
+
+<a id="todo-19-03"></a>
+
+- [ ] **19.03 — Run the real Git action and rewrite acceptance matrix**
+
+<!-- task: {"requires": ["19.02", "G12.1", "G13.1", "G14.1", "G15.1"], "after": [], "priority": 200, "unit": null} -->
+
+**Implementation scope:** Cover every claimed staged/path/amend/merge/ff/squash/conflict/rebase mode with actual Git versions and configured hooks. Verify resulting trees/parents/ref movements and preserved original action receipts.
+
+**Acceptance criteria:** Missing hook coverage or unsupported Git capability remains a distinct limitation. Remote-host merge operations are not claimed locally enforced.
+
+**Verification and completion evidence:** Execute wrapper-only, hooks-only and combined modes, bypass probes, reset overlap and explicit mapping recovery.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [testing](doc/testing.md); [requirements](doc/requirements.md); [workflows](doc/workflows.md); [implementation-strategy](doc/implementation-strategy.md).
+
+<a id="todo-19-04"></a>
+
+- [ ] **19.04 — Run comprehensive crash and concurrent-publication qualification**
+
+<!-- task: {"requires": ["19.03", "G17.1"], "after": [], "priority": 200, "unit": null} -->
+
+**Implementation scope:** Apply abrupt-death injection at every publication, action handoff and retention boundary. Cover exact retries and conflicting external edits with multiple independent processes rather than mock-only exceptions.
+
+**Acceptance criteria:** No fault yields a false pass, silent evidence loss or instruction to repeat an already successful Git action. Recovery outcomes are deterministic for the same recorded generation.
+
+**Verification and completion evidence:** Run the maintained failpoint matrix, coherent-reader checks and GC/pin/result/reset/action races; retain all outcomes.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [testing](doc/testing.md); [requirements](doc/requirements.md); [workflows](doc/workflows.md); [implementation-strategy](doc/implementation-strategy.md).
+
+<a id="todo-19-05"></a>
+
+- [ ] **19.05 — Reconcile documentation, public schemas and executable examples**
+
+<!-- task: {"requires": ["19.04", "G01.1", "G02.1", "G03.1", "G04.1", "G05.1", "G06.1", "G11.1"], "after": [], "priority": 200, "unit": null} -->
+
+**Implementation scope:** Replace speculative syntax with implemented commands only where delivered, retain clear planned/unsupported labels elsewhere, and validate local links plus example/schema drift. Verify every documented invariant has a maintained owner.
+
+**Acceptance criteria:** Documentation cannot advertise unimplemented behavior or universal platform guarantees. Rule grammar, reset semantics and API batch fields agree across files.
+
+**Verification and completion evidence:** Run documentation/example tests and a requirement-to-test audit with missing-owner negative controls.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [testing](doc/testing.md); [requirements](doc/requirements.md); [workflows](doc/workflows.md); [implementation-strategy](doc/implementation-strategy.md).
+
+<a id="todo-g19-1"></a>
+
+- [ ] **G19.1 — Accept the integrated Ledgislate feature set**
+
+<!-- task: {"requires": [], "after": [], "priority": 209, "unit": null} -->
+
+**Implementation scope:** Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.
+
+**Acceptance criteria:** All promised local qualification, reset/invalidation, scripting, Git/lineage, evidence and maintenance behavior is actually implemented and tested. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.
+
+**Verification and completion evidence:** Review source/installed integration results and exact requirement ownership; preserve outstanding release-platform rows separately. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.
+
+**Dependencies and boundaries:** Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence.
+
+**Design references:** [testing](doc/testing.md); [requirements](doc/requirements.md); [workflows](doc/workflows.md); [implementation-strategy](doc/implementation-strategy.md).
+
+## 20 — Tasks
+
+<a id="todo-20-01"></a>
+
+- [ ] **20.01 — Execute the declared runtime and platform matrix**
+
+<!-- task: {"requires": ["G19.1"], "after": [], "priority": 210, "unit": null} -->
+
+**Implementation scope:** Run the minimum supported Python and a selected newer supported interpreter on actual Linux and macOS local filesystems, with real Git/process/permission behavior. State exact Git/shell capabilities required by each adapter.
+
+**Acceptance criteria:** Claim only platform/runtime rows with actual unchanged-input execution. Missing hosts remain open requirements for a release claiming those hosts; configuration or emulation of labels is not evidence.
+
+**Verification and completion evidence:** Run full test discovery and installed workflows per available row; preserve exact host/interpreter/Git identities and unexecuted rows.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [implementation-strategy](doc/implementation-strategy.md); [testing](doc/testing.md); [operations](doc/operations.md); [sources](doc/sources.md).
+
+<a id="todo-20-02"></a>
+
+- [ ] **20.02 — Build complete source distributions and isolated installations**
+
+<!-- task: {"requires": ["20.01"], "after": [], "priority": 210, "unit": null} -->
+
+**Implementation scope:** Build ZIP/sdist/wheel from the frozen maintained inputs, include source/tests/fixtures/docs/schemas/examples and top-level Queuetie records, and exclude caches/locks/private runtime evidence. Keep Queuetie dev tooling outside the runtime wheel.
+
+**Acceptance criteria:** An extracted sdist builds a wheel that works outside the source checkout offline once declared build dependencies are provisioned. No invented license or network installation is included.
+
+**Verification and completion evidence:** Compare member hashes/modes, run source and isolated-wheel smoke/complete required tests, and inspect dependency declarations.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [implementation-strategy](doc/implementation-strategy.md); [testing](doc/testing.md); [operations](doc/operations.md); [sources](doc/sources.md).
+
+<a id="todo-20-03"></a>
+
+- [ ] **20.03 — Verify the exact delivered archive and retained qualification evidence**
+
+<!-- task: {"requires": ["20.02"], "after": [], "priority": 210, "unit": null} -->
+
+**Implementation scope:** Produce an external checksum and verification record for the final archive, freshly extract it and run artifact-sensitive acceptance. Keep the archive checksum outside the archive to avoid self-reference; preserve tested-input manifests.
+
+**Acceptance criteria:** The delivered payload matches the tested source/test bytes. A later tracker-only closure update is distinguished from production inputs and followed by final structural artifact checks.
+
+**Verification and completion evidence:** Verify ZIP member safety/hashes/modes, fresh-extraction tests, Queuetie strict generated checks and explicit source-versus-tracker difference reports.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [implementation-strategy](doc/implementation-strategy.md); [testing](doc/testing.md); [operations](doc/operations.md); [sources](doc/sources.md).
+
+<a id="todo-20-04"></a>
+
+- [ ] **20.04 — Close evidence-backed tasks and publish the operational handoff**
+
+<!-- task: {"requires": ["20.03"], "after": [], "priority": 210, "unit": null} -->
+
+**Implementation scope:** Record actual implementation notes, checks, limitations and artifact identities using native Queuetie completion. Regenerate remaining-work views and document installation, state backup, hook recovery, reset and rule maintenance.
+
+**Acceptance criteria:** Every closed item has the evidence demanded by its acceptance contract. No required unavailable row is waived merely to finish. Historical completion records and unresolved action warnings remain intact.
+
+**Verification and completion evidence:** Run strict Queuetie checks, inspect every sequence and gate, validate final handoff links and compare deliverable manifests.
+
+**Dependencies and boundaries:** Use the shared domain operations and publication protocol. Do not claim later consumers are implemented or weaken an acceptance condition to close this item.
+
+**Design references:** [implementation-strategy](doc/implementation-strategy.md); [testing](doc/testing.md); [operations](doc/operations.md); [sources](doc/sources.md).
+
+<a id="todo-g20-1"></a>
+
+- [ ] **G20.1 — Accept the complete verified Ledgislate release**
+
+<!-- task: {"requires": ["G19.1"], "after": [], "priority": 219, "unit": null} -->
+
+**Implementation scope:** Qualify the integrated sequence through its public boundary, retain exact input identities and actual outcomes, and check every member's acceptance obligations.
+
+**Acceptance criteria:** All required feature and release items are evidenced, the exact artifact is usable on every claimed platform, and no planned capability is reported as implemented. Every implementation member of this group must be complete. A documented interface or passing reference model alone is not product implementation.
+
+**Verification and completion evidence:** Review exact archive verification, runtime rows, native tracker state and consumer workflows. Reuse still-applicable focused evidence; execute the sequence integration and affected regressions. Preserve failed attempts and identify unexecuted required rows as blockers, not passes.
+
+**Dependencies and boundaries:** Complete only this gate using Queuetie with a truthful completion message. Do not complete subsequent sequences, infer platform results, or rewrite prior completion evidence.
+
+**Design references:** [implementation-strategy](doc/implementation-strategy.md); [testing](doc/testing.md); [operations](doc/operations.md); [sources](doc/sources.md).
+
+## Sequence foundations — Executable contracts and implementation foundations
+
+<!-- sequence: {"items": ["00.01", "00.02", "00.03", "00.04", "G00.1"]} -->
+
+Establish the implementation package and executable specification harness. This delivered planning bundle does not count as production implementation. Keep every initial implementation item pending.
+
+## Sequence catalogue — Readable gates, profiles and policy revisions
+
+<!-- sequence: {"items": ["01.01", "01.02", "01.03", "01.04", "01.05", "G01.1"]} -->
+
+Implement authored gate definitions and action profiles before qualifications consume them. Ledgislate GATES.md is not the top-level Queuetie TASKS.md used to implement this project.
+
+## Sequence storage — Recoverable local storage and coherent readers
+
+<!-- sequence: {"items": ["02.01", "02.02", "02.03", "02.04", "02.05", "02.06", "G02.1"]} -->
+
+Build the local state engine outside Git. One durable generation publication governs logical changes; evidence is staged before referenced records become visible. No distributed transaction or hostile-user security claim.
+
+## Sequence candidates — Repository identity and immutable candidate capture
+
+<!-- sequence: {"items": ["03.01", "03.02", "03.03", "03.04", "03.05", "03.06", "03.07", "G03.1"]} -->
+
+Capture the exact proposed change and execution input domain. Branch labels and HEAD alone are insufficient; staged, working-tree, artifact and merge-result candidates remain distinct.
+
+## Sequence evidence — Owned evidence and truthful provenance
+
+<!-- sequence: {"items": ["04.01", "04.02", "04.03", "04.04", "04.05", "04.06", "G04.1"]} -->
+
+Capture messages, files and directories as evidence objects, separate from claims that consume them. Original bytes remain identifiable through compression, derivation and deletion.
+
+## Sequence qualifications — Qualification cases, attempts and clearance selection
+
+<!-- sequence: {"items": ["05.01", "05.02", "05.03", "05.04", "05.05", "05.06", "G05.1"]} -->
+
+Implement the stateful qualification lifecycle. Recorded results are immutable facts; current gate satisfaction is a derived decision over selected results, policy, input bindings and reset epochs.
+
+## Sequence invalidation — Declared inputs and selective automatic invalidation
+
+<!-- sequence: {"items": ["06.01", "06.02", "06.03", "06.04", "06.05", "06.06", "06.07", "G06.1"]} -->
+
+Preserve independent checks when their exact declared inputs are unchanged. The required witness changes test/integration while retaining test/unit; shared source/config changes invalidate both. Unknown input relationships never mean unaffected.
+
+## Sequence reset — Explicit resets, epoch barriers and in-flight safety
+
+<!-- sequence: {"items": ["07.01", "07.02", "07.03", "07.04", "07.05", "G07.1"]} -->
+
+Provide reset of named checks, explicit sets, a profile or all current instances. Preserve history, advance affected gate epochs and prevent old or in-flight results from undoing the reset.
+
+## Sequence cli — Small agent-friendly CLI and explanations
+
+<!-- sequence: {"items": ["08.01", "08.02", "08.03", "08.04", "08.05", "08.06", "G08.1"]} -->
+
+Expose ordinary use through thin adapters over the same domain services used by scripts. Normal reads do not execute checks or repair state.
+
+## Sequence scripting — Public temporary-script API and atomic bulk requests
+
+<!-- sequence: {"items": ["09.01", "09.02", "09.03", "09.04", "09.05", "09.06", "G09.1"]} -->
+
+Make agents productive without parsing Markdown or editing private state. Provide a supported Python API and a language-neutral request protocol over the same mutation services; do not embed a new scripting language.
+
+## Sequence execution — Optional execution capture and structured test accounting
+
+<!-- sequence: {"items": ["10.01", "10.02", "10.03", "10.04", "10.05", "G10.1"]} -->
+
+Capture executions only when explicitly requested. Isolated candidate execution and workspace observation have different assurance levels; exit zero is not universal proof of complete required checks.
+
+## Sequence actions — Recoverable action handoff and ledger finalization
+
+<!-- sequence: {"items": ["11.01", "11.02", "11.03", "11.04", "11.05", "G11.1"]} -->
+
+Prepare, observe and finalize external actions without claiming an atomic transaction with Git. A successful Git action followed by ledger failure is pending reconciliation, never permission to repeat Git.
+
+## Sequence git-commit — Commit and amend qualification
+
+<!-- sequence: {"items": ["12.01", "12.02", "12.03", "12.04", "12.05", "G12.1"]} -->
+
+Integrate actual Git commit invocations rather than assuming HEAD identifies tested contents. Verification checks the produced object and action context; local ledger state never becomes part of the qualified patch.
+
+## Sequence git-merge — Branch and merge-result qualification
+
+<!-- sequence: {"items": ["13.01", "13.02", "13.03", "13.04", "13.05", "G13.1"]} -->
+
+Treat a branch tip and a proposed integration result as different subjects. Preserve merge, fast-forward and squash distinctions and recheck target movement.
+
+## Sequence hooks — Optional cooperative Git hook integration
+
+<!-- sequence: {"items": ["14.01", "14.02", "14.03", "14.04", "14.05", "14.06", "G14.1"]} -->
+
+Provide optional checks and finalization hooks as adapters over the shared protocol, not the foundation of the data model or a security boundary. Preserve existing hook integrations.
+
+## Sequence lineage — Rebase and history-rewrite lineage
+
+<!-- sequence: {"items": ["15.01", "15.02", "15.03", "15.04", "G15.1"]} -->
+
+Keep immutable action receipts and append explicit old/new relations. Lineage is not proof of unchanged check inputs; applicability is reevaluated by the same rule engine.
+
+## Sequence retention — Staged evidence compaction, retention and deletion
+
+<!-- sequence: {"items": ["16.01", "16.02", "16.03", "16.04", "16.05", "16.06", "G16.1"]} -->
+
+Separate evidence storage reduction from result validity. Keep original identities and minimal accounting while configurable policy progresses through lossless, lossy and deletion stages.
+
+## Sequence maintenance — Integrity, export and local recovery administration
+
+<!-- sequence: {"items": ["17.01", "17.02", "17.03", "17.04", "G17.1"]} -->
+
+Make local state maintainable without a server: verify, diagnose, export/import and back up coherent generations while preserving truth about imported evidence.
+
+## Sequence hardening — Correctness-preserving scalability and adversarial boundaries
+
+<!-- sequence: {"items": ["18.01", "18.02", "18.03", "18.04", "G18.1"]} -->
+
+Harden the implemented product rather than restricting model size to mask cost. Security claims remain cooperative correctness and trusted-code fault containment, not control over a hostile workspace owner.
+
+## Sequence qualification — Integrated product qualification and contract ownership
+
+<!-- sequence: {"items": ["19.01", "19.02", "19.03", "19.04", "19.05", "G19.1"]} -->
+
+Exercise the complete promised workflows through actual APIs, scripts, Git operations and installed artifacts. Test plans and mock-only fixtures do not replace execution evidence.
+
+## Sequence release — Installable release and exact-artifact acceptance
+
+<!-- sequence: {"items": ["20.01", "20.02", "20.03", "20.04", "G20.1"]} -->
+
+Qualify claimed platforms and distributions from frozen inputs. Release acceptance is not implied by configuration, focused tests or a planning bundle.
+

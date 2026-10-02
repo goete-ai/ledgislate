@@ -1,0 +1,94 @@
+# Architecture
+
+## Layers and direction
+
+```text
+CLI / public Python API / declarative request adapters
+                    │
+          application services and proposals
+                    │
+         pure domain transitions and decisions
+                    │ uses explicit ports
+       filesystem store / candidate adapters / clocks
+                    │
+     Git adapter / explicit runner / artifact verifier
+```
+
+Domain code depends only on domain values and narrow port definitions. Adapters
+implement the ports and call services; they do not supply unchecked mutable state.
+CLI and API are peers. Neither reimplements applicability, reset or action logic.
+The core is proposed as Python 3.11+ with a standard-library runtime. That is an
+implementation decision, not a previously specified user constraint. Any change
+must preserve the public batch contract and be justified in [decisions](decisions.md).
+
+Proposed production packages are `domain` (types, policy, projection, transitions),
+`services` (capture, record, reset, refresh, batch, prepare, finalize, maintenance),
+`storage` (safe I/O, generations, recovery, object representations), `adapters.git`,
+`adapters.files`, `execution`, `api.v1`, and `cli`. Queuetie remains development
+infrastructure and is not imported by the runtime.
+
+## Read path
+
+Capture one ledger root and its referenced per-case projections, gate policies and
+selected result records. For a live readiness check, separately capture or verify
+the relevant current external candidate observation. Evaluate from those captured
+inputs. Return the ledger generation, candidate identity, observation scope and
+all readiness reasons. A read does not write reset events, repair projections,
+execute a runner or compact evidence.
+
+A generated Markdown LEDGER is a human projection, not the authority. A cached
+applicability answer cannot outlive its candidate/contract/epoch/environment
+bindings. Missing watcher or hook events do not turn old cache data into truth.
+Read-only capture of mutable external state has explicit consistency limits;
+[the candidate contract](candidates.md) describes these.
+
+## Write path
+
+Acquire user input and expensive evidence outside the publication lock. Build a
+complete proposed operation set from a captured snapshot. Validate IDs, target
+population, candidate, epoch, policy, graph and evidence handles. At publication,
+recheck the relevant captured inputs, record durable intent and immutable records,
+then advance one root generation under the local writer lock. All public writes
+use this path, including resets and batches.
+
+A reset clears selected satisfaction for exact targets and increments their gate
+epochs. Downstream consumed-result conclusions become stale by derivation rather
+than a hidden reset cascade. Candidate refresh uses the same projection engine
+for retained/stale/unknown results. Action preparation captures that same answer
+and pins its evidence.
+
+## External actions
+
+No ledger lock spans a test process, editor, Git invocation, adapter callback or
+lossy compaction worker. Action prepare, external execution, observation and
+finalization are separate phases with durable identities. Git callbacks may
+re-enter services, so wrapper/hook lock ordering is a tested contract.
+
+The finalizer verifies actual outcome identity rather than trusting a supplied
+commit ID. Uncertain reset/action ordering remains unresolved or observed-unqualified.
+A Git action cannot be rolled back by undoing a local ledger generation.
+
+## Data ownership
+
+Authored local `GATES.md` and `ledgislate.toml` provide future policy. Exact frozen
+policy snapshots govern existing cases and action receipts. Immutable transaction
+records plus a published generation root govern machine state. Per-case projections
+are reproducible and integrity-bound; evidence payloads are separate reachable
+objects. Large messages and request bodies must not be copied verbatim into a
+permanent journal where retention could no longer remove them.
+
+Use one writer domain per state root. Different state roots are independent;
+there is no cross-root transaction. A batch may target multiple named cases within
+one root with explicit revision vectors. Per-case current state is kept small:
+history lives in immutable records, not repeated giant JSON arrays.
+
+## Extension boundary
+
+The public API and language-neutral batch protocol are the primary extension
+surface. Explicitly chosen trusted candidate/action adapters and report importers
+may use a narrow versioned contract. There is no ambient recursive plugin scan or
+embedded scripting DSL in the first release. Ordinary scripts run as the user's
+code; no sandbox or privilege-separation claim follows from the API.
+
+See [storage/recovery](storage-and-recovery.md), [domain model](domain-model.md),
+[scripting](scripting.md) and [security](security.md).

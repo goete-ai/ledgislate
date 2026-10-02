@@ -1,0 +1,30 @@
+# Proposed runtime policy example; not the root Queuetie configuration.
+schema = 1
+[inputs]
+unknown_changes = "invalidate-required"
+global_sets = ["git-materialization"]
+[input_sets.source]
+include = ["src/**"]
+[input_sets.shared]
+include = ["test/support/**", "scripts/verify*.py", "pyproject.toml", "uv.lock"]
+[input_sets.unit]
+include = ["test/unit/**"]
+[input_sets.integration]
+include = ["test/integration/**"]
+[input_sets.git-materialization]
+include = [".gitattributes", ".gitmodules"]
+[[coverage.irrelevant]]
+include = ["doc/**"]
+reason = "Documentation is not an executable test input in this example; full diff review still includes it."
+[retention]
+clock = "utc"
+age_origin = "closed-use"
+[[retention.stages]]
+after_days = 7
+operation = "lossless-pack"
+[[retention.stages]]
+after_days = 30
+operation = "retain-declared-derivatives"
+[[retention.stages]]
+after_days = 180
+operation = "delete-payloads"

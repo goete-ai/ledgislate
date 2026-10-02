@@ -1,0 +1,50 @@
+# Development tooling
+
+Use the separate Queuetie checkout at `../queuetie` to manage Ledgislate's
+root tracker. Run its launcher from the Ledgislate root so `--root .` selects this
+project:
+
+```sh
+../queuetie/queuetie --root . plan --ready
+../queuetie/queuetie --root . status 00.01 --context
+../queuetie/queuetie --root . check --strict-evidence --generated
+```
+
+The launcher preserves the caller's working directory and manages a virtual
+environment in the Queuetie checkout. `QUEUETIE_PYTHON` selects its bootstrap
+interpreter; `QUEUETIE_VENV` optionally selects its environment directory. Consult
+that checkout's README for its current development requirements. Do not copy its
+source or environment into Ledgislate or add it to Ledgislate's runtime dependencies.
+Ledgislate's runtime contract remains Python 3.11+ with the standard library.
+
+The former embedded launcher, dependency archive and Queuetie reference snapshots
+have been removed from repository history. Historical scaffold reports still
+describe the original inputs and commands; see [verification](../verification/README.md).
+
+`plan-seed.json` and `seed_plan.py` reproduce FIRST initialization through native
+CLI calls. The seeder refuses any destination containing tracker files. It creates
+tasks through the external Queuetie launcher in topological order, then native
+named sequences, and runs sync plus strict generated validation. This seed is
+archival creation input; root TASKS.md becomes
+the maintained authority after initialization.
+
+```sh
+python3 tools/seed_plan.py /tmp/new-ledgislate-plan \
+  --transcript /tmp/new-ledgislate-plan-seed.jsonl
+```
+
+A reproduced tracker may be byte-equivalent for definition/state files where native
+rendering is deterministic; recorded transcript timing/path fields naturally vary.
+No production tasks are completed by seeding. Use ordinary Queuetie add/edit/done
+commands for future changes, not the generator.
+
+`validate_bundle.py` checks maintained root catalogue/graph, crosswalk, documents,
+reference fixtures and JSON examples. It does not replace native Queuetie
+validation and does not implement a Ledgislate runtime.
+The unittest suite covers the independent specification model and request producers.
+
+`run_scaffold_tests.py --output-dir verification` runs only the delivered scaffold
+unittest suite and records its discovery IDs, individual outcomes and unchanged
+input hashes. It does not implement the planned runtime execution/reporting service.
+The retained original report describes its Linux run; it does not qualify an
+unexecuted production or platform environment.

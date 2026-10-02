@@ -1,0 +1,7903 @@
+{
+  "schema": 1,
+  "scope": "Synthetic UTF-8 inventories and symbolic content identities; not actual executions or full production/Git admission.",
+  "cases": [
+    {
+      "id": "I01",
+      "summary": "No semantic change",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "current",
+        "test/integration": "current"
+      }
+    },
+    {
+      "id": "I02",
+      "summary": "Integration-only edit retains unit",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v2",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "current",
+        "test/integration": "stale"
+      }
+    },
+    {
+      "id": "I03",
+      "summary": "Unit-only edit retains integration",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v2",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "stale",
+        "test/integration": "current"
+      }
+    },
+    {
+      "id": "I04",
+      "summary": "Shared source edit invalidates both",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v2",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "stale",
+        "test/integration": "stale"
+      }
+    },
+    {
+      "id": "I05",
+      "summary": "Shared fixtures invalidate both",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v2",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "stale",
+        "test/integration": "stale"
+      }
+    },
+    {
+      "id": "I06",
+      "summary": "Lockfile invalidates both",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v2",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "stale",
+        "test/integration": "stale"
+      }
+    },
+    {
+      "id": "I07",
+      "summary": "Explicit irrelevant documentation does not affect test inputs",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v2",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "current",
+        "test/integration": "current"
+      }
+    },
+    {
+      "id": "I08",
+      "summary": "Unknown root config is not ignored",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "new-test-config.ini": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "unknown",
+        "test/integration": "unknown"
+      }
+    },
+    {
+      "id": "I09",
+      "summary": "New integration file changes population",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/new.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "current",
+        "test/integration": "stale"
+      }
+    },
+    {
+      "id": "I10",
+      "summary": "Deleted integration file changes population",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "current",
+        "test/integration": "stale"
+      }
+    },
+    {
+      "id": "I11",
+      "summary": "Cross-directory byte-equal rename affects both sets",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/moved.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "stale",
+        "test/integration": "stale"
+      }
+    },
+    {
+      "id": "I12",
+      "summary": "Within-integration rename preserves unit",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/renamed.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "current",
+        "test/integration": "stale"
+      }
+    },
+    {
+      "id": "I13",
+      "summary": "Executable mode matters",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100755",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "current",
+        "test/integration": "stale"
+      }
+    },
+    {
+      "id": "I14",
+      "summary": "Type and link target matter",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "target",
+          "mode": "120000",
+          "kind": "symlink"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "current",
+        "test/integration": "stale"
+      }
+    },
+    {
+      "id": "I15",
+      "summary": "New shared runner matches formerly empty population",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "scripts/verify-unit.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "stale",
+        "test/integration": "stale"
+      }
+    },
+    {
+      "id": "I16",
+      "summary": "Global materialization inputs invalidate all",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v2",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "stale",
+        "test/integration": "stale"
+      }
+    },
+    {
+      "id": "I17",
+      "summary": "Incomplete inventories are not unchanged",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": false,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "unknown",
+        "test/integration": "unknown"
+      }
+    },
+    {
+      "id": "I18",
+      "summary": "Declared runtime change invalidates both",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-B"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "stale",
+        "test/integration": "stale"
+      }
+    },
+    {
+      "id": "I19",
+      "summary": "Missing material context is unknown",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {},
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "unknown",
+        "test/integration": "unknown"
+      }
+    },
+    {
+      "id": "I20",
+      "summary": "Rule contract change invalidates only corresponding gate",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ],
+          "contract": "v2"
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "stale",
+        "test/integration": "current"
+      }
+    },
+    {
+      "id": "I21",
+      "summary": "Pre-reset unit result cannot clear new epoch",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 2,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "reset_required",
+        "test/integration": "current"
+      }
+    },
+    {
+      "id": "I22",
+      "summary": "Cleared selection is missing, not reused",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": null,
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "current",
+        "test/integration": "missing"
+      }
+    },
+    {
+      "id": "I23",
+      "summary": "All old results fail after all-gate epoch reset",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 2,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 2,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "reset_required",
+        "test/integration": "reset_required"
+      }
+    },
+    {
+      "id": "I24",
+      "summary": "Selected failure never falls back to old pass",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "failed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "failed",
+        "test/integration": "current"
+      }
+    },
+    {
+      "id": "I25",
+      "summary": "Unavailable required evidence cannot clear gate",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": false,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "unavailable",
+        "test/integration": "current"
+      }
+    },
+    {
+      "id": "I26",
+      "summary": "Exact content return has equal projection without other barriers",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "current",
+        "test/integration": "current"
+      }
+    },
+    {
+      "id": "I27",
+      "summary": "Exact content equality cannot defeat reset",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 3,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "current",
+        "test/integration": "reset_required"
+      }
+    },
+    {
+      "id": "I28",
+      "summary": "New nested integration dotfile is included",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/.fixtures/a": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "current",
+        "test/integration": "stale"
+      }
+    },
+    {
+      "id": "I29",
+      "summary": "Similar sibling directory is unknown, not integration",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration-old/new.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "unknown",
+        "test/integration": "unknown"
+      }
+    },
+    {
+      "id": "I30",
+      "summary": "New root-level source member is included",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "src/new.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "stale",
+        "test/integration": "stale"
+      }
+    },
+    {
+      "id": "I31",
+      "summary": "Explicit excluded and classified data can be irrelevant",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/generated/a": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ],
+            "exclude": [
+              "test/unit/generated/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          },
+          {
+            "include": [
+              "test/unit/generated/**"
+            ],
+            "reason": "Synthetic generated non-input fixture"
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "current",
+        "test/integration": "current"
+      }
+    },
+    {
+      "id": "I32",
+      "summary": "Global sets survive narrow local gate inputs",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v2",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "stale",
+        "test/integration": "stale"
+      }
+    },
+    {
+      "id": "I33",
+      "summary": "Whole-candidate review does not swallow unknown classification",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "new-test-config.ini": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "review/diff": {
+          "mode": "candidate",
+          "epoch": 1,
+          "selected": {
+            "id": "review-r",
+            "epoch": 1,
+            "outcome": "passed"
+          }
+        }
+      },
+      "expected_states": {
+        "test/unit": "unknown",
+        "test/integration": "unknown",
+        "review/diff": "unknown"
+      }
+    },
+    {
+      "id": "I34",
+      "summary": "Consumed result reset stales package but not unit",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 2,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "package": {
+          "mode": "declared",
+          "sets": [],
+          "epoch": 1,
+          "selected": {
+            "id": "p",
+            "epoch": 1,
+            "outcome": "passed"
+          },
+          "consumes": [
+            {
+              "gate": "test/integration",
+              "epoch": 1,
+              "result_id": "result-integration"
+            }
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "current",
+        "test/integration": "reset_required",
+        "package": "stale"
+      }
+    },
+    {
+      "id": "I35",
+      "summary": "Readiness-only prerequisite blocks use without changing unit applicability",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ],
+          "requires": [
+            "test/integration"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 2,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "current",
+        "test/integration": "reset_required"
+      },
+      "expected_ready": {
+        "test/unit": false,
+        "test/integration": false
+      }
+    },
+    {
+      "id": "I36",
+      "summary": "Replacement prerequisite identity stales dependent even with identical bytes",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "package": {
+          "mode": "declared",
+          "sets": [],
+          "epoch": 1,
+          "selected": {
+            "id": "p",
+            "epoch": 1,
+            "outcome": "passed"
+          },
+          "consumes": [
+            {
+              "gate": "test/unit",
+              "epoch": 1,
+              "result_id": "old-result-unit"
+            }
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "current",
+        "test/integration": "current",
+        "package": "stale"
+      }
+    },
+    {
+      "id": "I37",
+      "summary": "Deleting a global file invalidates all",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "stale",
+        "test/integration": "stale"
+      }
+    },
+    {
+      "id": "I38",
+      "summary": "Interrupted result is not a pass",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "interrupted",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "interrupted",
+        "test/integration": "current"
+      }
+    },
+    {
+      "id": "I39",
+      "summary": "Irrelevant classification does not suppress a relevant match",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v2",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          },
+          {
+            "include": [
+              "src/**"
+            ],
+            "reason": "Conflicting synthetic classification cannot suppress gate match"
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        }
+      },
+      "expected_states": {
+        "test/unit": "stale",
+        "test/integration": "stale"
+      }
+    },
+    {
+      "id": "I40",
+      "summary": "Documentation classification preserves tests but not full review",
+      "before": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "after": {
+        "src/main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/support/common.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/unit/test_main.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "test/integration/test_sync.py": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "pyproject.toml": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "uv.lock": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitattributes": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        ".gitmodules": {
+          "content": "v1",
+          "mode": "100644",
+          "kind": "file"
+        },
+        "doc/guide.md": {
+          "content": "v2",
+          "mode": "100644",
+          "kind": "file"
+        }
+      },
+      "before_context": {
+        "runtime": "python-fixture-A"
+      },
+      "after_context": {
+        "runtime": "python-fixture-A"
+      },
+      "complete": true,
+      "policy": {
+        "sets": {
+          "source": {
+            "include": [
+              "src/**"
+            ]
+          },
+          "shared": {
+            "include": [
+              "test/support/**",
+              "scripts/verify*.py",
+              "pyproject.toml",
+              "uv.lock"
+            ]
+          },
+          "unit": {
+            "include": [
+              "test/unit/**"
+            ]
+          },
+          "integration": {
+            "include": [
+              "test/integration/**"
+            ]
+          },
+          "git-materialization": {
+            "include": [
+              ".gitattributes",
+              ".gitmodules"
+            ]
+          }
+        },
+        "global_sets": [
+          "git-materialization"
+        ],
+        "irrelevant": [
+          {
+            "include": [
+              "doc/**"
+            ],
+            "reason": "Nonexecuted documentation; review still covers it."
+          }
+        ]
+      },
+      "gates": {
+        "test/unit": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "unit"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-unit",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "test/integration": {
+          "mode": "declared",
+          "sets": [
+            "source",
+            "shared",
+            "integration"
+          ],
+          "epoch": 1,
+          "required": true,
+          "selected": {
+            "id": "result-integration",
+            "epoch": 1,
+            "outcome": "passed",
+            "evidence_available": true,
+            "contract": "v1"
+          },
+          "context_keys": [
+            "runtime"
+          ]
+        },
+        "review/diff": {
+          "mode": "candidate",
+          "epoch": 1,
+          "selected": {
+            "id": "review-r",
+            "epoch": 1,
+            "outcome": "passed"
+          }
+        }
+      },
+      "expected_states": {
+        "test/unit": "current",
+        "test/integration": "current",
+        "review/diff": "stale"
+      }
+    }
+  ]
+}

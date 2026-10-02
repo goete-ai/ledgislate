@@ -1,0 +1,96 @@
+# Input-rule language, version 1
+
+## Goal and deliberate limits
+
+Provide deterministic declarative path sets and named context inputs, not a new
+programming language or a dependency-inference engine. No regular-expression
+code, shell evaluation, arbitrary predicates or executable import occurs during
+policy parsing or readiness checks. Complex project analysis may run in an
+explicit trusted script and submit a versioned complete manifest; it must retain
+its own provenance and limitations.
+
+## Path values
+
+Paths are repository-relative logical paths with `/` separators. Absolute paths,
+empty segments and `.`/`..` segments are rejected. Exact Git filename identity is
+byte-based; public JSON represents valid UTF-8 paths directly and other names by
+an explicit base64 byte-path variant. Render unsafe bytes escaped. The production
+matcher must not silently casefold, Unicode-normalize or reinterpret backslashes
+as Windows separators.
+
+A selector is either a string glob or an object with exactly one of `literal`,
+`prefix` or `glob`. A literal matches exactly. A prefix ends in `/` and matches
+all descendants, not a similarly named sibling. Globs match complete logical
+paths: `*` matches zero or more non-slash bytes, `?` one non-slash byte, and a full
+`**` segment zero or more path segments. Dotfiles are not special. `**/a.py`
+therefore matches both `a.py` and `dir/a.py`. Embedded `**`, character classes,
+braces and escape syntax are outside v1; use a literal selector for metacharacters.
+A backslash is a literal path byte, not an escape.
+
+Each set is the union of its includes minus its excludes. Overlapping includes do
+not duplicate entries. Set order has no precedence. A gate includes the union of
+its referenced sets and globals. A local exclusion cannot remove a global input.
+Missing optional literals have explicit absence identity; globs bind their full
+matching population, so newly added files change the projection.
+
+## Example policy
+
+```toml
+schema = 1
+[inputs]
+unknown_changes = "invalidate-required"
+global_sets = ["git-materialization"]
+
+[input_sets.source]
+include = ["src/**"]
+[input_sets.shared]
+include = ["test/support/**", "scripts/verify*.py", "pyproject.toml", "uv.lock"]
+[input_sets.unit]
+include = ["test/unit/**"]
+[input_sets.integration]
+include = ["test/integration/**"]
+[input_sets.git-materialization]
+include = [".gitattributes", ".gitmodules"]
+
+[[coverage.irrelevant]]
+include = ["doc/**"]
+reason = "These documents are not executable inputs to the test gates; diff review still covers them."
+```
+
+`test/unit` references source, shared and unit; `test/integration` references
+source, shared and integration. A `review/diff` gate uses complete candidate/change
+binding. It does not become a catch-all coverage classification for the tests.
+A root `new-test-config.ini` matches no declared class and conservatively
+invalidates required checks. Adding it to shared is a policy revision, not a
+silent extension of old evidence.
+
+This example intentionally permits message/file/directory evidence for general
+gates. A project may require directly captured execution or a validated report
+for tests; the file-rule mechanism does not determine evidence strength.
+
+## Context and external manifests
+
+Gate contracts may name explicit context keys such as `python-runtime`,
+`compiler-id`, `runner-options` or `database-fixture-version`. The recorded values
+must be available in both compared input projections. An omitted material value
+is unknown, not a wildcard. Secrets should not be stored as context; use a
+nonsecret version identity or mark the dependency unverifiable. Hashing a secret
+is not a general secrecy guarantee.
+
+Generated dependency manifests declare whether they are complete for the gate,
+the candidate/contract that produced them and the tool/config identity. Unioning
+partial observed dependencies does not prove a closed input set. Dynamic discovery
+may add conservative dependencies; narrowing requires a new explicit contract.
+
+## Authoring and tests
+
+`rules test` accepts before/after inventories and independently expected per-gate
+results. Explanations report selector matches, unknown coverage and global inputs.
+Test additions/deletions, cross-directory renames, shared fixtures, absent literals,
+changed test discovery, mode/type/symlink changes and case/byte-path behavior.
+Unknown fields/patterns fail before policy publication. The delivered reference
+model implements a documented UTF-8 fixture subset, not byte-path production
+admission or complete Git semantics.
+
+See [configuration](configuration.md), [invalidation](invalidation.md) and
+[example policy](../examples/ledgislate.toml).

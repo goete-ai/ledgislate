@@ -1,0 +1,14 @@
+# queuetie project configuration
+schema = 1
+
+[files]
+tasks = "TASKS.md"
+todo = "TODO.md"
+done = "DONE.md"
+state = "task-state.json"
+policy = "task-policy.json"
+
+[defaults]
+forecast_length = 10
+priority = 100
+group = "01"

@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "request_id": "reset-example-1",
+  "expected": {
+    "Q42": {
+      "revision": 7,
+      "candidate_id": "C3",
+      "policy_revision": "policy-example-1",
+      "population_revision": 1
+    }
+  },
+  "operations": [
+    {
+      "op": "reset",
+      "qualification_id": "Q42",
+      "gate_ids": [
+        "test/integration"
+      ],
+      "expected_epochs": {
+        "test/integration": 2
+      },
+      "reason": "Requalify after runner repair"
+    }
+  ]
+}

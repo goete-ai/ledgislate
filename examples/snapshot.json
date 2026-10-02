@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "qualification_id": "Q42",
+  "revision": 7,
+  "candidate_id": "C3",
+  "policy_revision": "policy-example-1",
+  "population_revision": 1,
+  "gates": [
+    {
+      "id": "test/unit",
+      "epoch": 1
+    },
+    {
+      "id": "test/integration",
+      "epoch": 2
+    },
+    {
+      "id": "review/diff",
+      "epoch": 1
+    }
+  ]
+}

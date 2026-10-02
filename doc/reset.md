@@ -1,0 +1,98 @@
+# Explicit reset and clearance epochs
+
+## Contract
+
+Reset means “do not allow the current satisfaction of these checks to qualify the
+next action; require new clearance.” It is not evidence deletion, a Git reset, a
+source edit, a failure result or a scope waiver. Preserve every historical result,
+reason and action use.
+
+A reset resolves exact gate instances in one or more explicitly named open cases.
+It requires a nonblank reason, a request ID and the relevant captured revisions.
+The interactive CLI may generate and return a request ID; agents retry using it.
+Each target's epoch advances monotonically, even if it was already pending, and
+its selected result/waiver/not-applicable decision is cleared. A new request is a
+new reset; an exact retry advances once. An empty resolved set is an explicit no-op
+receipt, not an assertion that checks were run.
+
+```sh
+# Proposed production CLI, not delivered yet.
+ledgislate reset --qualification Q42 --gate test/unit \
+  --reason "The prior runner used the wrong environment" --dry-run --json
+ledgislate reset --qualification Q42 --gate test/unit \
+  --reason "The prior runner used the wrong environment" --request-id reset-17
+ledgislate reset --qualification Q42 --all \
+  --reason "Requalify after repairing the evidence capture setup" \
+  --request-id reset-18
+```
+
+`--all` freezes every current gate instance in that case, including optional,
+pending and disposition-satisfied instances. It never means all repositories or
+all historical cases. A policy/population change between preview and apply is a
+conflict requiring a new reviewed target set. Future gates start fresh but are not
+claimed to have been reset by an earlier operation. Subsets are explicit IDs,
+not live filters that expand at publication.
+
+## Late results and imports
+
+A run ticket captures the current epoch at start. If a reset occurs before the run
+finishes, its result can be retained as an old-epoch historical attempt, but cannot
+clear the new epoch. Do not assign the current epoch when the report is attached.
+The same rule applies to imported reports and queued bulk operations.
+
+A new assertion may be made after reset where policy permits manual evidence, but
+must be labeled a new assertion, not a reclassified direct execution. Reattaching
+the same old report cannot make it a new observed run. There is no force option
+that removes epoch validation. An explicitly permitted waiver remains possible
+and visibly distinct from passing the check.
+
+An exact content revert or history-rewrite mapping does not defeat an epoch.
+There is no automatic “undo reset” or search for an older pass. Requalify with a
+new valid result, or record an explicit allowed disposition under the new epoch.
+
+## Dependent checks
+
+A reset affects exact named epochs. Results that `consume` a reset gate's selected
+receipt become stale through their captured prerequisite vector, as do aggregates.
+Their own epochs need not change unless they were explicitly named in the reset.
+`requires` may block action readiness without claiming a result dependency; `after`
+is ordering only. Independent unit checks remain current when integration alone
+is reset.
+
+Every reset preview lists direct targets, old/new epochs, cleared dispositions,
+transitively stale consumed-result conclusions and invalidated prepared actions.
+Derived staleness is mandatory correctness, not an unannounced destructive cascade.
+No historical evidence is removed.
+
+## Dispositions and closed cases
+
+A reset clears stored waivers/not-applicable decisions by default. A deterministic
+applicability predicate can still evaluate false for the new epoch and report a
+fresh not-applicable evaluation; that is not restoration of the old disposition.
+Gates requiring an actual rerun should not use a predicate that exempts the run.
+
+A finalized case is historical and cannot be reset in place. Start a successor
+case for new action qualification. A later discovery that the original evidence
+was wrong can append a challenge or withdraw the evidence; historical action
+receipts remain intact with that later annotation.
+
+## Actions and races
+
+Before external execution, reset invalidates the matching unconsumed preparation.
+During an external action, local locks cannot create a distributed transaction.
+A reset overlapping an action whose qualification ordering cannot be established
+must lead to unresolved or observed-unqualified accounting. It must never result
+in a stale green finalization. Preserve actual Git outcome facts and do not advise
+repeating a commit merely because accounting is pending.
+
+After a finalized action, subsequent resets in a successor case do not retroactively
+alter what the original receipt recorded. See [actions](actions.md) for observation
+ordering and the conservative reconciliation rule.
+
+## Required witnesses
+
+Test named/all/pending resets; reset twice with same/different request IDs; late
+run/import; integration-only reset; consumed-result diamonds; reset plus stale
+completion in one batch; policy population races; exact content revert; rewrite
+mapping; prepared-action invalidation; overlap with Git success; and closed-case
+refusal. Preserve original results byte-for-byte in all cases.
