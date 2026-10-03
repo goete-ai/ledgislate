@@ -7,7 +7,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-00-01"></a>
 
-- [ ] **00.01 — Establish the package, supported interfaces and import-safe entry points**
+- [x] **00.01 — Establish the package, supported interfaces and import-safe entry points**
 
 <!-- task: {"requires": [], "after": [], "priority": 10, "unit": null} -->
 

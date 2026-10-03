@@ -1,0 +1,25 @@
+"""Typed application failures with codes independent of display text."""
+
+from typing import ClassVar
+
+
+class LedgislateError(Exception):
+    """Base for expected application failures exposed at public boundaries."""
+
+    code: ClassVar[str] = "internal_error"
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        self.message = message
+
+
+class InvalidRequest(LedgislateError):
+    """Arguments do not describe a supported invocation."""
+
+    code = "invalid_request"
+
+
+class UnsupportedCapability(LedgislateError):
+    """The requested operation has not been implemented."""
+
+    code = "unsupported_capability"

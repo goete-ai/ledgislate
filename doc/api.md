@@ -2,8 +2,16 @@
 
 ## Namespaces and versions
 
-`ledgislate.api.v1` is the proposed stable Python surface. It exports immutable or
-detached value objects, typed errors and service facades. On-disk schemas, wire
+`ledgislate.api.v1` currently exports `runtime_info()`, its frozen `RuntimeInfo`
+value (`version: str`, `capabilities: tuple[str, ...]`), and `LedgislateError`,
+`InvalidRequest`, and `UnsupportedCapability`. Errors expose a stable `code` and
+human-readable `message`; the base code is `internal_error`. Introspection uses
+the same application service as the CLI and returns only implemented operations.
+`ledgislate.__version__` matches the distribution and CLI version.
+
+Future API additions will export detached domain values and ledger service
+facades. Importing any current namespace performs no workspace discovery or
+user-code loading. On-disk schemas, wire
 requests, API major versions, input-rule versions and adapter capabilities are
 versioned separately. The library may evolve internal storage without making
 scripts import parsers or manipulate files.

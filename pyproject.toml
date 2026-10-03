@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ledgislate"
+dynamic = ["version"]
+description = "Local qualification and evidence accounting for changes"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+ledgislate = "ledgislate.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+include-package-data = false
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["ledgislate", "ledgislate.*"]
+namespaces = false
+
+[tool.setuptools.dynamic]
+version = {attr = "ledgislate._version.__version__"}

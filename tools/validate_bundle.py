@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Read-only structural validation of the initial Ledgislate design scaffold.
+"""Read-only structural validation of the maintained Ledgislate design bundle.
 
 This is not a production ledger validator or a replacement for native Queuetie.
-The initial-revision checks deliberately require pending tasks and the frozen seed.
-Revise those checks explicitly when actual implementation begins.
+TASKS.md is authoritative after creation. Use --initial-scaffold only to verify
+the archived first-creation contract against its frozen seed.
 """
 from __future__ import annotations
 import argparse
@@ -108,7 +108,7 @@ def check_graph(tasks: dict, sequences: dict) -> int:
     return sum(map(len,edges.values()))
 
 
-def validate(root: Path=ROOT) -> dict:
+def validate(root: Path=ROOT, *, initial_scaffold: bool=False) -> dict:
     root=root.resolve()
     required=['README.md','TASKS.md','TODO.md','DONE.md','task-state.json',
               'task-policy.json','queuetie.toml','verification/README.md',
@@ -116,20 +116,29 @@ def validate(root: Path=ROOT) -> dict:
     for name in required:
         if not (root/name).is_file():raise ValueError(f'Missing file: {name}')
     tasks,sequences=catalogue(root/'TASKS.md')
-    if len(tasks)!=132 or len(sequences)!=21:raise ValueError('Unexpected initial plan counts')
-    if any(t['complete'] for t in tasks.values()):raise ValueError('Initial production tasks must remain pending')
-    seed=load(root/'tools/plan-seed.json')
-    if {t['id'] for t in seed['tasks']}!=set(tasks):raise ValueError('Seed identity mismatch')
-    for original in seed['tasks']:
-        task=tasks[original['id']]
-        expected={k:original[k] for k in ('requires','after','priority','unit')}
-        if task['metadata']!=expected or task['title']!=original['title']:
-            raise ValueError('Initial seed definition mismatch: '+original['id'])
-        for field in ('scope','acceptance','verification','boundary'):
-            if original[field] not in task['block']:
-                raise ValueError('Missing task contract: '+original['id']+'/'+field)
-    for sequence in seed['sequences']:
-        if sequences.get(sequence['name'])!=sequence['items']:raise ValueError('Seed sequence mismatch')
+    if not tasks or not sequences:raise ValueError('Missing task catalogue or sequences')
+    for ident,task in tasks.items():
+        for label in ('Implementation scope','Acceptance criteria',
+                      'Verification and completion evidence','Dependencies and boundaries'):
+            section=re.search(r'^\*\*'+re.escape(label)+r':\*\*(.*?)(?=^\*\*|\Z)',
+                              task['block'],re.M|re.S)
+            if not section or not section[1].strip():
+                raise ValueError('Missing task contract: '+ident+'/'+label)
+    if initial_scaffold:
+        if len(tasks)!=132 or len(sequences)!=21:raise ValueError('Unexpected initial plan counts')
+        if any(t['complete'] for t in tasks.values()):raise ValueError('Initial production tasks must remain pending')
+        seed=load(root/'tools/plan-seed.json')
+        if {t['id'] for t in seed['tasks']}!=set(tasks):raise ValueError('Seed identity mismatch')
+        for original in seed['tasks']:
+            task=tasks[original['id']]
+            expected={k:original[k] for k in ('requires','after','priority','unit')}
+            if task['metadata']!=expected or task['title']!=original['title']:
+                raise ValueError('Initial seed definition mismatch: '+original['id'])
+            for field in ('scope','acceptance','verification','boundary'):
+                if original[field] not in task['block']:
+                    raise ValueError('Missing task contract: '+original['id']+'/'+field)
+        for sequence in seed['sequences']:
+            if sequences.get(sequence['name'])!=sequence['items']:raise ValueError('Seed sequence mismatch')
     edges=check_graph(tasks,sequences)
     requirements=load(root/'spec/requirements.json')['requirements']
     if len(requirements)!=36 or len({r['id'] for r in requirements})!=36:
@@ -177,10 +186,13 @@ def validate(root: Path=ROOT) -> dict:
                 raise ValueError('Fixture readiness mismatch: '+case['id'])
         validate_request(load(root/'examples/reset-request.json'))
     finally:sys.path.pop(0)
-    return {'schema':1,'ok':True,'scope':'initial design/scaffold structure only',
+    return {'schema':1,'ok':True,
+            'scope':('initial design/scaffold structure only' if initial_scaffold
+                     else 'maintained design/task structure only'),
             'tasks':len(tasks),'implementation_items':sum(not i.startswith('G') for i in tasks),
             'acceptance_gates':sum(i.startswith('G') for i in tasks),'sequences':len(sequences),
-            'completed':0,'graph_edges':edges,'requirements':len(requirements),
+            'completed':sum(t['complete'] for t in tasks.values()),
+            'graph_edges':edges,'requirements':len(requirements),
             'documents':len(list((root/'doc').glob('*.md'))),'checked_local_links':links,
             'json_files':json_count,'invalidation_cases':len(cases),
             'native_queuetie_check':'Run separately; this validator does not substitute for it.'}
@@ -189,8 +201,10 @@ def validate(root: Path=ROOT) -> dict:
 def main() -> int:
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root',type=Path,default=ROOT)
+    parser.add_argument('--initial-scaffold',action='store_true',
+                        help='Require the original pending plan and exact frozen seed definitions.')
     args=parser.parse_args()
-    try:report=validate(args.root)
+    try:report=validate(args.root,initial_scaffold=args.initial_scaffold)
     except (ValueError,OSError,KeyError,TypeError) as exc:
         print(json.dumps({'schema':1,'ok':False,'error':str(exc)}),file=sys.stderr);return 2
     print(json.dumps(report,indent=2));return 0

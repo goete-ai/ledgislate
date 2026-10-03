@@ -1,0 +1,7 @@
+include README.md
+recursive-include doc *.md
+prune tests
+include tests/test_bootstrap.py
+include tests/bootstrap_probe.py
+include tools/run_bootstrap_checks.py
+global-exclude __pycache__ *.py[cod]

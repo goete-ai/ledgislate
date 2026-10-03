@@ -1,10 +1,11 @@
 # Ledgislate — qualification that stays attached to the right change
 
-**Delivery: design and implementation-plan scaffold, revision 0.1.0.**
-This bundle does not yet contain a production `ledgislate` CLI. It contains
-native Queuetie tracker files, a complete implementation plan, normative starting
-contracts, examples, an independent specification model and scaffold validation.
-All Ledgislate implementation items and acceptance gates are pending.
+**Delivery: package foundations, version 0.1.0.**
+The installable `ledgislate` package provides help, version and capability queries,
+an immutable introspection API and typed errors. Ledger, evidence and Git operations
+remain planned work and are rejected by the CLI. The repository also contains native
+Queuetie tracker files, design contracts, examples and an independent specification
+model. See [TASKS.md](TASKS.md) for current implementation and acceptance status.
 
 Ledgislate will track which checks qualify a particular patch, branch integration
 or other action, retain supporting evidence locally outside Git, and finalize the
@@ -38,15 +39,43 @@ Development uses the separate Queuetie checkout at `../queuetie`.
 Its launcher manages its own environment; see [development tooling](tools/README.md).
 Queuetie is not a Ledgislate runtime dependency. Ledgislate's runtime contract
 remains Python 3.11+ with the standard library, independently of development tooling.
-These commands operate today; `ledgislate ...` commands in `doc/` are proposed
-interfaces to implement and are explicitly not current executable features.
+These development commands operate today. The [CLI contract](doc/cli.md)
+distinguishes implemented bootstrap commands from proposed ledger interfaces.
+
+## Package bootstrap
+
+From the checkout, use Python 3.11+:
+
+```sh
+PYTHONPATH=src python3 -B -m ledgislate --help
+PYTHONPATH=src python3 -B -m ledgislate --version
+PYTHONPATH=src python3 -B -m ledgislate capabilities --json
+```
+
+To install the package in an isolated environment:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install .
+.venv/bin/ledgislate capabilities --json
+```
+
+Setuptools is a build dependency only; the installed runtime has no third-party
+dependencies. Imports and bootstrap queries do not discover workspaces, read
+project configuration, load user adapters, start processes, write application
+files or access the network. Normal Python imports may create bytecode caches;
+use `-B` or `PYTHONDONTWRITEBYTECODE=1` to disable those interpreter writes.
+The [bootstrap checks](doc/testing.md#package-bootstrap-checks) verify source and
+installed behavior; broader product/platform qualification is still pending.
 
 ## Contents
 
 `doc/` defines product and engineering contracts. `examples/` contains proposed
 runtime policy/catalogue files plus working JSON-request producers.
+`src/ledgislate/` contains the package and bootstrap interfaces.
 `spec/` contains stable requirements, independent invalidation cases and a small
-reference oracle; it is not the production engine. `tests/` verifies that scaffold.
+reference oracle; it is not the production engine. `tests/` separates bootstrap
+runtime checks from specification/scaffold checks.
 `tools/` supplies the frozen creation seed and a read-only bundle validator.
 `verification/` records the actual scaffold checks and their limits. Nothing in
 these reports qualifies a real patch for commit.

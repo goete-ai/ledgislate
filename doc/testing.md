@@ -68,5 +68,31 @@ PYTHONPATH leakage. Verify the final ZIP by fresh extraction and an external
 checksum. Separate tracker-only final closure changes from production/test input
 identity, then recheck the final artifact structure and tracker.
 
+## Package bootstrap checks
+
+Task 00.01 has a focused suite in `tests/test_bootstrap.py` and a real distribution
+check in `tools/run_bootstrap_checks.py`. Prepare a separate build environment and
+run from the repository root:
+
+```sh
+python3 -m venv /tmp/ledgislate-build-env
+/tmp/ledgislate-build-env/bin/python -m pip install build 'setuptools>=77'
+/tmp/ledgislate-build-env/bin/python tools/run_bootstrap_checks.py \
+  --output-dir verification/00.01/attempt-001
+```
+
+Each attempt requires a new output directory. The report retains commands,
+interpreter/build-tool identities, input manifests, discovered/executed test IDs,
+outcomes and artifact hashes, including failures. It snapshots build inputs, makes
+an sdist, builds the wheel from its extracted contents, and installs that wheel
+offline into a fresh virtual environment. Installed probes run outside the source
+tree with source-path injection disabled. No external Queuetie code is packaged.
+
+Fresh-process guards cover application writes, workspace reads/discovery, network,
+subprocesses and project-code imports, with explicit controls proving the guards
+catch those operations. Python's own package/stdlib imports are allowed and `-B`
+disables interpreter bytecode writes. These checks do not claim to sandbox hostile
+code or implement task 00.03's future general test-accounting service.
+
 See [requirements](requirements.md), [implementation strategy](implementation-strategy.md)
 and [performance](performance.md).

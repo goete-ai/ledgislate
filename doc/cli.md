@@ -1,11 +1,29 @@
-# Proposed CLI
+# CLI: implemented bootstrap and proposed ledger operations
 
-**Status:** this document specifies the production interface to implement. The
-development tracker uses the separate Queuetie checkout, invoked through
-`../queuetie/queuetie --root .` from the Ledgislate root. No `ledgislate`
-executable is delivered yet.
+**Status:** the installed `ledgislate` command and `python -m ledgislate` share
+one bootstrap dispatcher. The development tracker remains the separate Queuetie
+checkout, invoked through `../queuetie/queuetie --root .`.
 
-## Core command families
+## Implemented bootstrap
+
+`--help` (also `-h`, `help`, or no arguments), `--version` (also `version`), and
+`capabilities` work without any workspace or repository. `--json` before or after
+`version`/`capabilities` emits a schema-1 envelope with `command`, `ok`, `result`
+and `error`. Version results contain `version`; capability results also contain
+`capabilities`, currently exactly `help`, `version`, and `capabilities`.
+Help is text-only. Success returns exit 0; invalid arguments and unimplemented
+commands return exit 2 with empty stdout and an error on stderr. With `--json`,
+errors use the same envelope and a typed `invalid_request` or
+`unsupported_capability` code. Option abbreviations are rejected.
+
+No bootstrap command reads project configuration, discovers workspaces, loads
+project/plugin code, invokes Git or other processes, writes application files, or
+accesses the network. Ordinary interpreter imports are still necessary; use Python
+`-B` or `PYTHONDONTWRITEBYTECODE=1` to suppress interpreter bytecode-cache writes.
+Requesting `init`, `status`, `check`, `apply`, `run`, or another future command
+fails explicitly, including when combined with `--help`.
+
+## Proposed core command families
 
 | Command | Responsibility |
 |---|---|

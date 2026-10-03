@@ -25,6 +25,12 @@ do not silently weaken a guarantee during implementation.
 | D17 — Scale | Full finite input/gate semantics; budgets fail explicitly rather than silently pruning work. |
 | D18 — Delivery | All production implementation tasks initially pending. Scaffold tests do not imply a working ledger. |
 
+Task 00.01 implements D01's package foundation with setuptools used only at build
+time. Version 0.1.0 currently advertises only help, version and capability queries.
+The empty adapter/storage namespaces establish ownership without claiming those
+features work. Platform targets remain unqualified until their own acceptance rows
+pass; this bootstrap task does not select a license or certify a release.
+
 ## Deliberate changes from the initial brainstorm
 
 A gate completion is not globally attached to a branch name or HEAD. It is attached

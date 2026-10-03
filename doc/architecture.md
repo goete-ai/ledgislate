@@ -17,7 +17,7 @@ CLI / public Python API / declarative request adapters
 Domain code depends only on domain values and narrow port definitions. Adapters
 implement the ports and call services; they do not supply unchecked mutable state.
 CLI and API are peers. Neither reimplements applicability, reset or action logic.
-The core is proposed as Python 3.11+ with a standard-library runtime. That is an
+The core uses Python 3.11+ with a standard-library runtime. That is an
 implementation decision, not a previously specified user constraint. Any change
 must preserve the public batch contract and be justified in [decisions](decisions.md).
 
@@ -26,6 +26,11 @@ Proposed production packages are `domain` (types, policy, projection, transition
 `storage` (safe I/O, generations, recovery, object representations), `adapters.git`,
 `adapters.files`, `execution`, `api.v1`, and `cli`. Queuetie remains development
 infrastructure and is not imported by the runtime.
+
+Task 00.01 establishes these package boundaries under `src/ledgislate`. The first
+shared service is static `runtime_info`; CLI and API use the same immutable domain
+value and typed errors. Storage, candidate adapters and execution namespaces have
+no operational implementations yet. Their existence is not a capability claim.
 
 ## Read path
 

@@ -39,12 +39,17 @@ No production tasks are completed by seeding. Use ordinary Queuetie add/edit/don
 commands for future changes, not the generator.
 
 `validate_bundle.py` checks maintained root catalogue/graph, crosswalk, documents,
-reference fixtures and JSON examples. It does not replace native Queuetie
-validation and does not implement a Ledgislate runtime.
-The unittest suite covers the independent specification model and request producers.
+reference fixtures and JSON examples, reporting actual task completions. Its
+`--initial-scaffold` option checks the archival all-pending seed contract instead.
+It does not replace native Queuetie validation or qualify a Ledgislate runtime.
 
-`run_scaffold_tests.py --output-dir verification` runs only the delivered scaffold
-unittest suite and records its discovery IDs, individual outcomes and unchanged
+`run_bootstrap_checks.py` verifies task 00.01's package from source and an isolated
+installed wheel built from an extracted sdist. See [testing](../doc/testing.md#package-bootstrap-checks)
+for setup, retained evidence and the limits of this focused check.
+
+`run_scaffold_tests.py --output-dir <new-report-directory>` runs only the named
+scaffold/specification/development-tool test modules, excluding runtime bootstrap
+tests, and records its discovery IDs, individual outcomes and unchanged
 input hashes. It does not implement the planned runtime execution/reporting service.
 The retained original report describes its Linux run; it does not qualify an
 unexecuted production or platform environment.

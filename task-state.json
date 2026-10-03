@@ -1,6 +1,59 @@
 {
-  "schema": 2,
+  "schema": 7,
   "current": null,
   "deferrals": {},
-  "selections": []
+  "selections": [
+    {
+      "task": "00.01",
+      "reason": "Implement the import-safe Python package, honest bootstrap CLI and isolated distribution verification.",
+      "at_commit": "8b5689e93b7875c82ac768aae53253b52d61f643"
+    },
+    {
+      "task": "00.01",
+      "reason": "Begin implementation",
+      "at_commit": "bb4d728e737d743ff4d2fdfad7ab72b33c5343db"
+    }
+  ],
+  "removed": {},
+  "pending_removal": null,
+  "completions": {
+    "00.01": [
+      {
+        "cycle": "9816ff1f80794fa2928c73ee723ebd35",
+        "digest": "b7dbb1fc4611c7bc095526852c6f28e1f4d2f450f69d307538e7ea73528f77e0",
+        "recorded_at": "2026-10-03T21:27:15+00:00",
+        "head": "bb4d728e737d743ff4d2fdfad7ab72b33c5343db"
+      }
+    ]
+  },
+  "pending_completion": null,
+  "lifecycle": [],
+  "pending_lifecycle": null,
+  "deferral_events": [],
+  "notes": [
+    {
+      "operation_id": "ac6eeed8d874491885b73d88b43317a2",
+      "task": "00.01",
+      "message": "Task 00.01 implementation started. Read README, full task/context, architecture, implementation strategy, testing and decisions. Scope: Python 3.11+ standard-library package with separate domain/services/storage/adapters/API/CLI namespaces; truthful bootstrap help/version/capabilities and typed errors. Focused verification will use guarded fresh processes plus a wheel built from an extracted sdist and installed outside the checkout. The external Queuetie checkout remains development-only. Full ledger services, sequence gates, release/platform qualification and unrelated task acceptance remain pending.\n",
+      "digest": "fb14c2e5cf944b2a4c59edea3596d55c01285886a6a9d642dab58c3be0f6729a",
+      "request_id": null,
+      "recorded_at": "2026-10-03T21:20:51+00:00",
+      "head": "bb4d728e737d743ff4d2fdfad7ab72b33c5343db",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "dd37bf05799d40f59decd1ca353a3cf2",
+      "task": "00.01",
+      "message": "Focused source regressions pass: 12 test methods on Python 3.14.5, including 11 guard positive controls. A retained failed attempt exposed argparse gettext locale-file discovery; replaced it with an exact bootstrap parser and added option/separator regressions. Import, API and module command probes now pass filesystem/network/process/project-code guards. Prior failures and tested hashes are retained under verification/00.01/development-*. The real sdist-to-wheel offline-install acceptance check is in progress; no completion claim yet.\n",
+      "digest": "bfcc1a9c138d7b4ffc63e3303b7fae6ddaaa7e4c6418834c7659ac68fc41ea7c",
+      "request_id": null,
+      "recorded_at": "2026-10-03T21:25:35+00:00",
+      "head": "bb4d728e737d743ff4d2fdfad7ab72b33c5343db",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    }
+  ]
 }

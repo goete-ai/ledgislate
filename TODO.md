@@ -9,26 +9,26 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 132.
+**Remaining required tasks:** 131.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 132 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 132.
+**Planned pending tasks:** 131.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [00.01](TASKS.md#todo-00-01) — Establish the package, supported interfaces and import-safe entry points (ready now).
-2. [00.02](TASKS.md#todo-00-02) — Turn the design invariants into executable domain contracts (after earlier forecast work).
-3. [00.03](TASKS.md#todo-00-03) — Create test isolation, process barriers and exact-input reporting (after earlier forecast work).
-4. [00.04](TASKS.md#todo-00-04) — Enforce architecture boundaries and maintain the requirement crosswalk (after earlier forecast work).
-5. [G00.1](TASKS.md#todo-g00-1) — Accept executable implementation foundations (after earlier forecast work).
-6. [01.01](TASKS.md#todo-01-01) — Parse lossless gate and profile Markdown with strict metadata (after earlier forecast work).
-7. [01.02](TASKS.md#todo-01-02) — Resolve action profiles and explicit gate instance populations (after earlier forecast work).
-8. [01.03](TASKS.md#todo-01-03) — Validate dependency and certification relationships independently (after earlier forecast work).
-9. [01.04](TASKS.md#todo-01-04) — Freeze policy revisions and reconcile catalogue changes explicitly (after earlier forecast work).
-10. [02.01](TASKS.md#todo-02-01) — Implement typed identities, canonical digests and record envelopes (after earlier forecast work).
+1. [00.02](TASKS.md#todo-00-02) — Turn the design invariants into executable domain contracts (ready now).
+2. [00.03](TASKS.md#todo-00-03) — Create test isolation, process barriers and exact-input reporting (after earlier forecast work).
+3. [00.04](TASKS.md#todo-00-04) — Enforce architecture boundaries and maintain the requirement crosswalk (after earlier forecast work).
+4. [G00.1](TASKS.md#todo-g00-1) — Accept executable implementation foundations (after earlier forecast work).
+5. [01.01](TASKS.md#todo-01-01) — Parse lossless gate and profile Markdown with strict metadata (after earlier forecast work).
+6. [01.02](TASKS.md#todo-01-02) — Resolve action profiles and explicit gate instance populations (after earlier forecast work).
+7. [01.03](TASKS.md#todo-01-03) — Validate dependency and certification relationships independently (after earlier forecast work).
+8. [01.04](TASKS.md#todo-01-04) — Freeze policy revisions and reconcile catalogue changes explicitly (after earlier forecast work).
+9. [02.01](TASKS.md#todo-02-01) — Implement typed identities, canonical digests and record envelopes (after earlier forecast work).
+10. [02.02](TASKS.md#todo-02-02) — Admit state paths and implement filesystem durability primitives (after earlier forecast work).
 
 ## Deferrals
 
@@ -40,9 +40,8 @@ Items within each sequence are ordered; separate sequences share only explicit p
 
 ### foundations — Executable contracts and implementation foundations
 
-0/5 complete.
+1/5 complete.
 
-- [00.01](TASKS.md#todo-00-01) — Establish the package, supported interfaces and import-safe entry points
 - [00.02](TASKS.md#todo-00-02) — Turn the design invariants into executable domain contracts
 - [00.03](TASKS.md#todo-00-03) — Create test isolation, process barriers and exact-input reporting
 - [00.04](TASKS.md#todo-00-04) — Enforce architecture boundaries and maintain the requirement crosswalk

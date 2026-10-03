@@ -32,6 +32,7 @@ Start with pitch, vision, glossary and architecture. For the new requirement, re
 - [Sources and design provenance](sources.md)
 - [Storage, publication and recovery](storage-and-recovery.md)
 - [Verification strategy](testing.md)
+- [Verification environments](verification-environments.md)
 - [Vision](vision.md)
 - [User workflows](workflows.md)
 
