@@ -63,6 +63,13 @@ faults. See [the harness contract](../doc/verification-harness.md) for CLI/Pytho
 usage, retained negative controls and POSIX limits. It has no runtime/Queuetie
 dependency and does not certify ledger publication or Git qualification.
 
+`check_architecture.py` checks the actual runtime import graph, maintained local
+links, requirement/verification ownership and the delivered public API reports.
+The `architecture` package is standard-library development tooling outside the
+runtime. Checks return structured facts and fail explicitly; they never modify
+native tracker files. See [architecture checks](../doc/architecture-checks.md)
+for policy, focused acceptance and retained negative controls.
+
 `run_scaffold_tests.py --output-dir <new-report-directory>` runs only the named
 scaffold/specification/development-tool test modules, excluding runtime bootstrap
 tests, and records its discovery IDs, individual outcomes and unchanged

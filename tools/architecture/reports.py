@@ -1,0 +1,82 @@
+"""Exercise the delivered public report contract in a fresh isolated process."""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import sys
+import uuid
+
+from tools.checks.isolation import TemporaryWorkspace
+from tools.checks.process import run_process
+
+
+# This fixed probe uses the public API only. New report factories must extend this
+# inventory and their own mutation witnesses; a static frozen annotation is not
+# evidence that a returned object is detached from service-owned state.
+PROBE = r'''
+from dataclasses import fields
+import inspect
+import json
+import sys
+sys.path.insert(0, sys.argv[1])
+from ledgislate.api import v1 as api
+
+expected_exports = {"RuntimeInfo", "runtime_info", "LedgislateError",
+                    "InvalidRequest", "UnsupportedCapability"}
+assert set(api.__all__) == expected_exports, "public export inventory changed; add report contracts"
+assert {name for name in api.__all__ if inspect.isfunction(getattr(api, name))} == {"runtime_info"}
+a = api.runtime_info()
+b = api.runtime_info()
+assert type(a) is api.RuntimeInfo and type(b) is api.RuntimeInfo, "unexpected report type"
+assert {field.name for field in fields(a)} == {"version", "capabilities"}, "report field inventory changed"
+assert set(type(a).__slots__) == {"version", "capabilities"}, "report slot inventory changed"
+assert {name for name in dir(a) if not name.startswith("_")} == {"version", "capabilities"}, "public report attribute inventory changed"
+assert type(a.version) is str and a.version, "version must be an immutable string"
+assert type(a.capabilities) is tuple and all(type(x) is str for x in a.capabilities), "mutable report payload"
+assert a == b and a is not b, "report factory must return detached values"
+baseline = (b.version, b.capabilities)
+for name, value in (("version", "client-edit"), ("capabilities", ("client-edit",))):
+    try:
+        setattr(a, name, value)
+    except AttributeError:
+        pass
+    else:
+        raise AssertionError("report field is ordinarily mutable: " + name)
+assert not hasattr(a, "__dict__"), "report exposes a mutable attribute dictionary"
+copy = {"version": a.version, "capabilities": list(a.capabilities)}
+copy["capabilities"].append("client-copy-edit")
+assert (api.runtime_info().version, api.runtime_info().capabilities) == baseline
+# Even a caller bypassing frozen dataclass assignment can damage only its report.
+object.__setattr__(a, "version", "bypassed-client-edit")
+object.__setattr__(a, "capabilities", ["bypassed-client-edit"])
+assert (b.version, b.capabilities) == baseline, "reports share writable state"
+fresh = api.runtime_info()
+assert (fresh.version, fresh.capabilities) == baseline, "client edit reached service-owned state"
+print(json.dumps({"schema": 1, "ok": True, "factory": "ledgislate.api.v1.runtime_info",
+                  "checks": ["export_inventory", "field_inventory", "immutable_payload", "frozen_fields",
+                             "detached_instances", "detached_client_copy", "bypass_isolation"]}))
+'''
+
+
+def check_reports(root: Path) -> dict:
+    """Test actual current API values; do not import a future ledger implementation."""
+    root = Path(root).resolve(strict=True)
+    with TemporaryWorkspace(root) as workspace:
+        artifacts = os.environ.get("LEDGISLATE_CHECK_ARTIFACTS")
+        output = (Path(artifacts) / "public-reports" / uuid.uuid4().hex
+                  if artifacts else workspace.state / "public-reports")
+        result = run_process((sys.executable, "-I", "-S", "-B", "-c", PROBE, str(root / "src")),
+                             cwd=workspace.workspace, env=workspace.env,
+                             output_dir=output, timeout=30)
+        if result.returncode != 0 or result.timed_out:
+            detail = Path(result.stderr).read_text(encoding="utf-8", errors="replace")
+            raise ValueError("Public report contract failed: " + detail.strip())
+        try:
+            facts = json.loads(Path(result.stdout).read_text(encoding="utf-8"))
+        except (ValueError, OSError) as error:
+            raise ValueError("Public report probe did not return structured facts") from error
+        if facts.get("schema") != 1 or facts.get("ok") is not True or len(facts.get("checks", [])) != 7:
+            raise ValueError("Public report probe returned incomplete facts")
+        return {**facts, "scope": "Delivered runtime_info reports only; future ledger snapshots remain unimplemented",
+                "command": list(result.command), "returncode": result.returncode}

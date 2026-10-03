@@ -9,6 +9,13 @@ human-readable `message`; the base code is `internal_error`. Introspection uses
 the same application service as the CLI and returns only implemented operations.
 `ledgislate.__version__` matches the distribution and CLI version.
 
+The [architecture checks](architecture-checks.md) exercise this delivered factory
+in a fresh process: fields and nested payloads are immutable, separate calls
+return distinct reports, and even a client bypassing frozen field assignment
+cannot alter a subsequent report. This checks current introspection, not future
+ledger snapshots. Each new report factory needs equivalent concrete mutation
+witnesses when its implementation is added.
+
 Future API additions will export detached domain values and ledger service
 facades. Importing any current namespace performs no workspace discovery or
 user-code loading. On-disk schemas, wire

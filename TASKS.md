@@ -55,7 +55,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-00-04"></a>
 
-- [ ] **00.04 — Enforce architecture boundaries and maintain the requirement crosswalk**
+- [x] **00.04 — Enforce architecture boundaries and maintain the requirement crosswalk**
 
 <!-- task: {"requires": ["00.03"], "after": [], "priority": 10, "unit": null} -->
 

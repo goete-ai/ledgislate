@@ -49,6 +49,13 @@ both selected test inputs and its own worker before execution. Future storage
 tests can inject its named checkpoints around publication boundaries; the harness
 does not implement those publications. See [verification tools](verification-harness.md).
 
+Task 00.04 enforces these directions with a read-only AST import graph checker.
+It also checks maintained document/example links and concrete requirement/test
+ownership, and probes the delivered public reports in an isolated interpreter.
+See [architecture checks](architecture-checks.md) for allowed edges, explicit
+static-analysis limits and negative controls. Future public report factories must
+add their own detached-value witnesses before the check will accept their exports.
+
 ## Read path
 
 Capture one ledger root and its referenced per-case projections, gate policies and

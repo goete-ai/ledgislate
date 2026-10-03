@@ -5,6 +5,7 @@ Start with pitch, vision, glossary and architecture. Read reset, invalidation an
 - [Action preparation, observation and finalization](actions.md)
 - [Public API and protocol contract](api.md)
 - [Architecture](architecture.md)
+- [Executable architecture checks](architecture-checks.md)
 - [Candidates and execution input domains](candidates.md)
 - [Proposed CLI](cli.md)
 - [Configuration and precedence](configuration.md)

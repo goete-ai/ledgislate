@@ -46,6 +46,13 @@ are harness checks, not evidence that ledger publication, Git qualification or
 the foundations sequence acceptance gate has completed. The [harness contract](verification-harness.md)
 describes invocation, retained evidence and platform limits.
 
+Task 00.04 adds executable import, local-link, requirement ownership and delivered
+API report checks. Its deliberately broken copies must fail with specific
+diagnostics. The [architecture check contract](architecture-checks.md) separates
+ownership and structural constraints from evidence that future runtime operations
+work. Complete native tracker checks separately; no development validator owns
+task state or changes the catalogue.
+
 ## Delivery increments
 
 | Increment | User-visible capability | Relevant sequences |

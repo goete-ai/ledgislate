@@ -22,6 +22,11 @@
       "task": "00.03",
       "reason": "Begin implementation",
       "at_commit": "5e549ee34a9c62adc9e60a1ee7083cb47451036e"
+    },
+    {
+      "task": "00.04",
+      "reason": "Begin implementation",
+      "at_commit": "8fd32763f5c0f00f0b5443c22708225b6381a171"
     }
   ],
   "removed": {},
@@ -49,6 +54,14 @@
         "digest": "f4e83e7d4a35c2236f98a1ec4249c31e963c374b7d1c95e4fe5fbc8a7fef0e5e",
         "recorded_at": "2026-10-03T22:04:56+00:00",
         "head": "5e549ee34a9c62adc9e60a1ee7083cb47451036e"
+      }
+    ],
+    "00.04": [
+      {
+        "cycle": "fec87dcf71924c6a94a248a66a7149b7",
+        "digest": "c81faf143d6225b5229307946b10a30a3e79f65ee28d1165f2506b7efcfa6a48",
+        "recorded_at": "2026-10-03T22:15:51+00:00",
+        "head": "8fd32763f5c0f00f0b5443c22708225b6381a171"
       }
     ]
   },
@@ -125,6 +138,30 @@
       "request_id": null,
       "recorded_at": "2026-10-03T22:04:52+00:00",
       "head": "5e549ee34a9c62adc9e60a1ee7083cb47451036e",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "9d655547de8a49dda2db80c473ceff0d",
+      "task": "00.04",
+      "message": "Selected 00.04 through native Queuetie with reason \"Begin implementation\" after\nreading README, the complete task, live prerequisite context and its architecture,\ndecisions, implementation-strategy and testing references. The working tree was\nclean at 8fd32763f5c0f00f0b5443c22708225b6381a171. 00.03 is complete and there are\nno outstanding prerequisites or deferrals for this item.\n\nImplementing executable development checks for the actual runtime import graph,\nmaintained document/example links and stable requirement/implementation/verification\nownership. Existing spec/requirements.json identities and native task definitions\nremain authoritative in their respective scopes. Delivered API reports will get\nexplicit detachment/immutability regressions; future ledger APIs are not claimed\nimplemented. Root-level orchestration will use the reusable 00.03 harness to\nretain exact inputs and real negative-control outcomes before running tests.\n\nIndependent agents own import, link and requirement checks; the main agent owns\nthe CLI integration, public report checks, documentation and retained acceptance.\nAll negative mutations will be isolated copies. No tests will mutate the real\ntracker, rerun its seed or import Queuetie into the runtime. Sequence G00.1 and\nrelease platform/installed-artifact acceptance remain separate obligations.\n",
+      "digest": "0fc9f399ddf593b0a79c0b09090f0a5f6dac85dcecea3ea2d64c9c993a734d78",
+      "request_id": null,
+      "recorded_at": "2026-10-03T22:08:22+00:00",
+      "head": "8fd32763f5c0f00f0b5443c22708225b6381a171",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "d871ac869b8a4669a0c204ae8fbbb569",
+      "task": "00.04",
+      "message": "Implemented read-only architecture tooling in tools/architecture and the public\ndevelopment command tools/check_architecture.py. The actual runtime import graph\nenforces layer directions, standard-library dependencies and current file-based\nstate policy. Maintained document/example checks cover targets and fragments.\nThe requirement crosswalk preserves all R01–R36 definitions/owners and binds\nrequired capabilities to concrete verification owners and 14 existing scoped\ntest references. Public API probes execute the delivered report factory in fresh\nisolated processes, checking complete field/slot/public-attribute inventories,+immutable payloads and detached values. No runtime/Queuetie dependency was added.\n\nThe first retained focused run, verification/00.04/attempt-001, passed 83/83 methods\nwith unchanged inputs. Read-only review then found that the API probe ignored extra\nfields: a new service-owned mutable payload could evade its known-field checks.\nAdded a real isolated production mutation and ran:\n\n`python3 -B tools/run_checks.py --root . --output-dir verification/00.04/development-report-shape-001 --input src --input tests --input tools --input spec --input doc --input examples --input README.md --input MANIFEST.in --input pyproject.toml --input TASKS.md --input TODO.md --input DONE.md --input verification/README.md --module test_architecture_reports.PublicReportContracts.test_additional_service_owned_mutable_payload_is_rejected --timeout 120`\n\nExit 1, one discovered/executed method failed with \"ValueError not raised\". Exact\npre-fix source/test bytes, mutated production copy, actual successful child probe\nand failing regression are retained. Fixed complete shape validation and added a\nsecond regression for an extra shared public attribute.\n\nFinal focused command:\n\n`python3 -B tools/run_checks.py --root . --output-dir verification/00.04/attempt-002 --input src --input tests --input tools --input spec --input doc --input examples --input README.md --input MANIFEST.in --input pyproject.toml --input TASKS.md --input TODO.md --input DONE.md --input verification/README.md --input verification/00.04/expected-ids.json --expected-ids verification/00.04/expected-ids.json --module test_architecture_imports --module test_architecture_links --module test_architecture_requirements --module test_architecture_reports --module test_architecture_cli --module test_bootstrap.Bootstrap.test_public_api_values_and_typed_errors --module test_bootstrap.Bootstrap.test_all_module_imports_are_silent_and_guarded --module test_bootstrap.Bootstrap.test_sentinels_have_independent_positive_controls --timeout 120`\n\nExit 0: all 85 expected/discovered/started/executed methods passed (31 import,\n19 link, 24 ownership, 5 public report, 3 architecture CLI and 3 bootstrap methods).\nNo missing, unexpected, skipped or errored cases. Original/copied inputs,\noriginal/frozen harness and source-root tracker identities were unchanged. Actual\nforbidden import, broken link, missing owner and mutable-report controls are\nretained as rejected rows. No registered subprocess required cleanup at closure.\n\n`python3 -B tools/validate_bundle.py` exited 0 (132 tasks, 21 sequences,\n36 requirements, 36 documents, 40 fixture cases). The authored-change whitespace\ncheck also passed. Executed environment: CPython 3.14.5, macos-host-a,\nGit 2.54.0. These are focused architecture/current API checks, not G00.1 installed\nsequence acceptance or qualification of future ledger capabilities/platform rows.\n",
+      "digest": "b542fb0b3d950e4ea4f30fe154e841565841ba7d2291b380a5a4dd3faed686f5",
+      "request_id": null,
+      "recorded_at": "2026-10-03T22:14:09+00:00",
+      "head": "8fd32763f5c0f00f0b5443c22708225b6381a171",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

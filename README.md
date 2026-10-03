@@ -96,6 +96,12 @@ named process checkpoints, controlled faults and exact-input test reports.
 failed or interrupted attempts. This development harness is independent of both
 the Ledgislate runtime and external Queuetie; it adds no ledger CLI capability.
 
+Task 00.04 adds executable [architecture checks](doc/architecture-checks.md) for
+runtime imports, maintained local links, required capability ownership and the
+delivered API's detached reports. Run `python3 -B tools/check_architecture.py` to
+inspect these contracts. Requirement and test references describe ownership;
+they do not certify the future product capabilities they name.
+
 `doc/` defines product and engineering contracts. `examples/` contains proposed
 runtime policy/catalogue files plus working JSON-request producers.
 `src/ledgislate/` contains the package, bootstrap interfaces and pure domain operations.

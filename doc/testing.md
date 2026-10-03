@@ -156,3 +156,21 @@ claim follows from harness self-tests.
 
 See [requirements](requirements.md), [implementation strategy](implementation-strategy.md)
 and [performance](performance.md).
+
+## Architecture and ownership checks
+
+Task 00.04's focused tests run the actual development validators and delivered
+public API report factory. They deliberately inject forbidden runtime imports,
+broken document/example links and missing requirement owners into disposable
+copies, retaining the rejected input and diagnostic. Report mutations include a
+service-owned cached object, a mutable nested capabilities collection and additional
+fields/attributes exposing mutable service state. The
+public architecture command is also exercised as a subprocess with both valid
+and invalid input. Source bootstrap import/API sentinels remain separate real
+process checks, including their positive controls.
+
+Use the [retained architecture invocation](architecture-checks.md#verification)
+for acceptance. A static import pass is not a proof against hostile metaprogramming
+or evidence of future service behavior. Requirements remain required even when
+their implementation and integrated verification owners are pending. No check
+here substitutes for G00.1's installed sequence scenarios or release platform rows.

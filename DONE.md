@@ -259,3 +259,101 @@ storage recovery, G00.1 and later integration/release gates remain pending. All
 tracking uses ../queuetie/queuetie --root .; Queuetie is not vendored.
 <!-- /task-completion: 00.03 cycle=5e66e115173f40e9b9df742044524f17 f4e83e7d4a35c2236f98a1ec4249c31e963c374b7d1c95e4fe5fbc8a7fef0e5e -->
 
+<a id="todo-00-04"></a>
+## 00.04 — Enforce architecture boundaries and maintain the requirement crosswalk
+
+### Completion recorded 2026-10-03T22:15:51+00:00
+
+Canonical task: [00.04](TASKS.md#todo-00-04). Recorded at HEAD `8fd32763f5c0f00f0b5443c22708225b6381a171`.
+
+<!-- task-completion: 00.04 cycle=fec87dcf71924c6a94a248a66a7149b7 c81faf143d6225b5229307946b10a30a3e79f65ee28d1165f2506b7efcfa6a48 -->
+Implemented task 00.04 in tools/architecture and tools/check_architecture.py with
+focused regressions, retained mutation controls and documentation. These are
+executable development validators; src/ledgislate runtime behavior is unchanged.
+
+The read-only AST checker inventories actual runtime modules and import edges,
+including relative imports, reexports and package initializers. It enforces pure
+domain/port dependencies, CLI/API peer separation, runtime/development separation,
+explicit standard-library dependency metadata and the current file-based-state
+database exclusion. Unknown layers, unresolved imports and uninspectable dynamic
+loading fail with exact source diagnostics. Maintained README/doc/spec/example/tool
+Markdown checks now cover local file targets, fragments, references, images and
+HTML links while excluding code examples and historical raw snapshots.
+
+The schema-2 requirement crosswalk preserves all original R01–R36 identities,
+meanings, implementation owners, design references and planned verification
+descriptions. Every capability is explicitly required and has concrete verification
+owners. Fourteen references resolve to delivered tests with limited scopes; they
+are not execution claims. Reset, selective invalidation, bulk scripting and evidence
+lifecycle remain first-class requirements. Full-product production status remains
+pending. JSON and Markdown crosswalks must agree; no tracker logic is recreated.
+
+A fresh-process probe exercises the actual public runtime_info factory. Complete
+export/field/slot/public-attribute inventories, immutable nested payloads, frozen
+assignment and detached values prevent ordinary client edits or a frozen-field
+bypass from altering other or future reports. Deliberate cached reports, mutable
+capabilities and extra service-owned fields/attributes are rejected. Source API,
+import and independently positive-controlled bootstrap sentinels verify that the
+delivered surface needs no daemon/database, network, discovery or application
+writes. Future ledger snapshots and services remain their own implementations.
+
+Updated README, architecture, API, implementation strategy, requirements, testing,
+tooling and the new doc/architecture-checks.md. MANIFEST.in includes the development
+checker, helpers, focused regressions and requirement crosswalk in source payloads;
+no installed-artifact claim is made here. Runtime and development remain independent
+of external Queuetie and require no added third-party runtime dependencies.
+
+Exact verification, run from the repository root:
+
+- `python3 -B tools/run_checks.py --root . --output-dir verification/00.04/attempt-002 --input src --input tests --input tools --input spec --input doc --input examples --input README.md --input MANIFEST.in --input pyproject.toml --input TASKS.md --input TODO.md --input DONE.md --input verification/README.md --input verification/00.04/expected-ids.json --expected-ids verification/00.04/expected-ids.json --module test_architecture_imports --module test_architecture_links --module test_architecture_requirements --module test_architecture_reports --module test_architecture_cli --module test_bootstrap.Bootstrap.test_public_api_values_and_typed_errors --module test_bootstrap.Bootstrap.test_all_module_imports_are_silent_and_guarded --module test_bootstrap.Bootstrap.test_sentinels_have_independent_positive_controls --timeout 120`
+  exited 0. All 85 expected/discovered/started/executed methods passed: 31 imports,
+  19 links, 24 requirements, 5 public reports, 3 architecture command and 3 bootstrap
+  methods. No missing, unexpected, skipped, errored or protocol-invalid rows. The
+  actual command checked 18 modules/43 recorded edges, 41 maintained documents,
+  198 local links/5 fragments, 36 capabilities and 14 delivered test references.
+- verification/00.04/attempt-002/report.json SHA-256 is
+  b9c5e28b52bb78703c72f13dedb7e0289a763a622195802d1d2687de96a39eb6.
+  Its 140-entry input manifest and 8-entry harness manifest retain 118 and 7 exact
+  content-addressed objects respectively. events.jsonl and artifacts retain actual
+  IDs, commands, argv, working directories, mutation bytes, checker diagnostics,
+  process logs/exit facts and original/copied input hashes. Input populations,
+  modes, original/frozen harness and root tracker identities remained unchanged
+  during testing. Every declared negative variant remained a nonpassing checker
+  row. No registered helper required cleanup after the final suite.
+- `python3 -B verification/00.04/audit.py > verification/00.04/audit.json` exited 0:
+  exact retained objects, the independent authored 85-case inventory and current
+  nontracker input identities match. Read-only peer reviews verified the concrete
+  forbidden-edge, broken-link and missing-owner rejections, original requirement
+  preservation and the corrected public-report controls.
+- `python3 -B tools/validate_bundle.py` exited 0: 132 task definitions, 21 sequences,
+  36 requirements, maintained document links and 40 fixture cases. This is separate
+  structural evidence, not a production or sequence acceptance result.
+- `git diff --check -- . ':!DONE.md' ':(glob,exclude)verification/**'` exited 0 for
+  tracked authored changes; historical raw evidence and native journal formatting
+  are preserved.
+- `../queuetie/queuetie --root . check --strict-evidence --generated`
+  exited 0 before completion. Native done consumes this actual UTF-8 message.
+  Post-completion validation and native pending/journal views are retained in
+  verification/00.04/closure.json. Native closure updates the captured tracker
+  files after testing; that is distinct from source/test input drift.
+
+Failed checks and fixes: attempt-001 retains the original 83-method pass. Review
+then found that known-field checks could miss a new mutable report field. Ran
+`python3 -B tools/run_checks.py --root . --output-dir verification/00.04/development-report-shape-001 --input src --input tests --input tools --input spec --input doc --input examples --input README.md --input MANIFEST.in --input pyproject.toml --input TASKS.md --input TODO.md --input DONE.md --input verification/README.md --module test_architecture_reports.PublicReportContracts.test_additional_service_owned_mutable_payload_is_rejected --timeout 120`
+which exited 1, one method failed with "ValueError not raised". The exact pre-fix
+checker, modified production copy and wrongly successful child probe are preserved.
+Fixed complete field/slot/public-attribute inventory validation and added both
+extra-field and public-attribute regressions. The final 85-case run uses all revised
+inputs; the old pass is not substituted for final acceptance.
+
+Actual environment: CPython 3.14.5 (Clang 21.0.0), macos-host-a, Git 2.54.0.
+No required 00.04 environment is unavailable. Other interpreters/platforms were not
+executed; Python 3.11+ remains the runtime target and release matrix task 20.01 stays
+pending. Static import checks are architectural constraints, not arbitrary effect
+tracing or a hostile-code sandbox. Link checking uses the documented maintained
+Markdown forms and does not fetch remote links or implement every renderer
+extension. Test references establish ownership only. Installed distributions,
+future mutable ledger snapshots, actual storage/Git operations, full G00.1
+integration and later acceptance gates retain their required verification.
+<!-- /task-completion: 00.04 cycle=fec87dcf71924c6a94a248a66a7149b7 c81faf143d6225b5229307946b10a30a3e79f65ee28d1165f2506b7efcfa6a48 -->
+

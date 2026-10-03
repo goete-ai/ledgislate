@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "scope": "Required complete product; ownership is not evidence of implementation.",
   "requirements": [
     {
@@ -13,7 +13,14 @@
         "format.md"
       ],
       "planned_verification": "Lossless parser and native tracker checks",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "01.01",
+        "01.05",
+        "G01.1"
+      ],
+      "test_references": []
     },
     {
       "id": "R02",
@@ -26,7 +33,15 @@
         "storage-and-recovery.md"
       ],
       "planned_verification": "No evidence Git commits/refs and external root checks",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "02.02",
+        "03.02",
+        "G02.1",
+        "G03.1"
+      ],
+      "test_references": []
     },
     {
       "id": "R03",
@@ -39,7 +54,20 @@
         "domain-model.md"
       ],
       "planned_verification": "Multiple immutable candidate histories",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "05.01",
+        "03.06",
+        "G05.1",
+        "G03.1"
+      ],
+      "test_references": [
+        {
+          "id": "tests/test_domain_contracts.py::DomainContracts.test_candidate_identity_is_not_projection_equality",
+          "scope": "Pure candidate identity; persistent case histories remain planned"
+        }
+      ]
     },
     {
       "id": "R04",
@@ -52,7 +80,16 @@
         "candidates.md"
       ],
       "planned_verification": "Partial staging and actual commit mode matrix",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "03.03",
+        "12.01",
+        "G03.1",
+        "G12.1",
+        "19.03"
+      ],
+      "test_references": []
     },
     {
       "id": "R05",
@@ -65,7 +102,15 @@
         "git-integration.md"
       ],
       "planned_verification": "Source/destination movement and integration tree tests",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "13.01",
+        "13.02",
+        "G13.1",
+        "19.03"
+      ],
+      "test_references": []
     },
     {
       "id": "R06",
@@ -77,7 +122,13 @@
         "actions.md"
       ],
       "planned_verification": "Local artifact publication verifier",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "11.05",
+        "G11.1"
+      ],
+      "test_references": []
     },
     {
       "id": "R07",
@@ -90,7 +141,14 @@
         "evidence.md"
       ],
       "planned_verification": "Owned byte capture and full directory manifests",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "04.01",
+        "04.02",
+        "G04.1"
+      ],
+      "test_references": []
     },
     {
       "id": "R08",
@@ -103,7 +161,15 @@
         "execution.md"
       ],
       "planned_verification": "Forged provenance and stale report negative controls",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "04.05",
+        "10.05",
+        "G04.1",
+        "G10.1"
+      ],
+      "test_references": []
     },
     {
       "id": "R09",
@@ -116,7 +182,23 @@
         "lifecycle.md"
       ],
       "planned_verification": "Out-of-order results and no historical-pass laundering",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "05.02",
+        "05.03",
+        "G05.1"
+      ],
+      "test_references": [
+        {
+          "id": "tests/test_domain_contracts.py::DomainContracts.test_outcome_does_not_imply_clearance",
+          "scope": "Pure distinction between recorded success and clearance"
+        },
+        {
+          "id": "tests/test_domain_contracts.py::DomainContracts.test_new_failure_never_falls_back_or_hides_behind_select_false",
+          "scope": "Pure explicit selection without historical fallback"
+        }
+      ]
     },
     {
       "id": "R10",
@@ -130,7 +212,22 @@
         "reset.md"
       ],
       "planned_verification": "Some/all/pending reset and exact retries",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "07.01",
+        "07.02",
+        "08.03",
+        "G07.1",
+        "G08.1",
+        "19.02"
+      ],
+      "test_references": [
+        {
+          "id": "tests/test_domain_contracts.py::DomainContracts.test_reset_exact_pending_optional_population_and_history",
+          "scope": "Pure reset proposals; durable CLI publication remains planned"
+        }
+      ]
     },
     {
       "id": "R11",
@@ -143,7 +240,20 @@
         "reset.md"
       ],
       "planned_verification": "Barrier-controlled run/reset/finish and batch laundering",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "07.02",
+        "07.04",
+        "G07.1",
+        "19.04"
+      ],
+      "test_references": [
+        {
+          "id": "tests/test_domain_contracts.py::DomainContracts.test_late_result_cannot_clear_reset_epoch",
+          "scope": "Pure late-result barrier; process and batch integration remain planned"
+        }
+      ]
     },
     {
       "id": "R12",
@@ -156,7 +266,21 @@
         "invalidation.md"
       ],
       "planned_verification": "I02 real Git and workspace counterparts",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "06.03",
+        "06.05",
+        "G06.1",
+        "19.02",
+        "19.03"
+      ],
+      "test_references": [
+        {
+          "id": "tests/test_domain_fixtures.py::FixtureVocabulary.test_current_clearance_keeps_original_candidate_provenance",
+          "scope": "Admitted equal projections only; real capture and Git independence remain planned"
+        }
+      ]
     },
     {
       "id": "R13",
@@ -169,7 +293,15 @@
         "rule-language.md"
       ],
       "planned_verification": "Add/delete/rename/mode/type/symlink/lockfile matrix",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "06.02",
+        "06.04",
+        "G06.1",
+        "19.01"
+      ],
+      "test_references": []
     },
     {
       "id": "R14",
@@ -181,7 +313,18 @@
         "invalidation.md"
       ],
       "planned_verification": "Unknown new config and incomplete inventory",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "06.04",
+        "G06.1"
+      ],
+      "test_references": [
+        {
+          "id": "tests/test_domain_contracts.py::DomainContracts.test_unknown_required_input_cannot_qualify",
+          "scope": "Pure unknown-input refusal; coverage compiler remains planned"
+        }
+      ]
     },
     {
       "id": "R15",
@@ -195,7 +338,22 @@
         "domain-model.md"
       ],
       "planned_verification": "Mixed-edge diamonds and independent resets",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "01.03",
+        "05.05",
+        "07.03",
+        "G01.1",
+        "G05.1",
+        "G07.1"
+      ],
+      "test_references": [
+        {
+          "id": "tests/test_domain_contracts.py::DomainContracts.test_requires_blocks_readiness_without_staling_and_after_does_neither",
+          "scope": "Pure readiness and ordering distinction"
+        }
+      ]
     },
     {
       "id": "R16",
@@ -208,7 +366,15 @@
         "configuration.md"
       ],
       "planned_verification": "No silent scope narrowing or stale policy reuse",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "01.04",
+        "07.05",
+        "G01.1",
+        "G07.1"
+      ],
+      "test_references": []
     },
     {
       "id": "R17",
@@ -220,7 +386,13 @@
         "lifecycle.md"
       ],
       "planned_verification": "Epoch/expiry/predicate disposition matrix",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "05.04",
+        "G05.1"
+      ],
+      "test_references": []
     },
     {
       "id": "R18",
@@ -233,7 +405,21 @@
         "api.md"
       ],
       "planned_verification": "Installed scripts without private imports",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "09.01",
+        "09.05",
+        "G09.1",
+        "09.06",
+        "19.02"
+      ],
+      "test_references": [
+        {
+          "id": "tests/test_bootstrap.py::Bootstrap.test_public_api_values_and_typed_errors",
+          "scope": "Bootstrap introspection only; scripting ledger services remain planned"
+        }
+      ]
     },
     {
       "id": "R19",
@@ -247,7 +433,18 @@
         "scripting.md"
       ],
       "planned_verification": "Invalid final operation and concurrent exact retries",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "09.02",
+        "09.03",
+        "09.04",
+        "G09.1",
+        "09.06",
+        "19.02",
+        "19.04"
+      ],
+      "test_references": []
     },
     {
       "id": "R20",
@@ -261,7 +458,22 @@
         "cli.md"
       ],
       "planned_verification": "No watcher/hook required and no-write sentinels",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "06.06",
+        "08.04",
+        "18.04",
+        "G06.1",
+        "G08.1",
+        "G18.1"
+      ],
+      "test_references": [
+        {
+          "id": "tests/test_domain_contracts.py::DomainContracts.test_inspection_is_read_only",
+          "scope": "Pure supplied-fact inspection; filesystem sentinels remain planned"
+        }
+      ]
     },
     {
       "id": "R21",
@@ -274,7 +486,19 @@
         "execution.md"
       ],
       "planned_verification": "Real processes plus missing/zero/skipped case refusal",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "10.01",
+        "10.04",
+        "G10.1"
+      ],
+      "test_references": [
+        {
+          "id": "tests/test_check_runner.py::IsolatedRunnerChecks.test_independent_inventory_detects_missing_and_duplicate_cases",
+          "scope": "Development harness only; product execution/report adapters remain planned"
+        }
+      ]
     },
     {
       "id": "R22",
@@ -288,7 +512,21 @@
         "actions.md"
       ],
       "planned_verification": "Verified outcome vectors and duplicate observations",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "11.02",
+        "11.03",
+        "12.02",
+        "G11.1",
+        "G12.1"
+      ],
+      "test_references": [
+        {
+          "id": "tests/test_domain_actions.py::ActionContracts.test_pass_current_and_finalized_are_distinct_facts",
+          "scope": "Pure explicit verifier facts; real external-action observation remains planned"
+        }
+      ]
     },
     {
       "id": "R23",
@@ -301,7 +539,16 @@
         "actions.md"
       ],
       "planned_verification": "Crash-after-commit and reset-order ambiguity",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "11.04",
+        "12.05",
+        "G11.1",
+        "G12.1",
+        "19.04"
+      ],
+      "test_references": []
     },
     {
       "id": "R24",
@@ -317,7 +564,18 @@
         "hooks.md"
       ],
       "planned_verification": "Owned installation and actual hook coverage",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "14.01",
+        "14.02",
+        "14.03",
+        "14.04",
+        "14.05",
+        "G14.1",
+        "19.03"
+      ],
+      "test_references": []
     },
     {
       "id": "R25",
@@ -331,7 +589,17 @@
         "git-integration.md"
       ],
       "planned_verification": "Real mode-specific action receipts",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "12.04",
+        "13.03",
+        "13.04",
+        "G12.1",
+        "G13.1",
+        "19.03"
+      ],
+      "test_references": []
     },
     {
       "id": "R26",
@@ -346,7 +614,17 @@
         "lineage.md"
       ],
       "planned_verification": "Native maps plus split/drop and missing objects",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "15.01",
+        "15.02",
+        "15.03",
+        "15.04",
+        "G15.1",
+        "19.03"
+      ],
+      "test_references": []
     },
     {
       "id": "R27",
@@ -360,7 +638,16 @@
         "retention.md"
       ],
       "planned_verification": "Clock-driven lossless then lossy transitions",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "16.01",
+        "16.03",
+        "16.04",
+        "G16.1",
+        "19.04"
+      ],
+      "test_references": []
     },
     {
       "id": "R28",
@@ -374,7 +661,16 @@
         "retention.md"
       ],
       "planned_verification": "GC/new-pin/action races and payload canary scan",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "16.02",
+        "16.05",
+        "16.06",
+        "G16.1",
+        "19.04"
+      ],
+      "test_references": []
     },
     {
       "id": "R29",
@@ -387,7 +683,15 @@
         "storage-and-recovery.md"
       ],
       "planned_verification": "Every root/object publication failpoint",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "02.03",
+        "02.04",
+        "G02.1",
+        "19.04"
+      ],
+      "test_references": []
     },
     {
       "id": "R30",
@@ -401,7 +705,17 @@
         "storage-and-recovery.md"
       ],
       "planned_verification": "Reader/writer barriers and upgrade kills",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "02.05",
+        "02.06",
+        "17.02",
+        "G02.1",
+        "G17.1",
+        "19.04"
+      ],
+      "test_references": []
     },
     {
       "id": "R31",
@@ -415,7 +729,16 @@
         "operations.md"
       ],
       "planned_verification": "Reachable-generation round trips and corruption",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "17.01",
+        "17.03",
+        "17.04",
+        "G17.1",
+        "19.04"
+      ],
+      "test_references": []
     },
     {
       "id": "R32",
@@ -428,7 +751,20 @@
         "security.md"
       ],
       "planned_verification": "Positive-controlled import/network/write sentinels",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "18.01",
+        "18.04",
+        "G18.1",
+        "19.02"
+      ],
+      "test_references": [
+        {
+          "id": "tests/test_bootstrap.py::Bootstrap.test_all_module_imports_are_silent_and_guarded",
+          "scope": "Bootstrap imports only; full product audit remains planned"
+        }
+      ]
     },
     {
       "id": "R33",
@@ -441,7 +777,16 @@
         "performance.md"
       ],
       "planned_verification": "Full-oracle parity and structural work counts",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "06.07",
+        "18.02",
+        "G06.1",
+        "G18.1",
+        "19.01"
+      ],
+      "test_references": []
     },
     {
       "id": "R34",
@@ -454,7 +799,14 @@
         "cli.md"
       ],
       "planned_verification": "All command envelope/pipe/editor tests",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "08.05",
+        "08.06",
+        "G08.1"
+      ],
+      "test_references": []
     },
     {
       "id": "R35",
@@ -474,7 +826,22 @@
         "testing.md"
       ],
       "planned_verification": "Complete discovery, installed modes and final extraction",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "19.01",
+        "19.02",
+        "19.03",
+        "19.04",
+        "19.05",
+        "20.01",
+        "20.02",
+        "20.03",
+        "20.04",
+        "G19.1",
+        "G20.1"
+      ],
+      "test_references": []
     },
     {
       "id": "R36",
@@ -488,7 +855,23 @@
         "domain-model.md"
       ],
       "planned_verification": "Original immutable receipts with later annotations",
-      "production_status": "pending"
+      "production_status": "pending",
+      "required": true,
+      "verification_tasks": [
+        "05.06",
+        "15.04",
+        "16.05",
+        "G05.1",
+        "G15.1",
+        "G16.1",
+        "19.02"
+      ],
+      "test_references": [
+        {
+          "id": "tests/test_domain_actions.py::ActionContracts.test_frozen_receipt_preserves_original_result_and_qualification",
+          "scope": "Pure immutable receipt; rewrite and retention persistence remain planned"
+        }
+      ]
     }
   ]
 }
