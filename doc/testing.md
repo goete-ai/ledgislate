@@ -97,7 +97,7 @@ Fresh-process guards cover application writes, workspace reads/discovery, networ
 subprocesses and project-code imports, with explicit controls proving the guards
 catch those operations. Python's own package/stdlib imports are allowed and `-B`
 disables interpreter bytecode writes. These checks do not claim to sandbox hostile
-code or implement task 00.03's future general test-accounting service.
+code. The reusable task 00.03 harness is a separate development facility below.
 
 ## Domain contract checks
 
@@ -112,8 +112,8 @@ test, fixture and design inputs before testing in a temporary checkout. It retai
 those bytes, hashes, commands, discovered/executed IDs and outcomes, including any
 failure. It checks the source bootstrap suite because new domain imports affect
 the package's import-safety boundary. Source drift, missing rows, skips, errors or
-an undetected negative control fail the attempt. This focused runner is not task
-00.03's general isolation/reporting facility.
+an undetected negative control fail the attempt. This focused runner is separate
+from task 00.03's shared isolation/reporting facility.
 
 The domain suite includes all I01–I40 authored fixture expectations; independent
 deterministic transitions and action observations; and 200 transitions for each
@@ -134,6 +134,25 @@ For quick iteration, use `python3 -B -m unittest discover -s tests -p
 attempt runner is the acceptance command. These tests make no installed-wheel,
 Git, concurrency or unexecuted platform claim. G00.1 and the relevant later
 sequence/release gates still require their integrated public-boundary checks.
+
+## Shared harness checks
+
+Task 00.03 implements `tools/checks` and `tools/run_checks.py`. Follow the exact
+[harness invocation and input contract](verification-harness.md) for retained
+execution. Its focused suites are `test_check_isolation`, `test_check_process`,
+`test_check_reporting` and `test_check_runner`. They exercise real isolated Git
+repositories, subprocess failures, signal kills, helper cleanup, named IPC,
+injected faults and independent negative accounting controls. A production-domain
+scenario also runs through the new harness; this does not replace G00.1.
+
+Expected failure scenarios retain their own nonpassing reports and input bytes.
+The outer suite passes only when it observes the specified rejection. Both worker
+and controller refuse required rows with zero/missing cases, source drift,
+interruption, skips or unavailable prerequisites. Source-root tracker identities
+are compared before/after separately from native progress/completion updates.
+POSIX is required for process-group/signal witnesses; do not translate an
+unavailable platform into a passing row. No runtime ledger or release platform
+claim follows from harness self-tests.
 
 See [requirements](requirements.md), [implementation strategy](implementation-strategy.md)
 and [performance](performance.md).

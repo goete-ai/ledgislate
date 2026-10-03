@@ -17,6 +17,11 @@
       "task": "00.02",
       "reason": "Begin implementation",
       "at_commit": "80baee1491e9e0a3738b0381fe2e8c1c93fb50f5"
+    },
+    {
+      "task": "00.03",
+      "reason": "Begin implementation",
+      "at_commit": "5e549ee34a9c62adc9e60a1ee7083cb47451036e"
     }
   ],
   "removed": {},
@@ -36,6 +41,14 @@
         "digest": "ffc57d3cd7fd71ae77f76e70a70d3c29b29f56e66ed67fa3327f927f2fb8a81d",
         "recorded_at": "2026-10-03T21:43:33+00:00",
         "head": "80baee1491e9e0a3738b0381fe2e8c1c93fb50f5"
+      }
+    ],
+    "00.03": [
+      {
+        "cycle": "5e66e115173f40e9b9df742044524f17",
+        "digest": "f4e83e7d4a35c2236f98a1ec4249c31e963c374b7d1c95e4fe5fbc8a7fef0e5e",
+        "recorded_at": "2026-10-03T22:04:56+00:00",
+        "head": "5e549ee34a9c62adc9e60a1ee7083cb47451036e"
       }
     ]
   },
@@ -88,6 +101,30 @@
       "request_id": null,
       "recorded_at": "2026-10-03T21:43:01+00:00",
       "head": "80baee1491e9e0a3738b0381fe2e8c1c93fb50f5",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "1e56492df2164c56b74d999190c679ea",
+      "task": "00.03",
+      "message": "Selected 00.03 with native Queuetie after reading README, the full task and live prerequisites, architecture, decisions, implementation strategy and testing strategy. 00.02 is complete; no prerequisite or deferral blocks 00.03. The initial working tree was clean at commit 5e549ee.\n\nImplementing a reusable development verification package under tools/checks, independent of Ledgislate's runtime and external Queuetie. It will provide exact input capture/retention/materialization, isolated real Git/workspace fixtures, injected clocks/IDs, IPC checkpoints and controlled faults, managed subprocess lifecycle, and incremental outcome accounting. A shared orchestrator will snapshot inputs before testing, execute from isolated copies, retain interrupted/failed attempts and refuse zero/missing/drift/unavailable rows. Tests will exercise actual processes, signals, missing prerequisites and Git fixtures without using sleeps as ordering evidence or modifying the real root tracker.\n\nDedicated agents own isolation, process barriers and unittest accounting; the main agent owns orchestration, integration tests and retained acceptance. Existing per-task runners and historical evidence remain truthful until an explicit verified migration is justified. Durable Ledgislate storage, runtime execution services, sequence acceptance and release platform matrices remain separate tasks.\n",
+      "digest": "4262b78e331a4aa0f536ec66efa9eab36d7f0695d21f3af5361533386f01de73",
+      "request_id": null,
+      "recorded_at": "2026-10-03T21:48:34+00:00",
+      "head": "5e549ee34a9c62adc9e60a1ee7083cb47451036e",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "04f4dc4be7e44d4295f0ad579a28f023",
+      "task": "00.03",
+      "message": "Implemented the reusable standard-library development harness in tools/checks:\nisolated temporary workspaces and real Git fixtures; retained content-addressed\ninputs with before/after manifests; deterministic clocks and IDs; named IPC\nbarriers and fault checkpoints; bounded process groups, raw logs and registered\nnested-helper cleanup; strict unittest journals and independent parent accounting.\ntools/run_checks.py executes retained copies in a fresh isolated interpreter and\nprotects source-root tracker bytes without importing Queuetie or using the ledger\nas its own verifier. Documentation and source-distribution inclusions are updated.\n\nFrom the repository root, ran:\n\n`python3 -B tools/run_checks.py --root . --output-dir verification/00.03/attempt-001 --input src --input tests --input tools/checks --input tools/run_checks.py --input spec --input doc --input README.md --input MANIFEST.in --input pyproject.toml --module test_check_isolation --module test_check_process --module test_check_reporting --module test_check_runner --require-command git --timeout 120`\n\nExit 1: 88 discovered/started, 87 passed and one failed. The retained failing\ntest_check_runner.IsolatedRunnerChecks.test_actual_nonzero_failure_and_skip_are_not_success\nfound that unittest's successful exit allowed a skipped required case. The parent\nreport was already nonpassing; fixed worker completion and exit to require exact\nnonempty passed inventories, a successful footer and valid source origins.\n\nReview also fixed Git timeout cleanup when descendants hold output pipes, rejected\nexisting symlink leaves in Git fixture writes, tightened captured callable origins\nfor inherited/decorated tests and fixtures, and retained ownership of cooperative\nnested process groups across worker kills. Added focused regressions for each.\n\n`python3 -B tools/run_checks.py --root . --output-dir verification/00.03/attempt-002 --input src --input tests --input tools/checks --input tools/run_checks.py --input spec --input doc --input README.md --input MANIFEST.in --input pyproject.toml --module test_check_isolation --module test_check_process --module test_check_reporting --module test_check_runner --require-command git --timeout 120`\n\nExit 0: 100/100 methods passed (25 isolation, 24 process, 36 reporting, 15 runner).\nOriginal/copy/harness/tracker identities remained unchanged. Actual zero-test,\nmissing-case, failure, skip, kill, timeout, missing-prerequisite and source/copy\ndrift rows are retained and explicitly nonpassing in attempt-002/artifacts.\nAll 77 registered process groups are inactive after closure. Read-only reviews\nverified all 85 retained input objects and 7 harness objects, the complete authored\n100-ID inventory, current source identities and required negative rows.\n\nNo unavailable required environment for this item. Actual environment is CPython\n3.14.5 on macos-host-a, Git 2.54.0. POSIX cooperative process cleanup is tested\nafter registration; uncontrolled root-controller hard kills are not an automatic\ncleanup guarantee. Full production publication, installed artifacts, G00.1 and\nrelease platform/version qualification remain their later owners' obligations.\n",
+      "digest": "ac4debd8348ebefec315e978b736e9fa68dd09a893b2e2618524dba7cf547032",
+      "request_id": null,
+      "recorded_at": "2026-10-03T22:04:52+00:00",
+      "head": "5e549ee34a9c62adc9e60a1ee7083cb47451036e",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

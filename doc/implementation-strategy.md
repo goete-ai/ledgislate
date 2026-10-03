@@ -37,6 +37,15 @@ python3 tools/run_domain_checks.py --output-dir verification/00.02/attempt-001
 
 Use a fresh output directory for later attempts so earlier evidence is retained.
 
+Task 00.03 provides the reusable development harness in `tools/checks`, with a
+general `tools/run_checks.py` entry point. Exact retained inputs, isolated real
+workspaces/Git repositories, logical clocks, named IPC barriers and conservative
+event accounting support later implementation checks. Its own focused acceptance
+includes real failed and killed subprocesses and missing prerequisites. These
+are harness checks, not evidence that ledger publication, Git qualification or
+the foundations sequence acceptance gate has completed. The [harness contract](verification-harness.md)
+describes invocation, retained evidence and platform limits.
+
 ## Delivery increments
 
 | Increment | User-visible capability | Relevant sequences |

@@ -89,6 +89,13 @@ of this implementation member does not complete its sequence acceptance gate.
 
 ## Contents
 
+Task 00.03 adds reusable [verification tools](doc/verification-harness.md) under
+`tools/checks`: isolated workspaces and real Git fixtures, explicit clocks/IDs,
+named process checkpoints, controlled faults and exact-input test reports.
+`tools/run_checks.py` runs required unittest rows from retained copies and keeps
+failed or interrupted attempts. This development harness is independent of both
+the Ledgislate runtime and external Queuetie; it adds no ledger CLI capability.
+
 `doc/` defines product and engineering contracts. `examples/` contains proposed
 runtime policy/catalogue files plus working JSON-request producers.
 `src/ledgislate/` contains the package, bootstrap interfaces and pure domain operations.

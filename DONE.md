@@ -167,3 +167,95 @@ is claimed. Task 00.03, task 00.04, G00.1 and all later required tasks/gates rem
 pending. Development Queuetie remains external at ../queuetie.
 <!-- /task-completion: 00.02 cycle=0710bc657ee7439f92c0477ef9e94a93 ffc57d3cd7fd71ae77f76e70a70d3c29b29f56e66ed67fa3327f927f2fb8a81d -->
 
+<a id="todo-00-03"></a>
+## 00.03 — Create test isolation, process barriers and exact-input reporting
+
+### Completion recorded 2026-10-03T22:04:56+00:00
+
+Canonical task: [00.03](TASKS.md#todo-00-03). Recorded at HEAD `5e549ee34a9c62adc9e60a1ee7083cb47451036e`.
+
+<!-- task-completion: 00.03 cycle=5e66e115173f40e9b9df742044524f17 f4e83e7d4a35c2236f98a1ec4249c31e963c374b7d1c95e4fe5fbc8a7fef0e5e -->
+Implemented task 00.03's reusable development verification harness in tools/checks
+and tools/run_checks.py. It supplies temporary workspaces and real Git repositories
+outside the source root; isolated home, temporary and Git configuration; explicit
+clocks and sequential IDs; named IPC barriers and fault checkpoints; bounded
+process groups, signal/timeout outcomes and cooperative nested-helper cleanup.
+Git commands retain actual commands and output. Unsafe fixture paths and links
+are refused. Concurrency assertions use IPC witnesses, not arbitrary sleeps.
+
+The runner retains complete selected source/test trees and its own implementation
+before execution, including content-addressed bytes, modes, directory populations
+and link targets. Fresh isolated interpreters execute materialized copies. Strict
+flushed journals account for discovered, started and executed IDs, source origins,
+terminal outcomes, fixtures and subtests. An optional independent expected-ID
+inventory detects cases absent from discovery. Empty, missing, malformed,
+interrupted, skipped, unavailable or drifted required rows cannot pass. Original,
+materialized and harness inputs receive before/after comparisons; root Queuetie
+files receive independent byte-identity guards without interpreting tracker state.
+Interrupted controllers leave a nonpassing report. No ledger under test certifies
+these checks. Runtime src/ledgislate remains independent of the development
+harness and the external Queuetie checkout.
+
+Updated README, architecture, implementation strategy, testing and tooling
+documentation, added doc/verification-harness.md, and included the development
+runner/modules/regressions in MANIFEST.in. No later consumer is claimed delivered.
+
+Verification commands, run from the repository root:
+
+- `python3 -B tools/run_checks.py --root . --output-dir verification/00.03/attempt-002 --input src --input tests --input tools/checks --input tools/run_checks.py --input spec --input doc --input README.md --input MANIFEST.in --input pyproject.toml --module test_check_isolation --module test_check_process --module test_check_reporting --module test_check_runner --require-command git --timeout 120`
+  exited 0: 100/100 discovered, started and executed methods passed (25 isolation,
+  24 process, 36 reporting, 15 runner), no missing/skipped/errored cases or protocol
+  errors. Actual production domain record/reset/late-result behavior was exercised
+  through a fresh worker, alongside real subprocess failures, SIGTERM/SIGKILL,
+  timeouts, fault checkpoints and missing executable prerequisites.
+- Final verification/00.03/attempt-002/report.json binds the 101-entry selected
+  input manifest and 8-entry harness manifest (including directories) to 85 input
+  objects and 7 harness objects. Original source, copied inputs, original/frozen
+  harness and source-root tracker hashes were unchanged. Report SHA-256:
+  04baaef71b2f677ea46cce0eb0c18c5093990f0bbf3be3b3d4707bb392a4769d.
+  events.jsonl retains all case IDs/outcomes; inputs, harness-inputs, worker and
+  artifacts retain exact bytes, command arguments, working directories, raw logs,
+  exit codes, signals and timeouts. Seventeen actual nested runner rows include
+  zero discovery, missing/duplicate expected IDs, failures/skips, source and copy
+  drift, fixture tracker mutation, missing prerequisites, killed/timed-out workers
+  and a leaked helper. Required negative rows remain explicitly nonpassing.
+- `python3 -B verification/00.03/audit.py > verification/00.03/audit.json`
+  exited 0: current manifests match retained inputs, all retained object bytes
+  verify, an independently extracted authored inventory matches all 100 reported
+  IDs, and all 77 registered process groups are inactive. Independent read-only
+  implementation/evidence reviews found no remaining item acceptance gap.
+- `python3 -B tools/validate_bundle.py` exited 0 for task/design structure,
+  132 tasks, 21 sequences, 36 requirements, document links and 40 fixture cases.
+  Structural validation is separate from the executable acceptance above.
+- `git diff --check -- . ':!DONE.md' ':(glob,exclude)verification/**'` exited 0
+  for tracked authored changes. Generated journal whitespace and verbatim
+  historical evidence are preserved.
+- `../queuetie/queuetie --root . check --strict-evidence --generated`
+  exited 0 before completion. Native done consumes this actual UTF-8 file; the
+  post-completion strict/generated check and maintained-view validation are
+  retained separately in verification/00.03/closure.json.
+
+Retained failed attempt: the same run_checks.py command using output directory
+verification/00.03/attempt-001 exited 1 (88 discovered/started, 87 passed, one
+failed). The regression exposed a successful worker exit for a skipped required
+case, even though the parent report already rejected the row. Fixed worker
+completion and exit accounting. Review additionally fixed inherited-pipe Git
+timeouts, Git fixture leaf symlinks, ambient inherited/decorated callable origins
+and cleanup of registered helpers when workers die. The complete final run uses
+all revised inputs; no prior passing row substitutes for changed-code evidence.
+
+Actual environment: CPython 3.14.5 (Clang 21.0.0), macos-host-a, Git 2.54.0
+at /opt/homebrew/bin/git. No unavailable required item environment remains. The
+Python 3.11+ runtime target is unchanged; other release Python/platform rows were
+not executed and remain task 20.01 obligations. Process checks require POSIX.
+Cleanup signals owned cooperative groups and reaps direct children; it is not a
+hostile-code sandbox or PID-reuse defense. Controlled worker-kill checks occur
+after process registration. The spawn-before-registration interval and an
+uncontrolled root-controller hard kill do not have an automatic cleanup guarantee;
+an incomplete report still cannot pass. Input guards establish retained execution
+bytes and boundary identities, not continuous surveillance or a transitive import
+dependency audit. Installed wheels, production Git actions, durable publication,
+storage recovery, G00.1 and later integration/release gates remain pending. All
+tracking uses ../queuetie/queuetie --root .; Queuetie is not vendored.
+<!-- /task-completion: 00.03 cycle=5e66e115173f40e9b9df742044524f17 f4e83e7d4a35c2236f98a1ec4249c31e963c374b7d1c95e4fe5fbc8a7fef0e5e -->
+

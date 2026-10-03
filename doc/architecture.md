@@ -42,6 +42,13 @@ ordering, evidence pinning and real external-outcome inspection remain obligatio
 of later services and adapters. No new CLI or public API capability follows from
 these domain operations; see [their contract and checks](domain-contracts.md).
 
+Task 00.03's `tools/checks` package is development infrastructure outside the runtime
+layers. Its isolation, process and reporting helpers observe real files/processes
+and unittest events without importing ledger state or Queuetie. The runner freezes
+both selected test inputs and its own worker before execution. Future storage
+tests can inject its named checkpoints around publication boundaries; the harness
+does not implement those publications. See [verification tools](verification-harness.md).
+
 ## Read path
 
 Capture one ledger root and its referenced per-case projections, gate policies and

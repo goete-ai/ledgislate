@@ -8,4 +8,7 @@ include tests/test_domain_*.py
 include spec/reference_model.py
 include spec/invalidation-cases.json
 include tools/run_domain_checks.py
+recursive-include tools/checks *.py
+include tools/run_checks.py
+include tests/test_check_*.py
 global-exclude __pycache__ *.py[cod]

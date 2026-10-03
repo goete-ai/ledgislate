@@ -1,6 +1,6 @@
 # Documentation index
 
-Start with pitch, vision, glossary and architecture. For the new requirement, read reset, invalidation and rule-language together. All runtime behavior here is a specification to implement; current scaffold execution is described in the root README.
+Start with pitch, vision, glossary and architecture. Read reset, invalidation and rule-language together. Most runtime behavior remains a specification; the root README, executable domain contracts and verification harness describe the delivered implementations and their limits.
 
 - [Action preparation, observation and finalization](actions.md)
 - [Public API and protocol contract](api.md)
@@ -10,6 +10,7 @@ Start with pitch, vision, glossary and architecture. For the new requirement, re
 - [Configuration and precedence](configuration.md)
 - [Starting architectural decisions](decisions.md)
 - [Domain model and invariants](domain-model.md)
+- [Executable domain contracts](domain-contracts.md)
 - [Evidence ownership, strength and availability](evidence.md)
 - [Optional execution capture](execution.md)
 - [Authored and machine file formats](format.md)
@@ -33,6 +34,7 @@ Start with pitch, vision, glossary and architecture. For the new requirement, re
 - [Storage, publication and recovery](storage-and-recovery.md)
 - [Verification strategy](testing.md)
 - [Verification environments](verification-environments.md)
+- [Reusable verification harness](verification-harness.md)
 - [Vision](vision.md)
 - [User workflows](workflows.md)
 

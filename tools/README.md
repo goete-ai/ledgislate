@@ -54,6 +54,15 @@ controls. It snapshots inputs and mutates only temporary copies. See
 [domain checks](../doc/testing.md#domain-contract-checks) for scope and limitations;
 it does not implement a general test-reporting service or qualify Git/storage.
 
+`run_checks.py` and the reusable `checks` package implement task 00.03's development
+verification harness. They freeze complete selected inputs and the worker, run
+unittest cases in isolated workspaces, retain incremental case events and actual
+process outcomes, and protect source tracker bytes. The package also supplies
+real Git fixtures, deterministic clocks/IDs, named IPC checkpoints and controlled
+faults. See [the harness contract](../doc/verification-harness.md) for CLI/Python
+usage, retained negative controls and POSIX limits. It has no runtime/Queuetie
+dependency and does not certify ledger publication or Git qualification.
+
 `run_scaffold_tests.py --output-dir <new-report-directory>` runs only the named
 scaffold/specification/development-tool test modules, excluding runtime bootstrap
 tests, and records its discovery IDs, individual outcomes and unchanged
