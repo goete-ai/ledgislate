@@ -47,6 +47,13 @@ It does not replace native Queuetie validation or qualify a Ledgislate runtime.
 installed wheel built from an extracted sdist. See [testing](../doc/testing.md#package-bootstrap-checks)
 for setup, retained evidence and the limits of this focused check.
 
+`run_domain_checks.py --output-dir <new-report-directory>` records task 00.02's
+pure production-domain checks, all 40 independent fixture expectations, retained
+seeded replay, affected source bootstrap checks and twelve failing mutation
+controls. It snapshots inputs and mutates only temporary copies. See
+[domain checks](../doc/testing.md#domain-contract-checks) for scope and limitations;
+it does not implement a general test-reporting service or qualify Git/storage.
+
 `run_scaffold_tests.py --output-dir <new-report-directory>` runs only the named
 scaffold/specification/development-tool test modules, excluding runtime bootstrap
 tests, and records its discovery IDs, individual outcomes and unchanged

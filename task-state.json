@@ -12,6 +12,11 @@
       "task": "00.01",
       "reason": "Begin implementation",
       "at_commit": "bb4d728e737d743ff4d2fdfad7ab72b33c5343db"
+    },
+    {
+      "task": "00.02",
+      "reason": "Begin implementation",
+      "at_commit": "80baee1491e9e0a3738b0381fe2e8c1c93fb50f5"
     }
   ],
   "removed": {},
@@ -23,6 +28,14 @@
         "digest": "b7dbb1fc4611c7bc095526852c6f28e1f4d2f450f69d307538e7ea73528f77e0",
         "recorded_at": "2026-10-03T21:27:15+00:00",
         "head": "bb4d728e737d743ff4d2fdfad7ab72b33c5343db"
+      }
+    ],
+    "00.02": [
+      {
+        "cycle": "0710bc657ee7439f92c0477ef9e94a93",
+        "digest": "ffc57d3cd7fd71ae77f76e70a70d3c29b29f56e66ed67fa3327f927f2fb8a81d",
+        "recorded_at": "2026-10-03T21:43:33+00:00",
+        "head": "80baee1491e9e0a3738b0381fe2e8c1c93fb50f5"
       }
     ]
   },
@@ -51,6 +64,30 @@
       "request_id": null,
       "recorded_at": "2026-10-03T21:25:35+00:00",
       "head": "bb4d728e737d743ff4d2fdfad7ab72b33c5343db",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "08ab642bada449b98f9e5015914c721d",
+      "task": "00.02",
+      "message": "Task 00.02 selected through the external Queuetie launcher after reading README, the full TASKS definition, live prerequisite context (00.01 complete), TODO, architecture, implementation strategy, testing, decisions, domain model, reset, invalidation and action contracts. The working tree initially contained only Queuetie's selection updates.\n\nImplementation boundary: real immutable domain values, applicability/readiness evaluation, result recording, reset transitions and action preparation/observation/finalization. Tests will exercise these production operations with all stable I01–I40 synthetic fixture expectations, independently authored cases, retained randomized seeds and deliberate invariant-breaking negative controls. Input capture and selector compilation remain explicit upstream admission boundaries; publication durability and actual Git outcome verification remain later task owners, not passes from these pure tests. Two agents are implementing independent fixture regressions and action-domain behavior while the main agent implements shared values/transitions.\n",
+      "digest": "218c65072cd07d0d33f6fc37eb85d0fbb3106528482863128f264ab701263ed5",
+      "request_id": null,
+      "recorded_at": "2026-10-03T21:33:26+00:00",
+      "head": "80baee1491e9e0a3738b0381fe2e8c1c93fb50f5",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "eaa1531763f24d5fbba61cc34bc3dc40",
+      "task": "00.02",
+      "message": "Implemented immutable candidate/projection/result/gate/qualification values,\nseparate outcome/applicability/readiness evaluation, exact selected-result\ndependencies, reset proposals, conservative result recording, and frozen action\npreparation/verified observation/finalization in production domain modules.\n\nFocused verification: `python3 -B tools/run_domain_checks.py --output-dir\nverification/00.02/attempt-002` passed with 87 domain methods, 12 affected source\nbootstrap methods and 12 detected assertion-failing source mutations. It retains\nI01–I40, seeds 7/41/20261003 (200 transitions each), all case outcomes and 64 exact\ninput identities. Actual runtime: CPython 3.14.5, macos-host-a. Current source\nand retained input hashes match. `python3 -B tools/validate_bundle.py` passed;\nnative `../queuetie/queuetie --root . check --strict-evidence --generated`\npassed before completion. The original fixture and reference-model files remain\nunchanged (`git diff --exit-code -- spec/invalidation-cases.json\nspec/reference_model.py`, exit 0).\n\nReview exposed and fixed select=False hiding a failure, a None reset revision\nbypass, and a failure on an earlier selected baseline being ignored during drift\nand revived on exact revert. The last regression's failing inputs/output are\nretained in verification/00.02/development-revert-001. Incomplete action candidates\nare rejected even for an explicitly empty profile. Verifier facts cannot be\nsubstituted by ordinary observation replacement. The reporting runner's retained\nMarkdown filenames caused a document-validator error; all bytes were preserved,\nthe naming was corrected and the complete final run repeated.\n\nThe initial action test-call failure lacked a pre-run input manifest; its actual\noutput and limitation are retained under development-actions-001 and it is not\nacceptance evidence. Fresh final acceptance includes all corrected code/tests.\nNo task-specific required environment remains unavailable. Real capture, Git,\ndurable publication/order, storage/retention lifecycle, installed sequence\nacceptance and release platform rows remain the explicitly pending later owners.\n",
+      "digest": "5a83e124a72adf955e74d4775d5aaa6987d17a38ec89df335c6f99281fdd490a",
+      "request_id": null,
+      "recorded_at": "2026-10-03T21:43:01+00:00",
+      "head": "80baee1491e9e0a3738b0381fe2e8c1c93fb50f5",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

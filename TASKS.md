@@ -23,7 +23,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-00-02"></a>
 
-- [ ] **00.02 — Turn the design invariants into executable domain contracts**
+- [x] **00.02 — Turn the design invariants into executable domain contracts**
 
 <!-- task: {"requires": ["00.01"], "after": [], "priority": 10, "unit": null} -->
 

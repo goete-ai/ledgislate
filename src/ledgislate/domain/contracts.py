@@ -1,0 +1,390 @@
+"""Pure qualification decisions over explicitly admitted, immutable facts.
+
+Projection entries are supplied input identities, not filesystem paths to read.
+Capture, selector compilation, canonical object IDs and durable publication are
+separate boundaries. These operations neither discover facts nor perform I/O.
+"""
+
+from collections import deque
+from dataclasses import dataclass, replace
+
+from .errors import Conflict, InvalidRequest, NotReady
+
+
+def _text(value: object, label: str) -> None:
+    if not isinstance(value, str) or not value.strip():
+        raise InvalidRequest(f"{label} must be a nonblank string")
+
+
+def _number(value: object, label: str) -> None:
+    if type(value) is not int or value < 0:
+        raise InvalidRequest(f"{label} must be a nonnegative integer")
+
+
+def _flag(value: object, label: str) -> None:
+    if type(value) is not bool:
+        raise InvalidRequest(f"{label} must be a boolean")
+
+
+def _tuple(value: object, kind: type, label: str) -> None:
+    if not isinstance(value, tuple) or any(not isinstance(x, kind) for x in value):
+        raise InvalidRequest(f"{label} must be an immutable tuple of {kind.__name__}")
+
+
+def _names(value: object, label: str) -> None:
+    _tuple(value, str, label)
+    for name in value:
+        _text(name, label)
+    if len(set(value)) != len(value):
+        raise InvalidRequest(f"duplicate {label}")
+
+
+@dataclass(frozen=True, slots=True)
+class Projection:
+    """Complete set of admitted input identities, with explicit uncertainty.
+
+    A value may be a digest or a lossless identity from an adapter. Equality is
+    order independent and accounts for every entry. No hashing or path matching
+    is inferred here; incomplete observations can never prove equivalence.
+    """
+
+    entries: tuple[tuple[str, str], ...] = ()
+    complete: bool = True
+
+    def __post_init__(self) -> None:
+        _tuple(self.entries, tuple, "projection entries")
+        names = []
+        for entry in self.entries:
+            if len(entry) != 2:
+                raise InvalidRequest("projection entries must be name/value pairs")
+            key, value = entry
+            _text(key, "projection key")
+            if not isinstance(value, str):
+                raise InvalidRequest("projection identities must be strings")
+            names.append(key)
+        if len(set(names)) != len(names):
+            raise InvalidRequest("duplicate projection key")
+        _flag(self.complete, "projection completeness")
+        object.__setattr__(self, "entries", tuple(sorted(self.entries)))
+
+
+@dataclass(frozen=True, slots=True)
+class Candidate:
+    id: str
+    content_id: str
+    complete: bool = True
+    unknown_inputs: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        _text(self.id, "candidate ID")
+        _text(self.content_id, "candidate content identity")
+        _flag(self.complete, "candidate completeness")
+        _names(self.unknown_inputs, "unknown input")
+
+
+@dataclass(frozen=True, slots=True)
+class Selection:
+    gate_id: str
+    result_id: str
+    epoch: int
+
+    def __post_init__(self) -> None:
+        _text(self.gate_id, "gate ID")
+        _text(self.result_id, "result ID")
+        _number(self.epoch, "selection epoch")
+
+
+@dataclass(frozen=True, slots=True)
+class Result:
+    id: str
+    gate_id: str
+    candidate_id: str
+    epoch: int
+    outcome: str
+    projection: Projection
+    contract: str = "v1"
+    origin: str = "assertion"
+    consumed: tuple[Selection, ...] = ()
+
+    def __post_init__(self) -> None:
+        for label in ("id", "gate_id", "candidate_id", "contract", "origin"):
+            _text(getattr(self, label), f"result {label}")
+        _number(self.epoch, "result epoch")
+        if self.outcome not in ("passed", "failed", "interrupted", "not_run"):
+            raise InvalidRequest("unknown recorded outcome")
+        if not isinstance(self.projection, Projection):
+            raise InvalidRequest("result projection must be a Projection")
+        _tuple(self.consumed, Selection, "consumed selections")
+        if len({s.gate_id for s in self.consumed}) != len(self.consumed):
+            raise InvalidRequest("duplicate consumed gate")
+
+
+@dataclass(frozen=True, slots=True)
+class Gate:
+    id: str
+    epoch: int
+    projection: Projection
+    required: bool = True
+    contract: str = "v1"
+    selected: str | None = None
+    requires: tuple[str, ...] = ()
+    consumes: tuple[str, ...] = ()
+    after: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        _text(self.id, "gate ID")
+        _number(self.epoch, "gate epoch")
+        _flag(self.required, "required disposition")
+        _text(self.contract, "gate contract")
+        if self.selected is not None:
+            _text(self.selected, "selected result ID")
+        if not isinstance(self.projection, Projection):
+            raise InvalidRequest("gate projection must be a Projection")
+        for edge in ("requires", "consumes", "after"):
+            _names(getattr(self, edge), edge)
+
+
+@dataclass(frozen=True, slots=True)
+class ResetEvent:
+    reason: str
+    epochs: tuple[tuple[str, int], ...]
+    revision: int
+
+    def __post_init__(self) -> None:
+        _text(self.reason, "reset reason")
+        _number(self.revision, "reset revision")
+        _tuple(self.epochs, tuple, "reset epochs")
+        for pair in self.epochs:
+            if len(pair) != 2:
+                raise InvalidRequest("reset epochs must be gate/epoch pairs")
+            _text(pair[0], "reset gate ID")
+            _number(pair[1], "reset epoch")
+        if len({p[0] for p in self.epochs}) != len(self.epochs):
+            raise InvalidRequest("duplicate reset gate")
+
+
+@dataclass(frozen=True, slots=True)
+class Qualification:
+    """One captured population, including required gates without a result.
+
+    The policy resolver must supply the full population. Removed historical
+    results may remain in results; selection must resolve to an exact record.
+    Revision is a logical precondition, not a claim of durable publication.
+    """
+
+    id: str
+    candidate: Candidate
+    policy_id: str
+    gates: tuple[Gate, ...]
+    results: tuple[Result, ...] = ()
+    revision: int = 0
+    unavailable: tuple[str, ...] = ()
+    withdrawn: tuple[str, ...] = ()
+    closed: bool = False
+    allow_empty: bool = False
+    reset_events: tuple[ResetEvent, ...] = ()
+
+    def __post_init__(self) -> None:
+        _text(self.id, "qualification ID")
+        _text(self.policy_id, "policy ID")
+        if not isinstance(self.candidate, Candidate):
+            raise InvalidRequest("candidate must be a Candidate")
+        _tuple(self.gates, Gate, "gates")
+        _tuple(self.results, Result, "results")
+        _tuple(self.reset_events, ResetEvent, "reset events")
+        _number(self.revision, "revision")
+        _flag(self.closed, "closed")
+        _flag(self.allow_empty, "empty profile disposition")
+        _names(self.unavailable, "unavailable result ID")
+        _names(self.withdrawn, "withdrawn result ID")
+        if len({g.id for g in self.gates}) != len(self.gates):
+            raise InvalidRequest("duplicate gate ID")
+        records = {r.id: r for r in self.results}
+        if len(records) != len(self.results):
+            raise InvalidRequest("duplicate result ID")
+        if (set(self.unavailable) | set(self.withdrawn)) - records.keys():
+            raise InvalidRequest("unknown unavailable/withdrawn result ID")
+        for gate in self.gates:
+            if gate.selected is not None:
+                result = records.get(gate.selected)
+                if result is None or result.gate_id != gate.id:
+                    raise InvalidRequest("selection must resolve to its gate's exact result")
+
+
+@dataclass(frozen=True, slots=True)
+class GateEvaluation:
+    gate_id: str
+    outcome: str | None
+    applicability: str
+    ready: bool
+    reasons: tuple[str, ...] = ()
+
+    @property
+    def state(self) -> str:
+        """Fixture vocabulary; callers should prefer the separate dimensions."""
+        if self.applicability in ("missing", "reset_required"):
+            return self.applicability
+        if self.outcome not in (None, "passed"):
+            return self.outcome
+        return self.applicability
+
+
+@dataclass(frozen=True, slots=True)
+class Evaluation:
+    gates: tuple[GateEvaluation, ...]
+    ready: bool
+
+
+def evaluate(qualification: Qualification) -> Evaluation:
+    """Decide clearance without changing records or looking up external state."""
+    if not isinstance(qualification, Qualification):
+        raise InvalidRequest("evaluation requires a Qualification")
+    gates = {g.id: g for g in qualification.gates}
+    records = {r.id: r for r in qualification.results}
+    # Process every node and edge, including optional and currently missing rows.
+    # 'after' governs scheduling only; it does not invalidate an earlier result.
+    dependencies = {}
+    dependants = {name: [] for name in gates}
+    for gate in gates.values():
+        if (set(gate.requires) | set(gate.consumes) | set(gate.after)) - gates.keys():
+            raise InvalidRequest(f"unknown dependency of {gate.id}")
+        dependencies[gate.id] = set(gate.requires) | set(gate.consumes)
+        for parent in dependencies[gate.id]:
+            dependants[parent].append(gate.id)
+    remaining = {name: len(edges) for name, edges in dependencies.items()}
+    queue = deque(name for name, count in remaining.items() if not count)
+    decisions: dict[str, GateEvaluation] = {}
+    unavailable, withdrawn = set(qualification.unavailable), set(qualification.withdrawn)
+    while queue:
+        name = queue.popleft()
+        gate = gates[name]
+        result = records.get(gate.selected)
+        outcome = result.outcome if result else None
+        if result is None:
+            applicability = "missing"
+        elif result.epoch != gate.epoch:
+            applicability = "reset_required"
+        elif result.id in withdrawn:
+            applicability = "withdrawn"
+        elif result.id in unavailable:
+            applicability = "unavailable"
+        elif not (qualification.candidate.complete and gate.projection.complete
+                  and result.projection.complete):
+            applicability = "unknown"
+        elif gate.contract != result.contract:
+            applicability = "stale"
+        elif gate.required and qualification.candidate.unknown_inputs:
+            applicability = "unknown"
+        elif gate.projection.entries != result.projection.entries:
+            applicability = "stale"
+        else:
+            applicability = "current"
+        reasons = [] if applicability == "current" else [applicability]
+        if result is not None and applicability == "current":
+            consumed = {s.gate_id: s for s in result.consumed}
+            if set(consumed) != set(gate.consumes) or any(
+                consumed.get(parent) != Selection(parent, gates[parent].selected,
+                                                  gates[parent].epoch)
+                if gates[parent].selected is not None else True
+                for parent in gate.consumes
+            ) or any(not decisions[parent].ready for parent in gate.consumes):
+                applicability = "stale"
+                reasons.append("consumed_result_changed")
+        ready = applicability == "current" and outcome == "passed"
+        if outcome not in (None, "passed"):
+            reasons.append(f"outcome:{outcome}")
+        for parent in gate.requires:
+            if not decisions[parent].ready:
+                ready = False
+                reasons.append(f"requires:{parent}")
+        decisions[name] = GateEvaluation(name, outcome, applicability, ready, tuple(reasons))
+        for child in dependants[name]:
+            remaining[child] -= 1
+            if remaining[child] == 0:
+                queue.append(child)
+    if len(decisions) != len(gates):
+        raise InvalidRequest("cyclic readiness or consumed-result dependencies")
+    ready = (bool(gates) or qualification.allow_empty) and all(
+        decisions[g.id].ready for g in qualification.gates if g.required
+    )
+    return Evaluation(tuple(decisions[g.id] for g in qualification.gates), ready)
+
+
+def _writable(qualification: Qualification, expected_revision: int | None) -> None:
+    if not isinstance(qualification, Qualification):
+        raise InvalidRequest("transition requires a Qualification")
+    if qualification.closed:
+        raise Conflict("closed qualifications require an explicit successor")
+    if expected_revision is not None:
+        _number(expected_revision, "expected revision")
+        if expected_revision != qualification.revision:
+            raise Conflict("qualification revision changed")
+
+
+def record(qualification: Qualification, result: Result, *, select: bool = True,
+           expected_revision: int | None = None) -> Qualification:
+    """Retain a result verbatim; an old epoch can never become current selection.
+
+    Selection never searches history for an older pass. A newly recorded relevant
+    nonpass displaces optimistic clearance even when select=False; that option
+    cannot hide a current failure. Tickets, import provenance admission and
+    durable request retry are service concerns.
+    """
+    _writable(qualification, expected_revision)
+    _flag(select, "select")
+    if not isinstance(result, Result):
+        raise InvalidRequest("record requires a Result")
+    gate = next((g for g in qualification.gates if g.id == result.gate_id), None)
+    if gate is None:
+        raise InvalidRequest("result names an unknown gate")
+    if any(r.id == result.id for r in qualification.results):
+        raise Conflict("result identity already recorded; records cannot be replaced")
+    if result.epoch > gate.epoch:
+        raise Conflict("result epoch is ahead of the gate")
+    selected = next((r for r in qualification.results if r.id == gate.selected), None)
+    baselines = [(gate.contract, gate.projection)]
+    if selected is not None:
+        baselines.append((selected.contract, selected.projection))
+    # A failure on the selected result's baseline must also block a later exact
+    # revert. Unknown input identities cannot prove that a failure is unrelated.
+    blocks_clearance = (result.outcome != "passed" and result.epoch == gate.epoch
+                        and any(result.contract == contract and (
+                            not result.projection.complete or not projection.complete
+                            or result.projection.entries == projection.entries)
+                                for contract, projection in baselines))
+    proposal = replace(
+        qualification,
+        results=qualification.results + (result,),
+        gates=tuple(replace(g, selected=result.id)
+                    if (select or blocks_clearance) and g.id == gate.id
+                    and result.epoch == gate.epoch else g
+                    for g in qualification.gates),
+        revision=qualification.revision + 1,
+    )
+    evaluate(proposal)  # Reject invalid graphs before returning any transition.
+    return proposal
+
+
+def reset(qualification: Qualification, gate_ids: tuple[str, ...], *, reason: str,
+          expected_revision: int) -> Qualification:
+    """Propose an exact reset, including pending/optional targets, atomically.
+
+    No durable publication or request-ID deduplication is implied by this pure
+    transition. The future publisher must compare its captured revision again.
+    """
+    _number(expected_revision, "expected revision")
+    _writable(qualification, expected_revision)
+    _text(reason, "reset reason")
+    _names(gate_ids, "reset target")
+    targets = set(gate_ids)
+    if targets - {g.id for g in qualification.gates}:
+        raise InvalidRequest("reset names an unknown gate")
+    evaluate(qualification)
+    if not targets:
+        return qualification
+    gates = tuple(replace(g, epoch=g.epoch + 1, selected=None) if g.id in targets else g
+                  for g in qualification.gates)
+    event = ResetEvent(reason, tuple((g.id, g.epoch) for g in gates if g.id in targets),
+                       qualification.revision + 1)
+    return replace(qualification, gates=gates, revision=event.revision,
+                   reset_events=qualification.reset_events + (event,))

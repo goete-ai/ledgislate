@@ -64,3 +64,106 @@ matrix environments were not executed here; those remain task 20.01 obligations.
 Temporary build artifacts were used for verification and removed, not published.
 <!-- /task-completion: 00.01 cycle=9816ff1f80794fa2928c73ee723ebd35 b7dbb1fc4611c7bc095526852c6f28e1f4d2f450f69d307538e7ea73528f77e0 -->
 
+<a id="todo-00-02"></a>
+## 00.02 — Turn the design invariants into executable domain contracts
+
+### Completion recorded 2026-10-03T21:43:33+00:00
+
+Canonical task: [00.02](TASKS.md#todo-00-02). Recorded at HEAD `80baee1491e9e0a3738b0381fe2e8c1c93fb50f5`.
+
+<!-- task-completion: 00.02 cycle=0710bc657ee7439f92c0477ef9e94a93 ffc57d3cd7fd71ae77f76e70a70d3c29b29f56e66ed67fa3327f927f2fb8a81d -->
+Implemented task 00.02's executable production domain contracts in
+src/ledgislate/domain/contracts.py and src/ledgislate/domain/actions.py, with
+typed Conflict/NotReady failures. Immutable values preserve result identity,
+original candidate, origin, epoch, projected inputs and consumed selections.
+Evaluation separates recorded outcome, current applicability and profile
+readiness, accounts for every supplied obligation/input and traverses finite
+readiness graphs iteratively. Result recording preserves history and prevents
+old-epoch completion, hidden current failure or failure-baseline revert from
+restoring obsolete clearance. Reset proposals validate captured revisions and
+the whole target set, advance exact epochs including pending/optional targets,
+clear selections and retain history without partial input mutation.
+
+Action preparation freezes the complete policy/candidate/population/result/input
+snapshot. Observation uses an explicit trusted outcome-verifier port and logical
+ordering witness bound to that snapshot. Caller IDs alone cannot qualify actions;
+unknown/overlapping ordering remains unresolved or unqualified while preserving
+actual external success. Finalization consumes frozen verified facts, so a valid
+observation before a later reset remains finalizable and historical receipts are
+immutable. No external action is executed or retried by these domain operations.
+
+Added independent production regressions, all 40 delivered fixture cases,
+deterministic action/reset/dependency witnesses, retained randomized replay and
+isolated source-mutation controls. Updated README, architecture, implementation
+strategy, testing, development tooling and the new doc/domain-contracts.md with
+the exact delivered boundary. MANIFEST.in includes domain checks and their
+independent fixture inputs in source distributions; runtime imports remain
+standard-library-only and do not import Queuetie or specification code.
+
+Final verification commands and outcomes, run from the repository root:
+
+- `python3 -B tools/run_domain_checks.py --output-dir verification/00.02/attempt-002`
+  exited 0. 87/87 domain methods passed: 21 direct domain regressions, 44 fixture
+  adapter/stable-ID/expectation tests covering I01–I40, 3 seeded replay methods
+  (seeds 7, 41, 20261003; 200 transitions each), and 19 action-contract methods.
+  The affected source bootstrap suite passed 12/12 methods. There were no skipped,
+  missing or errored cases. Twelve isolated negative controls, one for each
+  foundational invariant's documented domain facet, each executed its specified
+  baseline-passing test and exited 1 with an assertion failure, no errors/skips.
+  Deliberately broken variants were detected; their behavior is not called passing.
+- Exact commands, discovered/executed case IDs, outcomes, mutation source and
+  failing tracebacks are in verification/00.02/attempt-002/report.json and its
+  domain, bootstrap and negative-controls directories. The report SHA-256 is
+  15359ec09759586d59a3e2dc554aa603c74cac3037e658ee1e7dabaa0a6838d2.
+  Its 64-entry manifest binds runtime, tests, original fixtures, runner, build
+  metadata and design documents to verbatim `inputs/<original-path>.input` bytes.
+  The runner checked unchanged source and copied inputs; a separate read-only
+  review checked all current and retained hashes again with zero mismatch.
+- `python3 -B tools/validate_bundle.py` exited 0, checking maintained task/design
+  structure, 132 items, 21 sequences, 36 requirements, document links and 40 cases.
+  Its structural pass is separate from production acceptance.
+- `git diff --exit-code -- spec/invalidation-cases.json spec/reference_model.py`
+  exited 0. Original fixture IDs, expectations and reference algorithms were not
+  rewritten to match production behavior. Production tests use the delivered
+  selector model only in test input admission, never to calculate expected results.
+- `git diff --check -- . ':!DONE.md' ':(glob,exclude)verification/**/*.log'`
+  exited 0 for tracked authored changes. Generated journal whitespace and raw
+  historical logs are not rewritten to satisfy formatting checks.
+- `../queuetie/queuetie --root . check --strict-evidence --generated`
+  exited 0 before closure with no warnings. Completion is recorded using this
+  UTF-8 file through native done; the post-completion strict/generated validation
+  and maintained-view checks are retained separately in verification/00.02/closure.json.
+
+Actual executed environment: CPython 3.14.5 (Clang 21.0.0), macos-host-a.
+No other Python/platform row is inferred. This item has no unavailable required
+environment. Python 3.11+ remains the runtime target; actual release platform and
+version qualification remains task 20.01 and relevant sequence/release gates.
+
+Retained failures and fixes: verification/00.02/development-revert-001 contains
+the exact pre-fix source/test bytes and failing old-baseline failure/revert
+regression, now also exercised by replay. Review additionally fixed select=False
+concealing a current failure, None bypassing reset revision validation, incomplete
+empty-profile action admission and ordinary substitution of verified observation
+facts. The first action suite had three test-call TypeErrors; its actual output
+and missing pre-run input-manifest limitation are retained in
+development-actions-001. That exploratory run is not exact-source acceptance;
+the fresh final run covers all corrected inputs. attempt-001's full focused pass
+and the subsequent document-validator failure are preserved; verbatim Markdown
+snapshots were being interpreted as live pages. Their bytes were losslessly
+renamed, the runner now stores .input evidence directly, and attempt-002 repeated
+acceptance with the final reporter. No old passing row was silently combined
+with changed production inputs.
+
+Scope limitations: these are actual pure production operations over admitted
+synthetic projections and a verifier test port, not a reference-model-only
+implementation. They do not verify real Git/candidate capture, compile production
+selectors, establish durable publication/order or request deduplication, pin or
+retain stored evidence, close a stored case, or expose ledger commands. INV-06
+checks atomic rejected proposals, INV-09 checks conservative missing-evidence
+and provenance behavior, and INV-12 checks independence from files/Git; their
+full integrated guarantees remain pending later owners. No installed-wheel,
+concurrency, Git integration, retention lifecycle or unexecuted platform result
+is claimed. Task 00.03, task 00.04, G00.1 and all later required tasks/gates remain
+pending. Development Queuetie remains external at ../queuetie.
+<!-- /task-completion: 00.02 cycle=0710bc657ee7439f92c0477ef9e94a93 ffc57d3cd7fd71ae77f76e70a70d3c29b29f56e66ed67fa3327f927f2fb8a81d -->
+

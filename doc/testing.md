@@ -8,6 +8,11 @@ reference model. It does **not** test a production ledger, real reset implementa
 Git qualification hooks, durable runtime recovery or claimed platform support.
 All those owners remain pending in TASKS.md.
 
+Task 00.02 now checks real pure domain transitions and action qualification over
+supplied immutable facts. Its reset proposals are executable production behavior;
+durable reset publication, actual candidate capture and external action inspection
+remain separate owners. See [domain contracts](domain-contracts.md).
+
 Production tests must distinguish pure model fixtures, real filesystem/process
 integration, actual Git operations, installed distributions and real platform rows.
 Passing one kind never substitutes silently for another.
@@ -93,6 +98,42 @@ subprocesses and project-code imports, with explicit controls proving the guards
 catch those operations. Python's own package/stdlib imports are allowed and `-B`
 disables interpreter bytecode writes. These checks do not claim to sandbox hostile
 code or implement task 00.03's future general test-accounting service.
+
+## Domain contract checks
+
+Run the focused task 00.02 acceptance from the repository root:
+
+```sh
+python3 -B tools/run_domain_checks.py --output-dir verification/00.02/attempt-001
+```
+
+Use a new output directory each time. The runner snapshots the actual runtime,
+test, fixture and design inputs before testing in a temporary checkout. It retains
+those bytes, hashes, commands, discovered/executed IDs and outcomes, including any
+failure. It checks the source bootstrap suite because new domain imports affect
+the package's import-safety boundary. Source drift, missing rows, skips, errors or
+an undetected negative control fail the attempt. This focused runner is not task
+00.03's general isolation/reporting facility.
+
+The domain suite includes all I01–I40 authored fixture expectations; independent
+deterministic transitions and action observations; and 200 transitions for each
+retained random seed `7`, `41`, `20261003`. Replay compares immutable history,
+selection, epochs, revisions, outcomes, applicability and readiness to independent
+scalar bookkeeping. It includes failures recorded on an earlier selected baseline
+while current inputs differ, followed by an exact revert.
+
+Twelve negative controls each replace one exact source fragment in an isolated
+copy, then run a baseline-passing witness. Each must execute its intended test and
+fail an assertion; a syntax/import error, skip or zero-test run does not count.
+The report retains every mutation and resulting traceback. INV-06/09/12 controls
+cover the pure facets listed in [domain contracts](domain-contracts.md), while
+durability, retention lifecycle and actual external storage remain pending.
+
+For quick iteration, use `python3 -B -m unittest discover -s tests -p
+'test_domain_*.py' -v`. Record meaningful failures before fixing them; the retained
+attempt runner is the acceptance command. These tests make no installed-wheel,
+Git, concurrency or unexecuted platform claim. G00.1 and the relevant later
+sequence/release gates still require their integrated public-boundary checks.
 
 See [requirements](requirements.md), [implementation strategy](implementation-strategy.md)
 and [performance](performance.md).

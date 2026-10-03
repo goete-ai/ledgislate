@@ -32,6 +32,16 @@ shared service is static `runtime_info`; CLI and API use the same immutable doma
 value and typed errors. Storage, candidate adapters and execution namespaces have
 no operational implementations yet. Their existence is not a capability claim.
 
+Task 00.02 adds immutable qualification values and pure evaluation, result-recording,
+reset and action-qualification operations in `domain.contracts` and `domain.actions`.
+They are an internal reusable surface for future services. Input projections are
+explicitly admitted values: these modules do not capture files or compile policy
+selectors. Action observation calls an explicit trusted verifier port and checks
+its binding to frozen intent and the supplied logical ordering witness. Durable
+ordering, evidence pinning and real external-outcome inspection remain obligations
+of later services and adapters. No new CLI or public API capability follows from
+these domain operations; see [their contract and checks](domain-contracts.md).
+
 ## Read path
 
 Capture one ledger root and its referenced per-case projections, gate policies and

@@ -22,6 +22,21 @@ complete M1, the foundations sequence gate, or any ledger operation. The structu
 validator now follows the maintained catalogue by default; `--initial-scaffold`
 retains the original frozen-plan checks for historical snapshots.
 
+Task 00.02 adds executable internal domain contracts: immutable admitted facts,
+applicability and readiness decisions, selected-result and reset transitions, and
+verified action qualification. Its tests exercise production functions with
+independent expected outcomes; they do not qualify Git, storage publication or
+adapter capture. Complete projections and a trusted outcome verifier are explicit
+inputs, as described in [domain contracts](domain-contracts.md). This is another
+implementation member, not completion of the foundations sequence acceptance gate.
+Its focused evidence command is:
+
+```sh
+python3 tools/run_domain_checks.py --output-dir verification/00.02/attempt-001
+```
+
+Use a fresh output directory for later attempts so earlier evidence is retained.
+
 ## Delivery increments
 
 | Increment | User-visible capability | Relevant sequences |

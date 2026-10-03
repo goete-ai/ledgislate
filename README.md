@@ -1,9 +1,11 @@
 # Ledgislate — qualification that stays attached to the right change
 
-**Delivery: package foundations, version 0.1.0.**
+**Delivery: package and domain foundations, version 0.1.0.**
 The installable `ledgislate` package provides help, version and capability queries,
-an immutable introspection API and typed errors. Ledger, evidence and Git operations
-remain planned work and are rejected by the CLI. The repository also contains native
+an immutable introspection API and typed errors. Its internal domain layer also
+implements qualification evaluation, result recording, epoch resets and action
+qualification over explicitly supplied immutable facts. Ledger, evidence and Git
+operations remain planned work and are rejected by the CLI. The repository also contains native
 Queuetie tracker files, design contracts, examples and an independent specification
 model. See [TASKS.md](TASKS.md) for current implementation and acceptance status.
 
@@ -68,16 +70,33 @@ use `-B` or `PYTHONDONTWRITEBYTECODE=1` to disable those interpreter writes.
 The [bootstrap checks](doc/testing.md#package-bootstrap-checks) verify source and
 installed behavior; broader product/platform qualification is still pending.
 
+## Domain contracts
+
+Task 00.02 supplies reusable internal domain operations and production-facing
+regressions for candidate identity, applicability, reset barriers, unknown inputs
+and frozen action receipts. Capture and policy adapters must admit complete input
+projections; action observation requires an explicit trusted verifier and a logical
+ordering witness. These operations perform no storage or Git I/O and do not add
+CLI or public API capabilities. See [the delivered domain contracts](doc/domain-contracts.md)
+for the boundary and verification scope.
+
+```sh
+python3 tools/run_domain_checks.py --output-dir verification/00.02/attempt-001
+```
+
+The evidence runner requires a new output directory for each attempt. Completion
+of this implementation member does not complete its sequence acceptance gate.
+
 ## Contents
 
 `doc/` defines product and engineering contracts. `examples/` contains proposed
 runtime policy/catalogue files plus working JSON-request producers.
-`src/ledgislate/` contains the package and bootstrap interfaces.
+`src/ledgislate/` contains the package, bootstrap interfaces and pure domain operations.
 `spec/` contains stable requirements, independent invalidation cases and a small
-reference oracle; it is not the production engine. `tests/` separates bootstrap
-runtime checks from specification/scaffold checks.
+reference oracle; it is not the production engine. `tests/` separates bootstrap and
+production-domain checks from specification/scaffold checks.
 `tools/` supplies the frozen creation seed and a read-only bundle validator.
-`verification/` records the actual scaffold checks and their limits. Nothing in
+`verification/` records the actual checks, retained inputs and their limits. Nothing in
 these reports qualifies a real patch for commit.
 
 ## Implementation discipline

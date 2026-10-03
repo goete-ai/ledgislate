@@ -4,4 +4,8 @@ prune tests
 include tests/test_bootstrap.py
 include tests/bootstrap_probe.py
 include tools/run_bootstrap_checks.py
+include tests/test_domain_*.py
+include spec/reference_model.py
+include spec/invalidation-cases.json
+include tools/run_domain_checks.py
 global-exclude __pycache__ *.py[cod]

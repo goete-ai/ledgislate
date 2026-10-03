@@ -23,3 +23,15 @@ class UnsupportedCapability(LedgislateError):
     """The requested operation has not been implemented."""
 
     code = "unsupported_capability"
+
+
+class Conflict(LedgislateError):
+    """A proposed transition no longer matches its captured preconditions."""
+
+    code = "conflict"
+
+
+class NotReady(LedgislateError):
+    """The complete required population does not qualify an action."""
+
+    code = "not_ready"
