@@ -71,7 +71,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-g00-1"></a>
 
-- [ ] **G00.1 — Accept executable implementation foundations**
+- [x] **G00.1 — Accept executable implementation foundations**
 
 <!-- task: {"requires": [], "after": [], "priority": 19, "unit": null} -->
 

@@ -16,4 +16,8 @@ include tools/check_architecture.py
 include tools/validate_bundle.py
 include tests/test_architecture_*.py
 include spec/requirements.json
+recursive-include tools/foundations *.py
+include tools/run_foundations_checks.py
+include tests/foundations_worker.py
+include tests/test_foundations_*.py
 global-exclude __pycache__ *.py[cod]

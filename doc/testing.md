@@ -174,3 +174,39 @@ for acceptance. A static import pass is not a proof against hostile metaprogramm
 or evidence of future service behavior. Requirements remain required even when
 their implementation and integrated verification owners are pending. No check
 here substitutes for G00.1's installed sequence scenarios or release platform rows.
+
+## Foundations sequence acceptance
+
+G00.1 runs the delivered foundation members together from captured source and an
+actual installed build. Follow the [gate contract](foundations-gate.md), using an
+existing development interpreter with `build` and `setuptools>=77`:
+
+```sh
+python3 -B tools/run_foundations_checks.py \
+  --output-dir verification/G00.1/attempt-001 \
+  --build-python /tmp/ledgislate-00.01-build-env/bin/python
+```
+
+Each attempt needs a new output directory. The source row covers eighteen modules:
+bootstrap, four domain suites, four shared-harness suites, five architecture
+suites and four gate suites. The installed row covers bootstrap, the four domain
+suites and the integrated gate scenarios. Static authored case inventories are
+retained before execution; discovery, started IDs, terminal outcomes and runtime
+payload identities must agree independently. Stable I01–I40 expectations and
+retained replay seeds remain part of the domain suite. Twelve deliberate domain
+mutations must each produce the intended assertion failure, with no import error,
+skip or zero-test substitute.
+
+The build passes through a real extracted sdist, an exact wheel and a fresh offline
+installation. Installed tests have no `src` package in their test root and retain
+actual loaded-module origins. Integrated public checks compare API, module and
+installed console results, exercise typed failures and detached reports, and
+inspect the installed package's architecture. Named IPC checkpoints order real
+domain transitions and a controlled kill; synthetic admitted domain facts and the
+test artifact verifier do not become production storage or Git implementations.
+
+No invocation or planned row is an execution result. Read the actual retained
+reports and native member status before declaring G00.1 complete. A required
+build/process prerequisite that cannot run is a blocker. The currently available
+macOS environment supplies one real platform row; unexecuted Python/platform
+release rows remain task 20.01 obligations.

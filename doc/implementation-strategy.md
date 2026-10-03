@@ -53,6 +53,16 @@ ownership and structural constraints from evidence that future runtime operation
 work. Complete native tracker checks separately; no development validator owns
 task state or changes the catalogue.
 
+G00.1 combines the four members through a real source/installed sequence run.
+The [foundations gate](foundations-gate.md) uses independent authored case
+inventories, captured test inputs and actual subprocess outcomes, builds through
+an extracted sdist and exercises the fresh installation outside all source
+packages. Integrated witnesses join public introspection, typed CLI failures,
+architecture checks and the isolated harness; separate internal-domain witnesses
+cover recording, reset barriers and action qualification. Complete every member
+and inspect the retained gate outcomes before native closure. This gate does not
+complete M1, later sequences or the release platform matrix.
+
 ## Delivery increments
 
 | Increment | User-visible capability | Relevant sequences |

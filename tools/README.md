@@ -70,6 +70,15 @@ runtime. Checks return structured facts and fail explicitly; they never modify
 native tracker files. See [architecture checks](../doc/architecture-checks.md)
 for policy, focused acceptance and retained negative controls.
 
+`run_foundations_checks.py` and `foundations` orchestrate G00.1's integrated
+source/installed acceptance. The source row inventories eighteen foundation test
+modules; the installed row inventories six modules and admits only the freshly
+installed runtime. A real sdist-to-wheel build, offline installation, package
+identity checks and twelve detected domain mutations accompany the independent
+case journals. Build tools belong to a separate development interpreter, never
+the runtime. See [the foundations gate](../doc/foundations-gate.md) for the exact
+command, required environment, retained failures and scope.
+
 `run_scaffold_tests.py --output-dir <new-report-directory>` runs only the named
 scaffold/specification/development-tool test modules, excluding runtime bootstrap
 tests, and records its discovery IDs, individual outcomes and unchanged

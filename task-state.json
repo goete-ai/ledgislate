@@ -27,6 +27,11 @@
       "task": "00.04",
       "reason": "Begin implementation",
       "at_commit": "8fd32763f5c0f00f0b5443c22708225b6381a171"
+    },
+    {
+      "task": "G00.1",
+      "reason": "Begin implementation",
+      "at_commit": "f70f9f56e7d5f4b0ddf11ba603682369f6782533"
     }
   ],
   "removed": {},
@@ -62,6 +67,14 @@
         "digest": "c81faf143d6225b5229307946b10a30a3e79f65ee28d1165f2506b7efcfa6a48",
         "recorded_at": "2026-10-03T22:15:51+00:00",
         "head": "8fd32763f5c0f00f0b5443c22708225b6381a171"
+      }
+    ],
+    "G00.1": [
+      {
+        "cycle": "b0774c3e289d44488200f05de536e9aa",
+        "digest": "0d7c7662b75e25523f54ed9130c27ba252f3a9928091ab1e6be327648c03bdb5",
+        "recorded_at": "2026-10-03T22:36:03+00:00",
+        "head": "f70f9f56e7d5f4b0ddf11ba603682369f6782533"
       }
     ]
   },
@@ -162,6 +175,54 @@
       "request_id": null,
       "recorded_at": "2026-10-03T22:14:09+00:00",
       "head": "8fd32763f5c0f00f0b5443c22708225b6381a171",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "f8fa611825264d2eaa49050b66d71015",
+      "task": "G00.1",
+      "message": "Selected G00.1 through native Queuetie with reason \"Begin implementation\" after\nreading README, the complete gate definition and its design references. Live\nstatus confirms 00.01, 00.02, 00.03 and 00.04 complete, with no outstanding\nprerequisites. The working tree was clean at\nf70f9f56e7d5f4b0ddf11ba603682369f6782533.\n\nImplementing retained integrated qualification over a frozen checkout and an\nactual isolated installed build. The gate will exercise all foundational source\ncontracts, build an sdist and then a wheel from the extracted sdist, install it\noffline into a fresh environment, and run public bootstrap/typed failure,\ndomain-contract, process/harness and architecture integration against the installed\npayload with source fallback excluded. Commands, exact input/artifact identities,\ndiscovery/outcomes and negative controls will be retained. Required failures or\nunavailable build prerequisites remain nonpassing, never skipped into acceptance.\n\nPackaging and installed integration helpers have separate owners; a read-only\nreview will check gate/member obligations and possible evidence reuse. The main\nagent owns orchestration, documentation and native tracking. Development tools\nremain independent of runtime dependencies and external Queuetie. No later\nsequence, ledger operation or release platform matrix is claimed by this gate.\n",
+      "digest": "a232900a4176dd598183349656b6843a473ab17bbb0e9d76bfa2acb84887739d",
+      "request_id": null,
+      "recorded_at": "2026-10-03T22:19:21+00:00",
+      "head": "f70f9f56e7d5f4b0ddf11ba603682369f6782533",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "cd3424abd68a4d178c0326b8130b67d4",
+      "task": "G00.1",
+      "message": "G00.1 integration is implemented in tools/foundations/{build,inventory,runner}.py,\ntools/run_foundations_checks.py and tests/foundations_worker.py with focused build,\ninventory, orchestration and eight source/installed integration checks. MANIFEST\nships the required development inputs; README/tools and foundation strategy/testing\ndocumentation describe invocation and limits. No runtime dependencies were added.\n\nNative prerequisite receipt: `../queuetie/queuetie --root . status foundations\n--sequence --json` exited 0 into verification/G00.1/prerequisites.json; all four\nimplementation members are complete. Native strict generated check exited 0 into\nverification/G00.1/tracker-before.txt.\n\nExecuted `python3 -B tools/run_foundations_checks.py --output-dir\nverification/G00.1/attempt-001 --build-python\n$TMPDIR/ledgislate-00.01-build-env/bin/python`: exit 1 at import (unclosed parenthesis\nin new runner). Before fixing, retained unchanged exact inputs and reran the\nidentical command under the existing managed subprocess harness. The reproduced\nexit 1, syntax diagnostic and inputs are in attempt-001/report.json, process/ and\ninputs/. This is a controller failure, with no test or product pass claim.\n\nExecuted the same gate command with --output-dir verification/G00.1/attempt-002:\nexit 1; all 322 source cases passed, but row runtime identity admission rejected\nHomebrew's reported resolved interpreter path versus its invocation symlink.\nSource, frozen inputs, runtime and tracker byte comparisons were unchanged;\nprocess cleanup empty. Build and installed checks were not reached, and the\nrequired gate remains nonpassing. Full exact inputs, journal, positive/negative\nnested checks and diagnostics are retained under attempt-002/.\n\nFixed executable identity comparison to compare the actual file identity while\npreserving the original command/virtualenv interpreter path; added a real symlink\ninvocation regression. Next attempt must execute the updated complete source row,\nactual sdist/wheel/install chain, installed row and all twelve invariant controls.\nNo platform results are inferred beyond this macOS arm64 Python 3.14 environment.\n",
+      "digest": "1e5149f7cd2b78f12a8f554aee79500fd38920c8413ec7293b0853c710803f5d",
+      "request_id": null,
+      "recorded_at": "2026-10-03T22:27:38+00:00",
+      "head": "f70f9f56e7d5f4b0ddf11ba603682369f6782533",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "ec51e29b1da64bc191edc33227cde6b5",
+      "task": "G00.1",
+      "message": "Executed `python3 -B tools/run_foundations_checks.py --output-dir\nverification/G00.1/attempt-003 --build-python\n$TMPDIR/ledgislate-00.01-build-env/bin/python`: exit 1. All 323 source tests passed\nwith valid runtime identity, complete independent accounting and unchanged inputs.\nThe real sdist command succeeded, then the frozen-input guard rejected stale\nsrc/ledgislate.egg-info/SOURCES.txt changing during build. Existing ignored build\nmetadata had been captured by the broad src selection. No installed or mutation\nrows were reached. The gate remains nonpassing; source and tracker byte guards\npassed, cleanup was empty. Logs and exact inputs remain in attempt-003/.\n\nThe selected source input now names the complete src/ledgislate runtime package,\nexcluding generated sibling egg-info. Builds still derive new metadata from exact\ncaptured pyproject.toml, MANIFEST.in and package bytes; no input-drift comparison\nwas weakened. Added a focused regression showing stale generated metadata does\nnot enter the freeze, while a new runtime file changes its identity. Documented\nthis boundary. Next fresh attempt reruns all changed foundation checks, actual\nbuild/install integration and the twelve domain mutation witnesses.\n",
+      "digest": "36cf05a09bcaac590bf4f9eb8235f460716f9e8b5abe4600ed64b8bd1068a191",
+      "request_id": null,
+      "recorded_at": "2026-10-03T22:28:46+00:00",
+      "head": "f70f9f56e7d5f4b0ddf11ba603682369f6782533",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "5694ec64da304b879be46a9ffeddc9de",
+      "task": "G00.1",
+      "message": "Correction to the diagnosis in progress-003: attempt-003's original source\nmanifest contains NO egg-info. Both build-sdist and build-wheel exited 0. The\nexception occurs after the wheel build when comparing the extracted sdist's own\ngenerated src/ledgislate.egg-info/SOURCES.txt. The source working tree was not\nstale. Prior progress is retained as history; this note supersedes that diagnosis.\nThe narrower src/ledgislate input selection still explicitly captures the complete\nruntime and avoids admitting future sibling build residue.\n\nExecuted `python3 -B tools/run_foundations_checks.py --output-dir\nverification/G00.1/attempt-004 --build-python\n$TMPDIR/ledgislate-00.01-build-env/bin/python`: exit 1; all 324 source tests passed;\nboth real build subprocesses exited 0; the same post-wheel generated-inventory\ncomparison rejected completion. Installed and invariant-control rows were not\nreached. Exact inputs, generated archives, logs and nonpassing reports are retained\nunder attempt-004/. Original/frozen inputs and tracker identities are unchanged;\ncleanup is empty. The gate remains open.\n\nFix in progress: distinguish only the known sdist-generated SOURCES.txt from\nauthored inputs, retaining its before/after bytes and changes. Runtime, authored\nbuild/tests/tools/docs and archive payload/metadata/RECORD checks remain strict.\nA focused regression and a fresh integrated run will verify this correction.\n",
+      "digest": "5c1b7a52618c80a220e0485c4d0465c349dfbf85e89d2e69c990e7b967ee8952",
+      "request_id": null,
+      "recorded_at": "2026-10-03T22:29:39+00:00",
+      "head": "f70f9f56e7d5f4b0ddf11ba603682369f6782533",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

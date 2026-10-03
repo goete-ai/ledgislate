@@ -357,3 +357,133 @@ future mutable ledger snapshots, actual storage/Git operations, full G00.1
 integration and later acceptance gates retain their required verification.
 <!-- /task-completion: 00.04 cycle=fec87dcf71924c6a94a248a66a7149b7 c81faf143d6225b5229307946b10a30a3e79f65ee28d1165f2506b7efcfa6a48 -->
 
+<a id="todo-g00-1"></a>
+## G00.1 — Accept executable implementation foundations
+
+### Completion recorded 2026-10-03T22:36:03+00:00
+
+Canonical task: [G00.1](TASKS.md#todo-g00-1). Recorded at HEAD `f70f9f56e7d5f4b0ddf11ba603682369f6782533`.
+
+<!-- task-completion: G00.1 cycle=b0774c3e289d44488200f05de536e9aa 0d7c7662b75e25523f54ed9130c27ba252f3a9928091ab1e6be327648c03bdb5 -->
+Complete only G00.1: Accept executable implementation foundations.
+
+Implemented the sequence gate in tools/run_foundations_checks.py and
+tools/foundations/{build,inventory,runner}.py, with tests/foundations_worker.py
+and four focused test_foundations_* modules. The gate freezes exact runtime,
+test, fixture, tool and document inputs; independently inventories required
+cases; uses the shared isolated/process/journal harness; builds a real sdist,
+builds its wheel from the extracted sdist and installs offline in a fresh venv.
+Installed test inputs contain no src, all temporary source/build package paths
+are hidden, and actual runtime module origins and payload hashes bind installed
+execution to the verified wheel. MANIFEST includes the required development
+inputs. README, tools documentation, document index, testing/implementation
+strategy and doc/foundations-gate.md describe the executable gate and its limits.
+No runtime dependency or new public ledger capability was added.
+
+Integrated source and installed scenarios exercise public API and module/console
+entry points, immutable detached reports and typed unsupported/invalid-request
+failures. Production-domain scenarios combine recording, reset epochs, late
+completion and observed action failure/success with independent authored facts.
+Named IPC orders actual subprocess transitions; a separate kill at an acknowledged
+checkpoint retains interruption with no later transition. Architecture checks
+inspect exact runtime bytes and captured requirement/link metadata. These checks
+exercise delivered production code; reference-model results do not substitute.
+
+Exact successful command, from the repository root:
+
+    python3 -B tools/run_foundations_checks.py --output-dir verification/G00.1/attempt-005 --build-python $TMPDIR/ledgislate-00.01-build-env/bin/python
+
+Exit 0. All 327 source tests passed: 12 bootstrap, 87 domain, 100 harness,
+82 architecture and 46 gate regressions. All 107 installed tests passed:
+12 bootstrap, 87 domain and eight integrated checks. Both rows have exact
+expected/discovered/started/terminal accounting, no skips, missing cases, errors
+or protocol failures. I01–I40 and replay seeds 7, 41, 20261003 with 200 transitions
+each execute against real domain code. Each INV-01 through INV-12 control retains
+an isolated exact mutation and a baseline-passing witness; each executes exactly
+one intended assertion failure with exit 1 and no error, skip or missing outcome.
+
+All six build/probe commands exited 0; their full argv, working directories,
+stdout/stderr and outcomes are retained in attempt-005/build/build-report.json
+and sibling command directories. Actual build flags include --no-isolation;
+fresh installation uses --no-index --no-deps --no-compile. Wheel runtime contents
+are exactly the eighteen captured package files, with correct distribution and
+console metadata, Python >=3.11, no runtime dependencies and complete SHA-256
+RECORD. Installed identity confirms Queuetie absent. All root/frozen/runtime input,
+tracker-byte and final artifact checks pass. All 145 registered process groups
+are inactive; final cleanup has no leaked groups.
+
+Primary evidence: verification/G00.1/attempt-005/report.json,
+inputs/manifest.json and objects/, source/ and installed/ event journals,
+row reports, runtime identities and raw integration artifacts, build/ retained
+sdist/wheel and generated-metadata-before/after objects, and INV-01 through INV-12
+row reports/journals/exact mutated bytes. The root manifest contains 150 entries
+and 128 distinct objects. Exact identities:
+
+- Report SHA-256: caaea21f4896bcd6d32825b2c69d496da8487dbb544bdd28c16cba577eb9f464
+- Root manifest SHA-256: 4925a594e4114b65908cd6ed6d4888ef3800e53e85ca32f0da04c969e1712ded
+- Sdist (205326 bytes): 83e3194387bc2340e9b26a31df22b7dbf85a5f1a20a74570d6264aabd3eb11b1
+- Wheel (18611 bytes): f6064387863c7b7736fc44e3cad18fef9975c2206ce18ff68037725f87b721ab
+
+Actual environment: macos-host-a, CPython 3.14.5 and Git 2.54.0. The external
+build interpreter reports build 1.6.1, setuptools 84.0.0, pip 26.1.1, packaging
+26.3 and pyproject_hooks 1.3.3. Development tooling remains independent of the
+Ledgislate Python 3.11+ standard-library runtime and external Queuetie checkout.
+
+Retained failures use the same gate command with output attempt-001 through
+attempt-004. Attempt 001 exited 1 before test execution (runner syntax), retained
+unchanged inputs then reproduced the identical import failure. Attempt 002 had
+322 passing source cases but rejected a Homebrew executable alias. Attempt 003
+had 323 passing source cases; attempt 004 had 324. Their sdist and wheel commands
+exited 0, then post-wheel metadata comparison rejected generated SOURCES.txt.
+No installed or mutation row was claimed for those attempts. Progress-004
+corrects the earlier working-tree metadata diagnosis without rewriting history.
+Fixes preserve the venv command path while comparing actual executable identity,
+and narrowly account for the sdist-generated inventory rewrite. The final run
+retains both inventories: only setup.cfg was added. Focused regressions reject
+authored source, worker, tool, build-file and other metadata changes, omitted
+required inventory entries and altered metadata population. Failed attempts and
+prior member completion evidence remain retained and unmodified.
+
+Independent retained-evidence audits executed, with no application test rerun:
+
+    python3 -B verification/G00.1/review_evidence.py > verification/G00.1/review-evidence.json
+    python3 -B verification/G00.1/installed-review.py > verification/G00.1/installed-review.json
+
+Both final audits exit 0 and pass. They verify retained input object hashes,
+independent journals/inventories, exact archives/runtime bytes, actual installed
+origins/public/IPC outcomes, all twelve controls and process cleanup. Their own
+initial audit-code mistakes and corrected diagnoses are retained separately;
+no product result or captured input was changed to make an audit pass.
+
+Native prerequisites were read via:
+
+    ../queuetie/queuetie --root . status foundations --sequence --json
+    ../queuetie/queuetie --root . status G00.1 --context
+
+Exit 0, retained in verification/G00.1/prerequisites.json and
+status-before-completion.txt. Members 00.01, 00.02, 00.03 and 00.04 are complete,
+with no outstanding G00.1 prerequisite. The sequence/member acceptance crosswalk
+is retained in member-review.md. Pre-completion validation commands:
+
+    ../queuetie/queuetie --root . check --strict-evidence --generated
+    python3 -B tools/validate_bundle.py
+    git diff --check
+
+All exit 0. Receipts: tracker-pre-completion.txt, bundle-before-completion.json
+and diff-check.txt under verification/G00.1/. Structural validation reports
+132 tasks, 21 sequences, 36 requirements, 37 documents, 918 checked links and
+40 cases; it is a separate maintained-structure check, not product acceptance.
+HEAD before this task is f70f9f56e7d5f4b0ddf11ba603682369f6782533.
+Native done records only this gate; post-completion strict/generated validation
+and current status receipts will be retained separately after that operation.
+
+Limitations: only the recorded interpreter/OS executes; no other platform or
+release qualification is inferred. Public ledger/storage/Git operations remain
+pending. The internal action scenario uses supplied immutable ordering facts and
+a test artifact verifier, not a durable publication or recovery adapter. Static
+installed architecture checks use a byte-identical inspection copy, while public
+report probes execute the actual installation. Cooperative tests/process tracking
+are not hostile-code containment. No required G00.1 environment or row is missing,
+deferred, skipped or waived, and no subsequent sequence is completed.
+<!-- /task-completion: G00.1 cycle=b0774c3e289d44488200f05de536e9aa 0d7c7662b75e25523f54ed9130c27ba252f3a9928091ab1e6be327648c03bdb5 -->
+

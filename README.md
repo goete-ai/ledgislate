@@ -102,6 +102,13 @@ delivered API's detached reports. Run `python3 -B tools/check_architecture.py` t
 inspect these contracts. Requirement and test references describe ownership;
 they do not certify the future product capabilities they name.
 
+The [foundations sequence gate](doc/foundations-gate.md) combines these members in
+one retained source/installed acceptance run. `tools/run_foundations_checks.py`
+builds a wheel from an extracted sdist, installs it offline in a fresh environment
+and exercises the delivered public boundary alongside the domain and development
+contracts. Its reports keep actual installed imports separate from source tests;
+the command's existence is not a passing gate or a release-platform claim.
+
 `doc/` defines product and engineering contracts. `examples/` contains proposed
 runtime policy/catalogue files plus working JSON-request producers.
 `src/ledgislate/` contains the package, bootstrap interfaces and pure domain operations.

@@ -12,6 +12,7 @@ Start with pitch, vision, glossary and architecture. Read reset, invalidation an
 - [Starting architectural decisions](decisions.md)
 - [Domain model and invariants](domain-model.md)
 - [Executable domain contracts](domain-contracts.md)
+- [Executable foundations sequence gate](foundations-gate.md)
 - [Evidence ownership, strength and availability](evidence.md)
 - [Optional execution capture](execution.md)
 - [Authored and machine file formats](format.md)
