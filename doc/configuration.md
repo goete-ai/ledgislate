@@ -22,6 +22,12 @@ not invalidate tests, while a runner/input/acceptance change must be reconciled.
 not material to declared checks. Gate/profile definitions remain in GATES.md and
 reference those sets. Avoid two authorities for the same gate membership.
 
+The implemented [profile schema](profile-resolution.md) keeps matrices,
+requirement dispositions and explicit empty-profile policy in `GATES.md`.
+Resolution never filters that population using host capabilities or observed
+results. A missing required environment stays an obligation. This internal
+resolver does not activate repository configuration or refresh existing cases.
+
 `[execution]` controls explicit runner defaults, materialization policy and nonsecret
 environment capture. It never enables automatic execution during reads.
 `[retention]` and named classes specify ordered stage thresholds and operations.

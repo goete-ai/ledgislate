@@ -23,8 +23,9 @@ The complete unit obligation must be satisfied for the captured inputs.
 
 Task 01.01 implements this version-1 parsing subset; the
 [parser contract](catalogue-parser.md) specifies the delivered grammar, metadata
-schema, byte spans and localized edits. Profile resolution and policy activation
-remain later services. Example template boxes have no runtime
+schema, byte spans and localized edits. Task 01.02 adds
+[explicit profile populations](profile-resolution.md); policy activation remains
+a later service. Example template boxes have no runtime
 completion authority. Runtime checkboxes appear only in a generated per-case
 `LEDGER.md` with explicit case/candidate/generation headers and satisfaction labels.
 
@@ -35,8 +36,10 @@ characters are ASCII letters, digits, underscore, dash, dot and slash, with a
 nonempty segment structure and no `.`/`..` segments. A title is display text;
 acceptance prose is normative and contributes to the semantic gate revision.
 Profile IDs are lowercase kebab-case. The implemented profile syntax declares
-explicit gate IDs and an action name; matrix dimensions and population resolution
-belong to task 01.02. Neither ordering nor a shared prefix implies dependence.
+explicit gate IDs, an action name, optional requirement dispositions and an
+explicit empty-profile policy. Gate definitions may declare nonempty matrix axes;
+01.02 resolves every Cartesian instance without filtering by host or results.
+Neither ordering nor a shared prefix implies dependence.
 
 Parse Markdown with fence-aware source spans. A task-like line or metadata comment
 inside a code fence is prose. Reject duplicate JSON keys, unknown fields, non-finite

@@ -28,6 +28,11 @@ have an admissible satisfaction and satisfied readiness prerequisites. A partial
 page of gates never defines this population. Aggregate gates are derived from
 exact member identities and their current effective state.
 
+Task 01.02 implements [frozen profile population binding](profile-resolution.md)
+for the shared pure evaluator. Missing runtime rows are inspected against all
+captured active instances, and disabled optional instances remain separately
+visible. Matrix expansion never detects or drops unavailable host environments.
+
 ## Selected-result discipline
 
 Record every attempt outcome. Select a concrete admissible result; do not search

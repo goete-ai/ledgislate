@@ -6,9 +6,10 @@ separate boundaries. These operations neither discover facts nor perform I/O.
 """
 
 from collections import deque
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 from .errors import Conflict, InvalidRequest, NotReady
+from .population import ProfilePopulation
 
 
 def _text(value: object, label: str) -> None:
@@ -183,6 +184,9 @@ class Qualification:
     closed: bool = False
     allow_empty: bool = False
     reset_events: tuple[ResetEvent, ...] = ()
+    population: ProfilePopulation | None = None
+    _captured_population: ProfilePopulation | None = field(
+        default=None, repr=False, compare=False, kw_only=True)
 
     def __post_init__(self) -> None:
         _text(self.id, "qualification ID")
@@ -199,6 +203,27 @@ class Qualification:
         _names(self.withdrawn, "withdrawn result ID")
         if len({g.id for g in self.gates}) != len(self.gates):
             raise InvalidRequest("duplicate gate ID")
+        # Ordinary dataclass transitions retain this capture. Population changes
+        # need an explicit future policy-refresh boundary, not runtime row edits.
+        # This is API discipline over admitted facts, not a Python sandbox.
+        if self._captured_population is not None:
+            if (not isinstance(self._captured_population, ProfilePopulation)
+                    or self.population != self._captured_population):
+                raise InvalidRequest("captured profile population cannot be replaced or removed")
+        if self.population is not None:
+            if not isinstance(self.population, ProfilePopulation):
+                raise InvalidRequest("population must be a ProfilePopulation")
+            self.population.__post_init__()
+            if self.allow_empty != self.population.allow_empty:
+                raise InvalidRequest("empty-profile disposition differs from frozen policy")
+            active = {item.id: item for item in self.population.instances
+                      if item.requirement != "disabled"}
+            for gate in self.gates:
+                if gate.id not in active:
+                    raise InvalidRequest("runtime gate is outside the active frozen population")
+                if gate.required != (active[gate.id].requirement == "required"):
+                    raise InvalidRequest("runtime gate requirement differs from frozen policy")
+            object.__setattr__(self, "_captured_population", self.population)
         records = {r.id: r for r in self.results}
         if len(records) != len(self.results):
             raise InvalidRequest("duplicate result ID")
@@ -233,13 +258,33 @@ class GateEvaluation:
 class Evaluation:
     gates: tuple[GateEvaluation, ...]
     ready: bool
+    profile_id: str | None = None
+    missing_runtime: tuple[str, ...] = ()
+    disabled: tuple[str, ...] = ()
+    empty: bool = False
+    allow_empty: bool = False
+    reasons: tuple[str, ...] = ()
 
 
 def evaluate(qualification: Qualification) -> Evaluation:
     """Decide clearance without changing records or looking up external state."""
     if not isinstance(qualification, Qualification):
         raise InvalidRequest("evaluation requires a Qualification")
-    gates = {g.id: g for g in qualification.gates}
+    qualification.__post_init__()
+    admitted = {g.id: g for g in qualification.gates}
+    population = qualification.population
+    if population is None:
+        gates = admitted
+        missing_runtime = disabled = ()
+    else:
+        active = tuple(item for item in population.instances if item.requirement != "disabled")
+        missing_runtime = tuple(item.id for item in active if item.id not in admitted)
+        disabled = tuple(item.id for item in population.instances if item.requirement == "disabled")
+        # A missing projection is an unsatisfied obligation, never permission to
+        # infer an epoch, select a historical pass or admit complete inputs.
+        gates = {item.id: admitted[item.id] if item.id in admitted else Gate(
+            item.id, 0, Projection(complete=False), required=item.requirement == "required")
+                 for item in active}
     records = {r.id: r for r in qualification.results}
     # Process every node and edge, including optional and currently missing rows.
     # 'after' governs scheduling only; it does not invalidate an earlier result.
@@ -305,9 +350,13 @@ def evaluate(qualification: Qualification) -> Evaluation:
     if len(decisions) != len(gates):
         raise InvalidRequest("cyclic readiness or consumed-result dependencies")
     ready = (bool(gates) or qualification.allow_empty) and all(
-        decisions[g.id].ready for g in qualification.gates if g.required
+        decisions[g.id].ready for g in gates.values() if g.required
     )
-    return Evaluation(tuple(decisions[g.id] for g in qualification.gates), ready)
+    reasons = (() if gates else
+               ("empty_profile_allowed" if qualification.allow_empty else "empty_profile_forbidden",))
+    return Evaluation(tuple(decisions[name] for name in gates), ready,
+                      population.profile_id if population is not None else None,
+                      missing_runtime, disabled, not bool(gates), qualification.allow_empty, reasons)
 
 
 def _writable(qualification: Qualification, expected_revision: int | None) -> None:

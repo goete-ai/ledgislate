@@ -19,11 +19,16 @@ digests remain owned by sequences 02, 03 and 06.
 `Result` freezes its identity, gate, original candidate, epoch, outcome, input
 projection, contract, provenance and consumed selections. `Gate` carries the
 current projection, epoch, selected result and declared dependencies.
-`Qualification` contains the entire admitted gate population, including missing
-required and optional rows, and retained immutable results. The future policy
-resolver must provide that full population. An empty population is not ready
-unless explicitly admitted with `allow_empty=True`; that permission never means
-checks ran.
+`Qualification` contains admitted runtime gate rows and retained immutable
+results. Task 01.02's [profile resolver](profile-resolution.md) binds a separate
+complete frozen `population`; evaluation includes absent required and optional
+runtime rows and reports disabled optional instances separately. A bound
+qualification cannot replace its required flags or empty policy, remove the
+binding, or substitute another population through ordinary value replacement.
+Legacy unbound construction remains an explicit admitted-facts interface whose
+caller supplies the whole population. An empty population is not ready unless
+explicitly admitted with `allow_empty=True`; that permission never means checks
+ran. Bound values take this permission from the authored profile.
 
 `evaluate` returns separate outcome, applicability and readiness dimensions. A
 recorded pass can be stale, unknown, unavailable, withdrawn or reset-required.
@@ -107,7 +112,7 @@ of the foundation, not completion claims for entire system guarantees.
 | INV-01 | Original projected inputs control reuse; exact revert and failure barriers | Actual complete capture and rule admission |
 | INV-02 | Epoch mismatch and late results cannot undo reset | Tickets, import batches, concurrent publication |
 | INV-03 | Result identity, original candidate and origin stay immutable | Evidence/import provenance admission |
-| INV-04 | Unknown, incomplete and missing required inputs block readiness | Profile expansion and real input admission |
+| INV-04 | Unknown/incomplete inputs and missing required profile instances block readiness | Real input admission and stored case integration |
 | INV-05 | Consumed IDs/epochs and readiness are distinct | Authored dependency/certification policy |
 | INV-06 | Rejected reset proposal changes no input | Durable coherent generations and recovery |
 | INV-07 | Finalization requires bound verified facts and ordering | Actual adapters, publication races, reconciliation |

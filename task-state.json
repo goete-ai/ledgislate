@@ -42,6 +42,11 @@
       "task": "01.01",
       "reason": "Finish reopened parser literal handling and focused acceptance regressions",
       "at_commit": "63612e2276995de4baa395fb68549bb14e40da9b"
+    },
+    {
+      "task": "01.02",
+      "reason": "Begin implementation",
+      "at_commit": "8f99c80ee17b984c69793f038e156aee53f44b35"
     }
   ],
   "removed": {},
@@ -111,6 +116,14 @@
         "digest": "81833ad7853631c33c8d542150d2b6cf4142e1a1bf8e20e0b7ae70aaf36729f9",
         "recorded_at": "2026-10-03T23:06:54+00:00",
         "head": "63612e2276995de4baa395fb68549bb14e40da9b"
+      }
+    ],
+    "01.02": [
+      {
+        "cycle": "122971fd94524d7489b98e3edbf41878",
+        "digest": "6787cf2cb6e099f4bf7418b4f7e27659267e5d2aeca8806d5e6df2a543e58a63",
+        "recorded_at": "2026-10-03T23:22:18+00:00",
+        "head": "8f99c80ee17b984c69793f038e156aee53f44b35"
       }
     ]
   },
@@ -380,6 +393,42 @@
       "head": "63612e2276995de4baa395fb68549bb14e40da9b",
       "completion_count": 1,
       "lifecycle_count": 1,
+      "complete": false
+    },
+    {
+      "operation_id": "ef3f951c4e464d44b855139bd45afb12",
+      "task": "01.02",
+      "message": "Begin implementation of 01.02 at HEAD 8f99c80ee17b984c69793f038e156aee53f44b35.\n\nRead README.md, the complete TASKS.md item and live `../queuetie/queuetie --root . status 01.02 --context`, plus format/domain-model/configuration/requirements and implementation/testing guidance. Native status confirms 01.01 complete, no outstanding prerequisite and pending 01.02. Selected with `../queuetie/queuetie --root . select 01.02 --reason \"Begin implementation\"` (exit 0). Initial working tree was clean.\n\nImplementation decisions within this item's existing scope: extend strict authored metadata with explicit gate matrix axes, profile requirement dispositions and an explicit empty-profile flag; freeze selected definition membership and deterministic exact instance identities; retain disabled optional members visibly and refuse missing definitions or weakening required definitions. Connect population inspection to the shared domain evaluator so absent required runtime rows cannot silently disappear. Keep graph mapping, semantic policy revision, public authoring, storage and release/platform acceptance with their existing task owners. Development Queuetie remains external and is not a runtime dependency.\n\nVerification will use retained focused parser/schema/resolution/inspection tests and affected architecture/import guards with an independently enumerated inventory. No new runtime/platform result is claimed yet. No blocking prerequisite is currently missing.\n",
+      "digest": "ff84a7ef3f35a2156117cb076606720957bf7ca1354f7b2bec326034663fa170",
+      "request_id": null,
+      "recorded_at": "2026-10-03T23:14:24+00:00",
+      "head": "8f99c80ee17b984c69793f038e156aee53f44b35",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "e6b0f80b9f12494095573b07fc7a12d7",
+      "task": "01.02",
+      "message": "Implemented the scoped production changes for 01.02: strict gate matrix/profile requirement and empty-policy metadata; deterministic complete Cartesian resolution; frozen exact member/instance/action values; explicit service binding; full-population enforcement in shared evaluation and action preparation; and preservation of the binding across recording/reset and ordinary replacements. Missing active rows remain visible, with absent required rows blocking readiness. Disabled optional members remain visible separately. Added independent schema, resolution and shared-domain regression suites.\n\nReview found that a wrapper-only readiness check would leave existing action preparation able to trust truncated runtime populations. The production design therefore carries the frozen population in Qualification and enforces it in the common evaluator. Reviewed authored graph metadata remains captured, and binding explicitly refuses unmapped dependencies until 01.03 instead of silently dropping them. Unbound low-level construction remains the existing trusted admitted-facts boundary; no new public CLI/API capability or durable storage operation is claimed.\n\nUpdated runtime/design/testing documentation, package source manifest and the R01 ownership/test crosswalk. Source changes moved the evaluator's initial row dictionary and final aggregation, so the existing INV-10/11/12 exact negative-control targets in tools/run_domain_checks.py were updated without weakening their independent assertions. Relevant old domain/bootstrap regression and mutation checks will be rerun alongside the new focused rows. Source-scanned test IDs are retained as an explicit static inventory independent of unittest discovery and production expected results; no execution has yet been counted as passing.\n",
+      "digest": "4cb72d91b74350c1bf1489474fa25374b6829540a0645d087f8a4aadc629f2c8",
+      "request_id": null,
+      "recorded_at": "2026-10-03T23:18:23+00:00",
+      "head": "8f99c80ee17b984c69793f038e156aee53f44b35",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "998ea2d3cbf4484ebe7fbc1b74b03898",
+      "task": "01.02",
+      "message": "Focused acceptance passed on the captured production implementation:\n\n`python3 -B tools/run_checks.py --root . --output-dir verification/01.02/attempt-001 --input src --input tests --input tools --input spec --input doc --input examples --input README.md --input MANIFEST.in --input pyproject.toml --input TASKS.md --input TODO.md --input DONE.md --input verification/README.md --input verification/01.02/expected-ids.json --expected-ids verification/01.02/expected-ids.json --module test_catalogue_parser --module test_catalogue_editing --module test_catalogue_files --module test_catalogue_literals --module test_profile_schema --module test_profile_resolution --module test_profile_contracts --module test_architecture_cli.ArchitectureCommand.test_all_checks_run_through_public_command --timeout 120`\n\nExit 0: 183 expected/discovered/started/executed methods passed (110 catalogue regressions, 72 new profile methods and one actual architecture command). Required rows have no missing, skipped, unavailable, error or protocol-invalid result. Report, raw events, process artifacts, exact input objects and harness snapshots remain in attempt-001.\n\n`python3 -B tools/run_domain_checks.py --output-dir verification/01.02/domain-regression-001`\n\nExit 0: 87 domain methods and 12 source bootstrap methods passed, including positive-controlled import guards. All 12 deliberate invariant mutations ran their intended witness and produced one assertion failure each (not import errors, skips or zero tests), so all controls were detected. Exact source/mutated inputs, worker commands, reports and logs remain in domain-regression-001. Original I01–I40 fixtures and replay seeds 7, 41, 20261003 (200 transitions each) remain unchanged. Both runs report unchanged relevant inputs. Executed macos-host-a / CPython 3.14.5; no other platform/interpreter or installed/Git workflow is claimed.\n\nIndependent read-only acceptance review found no remaining item-level gap. Evidence integrity review and final native strict/generated checks remain before closure. No required environment is unavailable. One ad-hoc report-display command incorrectly sliced the dictionary of negative controls and exited with KeyError after printing data; the corrected read-only display succeeded. This was an inspection-script error, not a test result or modification; both retained verification attempts above passed and their outputs were not overwritten.\n",
+      "digest": "5999f05c95e3366ca646234e5159f4a6e36f6b3909403e559b16d1a6967f8a22",
+      "request_id": null,
+      "recorded_at": "2026-10-03T23:19:41+00:00",
+      "head": "8f99c80ee17b984c69793f038e156aee53f44b35",
+      "completion_count": 0,
+      "lifecycle_count": 0,
       "complete": false
     }
   ]

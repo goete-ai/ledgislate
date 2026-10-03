@@ -7,6 +7,7 @@
       "requirement": "Readable catalogue and native implementation tracker",
       "implementation_tasks": [
         "01.01",
+        "01.02",
         "01.05"
       ],
       "documents": [
@@ -17,13 +18,18 @@
       "required": true,
       "verification_tasks": [
         "01.01",
+        "01.02",
         "01.05",
         "G01.1"
       ],
       "test_references": [
         {
           "id": "tests/test_catalogue_parser.py::CatalogueParser.test_repository_example",
-          "scope": "Authored Markdown parser subset; profile resolution and complete authoring proposals remain planned"
+          "scope": "Authored Markdown parser subset; complete authoring proposals remain planned"
+        },
+        {
+          "id": "tests/test_profile_resolution.py::ProfileQualification.test_runtime_row_omission_does_not_remove_required_matrix_obligation",
+          "scope": "Frozen authored profile population and missing required runtime rows; stored/public lifecycle remains planned"
         }
       ]
     },

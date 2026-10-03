@@ -228,3 +228,14 @@ policy refresh and durable publication acceptance. Run affected runtime import,
 document-link, requirement and bootstrap guards with the item evidence. A source
 parser pass does not qualify the later installed catalogue sequence or release
 platform matrix.
+
+## Profile population checks
+
+Task 01.02's `test_profile_schema`, `test_profile_resolution` and
+`test_profile_contracts` check the production schema, exact Cartesian populations,
+stable IDs and shared qualification/action enforcement. Independent expectations
+cover separate/shared profiles, missing definitions, disabled optional members,
+missing required runtime rows, explicit empty policy and immutable snapshots.
+Run affected catalogue/domain regressions and current architecture/import guards
+with these rows through the [retained harness](verification-harness.md).
+These focused rows do not replace G01.1, installed workflows or release platforms.

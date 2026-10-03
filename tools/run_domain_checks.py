@@ -49,14 +49,14 @@ MUTANTS = (
      ACTION_TEST + "test_frozen_receipt_preserves_original_result_and_qualification"),
     ("INV-09", CONTRACTS, "elif result.id in unavailable:", "elif False:",
      TEST + "test_missing_evidence_never_becomes_available_by_inspection"),
-    ("INV-10", CONTRACTS, "    gates = {g.id: g for g in qualification.gates}",
+    ("INV-10", CONTRACTS, "    admitted = {g.id: g for g in qualification.gates}",
      '    object.__setattr__(qualification, "revision", qualification.revision + 1)\n'
-     "    gates = {g.id: g for g in qualification.gates}", TEST + "test_inspection_is_read_only"),
-    ("INV-11", CONTRACTS, "decisions[g.id].ready for g in qualification.gates if g.required",
-     "decisions[g.id].ready for g in qualification.gates[:-1] if g.required",
+     "    admitted = {g.id: g for g in qualification.gates}", TEST + "test_inspection_is_read_only"),
+    ("INV-11", CONTRACTS, "decisions[g.id].ready for g in gates.values() if g.required",
+     "decisions[g.id].ready for g in list(gates.values())[:-1] if g.required",
      TEST + "test_last_required_gate_cannot_be_dropped"),
-    ("INV-12", CONTRACTS, "    gates = {g.id: g for g in qualification.gates}",
-     '    open(".git/HEAD")\n    gates = {g.id: g for g in qualification.gates}',
+    ("INV-12", CONTRACTS, "    admitted = {g.id: g for g in qualification.gates}",
+     '    open(".git/HEAD")\n    admitted = {g.id: g for g in qualification.gates}',
      TEST + "test_domain_needs_no_git_or_local_files"),
 )
 

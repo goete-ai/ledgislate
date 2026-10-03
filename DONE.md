@@ -617,3 +617,66 @@ Evidence reuse and limitations: all catalogue behavior and affected current guar
 Executed platform: macos-host-a, CPython 3.14.5, Git 2.54.0. Runtime syntax and APIs remain Python 3.11+ standard library; no new dependency or Queuetie embedding. Only the recorded platform/interpreter was executed. The file adapter remains a cooperating-author atomic single-file operation, with ordinary-mode guarantees and explicit refusal of symlinks, hardlinks, special bits and detected extended attributes; unexposed ACLs, hostile concurrency and durable ledger publication are outside its supported contract. Profile/matrix resolution, graph/policy semantics, public authoring and G01.1 remain pending with their native owners. No release or later sequence is completed by this note.
 <!-- /task-completion: 01.01 cycle=42c9a34e4fcb4faabfdf55cb64287485 81833ad7853631c33c8d542150d2b6cf4142e1a1bf8e20e0b7ae70aaf36729f9 -->
 
+<a id="todo-01-02"></a>
+## 01.02 — Resolve action profiles and explicit gate instance populations
+
+### Completion recorded 2026-10-03T23:22:18+00:00
+
+Canonical task: [01.02](TASKS.md#todo-01-02). Recorded at HEAD `8f99c80ee17b984c69793f038e156aee53f44b35`.
+
+<!-- task-completion: 01.02 cycle=122971fd94524d7489b98e3edbf41878 6787cf2cb6e099f4bf7418b4f7e27659267e5d2aeca8806d5e6df2a543e58a63 -->
+Complete 01.02: Resolve action profiles and explicit gate instance populations.
+
+Implementation
+
+Extended the production lossless catalogue parser with strict optional gate matrix metadata, profile requirement dispositions and explicit allow_empty policy. New schema values are deeply immutable and canonically ordered; missing fields retain conservative defaults. Empty matrix objects/axes, duplicate keys/values, malformed Unicode, wrong types and unknown fields reject. Localized edits preserve the new semantic fields and unrelated original bytes.
+
+Added domain.population and domain.profiles. Resolution reparses the captured catalogue to reject forged values, selects only the exact named profile and definitions, refuses unknown members/overrides, and expands every Cartesian matrix cell independently of host availability or observed results. Required definitions cannot be downgraded or disabled. Optional definitions can be strengthened or explicitly disabled; disabled membership and instances remain visible. Stable IDs preserve bare singleton IDs and encode canonical dimension pairs with collision-free UTF-8 percent encoding, without Unicode normalization. Gate/axis/value order and unrelated profile additions do not change identities. Resolved snapshots retain complete original definitions, descriptions and dependency declarations.
+
+Added services.profiles.resolve_profile and bind_profile as internal pure proposal services. The complete population is bound into Qualification rather than inferred from runtime rows. Shared evaluate includes every active captured instance, reports missing runtime rows and disabled instances, and blocks readiness for absent required rows. Empty/all-disabled populations require explicit authored permission and report empty_profile_allowed or empty_profile_forbidden. Ordinary dataclass transitions cannot remove/substitute captured population, weaken requirement flags or override the empty policy. Existing record/reset preserve the binding. Existing action preparation invokes the same full evaluation and verifies the authored action kind. Template checkboxes never supply results. These are executed production functions, not reference-model-only behavior.
+
+Updated README, format/configuration/domain/architecture/testing guidance, the new doc/profile-resolution.md, documentation index, source distribution manifest and R01 ownership/test references. Existing domain negative-control anchors INV-10/11/12 were adapted to the evaluator's new admitted/full-population dictionaries without weakening their intended assertions. Runtime additions use only Python 3.11-compatible standard-library syntax/APIs and do not import or embed development Queuetie.
+
+Focused acceptance, run from the repository root
+
+`python3 -B tools/run_checks.py --root . --output-dir verification/01.02/attempt-001 --input src --input tests --input tools --input spec --input doc --input examples --input README.md --input MANIFEST.in --input pyproject.toml --input TASKS.md --input TODO.md --input DONE.md --input verification/README.md --input verification/01.02/expected-ids.json --expected-ids verification/01.02/expected-ids.json --module test_catalogue_parser --module test_catalogue_editing --module test_catalogue_files --module test_catalogue_literals --module test_profile_schema --module test_profile_resolution --module test_profile_contracts --module test_architecture_cli.ArchitectureCommand.test_all_checks_run_through_public_command --timeout 120`
+
+Exit 0. All 183 independently inventoried, discovered, started and executed methods passed: 110 existing catalogue methods, 16 profile schema methods, 37 profile resolution/service methods, 19 population/shared-domain methods and the actual public architecture-check command. No required missing, unexpected, skipped, unavailable, errored, timed-out or protocol-invalid row. Source/workspace/harness inputs and protected tracker bytes remained unchanged during execution. The source-scanned static expected inventory is independent of unittest discovery and does not compute production expected values; assertions use authored exact populations, IDs, outcomes and byte-preservation expectations.
+
+Inputs include complete runtime/test/tool/spec/document/example trees and the individually listed project/tracker files. Tests run against retained reconstructed copies. Actual argv/cwd, interpreter/OS/Git identities, raw events and process outputs are in verification/01.02/attempt-001/report.json, events.jsonl, inputs, harness-inputs, process and artifacts. The architecture command checks current runtime imports, local links, requirement/test ownership and public report contracts. Report SHA-256: 820c09f3b85c2fc0528dbbfe45ae1a59be42c937835715256b480750f1700ed3.
+
+Affected domain/bootstrap regressions and negative controls
+
+`python3 -B tools/run_domain_checks.py --output-dir verification/01.02/domain-regression-001`
+
+Exit 0. All 87 production domain methods and 12 source bootstrap methods passed with no failures, errors or skips. Bootstrap checks include independently controlled import and no-side-effect guards for the current module population. I01–I40 fixture meanings are preserved; replay uses retained seeds 7, 41 and 20261003 with 200 transitions per seed. All 12 deliberate invariant mutations executed their independently authored baseline-passing witness and each produced exactly one assertion failure, with no import error, skip or zero-test substitute. Negative-control nonpassing logs remain retained rather than relabeled as ordinary successful test executions.
+
+The runner retained 75 exact source/test/spec/design/build-metadata inputs and reports unchanged input bytes. Its manifest and report identify every path/hash. Evidence is in verification/01.02/domain-regression-001/report.json, inputs, domain, bootstrap and negative-controls (including actual mutated source and tracebacks). Report SHA-256: 32177d4dbc2c8c36667abfece1817473c1343a6d2a0e3090c279102b2ca2a69e. This is a focused source/domain regression run, not an installed distribution or real Git qualification run.
+
+Evidence integrity and final checks
+
+`python3 -B verification/01.02/review_evidence.py > verification/01.02/review-evidence.json 2> verification/01.02/review-evidence-attempt-001.log`
+
+This first audit exited 1 because its display/consistency logic assumed process/result.json exactly equaled the report's process subobject. The retained result correctly also contains outcome=passed. The failed audit script bytes and traceback are retained in review-evidence-attempt-001.py.input and review-evidence-attempt-001.log. No runtime result or input was changed.
+
+`python3 -B verification/01.02/review_evidence.py > verification/01.02/review-evidence.json 2> verification/01.02/review-evidence-attempt-002.log`
+
+After correcting the audit to validate the report fields plus the additional outcome, exit 0. It independently checked 183 focused methods and 780 raw events; 152 retained object references; 142 current nontracker file bytes/modes and 22 directories with complete selected-tree inventories; all 75 retained domain inputs against current bytes and the focused snapshot; 87 domain and 12 bootstrap method inventories/outcomes; and all 12 exact mutation inputs, baseline witnesses and actual assertion-failure logs. Native lifecycle files are excluded only from the later current-input comparison; they were protected and unchanged during the test run. Audit report SHA-256: fdb2c7cf1730c44d0bf7815baa83414d06435ca3e1b2f98ee73cb72e27534480. This is an integrity audit, not another application/platform execution.
+
+An earlier ad-hoc report-display command failed with KeyError because it sliced a dictionary of controls; a corrected read-only display succeeded. This inspection-only mistake is recorded in progress-003.md and did not change or invalidate either retained application run. Every application acceptance attempt for this item passed on its first run; the actual negative-control failures and audit failure are preserved separately.
+
+`git diff --check > verification/01.02/diff-check.txt` exited 0.
+
+`../queuetie/queuetie --root . check --strict-evidence --generated > verification/01.02/tracker-before-completion.txt` exited 0 with no warnings.
+
+`../queuetie/queuetie --root . status 01.02 --context > verification/01.02/status-before-completion.txt` exited 0: required 01.01 complete; no outstanding prerequisite. Selection and meaningful implementation/verification progress were recorded with native select/note and actual UTF-8 progress-001.md through progress-003.md. Post-completion status and strict/generated receipts will be retained after native done. Task definitions, stable IDs and sequence membership have not been manually changed.
+
+Scope and limitations
+
+Executed environment: macos-host-a, CPython 3.14.5 and Git 2.54.0. No other platform/interpreter was executed or claimed. Matrix values are authored environment identities, not evidence those platforms ran tests. Required 01.02 checks have no missing environment prerequisite. All 282 ordinary source test methods passed; 12 separately counted deliberate mutation failures were detected.
+
+This item resolves complete populations and guards pure admitted qualification facts. Source parsing alone does not activate policy. The service retains graph metadata but explicitly refuses binding unmapped authored dependencies until 01.03; it also rejects invented runtime edges for a dependency-free profile. Semantic policy revisions/refresh, actual case storage, runtime capture/admission, full public API/CLI authoring and G01.1's integrated catalogue acceptance remain their native owners. Low-level unbound Qualification construction remains an explicitly admitted-facts interface; these Python value guards are not a hostile-code sandbox. Missing runtime rows are read-only obligations, not invented persistent epochs or writable input captures.
+
+No installed artifact, real Git workflow, later sequence gate or unexecuted release-platform row is counted as passed here. Earlier foundation artifacts retain their historical input identity; no claim is made that they contain this new implementation. Independent acceptance review and current-input evidence audit found no remaining item-level acceptance obligation or blocker. No criterion was deferred or weakened to close 01.02. Changes remain uncommitted pending a separate commit request.
+<!-- /task-completion: 01.02 cycle=122971fd94524d7489b98e3edbf41878 6787cf2cb6e099f4bf7418b4f7e27659267e5d2aeca8806d5e6df2a543e58a63 -->
+

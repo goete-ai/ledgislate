@@ -105,7 +105,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-01-02"></a>
 
-- [ ] **01.02 — Resolve action profiles and explicit gate instance populations**
+- [x] **01.02 — Resolve action profiles and explicit gate instance populations**
 
 <!-- task: {"requires": ["01.01"], "after": [], "priority": 20, "unit": null} -->
 

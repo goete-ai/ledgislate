@@ -70,6 +70,9 @@ class PreparedAction:
             raise InvalidRequest("action descriptor is required")
         if not isinstance(self.qualification, Qualification):
             raise InvalidRequest("qualification is required")
+        if (self.qualification.population is not None
+                and self.descriptor.kind != self.qualification.population.action):
+            raise Conflict("action kind differs from the captured profile action")
         if self.descriptor.candidate_id != self.qualification.candidate.id:
             raise Conflict("action candidate differs from the qualification candidate")
         if self.qualification.closed:

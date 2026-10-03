@@ -1,11 +1,12 @@
 # Ledgislate — qualification that stays attached to the right change
 
-**Delivery: package foundations, domain contracts and catalogue parsing, version 0.1.0.**
+**Delivery: package foundations, domain contracts and profile resolution, version 0.1.0.**
 The installable `ledgislate` package provides help, version and capability queries,
 an immutable introspection API and typed errors. Its internal domain layer also
 implements qualification evaluation, result recording, epoch resets and action
 qualification over explicitly supplied immutable facts. Internal catalogue services
-also parse authored gate/profile Markdown and make validated localized file edits.
+also parse authored gate/profile Markdown, make validated localized file edits,
+and resolve frozen profile populations with explicit matrix instances.
 Ledger, evidence and Git operations remain planned work and are rejected by the
 CLI. The repository also contains native
 Queuetie tracker files, design contracts, examples and an independent specification
@@ -95,8 +96,12 @@ Task 01.01 supplies a [lossless catalogue parser](doc/catalogue-parser.md), immu
 byte spans, strict gate/profile metadata and validated edits to explicitly selected
 files. Code-fence examples remain prose; template checkboxes never record runtime
 completion. Edits preserve unrelated bytes and ordinary file modes, and invalid
-metadata rejects before publication. Profile resolution, graph validation, policy
-activation and public authoring commands remain subsequent implementation work.
+metadata rejects before publication. Task 01.02 adds
+[frozen profile resolution](doc/profile-resolution.md): explicit matrix expansion,
+required/optional/disabled dispositions and population-bound domain evaluation.
+Missing required runtime rows remain obligations, and empty populations require
+an explicit authored policy. Graph validation, policy activation and public
+authoring commands remain subsequent implementation work.
 
 ## Contents
 

@@ -22,7 +22,7 @@ into a second completion tracker.
 
 | ID | Required capability | Implementation owners | Planned verification | Verification owners | Delivered test references (limited scope) |
 |---|---|---|---|---|---|
-| R01 | Readable catalogue and native implementation tracker | 01.01, 01.05 | Lossless parser and native tracker checks | 01.01, 01.05, G01.1 | tests/test_catalogue_parser.py::CatalogueParser.test_repository_example — Authored Markdown parser subset; profile resolution and complete authoring proposals remain planned |
+| R01 | Readable catalogue and native implementation tracker | 01.01, 01.02, 01.05 | Lossless parser and native tracker checks | 01.01, 01.02, 01.05, G01.1 | tests/test_catalogue_parser.py::CatalogueParser.test_repository_example — Authored Markdown parser subset; complete authoring proposals remain planned; tests/test_profile_resolution.py::ProfileQualification.test_runtime_row_omission_does_not_remove_required_matrix_obligation — Frozen authored profile population and missing required runtime rows; stored/public lifecycle remains planned |
 | R02 | Local workspace state and evidence outside Git | 02.02, 03.02 | No evidence Git commits/refs and external root checks | 02.02, 03.02, G02.1, G03.1 | None yet |
 | R03 | Stable qualification cases and candidate revisions | 05.01, 03.06 | Multiple immutable candidate histories | 05.01, 03.06, G05.1, G03.1 | tests/test_domain_contracts.py::DomainContracts.test_candidate_identity_is_not_projection_equality — Pure candidate identity; persistent case histories remain planned |
 | R04 | Exact effective staged/commit inputs | 03.03, 12.01 | Partial staging and actual commit mode matrix | 03.03, 12.01, G03.1, G12.1, 19.03 | None yet |

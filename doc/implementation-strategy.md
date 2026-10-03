@@ -68,9 +68,11 @@ strict gate/profile schemas, immutable byte spans and localized edits through an
 explicit file adapter. Full post-edit parsing, unrelated byte preservation and
 ordinary permission-mode checks establish this member's boundary. Template boxes
 remain display text; reading declarations does not activate policy or execute an
-action. Profile population, graph validation, policy revision and complete public
-authoring proposals remain tasks 01.02–01.05, and G01.1 still requires their
-integrated acceptance.
+action. Task 01.02 adds full profile population resolution, explicit environment
+matrices and requirement dispositions, with binding enforced by shared domain
+evaluation. Graph validation, policy revision and complete public authoring
+proposals remain tasks 01.03–01.05, and G01.1 still requires their integrated
+acceptance. See [profile resolution](profile-resolution.md).
 
 ## Delivery increments
 

@@ -50,6 +50,13 @@ or publishing ledger generations. The [catalogue contract](catalogue-parser.md)
 defines their grammar, mode guarantees and concurrency limits. Full authoring
 operations will use the shared durable publication path when storage is available.
 
+Task 01.02 adds immutable population values in `domain.population`, complete
+profile expansion in `domain.profiles`, and explicit resolution/binding proposals
+in `services.profiles`. Shared qualification evaluation and action preparation
+enforce the captured population, including missing runtime rows. See
+[profile resolution](profile-resolution.md) for schema, identity and empty-profile
+rules. Binding is pure; it does not activate or durably publish policy.
+
 Task 00.03's `tools/checks` package is development infrastructure outside the runtime
 layers. Its isolation, process and reporting helpers observe real files/processes
 and unittest events without importing ledger state or Queuetie. The runner freezes

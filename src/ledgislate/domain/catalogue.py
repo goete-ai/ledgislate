@@ -67,6 +67,7 @@ class GateDefinition:
     title_span: SourceSpan
     metadata_span: SourceSpan
     description_span: SourceSpan
+    matrix: tuple[tuple[str, tuple[str, ...]], ...] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,6 +82,8 @@ class ProfileDefinition:
     title_span: SourceSpan
     metadata_span: SourceSpan
     description_span: SourceSpan
+    requirements: tuple[tuple[str, str], ...] = ()
+    allow_empty: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,6 +103,7 @@ class _Line:
 
 _GATE_ID = re.compile(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*\Z")
 _PROFILE_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
+_MATRIX_AXIS = re.compile(r"[a-z][a-z0-9_-]*\Z")
 _GATE_HEADER = re.compile(r" {0,3}- \[([ xX])\] \*\*([^\s]+) — (.+)\*\*[ \t]*\Z")
 _PROFILE_HEADER = re.compile(r" {0,3}## Profile ([^\s]+) — (.+?)[ \t]*\Z")
 _GATE_LIKE = re.compile(r" {0,3}[-+*][ \t]+\[[^\]]*\]")
@@ -114,9 +118,10 @@ _PARAGRAPH_BREAK = re.compile(
 )
 _LIST_ITEM = re.compile(r" {0,3}(?:[-+*]|[0-9]{1,9}[.)])[ \t]+")
 _QUOTE = re.compile(r" {0,3}>[ \t]?(.*)\Z")
-_GATE_FIELDS = frozenset({"id", "required", "requires", "after", "consumes", "inputs", "evidence"})
-_PROFILE_FIELDS = frozenset({"id", "action", "gates"})
+_GATE_FIELDS = frozenset({"id", "required", "requires", "after", "consumes", "inputs", "evidence", "matrix"})
+_PROFILE_FIELDS = frozenset({"id", "action", "gates", "requirements", "allow_empty"})
 _EVIDENCE_KINDS = frozenset({"message", "file", "directory", "execution"})
+_REQUIREMENT_KINDS = frozenset({"required", "optional", "disabled"})
 
 
 def _error(message: str, source: bytes, offset: int) -> CatalogueError:
@@ -322,6 +327,34 @@ def _inputs(value: object, source: bytes, offset: int) -> InputContract:
     return InputContract(mode=mode, **values)
 
 
+def _matrix(value: object, source: bytes, offset: int
+            ) -> tuple[tuple[str, tuple[str, ...]], ...]:
+    if not isinstance(value, dict) or not value:
+        raise _error("gate matrix must be a nonempty object", source, offset)
+    axes = []
+    for name, raw_values in value.items():
+        if not _MATRIX_AXIS.fullmatch(name):
+            raise _error("matrix axis names must match [a-z][a-z0-9_-]*", source, offset)
+        values = _string_list(raw_values, f"matrix.{name}", source, offset)
+        if not values:
+            raise _error(f"matrix.{name} must contain at least one value", source, offset)
+        axes.append((name, tuple(sorted(values))))
+    return tuple(sorted(axes))
+
+
+def _requirements(value: object, source: bytes, offset: int) -> tuple[tuple[str, str], ...]:
+    if not isinstance(value, dict):
+        raise _error("profile requirements must be an object", source, offset)
+    requirements = []
+    for identity, disposition in value.items():
+        if not _valid_id(identity):
+            raise _error("profile requirements contains an invalid gate ID", source, offset)
+        if not isinstance(disposition, str) or disposition not in _REQUIREMENT_KINDS:
+            raise _error("profile requirements values must be required, optional or disabled", source, offset)
+        requirements.append((identity, disposition))
+    return tuple(sorted(requirements))
+
+
 def _definition(kind: str, identity: str, title: str, checked: bool, metadata: dict,
                 source: bytes, header: SourceSpan, title_span: SourceSpan,
                 comment: SourceSpan) -> GateDefinition | ProfileDefinition:
@@ -339,13 +372,19 @@ def _definition(kind: str, identity: str, title: str, checked: bool, metadata: d
             raise _error("profile action must not contain whitespace", source, comment.start)
         gates = _string_list(data.get("gates"), "profile gates", source, comment.start,
                              identities=True)
-        return ProfileDefinition(**common, action=action, gates=gates)
+        requirements = _requirements(data.get("requirements", {}), source, comment.start)
+        allow_empty = data.get("allow_empty", False)
+        if type(allow_empty) is not bool:
+            raise _error("profile allow_empty must be a boolean", source, comment.start)
+        return ProfileDefinition(**common, action=action, gates=gates,
+                                 requirements=requirements, allow_empty=allow_empty)
     required = data.get("required", True)
     if type(required) is not bool:
         raise _error("gate required must be a boolean", source, comment.start)
     edges = {name: _string_list(data.get(name, []), name, source, comment.start,
                                identities=True) for name in ("requires", "after", "consumes")}
     inputs = _inputs(data["inputs"], source, comment.start) if "inputs" in data else InputContract()
+    matrix = _matrix(data["matrix"], source, comment.start) if "matrix" in data else None
     evidence = EvidencePolicy()
     if "evidence" in data:
         value = _object(data["evidence"], frozenset({"accept"}), "evidence", source, comment.start)
@@ -354,7 +393,7 @@ def _definition(kind: str, identity: str, title: str, checked: bool, metadata: d
             raise _error("unknown evidence acceptance kind", source, comment.start)
         evidence = EvidencePolicy(accept)
     return GateDefinition(**common, template_checked=checked, required=required,
-                          inputs=inputs, evidence=evidence, **edges)
+                          inputs=inputs, evidence=evidence, matrix=matrix, **edges)
 
 
 def _metadata(lines: tuple[_Line, ...], index: int, kind: str, source: bytes
@@ -604,5 +643,5 @@ def _meaning(value: GateDefinition | ProfileDefinition) -> tuple:
     common = (value.id, value.title, value.description)
     if isinstance(value, GateDefinition):
         return common + (value.template_checked, value.required, value.requires, value.after,
-                         value.consumes, value.inputs, value.evidence)
-    return common + (value.action, value.gates)
+                         value.consumes, value.inputs, value.evidence, value.matrix)
+    return common + (value.action, value.gates, value.requirements, value.allow_empty)

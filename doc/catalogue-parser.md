@@ -1,6 +1,7 @@
 # Lossless authored catalogue parsing
 
-Task 01.01 implements parsing and localized edits of supplied `GATES.md` bytes.
+Task 01.01 implements parsing and localized edits of supplied `GATES.md` bytes;
+01.02 extends metadata for [frozen profile resolution](profile-resolution.md).
 The parser admits authored definitions; it does not resolve profiles, validate
 dependency graphs, create qualifications or interpret checked templates as results.
 Those operations retain their own implementation and acceptance owners.
@@ -101,8 +102,8 @@ Wrong types and explicit `null` never invoke defaults.
 
 | Object | Required fields | Optional fields and meaning |
 |---|---|---|
-| Gate | `id` matching its heading | `required`: boolean, defaults to `true`; `requires`, `after`, `consumes`: arrays of distinct gate IDs, default empty; `inputs`; `evidence` |
-| Profile | `id`, nonblank whitespace-free `action`, `gates` array of distinct gate IDs | None in this parser version |
+| Gate | `id` matching its heading | `required`: boolean, defaults to `true`; `requires`, `after`, `consumes`: arrays of distinct gate IDs, default empty; `inputs`; `evidence`; `matrix` |
+| Profile | `id`, nonblank whitespace-free `action`, `gates` array of distinct gate IDs | `requirements`: gate-ID to `required`/`optional`/`disabled` mapping; `allow_empty`: boolean, defaults to `false` |
 | Inputs | `mode`: `candidate`, `declared` or `artifact` | `sets`, `context`, `artifacts`: arrays of distinct nonblank whitespace-free strings, subject to the mode rules below |
 | Evidence | `accept`: array of distinct attachment kinds | None; kinds are `message`, `file`, `directory`, `execution` |
 
@@ -115,10 +116,17 @@ empty arrays and does not resolve any of these names against configuration.
 
 Omitted `evidence` remains unspecified, represented by `accept=None`; it does not
 authorize every evidence kind. Explicit empty acceptance arrays remain empty.
-Profile gate arrays may be empty syntactically, but this establishes no empty
-profile readiness policy. Action names and dependency references remain inert
-declarations. Resolution, matrix schema, required instance populations and graph
-semantics belong to subsequent tasks; unsupported fields reject today.
+Profile gate arrays may be empty syntactically, but only an explicit
+`allow_empty=true` permits an empty resolved active population to be ready.
+The profile resolver enforces membership and requirement dispositions; syntax
+parsing alone does not resolve references or activate policy. Gate `matrix`
+objects must have at least one axis named with `[a-z][a-z0-9_-]*`, each containing
+a nonempty array of distinct nonblank Unicode values without whitespace or
+controls. Axes and values are represented as sorted immutable tuples while
+original source bytes remain unchanged. Missing matrix means one singleton.
+The [resolution contract](profile-resolution.md) specifies expansion and IDs.
+Action names and dependency references remain inert declarations; graph mapping
+and validation remain subsequent work. Unsupported fields still reject.
 
 Raw `<!--` or `--` inside metadata is unsafe comment content and rejects.
 Represent delimiter-like values with JSON Unicode escapes, such as `\u003c` and
