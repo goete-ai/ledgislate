@@ -55,7 +55,11 @@ profile expansion in `domain.profiles`, and explicit resolution/binding proposal
 in `services.profiles`. Shared qualification evaluation and action preparation
 enforce the captured population, including missing runtime rows. See
 [profile resolution](profile-resolution.md) for schema, identity and empty-profile
-rules. Binding is pure; it does not activate or durably publish policy.
+rules. Task 01.03 adds `domain.graphs` and maps exact authored relationships
+into the captured qualification graph. Shared evaluation exposes typed blocking
+edges and uses separate readiness and execution orders. See
+[dependency graphs](dependency-graphs.md). Binding is pure; it does not activate
+or durably publish policy.
 
 Task 00.03's `tools/checks` package is development infrastructure outside the runtime
 layers. Its isolation, process and reporting helpers observe real files/processes

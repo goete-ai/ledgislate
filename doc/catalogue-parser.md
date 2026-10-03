@@ -125,8 +125,9 @@ a nonempty array of distinct nonblank Unicode values without whitespace or
 controls. Axes and values are represented as sorted immutable tuples while
 original source bytes remain unchanged. Missing matrix means one singleton.
 The [resolution contract](profile-resolution.md) specifies expansion and IDs.
-Action names and dependency references remain inert declarations; graph mapping
-and validation remain subsequent work. Unsupported fields still reject.
+Action names and dependency references remain inert during parsing; task 01.03
+performs [graph mapping and validation](dependency-graphs.md) during profile
+resolution. Unsupported fields still reject.
 
 Raw `<!--` or `--` inside metadata is unsafe comment content and rejects.
 Represent delimiter-like values with JSON Unicode escapes, such as `\u003c` and

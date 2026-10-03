@@ -12,6 +12,7 @@ Start with pitch, vision, glossary and architecture. Read reset, invalidation an
 - [Proposed CLI](cli.md)
 - [Configuration and precedence](configuration.md)
 - [Starting architectural decisions](decisions.md)
+- [Dependency and certification graphs](dependency-graphs.md)
 - [Domain model and invariants](domain-model.md)
 - [Executable domain contracts](domain-contracts.md)
 - [Executable foundations sequence gate](foundations-gate.md)

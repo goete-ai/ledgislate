@@ -25,7 +25,8 @@ Task 01.01 implements this version-1 parsing subset; the
 [parser contract](catalogue-parser.md) specifies the delivered grammar, metadata
 schema, byte spans and localized edits. Task 01.02 adds
 [explicit profile populations](profile-resolution.md); policy activation remains
-a later service. Example template boxes have no runtime
+a later service. Task 01.03 maps and validates [dependency graphs](dependency-graphs.md)
+without inferring edges from grouping or matrix axes. Example template boxes have no runtime
 completion authority. Runtime checkboxes appear only in a generated per-case
 `LEDGER.md` with explicit case/candidate/generation headers and satisfaction labels.
 

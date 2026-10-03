@@ -36,7 +36,7 @@ MUTANTS = (
     ("INV-04", CONTRACTS, "elif gate.required and qualification.candidate.unknown_inputs:", "elif False:",
      TEST + "test_unknown_required_input_cannot_qualify"),
     ("INV-05", CONTRACTS,
-     "consumed.get(parent) != Selection(parent, gates[parent].selected,\n                                                  gates[parent].epoch)",
+     "consumed.get(parent) != Selection(parent, gates[parent].selected,\n                                                      gates[parent].epoch)",
      "False", TEST + "test_consumes_binds_exact_result_identity"),
     ("INV-06", CONTRACTS, "    if targets - {g.id for g in qualification.gates}:",
      '    object.__setattr__(qualification, "revision", qualification.revision + 1)\n'

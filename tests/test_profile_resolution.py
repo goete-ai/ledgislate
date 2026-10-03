@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from ledgislate.domain.actions import ActionDescriptor, prepare_action
 from ledgislate.domain.catalogue import parse_catalogue, replace_definition
 from ledgislate.domain.contracts import Candidate, Gate, Projection, Qualification, Result, evaluate
-from ledgislate.domain.errors import Conflict, InvalidRequest, NotReady, UnsupportedCapability
+from ledgislate.domain.errors import Conflict, InvalidRequest, NotReady
 from ledgislate.domain.profiles import resolve_profile
 from ledgislate.services.profiles import bind_profile, resolve_profile as resolve_source
 
@@ -194,14 +194,12 @@ class ProfileResolution(unittest.TestCase):
         self.assertEqual(tuple(item.id for item in resolve_source(source, "commit").population.instances),
                          ("Unit", "unit", "unit/child[os=linux]"))
 
-    def test_gate_relationships_are_retained_without_implicit_population_expansion(self):
+    def test_gate_relationships_reject_missing_members_without_implicit_population_expansion(self):
         source = (gate("build") + gate("review", requires=["build"], after=["build"], consumes=["build"])
                   + profile(members=("review",)))
-        resolved = resolve_source(source, "commit")
-        self.assertEqual(resolved.population.members, ("review",))
-        self.assertEqual(instance_rows(resolved), (("review", "review", (), "required"),))
-        self.assertEqual((resolved.definitions[0].requires, resolved.definitions[0].after,
-                          resolved.definitions[0].consumes), (("build",), ("build",), ("build",)))
+        with self.assertRaisesRegex(InvalidRequest, "outside the profile"):
+            resolve_source(source, "commit")
+        self.assertEqual(parse_catalogue(source).profiles[0].gates, ("review",))
 
     def test_definition_metadata_and_description_remain_captured(self):
         source = (gate(inputs={"mode": "declared", "sets": ["source"], "context": ["compiler"]},
@@ -379,11 +377,16 @@ class ProfileQualification(unittest.TestCase):
             bind_profile(resolved, qualification((("unit", False, "passed"),)))
         self.assertTrue(evaluate(bind_profile(resolved, qualification((("unit", True, "passed"),)))).ready)
 
-    def test_binding_does_not_silently_accept_authored_dependency_graphs(self):
+    def test_binding_captures_authored_dependency_graphs_without_runtime_rows(self):
         for edge in ("requires", "after", "consumes"):
             source = gate("build") + gate(**{edge: ["build"]}) + profile(members=("build", "unit"))
-            with self.subTest(edge=edge), self.assertRaises(UnsupportedCapability):
-                bind_profile(resolve_source(source, "commit"), qualification())
+            with self.subTest(edge=edge):
+                resolved = resolve_source(source, "commit")
+                bound = bind_profile(resolved, qualification())
+                self.assertEqual(bound.graph, resolved.graph)
+                self.assertEqual(tuple((item.dependent, item.prerequisite, item.kind)
+                                       for item in bound.graph.edges), (("unit", "build", edge),))
+                self.assertFalse(evaluate(bound).ready)
 
     def test_binding_rejects_runtime_edges_not_mapped_from_authored_policy(self):
         resolved = resolve_source(gate("build") + gate() + profile(members=("build", "unit")), "commit")

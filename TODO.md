@@ -9,26 +9,26 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 125.
+**Remaining required tasks:** 124.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 132 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 125.
+**Planned pending tasks:** 124.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [01.03](TASKS.md#todo-01-03) — Validate dependency and certification relationships independently (ready now).
-2. [01.04](TASKS.md#todo-01-04) — Freeze policy revisions and reconcile catalogue changes explicitly (after earlier forecast work).
-3. [02.01](TASKS.md#todo-02-01) — Implement typed identities, canonical digests and record envelopes (ready now).
-4. [02.02](TASKS.md#todo-02-02) — Admit state paths and implement filesystem durability primitives (after earlier forecast work).
-5. [02.03](TASKS.md#todo-02-03) — Publish complete logical batches at one generation boundary (after earlier forecast work).
-6. [02.04](TASKS.md#todo-02-04) — Recover pending publications and make exact requests idempotent (after earlier forecast work).
-7. [01.05](TASKS.md#todo-01-05) — Expose authored catalogue changes through validated proposals (after earlier forecast work).
-8. [02.05](TASKS.md#todo-02-05) — Provide coherent read-only snapshots and projection verification (after earlier forecast work).
-9. [G01.1](TASKS.md#todo-g01-1) — Accept readable catalogue and frozen policy semantics (after earlier forecast work).
-10. [02.06](TASKS.md#todo-02-06) — Define version admission, upgrades and backup-compatible generations (after earlier forecast work).
+1. [01.04](TASKS.md#todo-01-04) — Freeze policy revisions and reconcile catalogue changes explicitly (ready now).
+2. [02.01](TASKS.md#todo-02-01) — Implement typed identities, canonical digests and record envelopes (ready now).
+3. [02.02](TASKS.md#todo-02-02) — Admit state paths and implement filesystem durability primitives (after earlier forecast work).
+4. [02.03](TASKS.md#todo-02-03) — Publish complete logical batches at one generation boundary (after earlier forecast work).
+5. [02.04](TASKS.md#todo-02-04) — Recover pending publications and make exact requests idempotent (after earlier forecast work).
+6. [01.05](TASKS.md#todo-01-05) — Expose authored catalogue changes through validated proposals (after earlier forecast work).
+7. [02.05](TASKS.md#todo-02-05) — Provide coherent read-only snapshots and projection verification (after earlier forecast work).
+8. [G01.1](TASKS.md#todo-g01-1) — Accept readable catalogue and frozen policy semantics (after earlier forecast work).
+9. [02.06](TASKS.md#todo-02-06) — Define version admission, upgrades and backup-compatible generations (after earlier forecast work).
+10. [G02.1](TASKS.md#todo-g02-1) — Accept local publication, retry and coherent-read guarantees (after earlier forecast work).
 
 ## Deferrals
 
@@ -46,9 +46,8 @@ No remaining items.
 
 ### catalogue — Readable gates, profiles and policy revisions
 
-2/6 complete.
+3/6 complete.
 
-- [01.03](TASKS.md#todo-01-03) — Validate dependency and certification relationships independently
 - [01.04](TASKS.md#todo-01-04) — Freeze policy revisions and reconcile catalogue changes explicitly
 - [01.05](TASKS.md#todo-01-05) — Expose authored catalogue changes through validated proposals
 - [G01.1](TASKS.md#todo-g01-1) — Accept readable catalogue and frozen policy semantics

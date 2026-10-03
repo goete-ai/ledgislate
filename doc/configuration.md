@@ -27,6 +27,9 @@ requirement dispositions and explicit empty-profile policy in `GATES.md`.
 Resolution never filters that population using host capabilities or observed
 results. A missing required environment stays an obligation. This internal
 resolver does not activate repository configuration or refresh existing cases.
+Task 01.03 resolves [explicit dependency declarations](dependency-graphs.md) in
+that same selected population. Unknown, disabled, outside-profile or ambiguous
+targets reject; configuration and display order never supply implicit edges.
 
 `[execution]` controls explicit runner defaults, materialization policy and nonsecret
 environment capture. It never enables automatic execution during reads.

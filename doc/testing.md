@@ -239,3 +239,14 @@ missing required runtime rows, explicit empty policy and immutable snapshots.
 Run affected catalogue/domain regressions and current architecture/import guards
 with these rows through the [retained harness](verification-harness.md).
 These focused rows do not replace G01.1, installed workflows or release platforms.
+
+## Dependency graph checks
+
+Task 01.03 adds `test_graph_analysis`, `test_graph_profiles` and
+`test_graph_contracts`. They check typed cycle witnesses, deep iterative analysis,
+explicit instance mapping, frozen binding, mixed-edge diamonds, prerequisite
+replacement and readiness blocking without false evidence invalidation. See
+[dependency graphs](dependency-graphs.md). Use the retained harness with affected
+profile/catalogue regressions and architecture checks, plus the domain runner
+for transition, action, bootstrap and invariant mutation checks. G01.1 remains
+the integrated catalogue gate; this item does not require unrelated release rows.

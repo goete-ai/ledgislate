@@ -2,7 +2,8 @@
 
 Resolution does not consult runtime results, available environments or the host.
 Every declared matrix cell remains an obligation, including unavailable cells.
-Graph mapping, policy revision and publication are separate service boundaries.
+Declared relationships resolve to exact instance edges. Policy revision and
+publication remain separate service boundaries.
 """
 
 from dataclasses import dataclass
@@ -10,6 +11,7 @@ from itertools import product
 
 from .catalogue import Catalogue, GateDefinition, ProfileDefinition, parse_catalogue
 from .errors import InvalidRequest
+from .graphs import Edge, Graph, analyze_graph
 from .population import ProfileInstance, ProfilePopulation, instance_id
 
 
@@ -21,6 +23,7 @@ class ResolvedProfile:
     profile: ProfileDefinition
     definitions: tuple[GateDefinition, ...]
     population: ProfilePopulation
+    graph: Graph
 
 
 def resolve_profile(catalogue: Catalogue, profile_id: str) -> ResolvedProfile:
@@ -63,4 +66,32 @@ def resolve_profile(catalogue: Catalogue, profile_id: str) -> ResolvedProfile:
     population = ProfilePopulation(profile.id, profile.action,
                                    tuple(item.id for item in definitions), tuple(instances),
                                    profile.allow_empty)
-    return ResolvedProfile(catalogue, profile, definitions, population)
+    active = {definition.id: [] for definition in definitions}
+    for instance in population.instances:
+        if instance.requirement != "disabled":
+            active[instance.definition_id].append(instance.id)
+    edges = []
+    for definition in definitions:
+        sources = active[definition.id]
+        if not sources:
+            continue
+        for kind in ("requires", "after", "consumes"):
+            for target in getattr(definition, kind):
+                context = f"{definition.id} {kind} {target}"
+                if target not in by_id:
+                    raise InvalidRequest(f"unknown dependency definition: {context}")
+                if target not in active:
+                    raise InvalidRequest(f"dependency is outside the profile: {context}")
+                targets = active[target]
+                if not targets:
+                    raise InvalidRequest(f"dependency is disabled in the profile: {context}")
+                if len(targets) != 1:
+                    raise InvalidRequest(f"ambiguous dependency has multiple target instances: {context}")
+                # Version 1 names exact definitions, not dimension selectors.
+                # A source matrix can share one target, but equal dimensions
+                # never silently choose among multiple prerequisite instances.
+                edges.extend(Edge(source, targets[0], kind) for source in sources)
+    graph = Graph(tuple(instance.id for instance in population.instances
+                        if instance.requirement != "disabled"), tuple(edges))
+    analyze_graph(graph)
+    return ResolvedProfile(catalogue, profile, definitions, population, graph)

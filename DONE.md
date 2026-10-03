@@ -680,3 +680,159 @@ This item resolves complete populations and guards pure admitted qualification f
 No installed artifact, real Git workflow, later sequence gate or unexecuted release-platform row is counted as passed here. Earlier foundation artifacts retain their historical input identity; no claim is made that they contain this new implementation. Independent acceptance review and current-input evidence audit found no remaining item-level acceptance obligation or blocker. No criterion was deferred or weakened to close 01.02. Changes remain uncommitted pending a separate commit request.
 <!-- /task-completion: 01.02 cycle=122971fd94524d7489b98e3edbf41878 6787cf2cb6e099f4bf7418b4f7e27659267e5d2aeca8806d5e6df2a543e58a63 -->
 
+<a id="todo-01-03"></a>
+## 01.03 — Validate dependency and certification relationships independently
+
+### Completion recorded 2026-10-03T23:32:59+00:00
+
+Canonical task: [01.03](TASKS.md#todo-01-03). Recorded at HEAD `abb0f4ae402d0c163cce2de577494ffb7b730ebb`.
+
+<!-- task-completion: 01.03 cycle=596f502fae8a4a3ba619348695985b00 9bcd525f41f4975cfa24ce447c849e21a05bf15634b4ff6c489b93ab943046a6 -->
+Implemented 01.03 — Validate dependency and certification relationships independently.
+
+Implementation
+
+Added pure immutable Edge, Graph and GraphAnalysis values in domain/graphs.py.
+Admission validates every node and typed edge, canonicalizes order and rejects
+unknown endpoints and duplicate declarations. Iterative traversal independently
+analyzes requires+consumes readiness and after execution ordering. GraphCycle is
+a typed InvalidRequest carrying graph_kind and the exact closed edge-kind witness.
+No recursion-depth cap or population truncation is used. Independent names,
+prefixes, membership, Markdown order and matrix dimensions create no edges.
+
+Profile resolution now maps authored definition-ID relationships to exact active
+instances and validates the graph. Singleton targets, including single-cell
+matrices, resolve explicitly; multi-instance targets reject as ambiguous instead
+of guessing same-axis or all-to-all relationships. Unknown, outside-profile and
+disabled targets reject. Disabled sources retain their population disposition
+without activating outgoing relations. Different edge kinds on one pair retain
+their distinct meanings. No dependency silently expands profile membership.
+
+Profile binding installs authored edges, rejects conflicting supplied/runtime
+graphs, and captures Qualification.graph alongside the complete population.
+Ordinary replacements, record and reset cannot drop or substitute that graph.
+Sparse runtime rows retain all frozen graph obligations during shared evaluation.
+The same evaluator guards action preparation. Readiness and validity explanations
+include exact typed blocking edges, and evaluation exposes both analyzed orders.
+
+Corrected a production bug in the prior consumed-result check: an upstream
+current/passed result with an unmet requires prerequisite used to spuriously stale
+its consumer. Consumed result IDs, epochs and current passed applicability now
+control validity; upstream readiness separately blocks use. Replacement, reset,
+withdrawal, unavailable evidence and changed projected inputs still propagate
+through declared consumes edges. Requires and after do not invalidate evidence,
+and no evaluation invents a failed outcome or rewrites immutable result history.
+
+Added 61 graph-focused regressions across analysis, authored profile binding and
+shared contracts; updated the existing profile boundary tests. Cases include
+mixed-edge diamonds, independent unit/integration gates, exact prerequisite
+replacement, cycles and typed witnesses, 5,000-node analysis, a 3,000-edge cycle,
+2,201-node consumes evaluation and a 2,101-node alternating readiness chain.
+Updated README and relevant format/configuration/domain/profile/architecture/
+testing/implementation guidance, doc/dependency-graphs.md, the R15 crosswalk and
+source distribution test inclusion. Updated only the indentation-sensitive INV-05
+mutation anchor to preserve the existing exact-result-ID negative control.
+Runtime remains Python 3.11+ standard-library code, independent of external
+development Queuetie.
+
+Focused acceptance commands and outcomes
+
+All commands were run from the repository root.
+
+`python3 -B tools/run_checks.py --root . --output-dir verification/01.03/attempt-001 --input src --input tests --input tools --input spec --input doc --input examples --input README.md --input MANIFEST.in --input pyproject.toml --input TASKS.md --input TODO.md --input DONE.md --input verification/README.md --input verification/01.03/expected-ids.json --expected-ids verification/01.03/expected-ids.json --module test_catalogue_parser --module test_catalogue_editing --module test_catalogue_files --module test_catalogue_literals --module test_profile_schema --module test_profile_resolution --module test_profile_contracts --module test_graph_analysis --module test_graph_profiles --module test_graph_contracts --module test_architecture_cli.ArchitectureCommand.test_all_checks_run_through_public_command --timeout 120`
+
+Exit 0. All 244 independently enumerated, discovered, started and executed test
+methods passed: 110 catalogue, 72 profile, 61 graph and one actual public
+architecture-check command. No missing/unexpected/skipped/unavailable/error/
+timeout/protocol-invalid row. Expected IDs were enumerated from authored test
+methods independently of unittest discovery; assertions use independent literal
+edge/population/outcome expectations. Source/workspace/harness and protected
+tracker inputs were unchanged. report.json retains exact controller/worker argv,
+cwd, environment, complete input manifests and results; events.jsonl and process
+retain actual raw outcomes/output. Input objects retain the exact tested bytes.
+Report SHA-256: de6bf269f816c289ab211999f70ec19e201d50a89f1c78b09ace5d14196a6df0.
+
+`python3 -B tools/run_domain_checks.py --output-dir verification/01.03/domain-regression-001`
+
+Exit 0. All 87 domain and 12 source bootstrap methods passed without errors or
+skips. The I01–I40 fixtures and 200 replay steps for each seed 7, 41 and 20261003
+retain their independently authored expectations. All 12 deliberately weakened
+invariant copies produced the required assertion failure in their baseline-passing
+witness; no import/error/skip/zero-test substitute counted as detection. Retained
+report.json, inputs, domain, bootstrap and negative-controls contain exact 77
+input identities/bytes, commands, mutated sources and tracebacks. Input bytes
+remained unchanged. Report SHA-256:
+6cf94366bccb6d787f9d99be26f27485fe1ce10c3dbe443454556fba39b0e5a6.
+
+`python3 -B verification/01.03/consumed-readiness-control/run_control.py`
+
+Exit 0 means control detected, not that the deliberately broken product passed.
+The isolated source mutation replaces the current/passed applicability condition
+with upstream.ready, reproducing the inspected bug. The sole requested test,
+GraphContracts.test_consumed_readiness_blocker_does_not_become_fictional_staleness,
+actually failed exactly one assertion: ('passed', 'stale', False) differed from
+('passed', 'current', False). Zero loader errors or skipped substitutes. The
+controller compares baseline shared inputs, retains original/mutated bytes,
+raw events/process logs and full manifests, and confirms all 47 selected input
+entries unchanged in the real workspace. control-report.json SHA-256:
+dce6e91692f12151b6137158aac5f6523766574f3c8759985817113c56810b13.
+
+Evidence audit and failure history
+
+`python3 -B verification/01.03/review_evidence.py > verification/01.03/review-evidence.json 2> verification/01.03/review-evidence-attempt-001.log`
+
+Exit 0. Independently checked 244 focused outcomes and 1,000 raw events, 157
+retained object references, 147 unchanged current nontracker files/modes and 22
+directories with complete selected-tree inventories, all 77 domain inputs, 87
+domain and 12 bootstrap inventories/outcomes, and all 12 exact invariant mutant
+inputs and assertion failures. Only subsequent native lifecycle files are excluded
+from current-byte comparison; those files were protected during execution.
+Audit SHA-256: d9a6904fe2db85afe6f9f53a6e00393d5ae7e3c33e830d33746c3df3ca46d4cb.
+This audit is evidence integrity verification, not another product/platform run.
+
+Development-contracts-001 failed before executing product tests because its
+explicit frozen input list omitted src/ledgislate/_version.py. The failed report,
+input objects, raw loader error and exact invocation remain retained. Adding that
+transitive input produced development-contracts-002, all 23 graph contract methods
+passing. Both controller commands and original input inventories remain in their
+reports; the main acceptance uses complete trees and does not reuse the failed
+row. Earlier developer analysis/profile passes and their retention limitations
+are recorded under development-analysis-001 and development-profiles-001. No
+unretained developer output substitutes for accepted frozen-source evidence.
+The twelve invariant mutant failures and new targeted mutant failure remain
+explicit failed test rows. There were no failing product rows on the final source.
+
+`git diff --check > verification/01.03/diff-check.txt` exited 0.
+`../queuetie/queuetie --root . check --strict-evidence --generated > verification/01.03/tracker-before-completion.txt`
+exited 0 with no warnings. Live status confirmed 01.02 complete and no outstanding
+01.03 prerequisite; retained in status-before-completion.txt. Native select and
+notes from actual UTF-8 progress-001.md and progress-002.md recorded active work,
+findings, progress and verification. Native done uses this actual UTF-8 file;
+post-completion strict/generated and live status receipts are retained separately.
+Stable IDs, catalogue sequence membership and history were preserved; no tracker
+file was manually edited or seeded.
+
+Scope and limitations
+
+Executed environment: macos-host-a, CPython 3.14.5, Git 2.54.0. The final
+ordinary source rows total 343 passed methods, with 13 separately counted deliberate
+mutations detected. No other interpreter/platform, installed artifact or real Git
+qualification workflow was executed or claimed. None is required for this ordinary
+item's supplied-facts acceptance; release requirements remain pending with their
+owners. Graph traversal is actual production code, not a reference-model stub.
+
+The current metadata grammar offers definition-ID targets; ambiguous multi-instance
+targets explicitly reject. Execution order models after constraints but does not
+execute a runner or infer readiness-as-start constraints. Certification binds the
+owning result identity and epoch; artifact capture/provenance admission remains
+the evidence services' work. Typed validity blockers supplement the selected
+applicability decision rather than enumerating all simultaneous potential causes.
+Semantic refresh, aggregate lifecycle, durable publication, full public authoring,
+G01.1 integration and release checks remain their native tasks. Trusted Python
+value guards are not a hostile-code sandbox.
+
+Read-only integration review and retained-input audit found no remaining required
+01.03 obligation or unavailable prerequisite. No criterion was deferred or
+weakened. Changes remain uncommitted pending a separate commit request.
+<!-- /task-completion: 01.03 cycle=596f502fae8a4a3ba619348695985b00 9bcd525f41f4975cfa24ce447c849e21a05bf15634b4ff6c489b93ab943046a6 -->
+

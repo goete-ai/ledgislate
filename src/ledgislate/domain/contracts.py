@@ -5,10 +5,10 @@ Capture, selector compilation, canonical object IDs and durable publication are
 separate boundaries. These operations neither discover facts nor perform I/O.
 """
 
-from collections import deque
 from dataclasses import dataclass, field, replace
 
 from .errors import Conflict, InvalidRequest, NotReady
+from .graphs import Edge, Graph, GraphAnalysis, analyze_graph
 from .population import ProfilePopulation
 
 
@@ -187,6 +187,9 @@ class Qualification:
     population: ProfilePopulation | None = None
     _captured_population: ProfilePopulation | None = field(
         default=None, repr=False, compare=False, kw_only=True)
+    graph: Graph | None = None
+    _captured_graph: Graph | None = field(
+        default=None, repr=False, compare=False, kw_only=True)
 
     def __post_init__(self) -> None:
         _text(self.id, "qualification ID")
@@ -224,6 +227,23 @@ class Qualification:
                 if gate.required != (active[gate.id].requirement == "required"):
                     raise InvalidRequest("runtime gate requirement differs from frozen policy")
             object.__setattr__(self, "_captured_population", self.population)
+        if self._captured_graph is not None and self.graph != self._captured_graph:
+            raise InvalidRequest("captured dependency graph cannot be replaced or removed")
+        if self.graph is not None:
+            if not isinstance(self.graph, Graph):
+                raise InvalidRequest("graph must be a Graph")
+            self.graph.__post_init__()
+            nodes = ({item.id for item in self.population.instances
+                      if item.requirement != "disabled"} if self.population is not None
+                     else {gate.id for gate in self.gates})
+            if set(self.graph.nodes) != nodes:
+                raise InvalidRequest("graph nodes differ from the full active population")
+            relationships = _relationships(self.graph)
+            for gate in self.gates:
+                for kind in ("requires", "after", "consumes"):
+                    if set(getattr(gate, kind)) != set(relationships[gate.id][kind]):
+                        raise InvalidRequest("runtime relationships differ from the frozen graph")
+            object.__setattr__(self, "_captured_graph", self.graph)
         records = {r.id: r for r in self.results}
         if len(records) != len(self.results):
             raise InvalidRequest("duplicate result ID")
@@ -243,6 +263,8 @@ class GateEvaluation:
     applicability: str
     ready: bool
     reasons: tuple[str, ...] = ()
+    readiness_blockers: tuple[Edge, ...] = ()
+    validity_blockers: tuple[Edge, ...] = ()
 
     @property
     def state(self) -> str:
@@ -264,6 +286,16 @@ class Evaluation:
     empty: bool = False
     allow_empty: bool = False
     reasons: tuple[str, ...] = ()
+    analysis: GraphAnalysis | None = None
+
+
+def _relationships(graph: Graph) -> dict[str, dict[str, tuple[str, ...]]]:
+    edges = {name: {kind: [] for kind in ("requires", "after", "consumes")}
+             for name in graph.nodes}
+    for edge in graph.edges:
+        edges[edge.dependent][edge.kind].append(edge.prerequisite)
+    return {name: {kind: tuple(values) for kind, values in kinds.items()}
+            for name, kinds in edges.items()}
 
 
 def evaluate(qualification: Qualification) -> Evaluation:
@@ -273,6 +305,8 @@ def evaluate(qualification: Qualification) -> Evaluation:
     qualification.__post_init__()
     admitted = {g.id: g for g in qualification.gates}
     population = qualification.population
+    relationships = (_relationships(qualification.graph)
+                     if qualification.graph is not None else {})
     if population is None:
         gates = admitted
         missing_runtime = disabled = ()
@@ -283,25 +317,19 @@ def evaluate(qualification: Qualification) -> Evaluation:
         # A missing projection is an unsatisfied obligation, never permission to
         # infer an epoch, select a historical pass or admit complete inputs.
         gates = {item.id: admitted[item.id] if item.id in admitted else Gate(
-            item.id, 0, Projection(complete=False), required=item.requirement == "required")
+            item.id, 0, Projection(complete=False), required=item.requirement == "required",
+            **relationships.get(item.id, {}))
                  for item in active}
     records = {r.id: r for r in qualification.results}
     # Process every node and edge, including optional and currently missing rows.
     # 'after' governs scheduling only; it does not invalidate an earlier result.
-    dependencies = {}
-    dependants = {name: [] for name in gates}
-    for gate in gates.values():
-        if (set(gate.requires) | set(gate.consumes) | set(gate.after)) - gates.keys():
-            raise InvalidRequest(f"unknown dependency of {gate.id}")
-        dependencies[gate.id] = set(gate.requires) | set(gate.consumes)
-        for parent in dependencies[gate.id]:
-            dependants[parent].append(gate.id)
-    remaining = {name: len(edges) for name, edges in dependencies.items()}
-    queue = deque(name for name, count in remaining.items() if not count)
+    graph = qualification.graph or Graph(tuple(gates), tuple(
+        Edge(gate.id, parent, kind) for gate in gates.values()
+        for kind in ("requires", "after", "consumes") for parent in getattr(gate, kind)))
+    analysis = analyze_graph(graph)
     decisions: dict[str, GateEvaluation] = {}
     unavailable, withdrawn = set(qualification.unavailable), set(qualification.withdrawn)
-    while queue:
-        name = queue.popleft()
+    for name in analysis.readiness_order:
         gate = gates[name]
         result = records.get(gate.selected)
         outcome = result.outcome if result else None
@@ -325,30 +353,32 @@ def evaluate(qualification: Qualification) -> Evaluation:
         else:
             applicability = "current"
         reasons = [] if applicability == "current" else [applicability]
+        validity_blockers = []
         if result is not None and applicability == "current":
             consumed = {s.gate_id: s for s in result.consumed}
-            if set(consumed) != set(gate.consumes) or any(
-                consumed.get(parent) != Selection(parent, gates[parent].selected,
-                                                  gates[parent].epoch)
-                if gates[parent].selected is not None else True
-                for parent in gate.consumes
-            ) or any(not decisions[parent].ready for parent in gate.consumes):
+            for parent in gate.consumes:
+                changed = (
+                    consumed.get(parent) != Selection(parent, gates[parent].selected,
+                                                      gates[parent].epoch)
+                    if gates[parent].selected is not None else True)
+                upstream = decisions[parent]
+                if changed or upstream.applicability != "current" or upstream.outcome != "passed":
+                    validity_blockers.append(Edge(name, parent, "consumes"))
+            if set(consumed) != set(gate.consumes) or validity_blockers:
                 applicability = "stale"
                 reasons.append("consumed_result_changed")
         ready = applicability == "current" and outcome == "passed"
         if outcome not in (None, "passed"):
             reasons.append(f"outcome:{outcome}")
-        for parent in gate.requires:
-            if not decisions[parent].ready:
-                ready = False
-                reasons.append(f"requires:{parent}")
-        decisions[name] = GateEvaluation(name, outcome, applicability, ready, tuple(reasons))
-        for child in dependants[name]:
-            remaining[child] -= 1
-            if remaining[child] == 0:
-                queue.append(child)
-    if len(decisions) != len(gates):
-        raise InvalidRequest("cyclic readiness or consumed-result dependencies")
+        readiness_blockers = []
+        for kind in ("requires", "consumes"):
+            for parent in getattr(gate, kind):
+                if not decisions[parent].ready:
+                    ready = False
+                    reasons.append(f"{kind}:{parent}")
+                    readiness_blockers.append(Edge(name, parent, kind))
+        decisions[name] = GateEvaluation(name, outcome, applicability, ready, tuple(reasons),
+                                        tuple(readiness_blockers), tuple(validity_blockers))
     ready = (bool(gates) or qualification.allow_empty) and all(
         decisions[g.id].ready for g in gates.values() if g.required
     )
@@ -356,7 +386,8 @@ def evaluate(qualification: Qualification) -> Evaluation:
                ("empty_profile_allowed" if qualification.allow_empty else "empty_profile_forbidden",))
     return Evaluation(tuple(decisions[name] for name in gates), ready,
                       population.profile_id if population is not None else None,
-                      missing_runtime, disabled, not bool(gates), qualification.allow_empty, reasons)
+                      missing_runtime, disabled, not bool(gates), qualification.allow_empty, reasons,
+                      analysis)
 
 
 def _writable(qualification: Qualification, expected_revision: int | None) -> None:

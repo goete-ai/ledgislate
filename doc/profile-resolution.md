@@ -101,11 +101,12 @@ a nonempty population. Template checkboxes supply no runtime result.
 
 ## Scope and verification
 
-Resolution retains authored `requires`, `after` and `consumes` metadata verbatim.
-Binding a profile with these declarations explicitly refuses until dependency
-mapping is implemented by 01.03. It also refuses invented runtime edges for a
-dependency-free profile. Resolution does not infer dependencies from names,
-prefixes, order or shared dimensions. Graph validation, semantic policy revisions,
+Task 01.03 maps authored `requires`, `after` and `consumes` declarations to a
+frozen active-instance graph and validates its readiness and execution orders.
+Binding installs those exact edges and rejects conflicting runtime relationships.
+An ambiguous matrix target rejects; names, prefixes, order and shared dimensions
+do not infer relationships. See [dependency graphs](dependency-graphs.md) for
+mapping and separate readiness/validity explanations. Semantic policy revisions,
 durable case creation, public API/CLI authoring and G01.1 integration remain their
 own tasks. No new public capability is advertised by this internal service.
 

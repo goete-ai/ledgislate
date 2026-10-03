@@ -363,6 +363,10 @@
         {
           "id": "tests/test_domain_contracts.py::DomainContracts.test_requires_blocks_readiness_without_staling_and_after_does_neither",
           "scope": "Pure readiness and ordering distinction"
+        },
+        {
+          "id": "tests/test_graph_contracts.py::GraphContracts.test_consumed_readiness_blocker_does_not_become_fictional_staleness",
+          "scope": "Authored graph binding and independent readiness versus certification validity; durable lifecycle remains planned"
         }
       ]
     },

@@ -89,7 +89,9 @@ result certifies an exact upstream result/artifact and therefore participates in
 validity propagation. Every consumes relation also entails the needed readiness
 condition; after alone never does. Organizational grouping and display order do
 not create validity edges. Use iterative graph algorithms for arbitrary finite
-depth and return exact edge-kind cycle witnesses.
+depth and return exact edge-kind cycle witnesses. Task 01.03 implements these
+[graph contracts](dependency-graphs.md), including authored instance mapping and
+separate readiness and validity explanations in the shared evaluator.
 
 See [lifecycle](lifecycle.md), [reset](reset.md), [invalidation](invalidation.md)
 and the machine [requirements map](../spec/requirements.json).

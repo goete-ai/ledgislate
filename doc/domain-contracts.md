@@ -44,10 +44,12 @@ are current facts, kept separate from immutable original provenance.
 changing a consumed result stales the downstream conclusion without inventing a
 failed execution or incrementing its epoch. `requires` blocks readiness without
 changing otherwise current applicability. `after` has no applicability effect;
-execution scheduling is not implemented here. The evaluator processes readiness
-graphs iteratively and rejects missing dependencies and cycles. Parsing authored
-dependency policies, execution-order validation and richer certification relations
-remain task 01.03 and later lifecycle work.
+actual execution scheduling is not implemented here. Task 01.03 adds
+[typed graph analysis and binding](dependency-graphs.md), with iterative
+readiness and execution-order validation and exact edge-kind cycle witnesses.
+A consumed current/passed result whose own readiness is blocked does not stale
+the dependent evidence: readiness and validity blockers remain separate. Bound
+graphs include missing runtime instances and persist through domain transitions.
 
 ## Transitions
 
@@ -113,7 +115,7 @@ of the foundation, not completion claims for entire system guarantees.
 | INV-02 | Epoch mismatch and late results cannot undo reset | Tickets, import batches, concurrent publication |
 | INV-03 | Result identity, original candidate and origin stay immutable | Evidence/import provenance admission |
 | INV-04 | Unknown/incomplete inputs and missing required profile instances block readiness | Real input admission and stored case integration |
-| INV-05 | Consumed IDs/epochs and readiness are distinct | Authored dependency/certification policy |
+| INV-05 | Consumed IDs/epochs and readiness are distinct | Durable certification/artifact admission and lifecycle |
 | INV-06 | Rejected reset proposal changes no input | Durable coherent generations and recovery |
 | INV-07 | Finalization requires bound verified facts and ordering | Actual adapters, publication races, reconciliation |
 | INV-08 | Historical receipt remains immutable across successor changes | Persisted history, retention and rewrite integration |

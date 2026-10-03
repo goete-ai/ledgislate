@@ -8,7 +8,7 @@ from dataclasses import replace
 
 from ledgislate.domain.catalogue import parse_catalogue
 from ledgislate.domain.contracts import Qualification
-from ledgislate.domain.errors import Conflict, InvalidRequest, UnsupportedCapability
+from ledgislate.domain.errors import Conflict, InvalidRequest
 from ledgislate.domain.profiles import ResolvedProfile, resolve_profile as _resolve
 
 
@@ -22,21 +22,34 @@ def bind_profile(resolved: ResolvedProfile, qualification: Qualification) -> Qua
 
     Missing runtime rows remain missing obligations in shared domain evaluation.
     This is not an implicit policy refresh: a different prior binding conflicts.
-    Authored graph mapping belongs to the next implementation task and fails
-    explicitly here instead of silently discarding dependency declarations.
+    Exact authored relationships supply runtime gate policy. Nonempty supplied
+    relationships must agree with that policy; no caller edge can weaken it.
     """
     if not isinstance(resolved, ResolvedProfile) or not isinstance(qualification, Qualification):
         raise InvalidRequest("profile binding requires a resolved profile and qualification")
     if (not hasattr(resolved.profile, "id")
             or _resolve(resolved.catalogue, resolved.profile.id) != resolved):
         raise InvalidRequest("resolved profile does not match its captured catalogue")
-    if any(gate.requires or gate.after or gate.consumes for gate in resolved.definitions):
-        raise UnsupportedCapability("binding authored dependencies requires gate graph mapping")
-    if any(gate.requires or gate.after or gate.consumes for gate in qualification.gates):
-        raise InvalidRequest("runtime relationships do not match this dependency-free profile")
     if qualification.population is not None and qualification.population != resolved.population:
         raise Conflict("qualification is already bound to a different profile population")
+    if qualification.graph is not None and qualification.graph != resolved.graph:
+        raise Conflict("qualification is already bound to a different dependency graph")
     if qualification.allow_empty and not resolved.population.allow_empty:
         raise InvalidRequest("runtime empty-profile permission is not authorized by the profile")
-    return replace(qualification, population=resolved.population,
+    mapped = {identity: {kind: [] for kind in ("requires", "after", "consumes")}
+              for identity in resolved.graph.nodes}
+    for edge in resolved.graph.edges:
+        mapped[edge.dependent][edge.kind].append(edge.prerequisite)
+    gates = []
+    for gate in qualification.gates:
+        if gate.id not in mapped:
+            raise InvalidRequest(f"runtime gate is outside the active profile: {gate.id}")
+        relationships = {kind: tuple(targets) for kind, targets in mapped[gate.id].items()}
+        for kind, targets in relationships.items():
+            supplied = getattr(gate, kind)
+            if supplied and tuple(sorted(supplied)) != targets:
+                raise InvalidRequest(f"runtime {kind} relationships do not match authored policy: {gate.id}")
+        gates.append(replace(gate, **relationships))
+    return replace(qualification, gates=tuple(gates), population=resolved.population,
+                   graph=resolved.graph,
                    allow_empty=resolved.population.allow_empty)

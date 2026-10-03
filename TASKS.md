@@ -121,7 +121,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-01-03"></a>
 
-- [ ] **01.03 — Validate dependency and certification relationships independently**
+- [x] **01.03 — Validate dependency and certification relationships independently**
 
 <!-- task: {"requires": ["01.02"], "after": [], "priority": 20, "unit": null} -->
 
