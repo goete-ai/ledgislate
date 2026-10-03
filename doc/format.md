@@ -4,7 +4,7 @@
 
 The top-level `TASKS.md` in this bundle is native Queuetie implementation planning.
 Its named `sequence` comments and task metadata follow the supplied reference
-format. Runtime Ledgislate will use a different local `GATES.md` catalogue with
+format. Runtime Ledgislate uses a different local `GATES.md` catalogue with
 `profile` and `gate` comments; Queuetie does not parse those as implementation tasks.
 
 ```markdown
@@ -21,25 +21,30 @@ format. Runtime Ledgislate will use a different local `GATES.md` catalogue with
 The complete unit obligation must be satisfied for the captured inputs.
 ```
 
-This is proposed version-1 syntax. Example template boxes have no runtime
+Task 01.01 implements this version-1 parsing subset; the
+[parser contract](catalogue-parser.md) specifies the delivered grammar, metadata
+schema, byte spans and localized edits. Profile resolution and policy activation
+remain later services. Example template boxes have no runtime
 completion authority. Runtime checkboxes appear only in a generated per-case
 `LEDGER.md` with explicit case/candidate/generation headers and satisfaction labels.
 
 ## Authored grammar
 
-Gate IDs are stable case-sensitive strings, not file paths. Proposed allowed
+Gate IDs are stable case-sensitive strings, not file paths. Allowed
 characters are ASCII letters, digits, underscore, dash, dot and slash, with a
 nonempty segment structure and no `.`/`..` segments. A title is display text;
 acceptance prose is normative and contributes to the semantic gate revision.
-Profile IDs are lowercase kebab-case. One profile definition selects explicit
-gate IDs and instance dimensions; neither ordering nor a shared prefix implies
-dependence.
+Profile IDs are lowercase kebab-case. The implemented profile syntax declares
+explicit gate IDs and an action name; matrix dimensions and population resolution
+belong to task 01.02. Neither ordering nor a shared prefix implies dependence.
 
 Parse Markdown with fence-aware source spans. A task-like line or metadata comment
 inside a code fence is prose. Reject duplicate JSON keys, unknown fields, non-finite
 values, malformed Unicode, conflicting IDs and unterminated reserved structure.
 Authoring emits comment-safe JSON and preserves unaddressed text/line endings.
-The production parser must validate the full post-edit catalogue before publishing.
+The production parser validates the full post-edit catalogue before the standalone
+file adapter publishes it. This does not yet provide complete authoring proposals
+or ledger-generation publication.
 
 `inputs.mode` is `candidate`, `declared` or `artifact`. Declared mode names closed
 input sets in `ledgislate.toml`; omitted input declarations default conservatively

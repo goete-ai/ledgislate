@@ -32,6 +32,16 @@
       "task": "G00.1",
       "reason": "Begin implementation",
       "at_commit": "f70f9f56e7d5f4b0ddf11ba603682369f6782533"
+    },
+    {
+      "task": "01.01",
+      "reason": "Begin implementation",
+      "at_commit": "63612e2276995de4baa395fb68549bb14e40da9b"
+    },
+    {
+      "task": "01.01",
+      "reason": "Finish reopened parser literal handling and focused acceptance regressions",
+      "at_commit": "63612e2276995de4baa395fb68549bb14e40da9b"
     }
   ],
   "removed": {},
@@ -67,6 +77,12 @@
         "digest": "c81faf143d6225b5229307946b10a30a3e79f65ee28d1165f2506b7efcfa6a48",
         "recorded_at": "2026-10-03T22:15:51+00:00",
         "head": "8fd32763f5c0f00f0b5443c22708225b6381a171"
+      },
+      {
+        "cycle": "c23c482772a94f2caed119b3a8eea9cd",
+        "digest": "bb4299ac3d5a7379df9c5e579850fc890da5bfe2e8308d102b7f46604eb98f07",
+        "recorded_at": "2026-10-03T22:51:28+00:00",
+        "head": "63612e2276995de4baa395fb68549bb14e40da9b"
       }
     ],
     "G00.1": [
@@ -75,11 +91,66 @@
         "digest": "0d7c7662b75e25523f54ed9130c27ba252f3a9928091ab1e6be327648c03bdb5",
         "recorded_at": "2026-10-03T22:36:03+00:00",
         "head": "f70f9f56e7d5f4b0ddf11ba603682369f6782533"
+      },
+      {
+        "cycle": "10838da468f7437395d5be4d4d65f4f5",
+        "digest": "1d485baf86a241c6a9f3a05e460a8c7b48ce723e62864cd3535191d349249009",
+        "recorded_at": "2026-10-03T22:53:21+00:00",
+        "head": "63612e2276995de4baa395fb68549bb14e40da9b"
+      }
+    ],
+    "01.01": [
+      {
+        "cycle": "852a288f686b4a888e0be9517c2f8120",
+        "digest": "7ae860129cb3774c273b72613cc6db40410974d4884576e8650f06a2f95017b3",
+        "recorded_at": "2026-10-03T22:54:53+00:00",
+        "head": "63612e2276995de4baa395fb68549bb14e40da9b"
+      },
+      {
+        "cycle": "42c9a34e4fcb4faabfdf55cb64287485",
+        "digest": "81833ad7853631c33c8d542150d2b6cf4142e1a1bf8e20e0b7ae70aaf36729f9",
+        "recorded_at": "2026-10-03T23:06:54+00:00",
+        "head": "63612e2276995de4baa395fb68549bb14e40da9b"
       }
     ]
   },
   "pending_completion": null,
-  "lifecycle": [],
+  "lifecycle": [
+    {
+      "operation_id": "d667e497a68941519b62975c03f0247c",
+      "operation": "reopen",
+      "task": "00.04",
+      "tasks": [
+        "00.04",
+        "G00.1"
+      ],
+      "reason": "Task 01.01 retained attempt-001 exposed the document checker treating an inline-code HTML-comment delimiter as a real comment and hiding valid headings; correcting the lexer and adding regressions.",
+      "recorded_at": "2026-10-03T22:50:15+00:00",
+      "head": "63612e2276995de4baa395fb68549bb14e40da9b",
+      "completion_counts": {
+        "00.04": 1,
+        "G00.1": 1
+      },
+      "archives": {},
+      "source": "recorded"
+    },
+    {
+      "operation_id": "62dcfb6a9cab4a418146911b428b0af2",
+      "operation": "reopen",
+      "task": "01.01",
+      "tasks": [
+        "01.01"
+      ],
+      "reason": "Completion audit reproduced inline-code and escaped HTML-comment opener literals silently hiding a subsequent gate; exact inputs and observed values retained in verification/01.01/audit-inline-comment-001.",
+      "recorded_at": "2026-10-03T22:56:58+00:00",
+      "head": "63612e2276995de4baa395fb68549bb14e40da9b",
+      "completion_counts": {
+        "01.01": 1
+      },
+      "archives": {},
+      "source": "recorded"
+    }
+  ],
   "pending_lifecycle": null,
   "deferral_events": [],
   "notes": [
@@ -225,6 +296,90 @@
       "head": "f70f9f56e7d5f4b0ddf11ba603682369f6782533",
       "completion_count": 0,
       "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "34a32d8f54c94f2f890ef29d998766eb",
+      "task": "01.01",
+      "message": "Selected 01.01 with `../queuetie/queuetie --root . select 01.01 --reason \"Begin implementation\"`\nafter reading README.md, TASKS.md, TODO.md, the live context and the linked format,\ndomain, configuration and requirements contracts, plus the implementation and\ntesting strategy. `status 01.01 --context` reports prerequisite 00.02 complete and\nno outstanding prerequisites. Starting HEAD: 63612e2276995de4baa395fb68549bb14e40da9b.\n\nImplementation will supply a strict pure gate/profile parser, immutable byte spans\nand validated localized edits, a shared application proposal operation and an\nexplicit-path file adapter. Focused production tests will exercise malformed and\nfenced content, Unicode and CRLF, immutable identities, conservative defaults,\nwrite-nothing rejection and unrelated-byte/ordinary-mode preservation. Test inputs\nand all execution attempts will be retained with the existing isolated harness.\n\nProfile expansion, graph resolution, policy activation and ledger-generation\npublication remain assigned to their subsequent native tasks. This member does\nnot add qualification authority to authored template checkboxes or expose a new\nCLI/public API command. No verification pass is claimed by this progress note.\n",
+      "digest": "14d115677044e754def0c4f7cead0d32dd8ef48620ad5375c997ddbb33b7a82c",
+      "request_id": null,
+      "recorded_at": "2026-10-03T22:45:35+00:00",
+      "head": "63612e2276995de4baa395fb68549bb14e40da9b",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "018787abed7c43338d7c154d6cf3a883",
+      "task": "01.01",
+      "message": "First retained focused run:\n`python3 -B tools/run_checks.py --root . --output-dir verification/01.01/attempt-001 --input src --input tests --input tools --input spec --input doc --input examples --input README.md --input MANIFEST.in --input pyproject.toml --input TASKS.md --input TODO.md --input DONE.md --input verification/README.md --input verification/01.01/expected-ids.json --expected-ids verification/01.01/expected-ids.json --module test_catalogue_parser --module test_catalogue_editing --module test_catalogue_files --module test_architecture_imports --module test_architecture_links --module test_architecture_requirements --module test_architecture_reports --module test_architecture_cli --module test_bootstrap.Bootstrap.test_all_module_imports_are_silent_and_guarded --module test_bootstrap.Bootstrap.test_sentinels_have_independent_positive_controls --timeout 120`\n\nExit 1: 156 methods discovered and started, 153 passed, two errors and one failure.\nAll 72 new catalogue methods passed. The failures are the actual document-link\nchecks and public architecture command: the existing link lexer interprets an\nHTML-comment opening token inside Markdown inline code as a real comment, hiding\nthe valid `focused-verification` heading. This is a checker defect exposed by the\nnew documentation. The exact source/harness inputs, event details, process output,\nenvironment and command are retained in `verification/01.01/attempt-001/`; the\noriginal source and tracker bytes remained unchanged during execution.\n\nReview additionally identified inherited extended attributes on a prepared\ntemporary file as a missing adapter refusal. A pre-publication attribute check\nand focused regression are being added. No final acceptance pass is claimed yet.\n\nNative `reopen 00.04 --reason ... --dry-run` identified completed G00.1 as an affected\ndependent requiring explicit reopening. Both will be reopened through Queuetie,\ntheir history retained, and their necessary correction checks rerun before they\nare completed again. The original successful evidence remains immutable.\n",
+      "digest": "db95c2ef57a9bbb708d9973d50d17df4075763736b1ba72f61b1061932670e68",
+      "request_id": null,
+      "recorded_at": "2026-10-03T22:50:15+00:00",
+      "head": "63612e2276995de4baa395fb68549bb14e40da9b",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "26faf790adbb493bba867c2a189c6269",
+      "task": "01.01",
+      "message": "Complete 01.01: Parse lossless gate and profile Markdown with strict metadata.\n\nProduction implementation lives in src/ledgislate/domain/catalogue.py, services/catalogue.py and adapters/files/catalogue.py. The pure parser returns immutable original bytes, gate/profile definitions, descriptions and half-open UTF-8 byte spans. It recognizes backtick/tilde fences, ordinary comments and indented examples without treating their fake headings as definitions. Template checkbox state is retained only as display information and creates no completion, readiness or result authority.\n\nMetadata admission rejects malformed JSON, recursive duplicate/unknown keys, nonfinite values, wrong/null types, malformed UTF-8 or surrogates, unsafe comment delimiters, duplicate/conflicting/invalid identities and malformed reserved structures. Required gates default conservatively to required=true and candidate binding; omitted evidence acceptance stays unspecified rather than permissive. Missing and explicit-empty optional declarations remain distinct. Stable IDs are separate from Unicode titles and prose; no case folding or Unicode normalization rewrites content.\n\nThe application proposal shares the domain parser/editor. Localized changes preserve every unaddressed byte, line ending and checkbox, retain IDs/population, and reject injected or hidden definitions or forged spans. The whole source and replacement are validated before publication. The explicit file adapter checks captured bytes, inode/identity and ordinary mode, refuses stale or unsupported files, prepares a same-directory replacement with preserved owner/group/mode, checks inherited attributes, and atomically replaces the file with failure cleanup. Invalid proposals write nothing; no-op edits preserve inode and modification time. As a lower-level publication primitive it accepts explicitly supplied complete valid replacements; the localized edit service owns stable-ID and unrelated-byte guarantees. This is authored-file editing, not activation or a ledger-generation transaction.\n\nUpdated README, format/architecture/implementation/testing guidance, examples status, the new doc/catalogue-parser.md, document index, MANIFEST and R01's narrow delivered test reference. Broader requirement status stays pending. Runtime additions use Python 3.11-compatible standard-library code; external Queuetie is not vendored or imported.\n\nExact successful focused verification, from the repository root:\n\n`python3 -B tools/run_checks.py --root . --output-dir verification/01.01/attempt-002 --input src --input tests --input tools --input spec --input doc --input examples --input README.md --input MANIFEST.in --input pyproject.toml --input TASKS.md --input TODO.md --input DONE.md --input verification/README.md --input verification/01.01/expected-ids.json --expected-ids verification/01.01/expected-ids.json --module test_catalogue_parser --module test_catalogue_editing --module test_catalogue_files --module test_architecture_imports --module test_architecture_links --module test_architecture_requirements --module test_architecture_reports --module test_architecture_cli --module test_bootstrap.Bootstrap.test_all_module_imports_are_silent_and_guarded --module test_bootstrap.Bootstrap.test_sentinels_have_independent_positive_controls --timeout 120`\n\nExit 0: all 161 independently inventoried/discovered/started/executed methods passed: 33 parser, 15 localized edit, 27 real-filesystem adapter, 84 architecture and two guarded bootstrap checks. Inputs include the real examples/GATES.md, authored UTF-8/CRLF/BOM/mixed-ending fixtures, malformed/duplicate/comment-delimiter cases, fake fenced headings, immutable and conservative-policy witnesses, and disposable real files at modes 0640/0750. File tests cover stale bytes/mode/inode, symlink/hardlink/special-mode refusal, extended attributes, injected partial-write/flush/open/replace failures and complete cleanup. No missing, unexpected, skipped, errored, unavailable, timed-out or protocol-invalid required row occurred. Source, frozen workspace, harness and tracker bytes remained unchanged during execution.\n\nEvidence is retained in verification/01.01/attempt-002/report.json, events.jsonl, inputs/manifest.json and objects, harness-inputs, process and artifacts. Report SHA-256: c5295942f4d1b01bf19c31c3d3db9c9a81a22f2e69e87102277d82a08e9453b2. The first run (same command with attempt-001) exited 1: 153 passed, two errors and one failure of 156 methods. All 72 initial catalogue methods passed; the three failures exposed an existing Markdown-link checker lexer defect. Both attempts and their exact original inputs remain retained.\n\nFixed the exposed lexer defect in tools/architecture/links.py with two positive/negative regressions. Native Queuetie reopened 00.04 and required affected gate G00.1 to reopen too, preserving IDs/sequence/history. 00.04 was recompleted using architecture-correction.md after all 84 architecture checks passed. The actual foundation gate was rerun:\n\n`python3 -B tools/run_foundations_checks.py --output-dir verification/01.01/foundations-correction-001 --build-python $TMPDIR/ledgislate-00.01-build-env/bin/python`\n\nExit 0: 329 source and 107 installed checks passed; all twelve INV mutation controls were detected by the intended assertion failure. A real sdist, wheel-from-sdist and fresh offline installation passed all six build/probe commands and exact 21-file runtime payload checks. Integrated public bootstrap boundaries, typed errors, immutable reports, production domain scenarios, ordered IPC/interruption and architecture checks executed. Report SHA-256: 11120e72fdf6300b251d9d9bc5815219feeae46e79a2966dc1b6197778cf9b0f. Full commands, source/artifact identities, raw outcomes and cleanup receipts are under foundations-correction-001; its completion is recorded natively with foundations-correction.md after live member prerequisites were confirmed. Original G00.1 evidence remains unchanged.\n\nAdditional actual commands:\n\n- `python3 -B verification/01.01/review_evidence.py > verification/01.01/review-evidence.json` exited 0: independently verified 95 retained stores, 2,159 object references, 134 unchanged current nontracker inputs, exact case inventories, twelve controls and all 21 current/wheel/installed runtime payloads. This is an evidence integrity audit, not another application or platform test run.\n- `python3 -B tools/validate_bundle.py > verification/01.01/bundle-validation.json` exited 0; structural validation only.\n- `git diff --check > verification/01.01/diff-check.txt` exited 0.\n- `../queuetie/queuetie --root . check --strict-evidence --generated > verification/01.01/tracker-before-completion.txt` exited 0.\n- Live `status 01.01 --context` confirms required 00.02 complete and no outstanding prerequisite. Initial selection and progress observations were recorded with native select/note using progress-001.md and progress-002.md. Post-completion status/strict-check receipts are retained separately after native done.\n\nExecuted environment: macos-host-a, Python 3.14.5, Git 2.54.0. No other interpreter/platform is claimed; 01.01 has no additional required platform row. The file adapter supports ordinary regular files for cooperating authors: it refuses symlinks, hardlinks, special permission bits and detected extended attributes; ACLs not exposed by the platform remain outside its supported contract. It makes no hostile-concurrency CAS or crash-durable ledger publication claim. Supplied description interiors are verbatim and framing uses the local newline convention; ordinary ATX sections bound acceptance bodies. Profile/matrix resolution, graph validation, policy revisions/activation, full public authoring and catalogue sequence acceptance remain assigned to their later tasks. No missing required 01.01 check is deferred, waived or counted as passed.\n",
+      "digest": "7ae860129cb3774c273b72613cc6db40410974d4884576e8650f06a2f95017b3",
+      "request_id": null,
+      "recorded_at": "2026-10-03T22:54:53+00:00",
+      "head": "63612e2276995de4baa395fb68549bb14e40da9b",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "67cdc21208dc49be95b2137dcdaf6630",
+      "task": "01.01",
+      "message": "Completion audit found remaining 01.01 work: ordinary Markdown inline-code and\nbackslash-escaped comment-opener literals are treated as real HTML comments by\n`domain/catalogue.py::_comments`. This silently hides subsequent real gate\ndefinitions and merges them into the preceding acceptance description.\n\nThe actual read-only reproduction on Python 3.14.5 called\n`parse_catalogue(fixture_bytes)` for each exact retained input `inline.md` and\n`escaped.md`. Both inputs contain two canonical definitions, `first` and `second`.\nBoth calls returned only `first`, without rejecting the catalogue. Its description\nincludes the second definition's heading, metadata and acceptance prose. The\ndriver exited 0 because it recorded the observed values, not because the expected\ntwo-gate assertion passed. Exact inputs, SHA-256 identities, observed values and\ninterpreter identity are in `report.json`; the executing parser bytes are retained\nas `catalogue.py.input` and match the previously passing attempt-002 input.\n\nTo inspect the same two calls against the working implementation from this root:\n\n```sh\nPYTHONPATH=src python3 -B -c 'from pathlib import Path; from ledgislate.domain.catalogue import parse_catalogue; root=Path(\"verification/01.01/audit-inline-comment-001\"); print({name: [gate.id for gate in parse_catalogue((root/name).read_bytes()).gates] for name in (\"inline.md\", \"escaped.md\")})'\n```\n\nThat compact command is a replay recipe, not an additional executed verification\nclaim. The actual audit used a Python heredoc to save these fixtures and parser\nbytes before invoking the same parse calls and writing report.json.\n\nThe earlier 161-method success and foundation requalification remain truthful\nretained outcomes, but do not cover this lexer case. Correct the production\ncomment scanner, add focused literal/escape and description-boundary regressions,\nand retain a fresh passing affected run before recompleting 01.01. This is parser\nwork within the current item, not deferred profile/graph/storage implementation.\n",
+      "digest": "88ee20b3ccb88ddd5d509efa0b149c476cf4af49d7b773707294af003fe27c4c",
+      "request_id": null,
+      "recorded_at": "2026-10-03T22:56:55+00:00",
+      "head": "63612e2276995de4baa395fb68549bb14e40da9b",
+      "completion_count": 1,
+      "lifecycle_count": 0,
+      "complete": true
+    },
+    {
+      "operation_id": "f045d3da38714d569f902cd19b8b671a",
+      "task": "01.01",
+      "message": "Resumed 01.01 after the completion audit reopened it. Live\n`../queuetie/queuetie --root . status 01.01 --context` reports pending,\n00.02 complete and no outstanding prerequisite. Selected with native\n`select 01.01 --reason \"Finish reopened parser literal handling and focused acceptance regressions\"`.\n\nRemaining item-level work identified from the complete task and retained audit:\n\n1. Correct comment recognition so inline backtick code and escaped comment\n   literals cannot hide real gates/profiles or corrupt description spans. Preserve\n   real-comment, code-fence and strict reserved-metadata behavior, including\n   mismatched/unclosed code spans and paragraph/definition boundaries.\n2. Add independent parser, localized-edit and real-file regressions for those\n   literals, Unicode/CRLF, following definitions, and malformed later metadata\n   rejected before any publication. Inspect the rest of the item's implemented\n   acceptance surface for related gaps and fix concrete issues found.\n3. Document the delivered literal/comment rules. Retain failing and corrected\n   focused runs and exact source identities, then reclose only after all item\n   obligations and native strict/generated validation pass.\n\nThis enumeration is a native progress observation for existing 01.01 scope, not\na separate task catalogue. Earlier successful and failed attempts remain intact.\nThe parser change requires fresh parser/edit/file coverage and affected import,\ndocumentation and bootstrap guards. Unchanged architecture-checker correction\nevidence can be reused only for that code's unchanged inputs; the previous full\nfoundation artifact is historical and will not be claimed as the new parser\nbuild. 01.01 requires no installed/release-wide platform or Git row. No new blocker\nor independent task definition has been identified at this point.\n",
+      "digest": "d725e75c841903900d261a183290f74c0f961ac1e518dfbc64329d40c2d69b33",
+      "request_id": null,
+      "recorded_at": "2026-10-03T22:57:46+00:00",
+      "head": "63612e2276995de4baa395fb68549bb14e40da9b",
+      "completion_count": 1,
+      "lifecycle_count": 1,
+      "complete": false
+    },
+    {
+      "operation_id": "8ddd3d886263441b8bf95b430b4cbf48",
+      "task": "01.01",
+      "message": "Retained pre-fix regression command:\n\n`python3 -B tools/run_checks.py --root . --output-dir verification/01.01/attempt-003 --input src/ledgislate --input tests/test_catalogue_literals.py --input verification/01.01/expected-literals.json --expected-ids verification/01.01/expected-literals.json --module test_catalogue_literals --timeout 120`\n\nExit 1: all 26 expected methods were discovered/started; 12 passed, seven failed\nand seven errored. Failures demonstrate hidden real definitions, incorrectly\ninterpreted literal metadata, rejected valid localized edits and missing rejection\nof malformed later definitions. Inputs and all actual outcomes were retained\nbefore changing the production parser.\n\nThe scanner now recognizes escaped punctuation and exact-length inline backtick\nspans in source order, bounds multiline spans to their paragraph/block, and keeps\nreal HTML comments opaque. Related inspection also found orphan reserved comment\nprefixes could evade detection when the label started on a later physical line;\nthe existing strict orphan rule now handles that prefix across line endings.\nTests cover both fixes, Unicode spans, code/escape precedence, actual comment\ncontents, following gates/profiles, localized edits, modes and write-nothing\nrefusal. These are all corrections within existing 01.01 scope.\n\nRetained affected run:\n\n`python3 -B tools/run_checks.py --root . --output-dir verification/01.01/attempt-004 --input src --input tests --input tools --input spec --input doc --input examples --input README.md --input MANIFEST.in --input pyproject.toml --input TASKS.md --input TODO.md --input DONE.md --input verification/README.md --input verification/01.01/expected-correction.json --expected-ids verification/01.01/expected-correction.json --module test_catalogue_parser --module test_catalogue_editing --module test_catalogue_files --module test_catalogue_literals --module test_architecture_cli.ArchitectureCommand.test_all_checks_run_through_public_command --module test_bootstrap.Bootstrap.test_all_module_imports_are_silent_and_guarded --module test_bootstrap.Bootstrap.test_sentinels_have_independent_positive_controls --timeout 120`\n\nExit 0: all 107 expected/discovered/started/executed methods passed, comprising\n104 catalogue methods, the actual all-checks architecture command and two\nindependently controlled bootstrap guards. Full reports, raw events, exact input\nobjects, environment and subprocess results are under attempt-003/ and attempt-004/.\nNo installed/release-wide row was run or claimed for this ordinary item correction.\n01.01 remains pending while the final source/evidence review is completed.\n",
+      "digest": "056e4ca71423a09e8dea637bf08baa5a0832e9ab7266dfca1a63c1f95f63c262",
+      "request_id": null,
+      "recorded_at": "2026-10-03T23:01:38+00:00",
+      "head": "63612e2276995de4baa395fb68549bb14e40da9b",
+      "completion_count": 1,
+      "lifecycle_count": 1,
+      "complete": false
+    },
+    {
+      "operation_id": "558629decf424e9cbfb1d205fcecfb7c",
+      "task": "01.01",
+      "message": "Recomplete 01.01 after implementing every remaining item-level correction identified by the completion audit and focused review. This completion supersedes the incomplete first cycle while preserving that cycle, its successful/failed runs and the audit that reopened it.\n\nRemaining work completed:\n\n1. Fixed production comment recognition in src/ledgislate/domain/catalogue.py. Inline backtick code and backslash-escaped comment markers no longer hide later real gates/profiles or corrupt acceptance descriptions. Matching runs have exact lengths; escapes apply outside code; real comments retain precedence over their own backticks/backslashes. Multiline spans are bounded by actual paragraph/block boundaries. List and quote paragraphs retain their own continuations. Initial BOM handling is consistent, mixed equals/dash text is not mistaken for a setext boundary, and only ASCII space/tab lines are blank. Unicode-only normative prose remains content and cannot masquerade as heading/metadata spacing. Reserved comment labels on later physical lines reject as orphans.\n2. Added 35 independent tests in tests/test_catalogue_literals.py, including both exact audit fixtures, LF/CRLF, Unicode spans, malformed examples in literals, escape parity, unmatched/mixed backticks, later definitions, multiline continuation rescans, BOM/Unicode/block boundaries, localized insertion and later editing, actual ordinary-mode preservation, and rejection of malformed later metadata before any temporary output or replacement. Review corrected an initially weak list witness so malformed reserved text appears directly in the claimed span. Existing parser/edit/file suites remain in the final required inventory.\n3. Updated doc/catalogue-parser.md and doc/testing.md with the delivered lexical rules and focused verification command. Recorded native selection/progress throughout, retained every attempt, and audited the final evidence against current bytes and modes. No independent new task or later-sequence capability was needed; the related defects were all within existing 01.01 parsing/description obligations.\n\nThe full item remains production implementation: strict recursive metadata admission and conservative defaults; immutable gate/profile definitions and exact byte spans; stable IDs and template checkboxes with no completion authority; complete-source/post-edit validation; unrelated-byte/line-ending preservation; and explicit file publication with captured identity/mode checks, ordinary permission/ownership preservation and cleanup. The service owns localized edits; the lower-level file primitive accepts complete validated replacements and does not activate policy. All these surfaces execute in the final tests, not only a reference model.\n\nExact commands from the repository root:\n\nPre-fix witness run:\n`python3 -B tools/run_checks.py --root . --output-dir verification/01.01/attempt-003 --input src/ledgislate --input tests/test_catalogue_literals.py --input verification/01.01/expected-literals.json --expected-ids verification/01.01/expected-literals.json --module test_catalogue_literals --timeout 120`\nExit 1: 26 discovered/started methods, 12 passed, seven failed and seven errored. These expose the audited lexer bug, including lost definitions and failure to reject malformed later metadata. The parser and tests were frozen before the correction.\n\nFirst correction run:\n`python3 -B tools/run_checks.py --root . --output-dir verification/01.01/attempt-004 --input src --input tests --input tools --input spec --input doc --input examples --input README.md --input MANIFEST.in --input pyproject.toml --input TASKS.md --input TODO.md --input DONE.md --input verification/README.md --input verification/01.01/expected-correction.json --expected-ids verification/01.01/expected-correction.json --module test_catalogue_parser --module test_catalogue_editing --module test_catalogue_files --module test_catalogue_literals --module test_architecture_cli.ArchitectureCommand.test_all_checks_run_through_public_command --module test_bootstrap.Bootstrap.test_all_module_imports_are_silent_and_guarded --module test_bootstrap.Bootstrap.test_sentinels_have_independent_positive_controls --timeout 120`\nExit 0: 107 methods passed. This is historical evidence for that captured intermediate source, not the final boundary corrections.\n\nFurther boundary witnesses before their correction:\n`python3 -B tools/run_checks.py --root . --output-dir verification/01.01/attempt-005 --input src/ledgislate --input tests/test_catalogue_literals.py --input verification/01.01/expected-boundaries.json --expected-ids verification/01.01/expected-boundaries.json --module test_catalogue_literals --timeout 120`\nExit 1: 35 methods, 31 passed, two errors and two failures. These exposed BOM heading lookahead, mixed setext tokens, Unicode-only paragraph lines and dropped Unicode-only descriptions/metadata-spacing admission. Inputs and full tracebacks remain retained.\n\nFinal focused acceptance:\n`python3 -B tools/run_checks.py --root . --output-dir verification/01.01/attempt-006 --input src --input tests --input tools --input spec --input doc --input examples --input README.md --input MANIFEST.in --input pyproject.toml --input TASKS.md --input TODO.md --input DONE.md --input verification/README.md --input verification/01.01/expected-correction.json --expected-ids verification/01.01/expected-correction.json --module test_catalogue_parser --module test_catalogue_editing --module test_catalogue_files --module test_catalogue_literals --module test_architecture_cli.ArchitectureCommand.test_all_checks_run_through_public_command --module test_bootstrap.Bootstrap.test_all_module_imports_are_silent_and_guarded --module test_bootstrap.Bootstrap.test_sentinels_have_independent_positive_controls --timeout 120`\nExit 0: all 113 independently enumerated, discovered, started and executed methods passed: 33 original parser, 15 localized edit, 27 filesystem, 35 literal/boundary methods, the actual all-checks architecture command and two independently controlled bootstrap guards. No missing, unexpected, skipped, errored, unavailable, timed-out or protocol-invalid required row. Source/workspace/harness/tracker inputs remained unchanged during execution. Real files exercise modes 0640/0750, stale/conflicting inputs, exact bytes and failure cleanup. The public architecture command inspects current runtime imports, document links, requirement/test ownership and immutable public reports.\n\nEach attempt retains report.json, events.jsonl, input/harness manifests and content-addressed bytes, process output and subprocess artifacts. Exact input paths, full argv/cwd, interpreter/OS and outcomes are recorded in the reports. Final report SHA-256: 9c2293804ecbedf4baa3b865e5d194e25e72f4a9f68c395e3576156004a94081. Final parser SHA-256: 46762b26f63e4022bf8bdf52f5661dea741eaf2e632967b3a44d84db6fcd43dd. The original audit-inline-comment-001 inputs and attempts001/002 remain unchanged.\n\nAdditional verification:\n- `python3 -B verification/01.01/review_correction.py > verification/01.01/review-correction.json` exited 0. It rehashed 350 retained object references for attempts003–006, checked exact outcomes/inventories, and confirmed 135 current nontracker files and modes match final retained inputs. This is an integrity audit, not another application or platform run.\n- `git diff --check > verification/01.01/correction-diff-check.txt` exited 0.\n- `../queuetie/queuetie --root . check --strict-evidence --generated > verification/01.01/correction-tracker-before.txt` exited 0. Live status confirms required 00.02 complete with no outstanding prerequisite. Post-completion strict/generated status receipts will be retained separately after native done.\n\nEvidence reuse and limitations: all catalogue behavior and affected current guards were rerun. Unchanged architecture-checker implementation and its historical negative-control evidence remain preserved; no claim is made that old frozen runtime inputs equal the corrected parser. The previous foundation sdist/wheel and installed run are evidence only for their captured earlier bytes. This ordinary item explicitly requires focused parser/edit/file regressions, not a new installed, Git, integrated-sequence or release-platform row; those unrelated rows were not rerun or counted as passes. No required 01.01 environment is missing or waived.\n\nExecuted platform: macos-host-a, CPython 3.14.5, Git 2.54.0. Runtime syntax and APIs remain Python 3.11+ standard library; no new dependency or Queuetie embedding. Only the recorded platform/interpreter was executed. The file adapter remains a cooperating-author atomic single-file operation, with ordinary-mode guarantees and explicit refusal of symlinks, hardlinks, special bits and detected extended attributes; unexposed ACLs, hostile concurrency and durable ledger publication are outside its supported contract. Profile/matrix resolution, graph/policy semantics, public authoring and G01.1 remain pending with their native owners. No release or later sequence is completed by this note.\n",
+      "digest": "81833ad7853631c33c8d542150d2b6cf4142e1a1bf8e20e0b7ae70aaf36729f9",
+      "request_id": null,
+      "recorded_at": "2026-10-03T23:06:53+00:00",
+      "head": "63612e2276995de4baa395fb68549bb14e40da9b",
+      "completion_count": 1,
+      "lifecycle_count": 1,
       "complete": false
     }
   ]

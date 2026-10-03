@@ -210,3 +210,21 @@ reports and native member status before declaring G00.1 complete. A required
 build/process prerequisite that cannot run is a blocker. The currently available
 macOS environment supplies one real platform row; unexecuted Python/platform
 release rows remain task 20.01 obligations.
+
+## Authored catalogue checks
+
+Task 01.01 exercises the production bytes parser, localized editing service and
+explicit filesystem adapter. Its [focused invocation](catalogue-parser.md#focused-verification)
+uses the shared harness with an independently enumerated expected case inventory.
+Fixtures cover CRLF and Unicode byte spans, fence and ordinary-comment opacity,
+inline backtick code, escaped comment markers and paragraph/block boundaries,
+duplicate identities/keys, malformed metadata, escaped comment delimiters and
+template checkboxes without completion authority. Edit witnesses compare exact
+unaddressed bytes and reject malformed post-edit catalogues before any output
+file is created. Real temporary files check ordinary modes and stale-file refusal.
+
+Keep parser/schema tests separate from later profile resolution, dependency graphs,
+policy refresh and durable publication acceptance. Run affected runtime import,
+document-link, requirement and bootstrap guards with the item evidence. A source
+parser pass does not qualify the later installed catalogue sequence or release
+platform matrix.

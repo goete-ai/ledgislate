@@ -16,13 +16,13 @@ Delivered test references identify existing source definitions and their limited
 scope. They are statically resolved without importing tests, and are not execution
 evidence. “None yet” means the future owners must supply their required checks;
 it never waives verification. Every full-product requirement retains production
-status `pending`, even where a pure domain or bootstrap facet is implemented.
+status `pending`, even where a parser, pure domain or bootstrap facet is implemented.
 Actual retained runs belong under `verification/` and do not change this crosswalk
 into a second completion tracker.
 
 | ID | Required capability | Implementation owners | Planned verification | Verification owners | Delivered test references (limited scope) |
 |---|---|---|---|---|---|
-| R01 | Readable catalogue and native implementation tracker | 01.01, 01.05 | Lossless parser and native tracker checks | 01.01, 01.05, G01.1 | None yet |
+| R01 | Readable catalogue and native implementation tracker | 01.01, 01.05 | Lossless parser and native tracker checks | 01.01, 01.05, G01.1 | tests/test_catalogue_parser.py::CatalogueParser.test_repository_example — Authored Markdown parser subset; profile resolution and complete authoring proposals remain planned |
 | R02 | Local workspace state and evidence outside Git | 02.02, 03.02 | No evidence Git commits/refs and external root checks | 02.02, 03.02, G02.1, G03.1 | None yet |
 | R03 | Stable qualification cases and candidate revisions | 05.01, 03.06 | Multiple immutable candidate histories | 05.01, 03.06, G05.1, G03.1 | tests/test_domain_contracts.py::DomainContracts.test_candidate_identity_is_not_projection_equality — Pure candidate identity; persistent case histories remain planned |
 | R04 | Exact effective staged/commit inputs | 03.03, 12.01 | Partial staging and actual commit mode matrix | 03.03, 12.01, G03.1, G12.1, 19.03 | None yet |

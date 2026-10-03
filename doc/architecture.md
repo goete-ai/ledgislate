@@ -29,8 +29,8 @@ infrastructure and is not imported by the runtime.
 
 Task 00.01 establishes these package boundaries under `src/ledgislate`. The first
 shared service is static `runtime_info`; CLI and API use the same immutable domain
-value and typed errors. Storage, candidate adapters and execution namespaces have
-no operational implementations yet. Their existence is not a capability claim.
+value and typed errors. Storage, candidate capture and execution have no
+operational implementations yet. Their namespaces are not a capability claim.
 
 Task 00.02 adds immutable qualification values and pure evaluation, result-recording,
 reset and action-qualification operations in `domain.contracts` and `domain.actions`.
@@ -41,6 +41,14 @@ its binding to frozen intent and the supplied logical ordering witness. Durable
 ordering, evidence pinning and real external-outcome inspection remain obligations
 of later services and adapters. No new CLI or public API capability follows from
 these domain operations; see [their contract and checks](domain-contracts.md).
+
+Task 01.01 adds pure authored catalogue parsing and lossless editing in
+`domain.catalogue`, immutable edit proposals in `services.catalogue`, and explicit
+single-file reads and replacements in `adapters.files.catalogue`. They validate
+complete proposed bytes and captured file preconditions without activating policy
+or publishing ledger generations. The [catalogue contract](catalogue-parser.md)
+defines their grammar, mode guarantees and concurrency limits. Full authoring
+operations will use the shared durable publication path when storage is available.
 
 Task 00.03's `tools/checks` package is development infrastructure outside the runtime
 layers. Its isolation, process and reporting helpers observe real files/processes

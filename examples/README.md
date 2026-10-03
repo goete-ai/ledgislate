@@ -3,7 +3,10 @@
 `GATES.md` and `ledgislate.toml` are proposed runtime inputs, not the root Queuetie
 tracker. The policy expresses independent unit/integration input sets, shared
 inputs, global materialization configuration, explicit documentation classification
-and three evidence-retention stages. The production parser is not implemented.
+and three evidence-retention stages. The production catalogue parser now reads
+`GATES.md`; it is a fixture for the [lossless parsing checks](../doc/catalogue-parser.md).
+Configuration resolution, policy activation and runtime ledger operations remain
+planned work.
 
 The following request producers **run now using only Python's standard library**.
 They consume synthetic snapshot/report fixtures and print proposed request JSON.

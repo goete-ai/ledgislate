@@ -137,6 +137,31 @@ class ArchitectureLinkChecks(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Broken local fragment"):
             self.check("code-is-not-an-anchor")
 
+    def test_inline_comment_literals_preserve_following_headings_and_links(self):
+        self.write("doc/page.md", "# Before\n\n"
+                   "The literal `<!--` and ``<!-- ` nested code`` are code.\n"
+                   "A multiline span ``<!--\nignored delimiter -->`` stays code.\n\n"
+                   "## Focused verification\n\n[actual](../README.md)\n")
+        self.write("README.md", "[section](doc/page.md#focused-verification)\n")
+        report = self.check("inline-literals")
+        self.assertEqual(report["checked_fragments"], 1)
+        self.assertEqual(report["checked_local_links"], 2)
+        with (self.root / "doc/page.md").open("a", encoding="utf-8") as stream:
+            stream.write("[broken](missing-after-code.md)\n")
+        with self.assertRaisesRegex(ValueError, "Broken local link.*missing-after-code.md"):
+            self.check("following-link-still-checked")
+
+    def test_real_comment_backticks_do_not_hide_the_closer_or_later_content(self):
+        self.write("doc/page.md", "# Before\n\n<!-- an unmatched ` inside a comment\n"
+                   "[ignored](missing-in-comment.md)\n## Hidden\n-->\n\n"
+                   "## Visible\n\nThe `later span` cannot capture the comment closer.\n")
+        self.write("README.md", "[visible](doc/page.md#visible)\n")
+        self.assertEqual(self.check("real-comment")["checked_fragments"], 1)
+        with (self.root / "README.md").open("a", encoding="utf-8") as stream:
+            stream.write("[hidden](doc/page.md#hidden)\n")
+        with self.assertRaisesRegex(ValueError, "Broken local fragment.*hidden"):
+            self.check("comment-heading-is-not-an-anchor")
+
     def test_balanced_parentheses_escaped_space_and_optional_title(self):
         self.write("doc/a(b).md", "# Target\n")
         self.write("doc/a b.md", "# Other\n")

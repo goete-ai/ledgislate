@@ -357,6 +357,26 @@ future mutable ledger snapshots, actual storage/Git operations, full G00.1
 integration and later acceptance gates retain their required verification.
 <!-- /task-completion: 00.04 cycle=fec87dcf71924c6a94a248a66a7149b7 c81faf143d6225b5229307946b10a30a3e79f65ee28d1165f2506b7efcfa6a48 -->
 
+### Completion recorded 2026-10-03T22:51:28+00:00
+
+Canonical task: [00.04](TASKS.md#todo-00-04). Recorded at HEAD `63612e2276995de4baa395fb68549bb14e40da9b`.
+
+<!-- task-completion: 00.04 cycle=c23c482772a94f2caed119b3a8eea9cd bb4299ac3d5a7379df9c5e579850fc890da5bfe2e8308d102b7f46604eb98f07 -->
+Correct the completed 00.04 document-link checker after task 01.01 exposed a real lexer defect. Native reopening also reopened affected foundation gate G00.1; original completion cycles and evidence remain retained.
+
+The comment masker now recognizes inline backtick spans before interpreting HTML comment openers, while still allowing real comments containing backticks to end at their closing delimiter. This preserves heading slugs and subsequent link checks. Two production-checker regressions exercise both valid documents and deliberately broken links/comment-hidden headings. The import graph, immutable public report surface, required R01–R36 ownership and negative controls remain intact; the R01 crosswalk adds only a limited parser witness, not a whole-product completion claim.
+
+Exact verification command from the repository root:
+
+`python3 -B tools/run_checks.py --root . --output-dir verification/01.01/attempt-002 --input src --input tests --input tools --input spec --input doc --input examples --input README.md --input MANIFEST.in --input pyproject.toml --input TASKS.md --input TODO.md --input DONE.md --input verification/README.md --input verification/01.01/expected-ids.json --expected-ids verification/01.01/expected-ids.json --module test_catalogue_parser --module test_catalogue_editing --module test_catalogue_files --module test_architecture_imports --module test_architecture_links --module test_architecture_requirements --module test_architecture_reports --module test_architecture_cli --module test_bootstrap.Bootstrap.test_all_module_imports_are_silent_and_guarded --module test_bootstrap.Bootstrap.test_sentinels_have_independent_positive_controls --timeout 120`
+
+Exit 0: all 161 expected/discovered/started methods passed, comprising 75 catalogue, 84 architecture and two guarded bootstrap methods. Architecture checks include the real command, forbidden import, missing requirement owner and broken-link negative controls. No skips, missing, unexpected, errored or protocol-invalid rows. Original source and tracker bytes stayed unchanged during the run. Exact inputs and harness bytes are in attempt-002/inputs and harness-inputs; events.jsonl, report.json, process and artifacts retain every outcome and subprocess detail. Report SHA-256: c5295942f4d1b01bf19c31c3d3db9c9a81a22f2e69e87102277d82a08e9453b2.
+
+The initial failed attempt-001 remains untouched: 153 passed, two errors and one failure out of 156, all three failures caused by the link lexer defect. Original 00.04 evidence under verification/00.04 remains valid historical evidence, not rewritten to imply this fix was tested then.
+
+Environment: macos-host-a, Python 3.14.5. No other platform or installed row is claimed by this focused run. G00.1 remains reopened until its actual source/installed gate runs and every native implementation prerequisite is complete. Runtime Python 3.11+ has no added third-party dependency; developer Queuetie stays external.
+<!-- /task-completion: 00.04 cycle=c23c482772a94f2caed119b3a8eea9cd bb4299ac3d5a7379df9c5e579850fc890da5bfe2e8308d102b7f46604eb98f07 -->
+
 <a id="todo-g00-1"></a>
 ## G00.1 — Accept executable implementation foundations
 
@@ -486,4 +506,114 @@ report probes execute the actual installation. Cooperative tests/process trackin
 are not hostile-code containment. No required G00.1 environment or row is missing,
 deferred, skipped or waived, and no subsequent sequence is completed.
 <!-- /task-completion: G00.1 cycle=b0774c3e289d44488200f05de536e9aa 0d7c7662b75e25523f54ed9130c27ba252f3a9928091ab1e6be327648c03bdb5 -->
+
+### Completion recorded 2026-10-03T22:53:21+00:00
+
+Canonical task: [G00.1](TASKS.md#todo-g00-1). Recorded at HEAD `63612e2276995de4baa395fb68549bb14e40da9b`.
+
+<!-- task-completion: G00.1 cycle=10838da468f7437395d5be4d4d65f4f5 1d485baf86a241c6a9f3a05e460a8c7b48ce723e62864cd3535191d349249009 -->
+Recomplete G00.1 after the native reopening required by the 00.04 document lexer correction discovered during 01.01. This retains the original completion and all its historical evidence; no subsequent sequence is completed here.
+
+The new actual integrated command from the repository root:
+
+`python3 -B tools/run_foundations_checks.py --output-dir verification/01.01/foundations-correction-001 --build-python $TMPDIR/ledgislate-00.01-build-env/bin/python`
+
+Exit 0. All 329 source methods passed (the previous 327 plus two architecture-link regressions); all 107 installed methods passed. Every row has exact expected/discovered/started/terminal accounting, no skipped, missing, unexpected, errored or protocol-invalid result. All twelve INV-01 through INV-12 controls produced the intended single assertion failure, not a harness error. Integrated public API and module/console entry points, typed invalid/unsupported failures, immutable reports, production domain transitions, named subprocess barriers, interruption and source/installed architecture checks executed again. The current catalogue's 75 dedicated methods passed separately in attempt-002; this foundation gate does not substitute for future catalogue sequence acceptance.
+
+A real sdist was built, a wheel built from its extraction, and the wheel installed offline with --no-index --no-deps --no-compile into a fresh venv. Six build/probe commands passed; exact argv, cwd and stdout/stderr are retained in build/build-report.json and command subdirectories. All 21 current runtime files match the frozen sources, wheel RECORD and installed payload. Temporary source/build package paths were hidden during installed execution. Input, tracker-byte, runtime-origin, process cleanup and final-artifact checks passed. Queuetie is absent from the installed runtime, which has no third-party dependency.
+
+Evidence root: verification/01.01/foundations-correction-001. report.json SHA-256: 11120e72fdf6300b251d9d9bc5815219feeae46e79a2966dc1b6197778cf9b0f. Source/installed reports and journals, exact input objects, per-mutant inputs/outcomes, build metadata/artifacts and process registrations are retained beneath it. Sdist SHA-256: a62189a6739d7f2055564263b9a05a0a8a510d54b1f79adf06f2d8f1b90e3885. Wheel SHA-256: 74fe2a06d705ea7b03acbe3d42ccb24f985367ad03c05841b103dbc23c242044.
+
+`../queuetie/queuetie --root . status G00.1 --context` exited 0 after 00.04's corrected completion; its actual output is retained in verification/01.01/foundations-prerequisites.txt. All members 00.01 through 00.04 are complete; no prerequisite remains outstanding.
+
+Environment: macos-host-a, Python 3.14.5, Git 2.54.0; build 1.6.1, setuptools 84.0.0, pip 26.1.1, packaging 26.3 and pyproject_hooks 1.3.3. Only that interpreter/platform ran. Installed rows exercise delivered foundation interfaces, not future public ledger/policy/Git operations. Static installed architecture inspection uses byte-identical package bytes; runtime probes execute the installation. Cooperative process/evidence checks are not hostile-code containment. No required G00.1 row or environment is unavailable, deferred or waived; release-platform qualification remains a separate task.
+<!-- /task-completion: G00.1 cycle=10838da468f7437395d5be4d4d65f4f5 1d485baf86a241c6a9f3a05e460a8c7b48ce723e62864cd3535191d349249009 -->
+
+<a id="todo-01-01"></a>
+## 01.01 — Parse lossless gate and profile Markdown with strict metadata
+
+### Completion recorded 2026-10-03T22:54:53+00:00
+
+Canonical task: [01.01](TASKS.md#todo-01-01). Recorded at HEAD `63612e2276995de4baa395fb68549bb14e40da9b`.
+
+<!-- task-completion: 01.01 cycle=852a288f686b4a888e0be9517c2f8120 7ae860129cb3774c273b72613cc6db40410974d4884576e8650f06a2f95017b3 -->
+Complete 01.01: Parse lossless gate and profile Markdown with strict metadata.
+
+Production implementation lives in src/ledgislate/domain/catalogue.py, services/catalogue.py and adapters/files/catalogue.py. The pure parser returns immutable original bytes, gate/profile definitions, descriptions and half-open UTF-8 byte spans. It recognizes backtick/tilde fences, ordinary comments and indented examples without treating their fake headings as definitions. Template checkbox state is retained only as display information and creates no completion, readiness or result authority.
+
+Metadata admission rejects malformed JSON, recursive duplicate/unknown keys, nonfinite values, wrong/null types, malformed UTF-8 or surrogates, unsafe comment delimiters, duplicate/conflicting/invalid identities and malformed reserved structures. Required gates default conservatively to required=true and candidate binding; omitted evidence acceptance stays unspecified rather than permissive. Missing and explicit-empty optional declarations remain distinct. Stable IDs are separate from Unicode titles and prose; no case folding or Unicode normalization rewrites content.
+
+The application proposal shares the domain parser/editor. Localized changes preserve every unaddressed byte, line ending and checkbox, retain IDs/population, and reject injected or hidden definitions or forged spans. The whole source and replacement are validated before publication. The explicit file adapter checks captured bytes, inode/identity and ordinary mode, refuses stale or unsupported files, prepares a same-directory replacement with preserved owner/group/mode, checks inherited attributes, and atomically replaces the file with failure cleanup. Invalid proposals write nothing; no-op edits preserve inode and modification time. As a lower-level publication primitive it accepts explicitly supplied complete valid replacements; the localized edit service owns stable-ID and unrelated-byte guarantees. This is authored-file editing, not activation or a ledger-generation transaction.
+
+Updated README, format/architecture/implementation/testing guidance, examples status, the new doc/catalogue-parser.md, document index, MANIFEST and R01's narrow delivered test reference. Broader requirement status stays pending. Runtime additions use Python 3.11-compatible standard-library code; external Queuetie is not vendored or imported.
+
+Exact successful focused verification, from the repository root:
+
+`python3 -B tools/run_checks.py --root . --output-dir verification/01.01/attempt-002 --input src --input tests --input tools --input spec --input doc --input examples --input README.md --input MANIFEST.in --input pyproject.toml --input TASKS.md --input TODO.md --input DONE.md --input verification/README.md --input verification/01.01/expected-ids.json --expected-ids verification/01.01/expected-ids.json --module test_catalogue_parser --module test_catalogue_editing --module test_catalogue_files --module test_architecture_imports --module test_architecture_links --module test_architecture_requirements --module test_architecture_reports --module test_architecture_cli --module test_bootstrap.Bootstrap.test_all_module_imports_are_silent_and_guarded --module test_bootstrap.Bootstrap.test_sentinels_have_independent_positive_controls --timeout 120`
+
+Exit 0: all 161 independently inventoried/discovered/started/executed methods passed: 33 parser, 15 localized edit, 27 real-filesystem adapter, 84 architecture and two guarded bootstrap checks. Inputs include the real examples/GATES.md, authored UTF-8/CRLF/BOM/mixed-ending fixtures, malformed/duplicate/comment-delimiter cases, fake fenced headings, immutable and conservative-policy witnesses, and disposable real files at modes 0640/0750. File tests cover stale bytes/mode/inode, symlink/hardlink/special-mode refusal, extended attributes, injected partial-write/flush/open/replace failures and complete cleanup. No missing, unexpected, skipped, errored, unavailable, timed-out or protocol-invalid required row occurred. Source, frozen workspace, harness and tracker bytes remained unchanged during execution.
+
+Evidence is retained in verification/01.01/attempt-002/report.json, events.jsonl, inputs/manifest.json and objects, harness-inputs, process and artifacts. Report SHA-256: c5295942f4d1b01bf19c31c3d3db9c9a81a22f2e69e87102277d82a08e9453b2. The first run (same command with attempt-001) exited 1: 153 passed, two errors and one failure of 156 methods. All 72 initial catalogue methods passed; the three failures exposed an existing Markdown-link checker lexer defect. Both attempts and their exact original inputs remain retained.
+
+Fixed the exposed lexer defect in tools/architecture/links.py with two positive/negative regressions. Native Queuetie reopened 00.04 and required affected gate G00.1 to reopen too, preserving IDs/sequence/history. 00.04 was recompleted using architecture-correction.md after all 84 architecture checks passed. The actual foundation gate was rerun:
+
+`python3 -B tools/run_foundations_checks.py --output-dir verification/01.01/foundations-correction-001 --build-python $TMPDIR/ledgislate-00.01-build-env/bin/python`
+
+Exit 0: 329 source and 107 installed checks passed; all twelve INV mutation controls were detected by the intended assertion failure. A real sdist, wheel-from-sdist and fresh offline installation passed all six build/probe commands and exact 21-file runtime payload checks. Integrated public bootstrap boundaries, typed errors, immutable reports, production domain scenarios, ordered IPC/interruption and architecture checks executed. Report SHA-256: 11120e72fdf6300b251d9d9bc5815219feeae46e79a2966dc1b6197778cf9b0f. Full commands, source/artifact identities, raw outcomes and cleanup receipts are under foundations-correction-001; its completion is recorded natively with foundations-correction.md after live member prerequisites were confirmed. Original G00.1 evidence remains unchanged.
+
+Additional actual commands:
+
+- `python3 -B verification/01.01/review_evidence.py > verification/01.01/review-evidence.json` exited 0: independently verified 95 retained stores, 2,159 object references, 134 unchanged current nontracker inputs, exact case inventories, twelve controls and all 21 current/wheel/installed runtime payloads. This is an evidence integrity audit, not another application or platform test run.
+- `python3 -B tools/validate_bundle.py > verification/01.01/bundle-validation.json` exited 0; structural validation only.
+- `git diff --check > verification/01.01/diff-check.txt` exited 0.
+- `../queuetie/queuetie --root . check --strict-evidence --generated > verification/01.01/tracker-before-completion.txt` exited 0.
+- Live `status 01.01 --context` confirms required 00.02 complete and no outstanding prerequisite. Initial selection and progress observations were recorded with native select/note using progress-001.md and progress-002.md. Post-completion status/strict-check receipts are retained separately after native done.
+
+Executed environment: macos-host-a, Python 3.14.5, Git 2.54.0. No other interpreter/platform is claimed; 01.01 has no additional required platform row. The file adapter supports ordinary regular files for cooperating authors: it refuses symlinks, hardlinks, special permission bits and detected extended attributes; ACLs not exposed by the platform remain outside its supported contract. It makes no hostile-concurrency CAS or crash-durable ledger publication claim. Supplied description interiors are verbatim and framing uses the local newline convention; ordinary ATX sections bound acceptance bodies. Profile/matrix resolution, graph validation, policy revisions/activation, full public authoring and catalogue sequence acceptance remain assigned to their later tasks. No missing required 01.01 check is deferred, waived or counted as passed.
+<!-- /task-completion: 01.01 cycle=852a288f686b4a888e0be9517c2f8120 7ae860129cb3774c273b72613cc6db40410974d4884576e8650f06a2f95017b3 -->
+
+### Completion recorded 2026-10-03T23:06:54+00:00
+
+Canonical task: [01.01](TASKS.md#todo-01-01). Recorded at HEAD `63612e2276995de4baa395fb68549bb14e40da9b`.
+
+<!-- task-completion: 01.01 cycle=42c9a34e4fcb4faabfdf55cb64287485 81833ad7853631c33c8d542150d2b6cf4142e1a1bf8e20e0b7ae70aaf36729f9 -->
+Recomplete 01.01 after implementing every remaining item-level correction identified by the completion audit and focused review. This completion supersedes the incomplete first cycle while preserving that cycle, its successful/failed runs and the audit that reopened it.
+
+Remaining work completed:
+
+1. Fixed production comment recognition in src/ledgislate/domain/catalogue.py. Inline backtick code and backslash-escaped comment markers no longer hide later real gates/profiles or corrupt acceptance descriptions. Matching runs have exact lengths; escapes apply outside code; real comments retain precedence over their own backticks/backslashes. Multiline spans are bounded by actual paragraph/block boundaries. List and quote paragraphs retain their own continuations. Initial BOM handling is consistent, mixed equals/dash text is not mistaken for a setext boundary, and only ASCII space/tab lines are blank. Unicode-only normative prose remains content and cannot masquerade as heading/metadata spacing. Reserved comment labels on later physical lines reject as orphans.
+2. Added 35 independent tests in tests/test_catalogue_literals.py, including both exact audit fixtures, LF/CRLF, Unicode spans, malformed examples in literals, escape parity, unmatched/mixed backticks, later definitions, multiline continuation rescans, BOM/Unicode/block boundaries, localized insertion and later editing, actual ordinary-mode preservation, and rejection of malformed later metadata before any temporary output or replacement. Review corrected an initially weak list witness so malformed reserved text appears directly in the claimed span. Existing parser/edit/file suites remain in the final required inventory.
+3. Updated doc/catalogue-parser.md and doc/testing.md with the delivered lexical rules and focused verification command. Recorded native selection/progress throughout, retained every attempt, and audited the final evidence against current bytes and modes. No independent new task or later-sequence capability was needed; the related defects were all within existing 01.01 parsing/description obligations.
+
+The full item remains production implementation: strict recursive metadata admission and conservative defaults; immutable gate/profile definitions and exact byte spans; stable IDs and template checkboxes with no completion authority; complete-source/post-edit validation; unrelated-byte/line-ending preservation; and explicit file publication with captured identity/mode checks, ordinary permission/ownership preservation and cleanup. The service owns localized edits; the lower-level file primitive accepts complete validated replacements and does not activate policy. All these surfaces execute in the final tests, not only a reference model.
+
+Exact commands from the repository root:
+
+Pre-fix witness run:
+`python3 -B tools/run_checks.py --root . --output-dir verification/01.01/attempt-003 --input src/ledgislate --input tests/test_catalogue_literals.py --input verification/01.01/expected-literals.json --expected-ids verification/01.01/expected-literals.json --module test_catalogue_literals --timeout 120`
+Exit 1: 26 discovered/started methods, 12 passed, seven failed and seven errored. These expose the audited lexer bug, including lost definitions and failure to reject malformed later metadata. The parser and tests were frozen before the correction.
+
+First correction run:
+`python3 -B tools/run_checks.py --root . --output-dir verification/01.01/attempt-004 --input src --input tests --input tools --input spec --input doc --input examples --input README.md --input MANIFEST.in --input pyproject.toml --input TASKS.md --input TODO.md --input DONE.md --input verification/README.md --input verification/01.01/expected-correction.json --expected-ids verification/01.01/expected-correction.json --module test_catalogue_parser --module test_catalogue_editing --module test_catalogue_files --module test_catalogue_literals --module test_architecture_cli.ArchitectureCommand.test_all_checks_run_through_public_command --module test_bootstrap.Bootstrap.test_all_module_imports_are_silent_and_guarded --module test_bootstrap.Bootstrap.test_sentinels_have_independent_positive_controls --timeout 120`
+Exit 0: 107 methods passed. This is historical evidence for that captured intermediate source, not the final boundary corrections.
+
+Further boundary witnesses before their correction:
+`python3 -B tools/run_checks.py --root . --output-dir verification/01.01/attempt-005 --input src/ledgislate --input tests/test_catalogue_literals.py --input verification/01.01/expected-boundaries.json --expected-ids verification/01.01/expected-boundaries.json --module test_catalogue_literals --timeout 120`
+Exit 1: 35 methods, 31 passed, two errors and two failures. These exposed BOM heading lookahead, mixed setext tokens, Unicode-only paragraph lines and dropped Unicode-only descriptions/metadata-spacing admission. Inputs and full tracebacks remain retained.
+
+Final focused acceptance:
+`python3 -B tools/run_checks.py --root . --output-dir verification/01.01/attempt-006 --input src --input tests --input tools --input spec --input doc --input examples --input README.md --input MANIFEST.in --input pyproject.toml --input TASKS.md --input TODO.md --input DONE.md --input verification/README.md --input verification/01.01/expected-correction.json --expected-ids verification/01.01/expected-correction.json --module test_catalogue_parser --module test_catalogue_editing --module test_catalogue_files --module test_catalogue_literals --module test_architecture_cli.ArchitectureCommand.test_all_checks_run_through_public_command --module test_bootstrap.Bootstrap.test_all_module_imports_are_silent_and_guarded --module test_bootstrap.Bootstrap.test_sentinels_have_independent_positive_controls --timeout 120`
+Exit 0: all 113 independently enumerated, discovered, started and executed methods passed: 33 original parser, 15 localized edit, 27 filesystem, 35 literal/boundary methods, the actual all-checks architecture command and two independently controlled bootstrap guards. No missing, unexpected, skipped, errored, unavailable, timed-out or protocol-invalid required row. Source/workspace/harness/tracker inputs remained unchanged during execution. Real files exercise modes 0640/0750, stale/conflicting inputs, exact bytes and failure cleanup. The public architecture command inspects current runtime imports, document links, requirement/test ownership and immutable public reports.
+
+Each attempt retains report.json, events.jsonl, input/harness manifests and content-addressed bytes, process output and subprocess artifacts. Exact input paths, full argv/cwd, interpreter/OS and outcomes are recorded in the reports. Final report SHA-256: 9c2293804ecbedf4baa3b865e5d194e25e72f4a9f68c395e3576156004a94081. Final parser SHA-256: 46762b26f63e4022bf8bdf52f5661dea741eaf2e632967b3a44d84db6fcd43dd. The original audit-inline-comment-001 inputs and attempts001/002 remain unchanged.
+
+Additional verification:
+- `python3 -B verification/01.01/review_correction.py > verification/01.01/review-correction.json` exited 0. It rehashed 350 retained object references for attempts003–006, checked exact outcomes/inventories, and confirmed 135 current nontracker files and modes match final retained inputs. This is an integrity audit, not another application or platform run.
+- `git diff --check > verification/01.01/correction-diff-check.txt` exited 0.
+- `../queuetie/queuetie --root . check --strict-evidence --generated > verification/01.01/correction-tracker-before.txt` exited 0. Live status confirms required 00.02 complete with no outstanding prerequisite. Post-completion strict/generated status receipts will be retained separately after native done.
+
+Evidence reuse and limitations: all catalogue behavior and affected current guards were rerun. Unchanged architecture-checker implementation and its historical negative-control evidence remain preserved; no claim is made that old frozen runtime inputs equal the corrected parser. The previous foundation sdist/wheel and installed run are evidence only for their captured earlier bytes. This ordinary item explicitly requires focused parser/edit/file regressions, not a new installed, Git, integrated-sequence or release-platform row; those unrelated rows were not rerun or counted as passes. No required 01.01 environment is missing or waived.
+
+Executed platform: macos-host-a, CPython 3.14.5, Git 2.54.0. Runtime syntax and APIs remain Python 3.11+ standard library; no new dependency or Queuetie embedding. Only the recorded platform/interpreter was executed. The file adapter remains a cooperating-author atomic single-file operation, with ordinary-mode guarantees and explicit refusal of symlinks, hardlinks, special bits and detected extended attributes; unexposed ACLs, hostile concurrency and durable ledger publication are outside its supported contract. Profile/matrix resolution, graph/policy semantics, public authoring and G01.1 remain pending with their native owners. No release or later sequence is completed by this note.
+<!-- /task-completion: 01.01 cycle=42c9a34e4fcb4faabfdf55cb64287485 81833ad7853631c33c8d542150d2b6cf4142e1a1bf8e20e0b7ae70aaf36729f9 -->
 

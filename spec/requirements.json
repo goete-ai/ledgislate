@@ -20,7 +20,12 @@
         "01.05",
         "G01.1"
       ],
-      "test_references": []
+      "test_references": [
+        {
+          "id": "tests/test_catalogue_parser.py::CatalogueParser.test_repository_example",
+          "scope": "Authored Markdown parser subset; profile resolution and complete authoring proposals remain planned"
+        }
+      ]
     },
     {
       "id": "R02",

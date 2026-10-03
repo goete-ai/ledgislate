@@ -89,7 +89,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-01-01"></a>
 
-- [ ] **01.01 — Parse lossless gate and profile Markdown with strict metadata**
+- [x] **01.01 — Parse lossless gate and profile Markdown with strict metadata**
 
 <!-- task: {"requires": ["00.02"], "after": [], "priority": 20, "unit": null} -->
 

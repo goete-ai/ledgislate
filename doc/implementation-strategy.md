@@ -63,6 +63,15 @@ cover recording, reset barriers and action qualification. Complete every member
 and inspect the retained gate outcomes before native closure. This gate does not
 complete M1, later sequences or the release platform matrix.
 
+Task 01.01 adds the production [authored catalogue parser](catalogue-parser.md),
+strict gate/profile schemas, immutable byte spans and localized edits through an
+explicit file adapter. Full post-edit parsing, unrelated byte preservation and
+ordinary permission-mode checks establish this member's boundary. Template boxes
+remain display text; reading declarations does not activate policy or execute an
+action. Profile population, graph validation, policy revision and complete public
+authoring proposals remain tasks 01.02–01.05, and G01.1 still requires their
+integrated acceptance.
+
 ## Delivery increments
 
 | Increment | User-visible capability | Relevant sequences |

@@ -1,11 +1,13 @@
 # Ledgislate — qualification that stays attached to the right change
 
-**Delivery: package and domain foundations, version 0.1.0.**
+**Delivery: package foundations, domain contracts and catalogue parsing, version 0.1.0.**
 The installable `ledgislate` package provides help, version and capability queries,
 an immutable introspection API and typed errors. Its internal domain layer also
 implements qualification evaluation, result recording, epoch resets and action
-qualification over explicitly supplied immutable facts. Ledger, evidence and Git
-operations remain planned work and are rejected by the CLI. The repository also contains native
+qualification over explicitly supplied immutable facts. Internal catalogue services
+also parse authored gate/profile Markdown and make validated localized file edits.
+Ledger, evidence and Git operations remain planned work and are rejected by the
+CLI. The repository also contains native
 Queuetie tracker files, design contracts, examples and an independent specification
 model. See [TASKS.md](TASKS.md) for current implementation and acceptance status.
 
@@ -87,6 +89,15 @@ python3 tools/run_domain_checks.py --output-dir verification/00.02/attempt-001
 The evidence runner requires a new output directory for each attempt. Completion
 of this implementation member does not complete its sequence acceptance gate.
 
+## Authored catalogues
+
+Task 01.01 supplies a [lossless catalogue parser](doc/catalogue-parser.md), immutable
+byte spans, strict gate/profile metadata and validated edits to explicitly selected
+files. Code-fence examples remain prose; template checkboxes never record runtime
+completion. Edits preserve unrelated bytes and ordinary file modes, and invalid
+metadata rejects before publication. Profile resolution, graph validation, policy
+activation and public authoring commands remain subsequent implementation work.
+
 ## Contents
 
 Task 00.03 adds reusable [verification tools](doc/verification-harness.md) under
@@ -111,7 +122,8 @@ the command's existence is not a passing gate or a release-platform claim.
 
 `doc/` defines product and engineering contracts. `examples/` contains proposed
 runtime policy/catalogue files plus working JSON-request producers.
-`src/ledgislate/` contains the package, bootstrap interfaces and pure domain operations.
+`src/ledgislate/` contains the package, bootstrap interfaces, pure domain operations
+and explicit authored-catalogue services/adapters.
 `spec/` contains stable requirements, independent invalidation cases and a small
 reference oracle; it is not the production engine. `tests/` separates bootstrap and
 production-domain checks from specification/scaffold checks.

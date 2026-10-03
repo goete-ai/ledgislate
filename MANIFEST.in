@@ -20,4 +20,6 @@ recursive-include tools/foundations *.py
 include tools/run_foundations_checks.py
 include tests/foundations_worker.py
 include tests/test_foundations_*.py
+include tests/test_catalogue_*.py
+include examples/GATES.md
 global-exclude __pycache__ *.py[cod]

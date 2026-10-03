@@ -7,6 +7,7 @@ Start with pitch, vision, glossary and architecture. Read reset, invalidation an
 - [Architecture](architecture.md)
 - [Executable architecture checks](architecture-checks.md)
 - [Candidates and execution input domains](candidates.md)
+- [Lossless authored catalogue parsing](catalogue-parser.md)
 - [Proposed CLI](cli.md)
 - [Configuration and precedence](configuration.md)
 - [Starting architectural decisions](decisions.md)

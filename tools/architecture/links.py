@@ -21,6 +21,36 @@ def _blank(text: str) -> str:
     return "".join("\n" if char == "\n" else " " for char in text)
 
 
+def _without_comments(text: str) -> str:
+    """Mask real comments without treating code-span literals as HTML syntax.
+
+    Keep inline code text here because it contributes to Markdown heading slugs.
+    Comments take precedence over backticks inside their bodies; a backtick in
+    a comment must not consume its closing delimiter or later document content.
+    """
+    output = list(text)
+    cursor = 0
+    while cursor < len(text):
+        if text[cursor] == "\\":
+            cursor += 2
+            continue
+        if text.startswith("<!--", cursor):
+            closing = text.find("-->", cursor + 4)
+            end = len(text) if closing < 0 else closing + 3
+            output[cursor:end] = _blank(text[cursor:end])
+            cursor = end
+            continue
+        if text[cursor] == "`":
+            run = re.match(r"`+", text[cursor:])[0]
+            end = cursor + len(run)
+            pattern = re.compile(r"(?<!`)" + re.escape(run) + r"(?!`)")
+            closing = pattern.search(text, end)
+            cursor = closing.end() if closing else end
+            continue
+        cursor += 1
+    return "".join(output)
+
+
 def _prose(text: str) -> str:
     """Mask comments, fenced blocks and indented code, preserving line offsets."""
     output = []
@@ -43,7 +73,7 @@ def _prose(text: str) -> str:
             indented = indented and not line.strip()
             output.append(line)
         blank_before = not line.strip()
-    return re.sub(r"<!--[\s\S]*?(?:-->|\Z)", lambda match: _blank(match[0]), "".join(output))
+    return _without_comments("".join(output))
 
 
 def _without_code(text: str) -> str:
