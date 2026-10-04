@@ -332,6 +332,12 @@ published reference remains, holds expiring and released, recently written
 unrecorded objects, lock and pending-publication refusals, and eight concurrent
 captures of identical bytes. Time is injected through `now` and file ages.
 
+Task 04.04 adds `test_evidence_references`: moved, deleted, changed, exchanged
+and replaced-by-directory files, permission loss on a file and its directory,
+absent digests, remote and `file://` locators with sockets patched to fail, an
+executable attachment that is never run, gates requiring retained or verified
+evidence, and owned evidence reported corrupt versus missing.
+
 ## Identity and envelope checks
 
 Task 02.01 adds `test_storage_identity`. Literal byte and digest fixtures cover

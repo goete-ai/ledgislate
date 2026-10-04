@@ -90,3 +90,24 @@ capture that has stored its bytes but not yet written its record. Everything
 else is deleted: expired holds, abandoned capture records and unreferenced
 objects. `dry_run` reports what would be removed. Retention classes and
 payload-level policy are sequence 16.
+
+## Reference-only evidence
+
+Task 04.04 adds `storage.references`. `add_reference(root, id, locator,
+digest=True)` records external evidence in `references/<id>.json`: the locator,
+and when `digest` is set for a local file (an absolute path or `file://` URL),
+the SHA-256, size and file identity read once at that moment. No bytes are
+copied. A locator with any other scheme can only be recorded with
+`digest=False` and is never fetched; nothing is executed.
+
+`status(root, id)` reports ownership (`owned` or `external`) and availability:
+`owned_original`, `corrupt` or `missing` for captures; `external_available`,
+`external_missing`, `external_changed`, `external_unreadable` or
+`external_unverified` (no digest, or a non-local locator) for references. A
+moved file is missing at its locator; identical bytes at a replaced file are
+available with that difference noted; permission loss is unreadable, not
+missing.
+
+`require(root, id, retained=..., verified=...)` applies a gate's needs: a
+reference never satisfies `retained`, and anything other than verified original
+or verified external content fails either requirement with its status.

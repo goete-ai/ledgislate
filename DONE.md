@@ -2015,3 +2015,58 @@ conservative. Collisions cannot be created on APFS and were injected. Only one
 platform was executed. No acceptance criterion was weakened.
 <!-- /task-completion: 03.05 cycle=ddcdad07c843447da4a66eebdf45477c 0af071022453c2990eebfbf442aad9bf7678237bdc73a29c6e72e62dca207960 -->
 
+<a id="todo-04-04"></a>
+## 04.04 — Support external references without pretending to own their bytes
+
+### Completion recorded 2026-10-04T04:32:15+00:00
+
+Canonical task: [04.04](TASKS.md#todo-04-04). Recorded at HEAD `6f77517532fc0a56c558c2141d84a469732049a5`.
+
+<!-- task-completion: 04.04 cycle=e03609462b594366b383360ea1cd647f 72a76feb85aa6c9dfedf06f79c605b4856d9b221f7317149fde6d7189d98a2a3 -->
+Implemented 04.04 — Support external references without pretending to own their bytes.
+
+Implementation
+
+Added `storage/references.py`. `add_reference` records a locator in
+`references/<id>.json` and, for a local file when `digest` is requested, the
+SHA-256, size and file identity read once; no bytes are copied. Non-local
+locators can be recorded only without a digest and are never fetched.
+`status` reports ownership (owned or external) and availability: owned
+evidence is `owned_original`, `corrupt` or `missing`; references are
+`external_available` (noting identical bytes at a replaced file),
+`external_missing`, `external_changed`, `external_unreadable` or
+`external_unverified`. `require` refuses a reference where retained evidence is
+needed and refuses anything unverifiable where verified evidence is needed.
+Documented in doc/evidence-capture.md.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5. The exact harness command is retained in
+verification/04.04/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_evidence_references, test_evidence_lifetimes,
+test_evidence_capture and the public architecture command: exit 0; all 36
+expected, discovered and executed methods passed (8 new), none missing or
+unexpected; inputs and tracker files unchanged. Report SHA-256:
+effa1749e98a3196c8e887fc62bff1ea0059bb15d5daa3f968eb632bb14e4cb6.
+
+Rows: a reference with literal digest and size and no stored objects, reported
+external beside an owned capture of the same file; a file moved away and back,
+rewritten, exchanged for identical bytes and replaced by a directory; chmod 000
+on the file and on its parent directory; references without digests, an https
+locator and a remote-host file URL with `socket.socket` patched to fail, and a
+local file URL; an executable script referenced and captured with its marker
+file never created; gates requiring retained or verified evidence against
+digested, undigested, owned and deleted evidence; owned evidence with a
+tampered and then deleted object; invalid locators, IDs, duplicates and FIFOs.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+Human and API presentation of the distinction is the `Status.ownership` and
+`availability` values; CLI rendering is 08.04. References are not yet
+published into a generation or bound to results; that consumer is 05.03.
+Only one platform was executed. No acceptance criterion was weakened.
+<!-- /task-completion: 04.04 cycle=e03609462b594366b383360ea1cd647f 72a76feb85aa6c9dfedf06f79c605b4856d9b221f7317149fde6d7189d98a2a3 -->
+

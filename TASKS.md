@@ -479,7 +479,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-04-04"></a>
 
-- [ ] **04.04 — Support external references without pretending to own their bytes**
+- [x] **04.04 — Support external references without pretending to own their bytes**
 
 <!-- task: {"requires": ["04.03"], "after": [], "priority": 50, "unit": null} -->
 
