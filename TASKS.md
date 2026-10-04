@@ -659,7 +659,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-06-01"></a>
 
-- [ ] **06.01 — Implement a deterministic path-selector grammar**
+- [x] **06.01 — Implement a deterministic path-selector grammar**
 
 <!-- task: {"requires": ["01.01", "03.03"], "after": [], "priority": 70, "unit": null} -->
 

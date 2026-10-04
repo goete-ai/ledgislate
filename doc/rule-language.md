@@ -33,6 +33,17 @@ its referenced sets and globals. A local exclusion cannot remove a global input.
 Missing optional literals have explicit absence identity; globs bind their full
 matching population, so newly added files change the projection.
 
+Task 06.01 implements this grammar in `domain.selectors` over exact path bytes.
+`parse_selector` admits a glob string or an object with exactly one of
+`literal`, `prefix`, `glob` or `literal_base64` (for non-UTF-8 names). A trailing
+`**` after a directory selects its descendants only, so `src/**` does not match
+a file named `src`; a leading or middle `**` matches zero or more segments.
+Globs reject `[`, `]`, `{`, `}` and `!` so those bytes never acquire host
+meanings; use a literal selector to match them. `select(paths, sets,
+global_sets=...)` unions a gate's sets, applies their exclusions and then adds
+global sets, which exclusions cannot remove. `changed_paths(old, new)` treats a
+rename as affecting both paths.
+
 ## Example policy
 
 ```toml

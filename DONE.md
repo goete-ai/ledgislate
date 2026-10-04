@@ -2874,3 +2874,58 @@ executed; no installed-wheel row was run. No later sequence is completed by
 this gate.
 <!-- /task-completion: G05.1 cycle=7e02a5c3a9f7468e8f2f02bb8e1c3ea9 0108c78b3800ceaab7e44bf0912fc324f0e008f7cf959cbc5749b15c25d91458 -->
 
+<a id="todo-06-01"></a>
+## 06.01 — Implement a deterministic path-selector grammar
+
+### Completion recorded 2026-10-04T05:02:48+00:00
+
+Canonical task: [06.01](TASKS.md#todo-06-01). Recorded at HEAD `06698bd7ef1ef4e528f0a0669f71e3a269558624`.
+
+<!-- task-completion: 06.01 cycle=e234d5d562b042d29f9cc679a6892854 f3ae56cb97344da1efde9c21ccc3207cc975c7b5068f00ea9ff4fc13563ab7b6 -->
+Implemented 06.01 — Implement a deterministic path-selector grammar.
+
+Implementation
+
+Added `domain/selectors.py`: `Selector` (literal, prefix ending in `/`, or
+glob) matched on exact path bytes with an iterative segment matcher where `*`
+and `?` stay within a segment and a whole `**` segment matches zero or more
+segments (a trailing `**` after a directory matches descendants only).
+Dotfiles are ordinary, backslash is a literal byte, and `[ ] { } !` are
+rejected in globs; nothing is case-folded, normalized or passed to a shell or
+host glob. `parse_selector` admits a glob string or one of `literal`, `prefix`,
+`glob`, `literal_base64`; invalid paths and syntax fail validation. `InputSet`
+and `select` compute a gate's selection as the union of its sets minus their
+exclusions plus global sets, which exclusions cannot remove; `changed_paths`
+treats a rename as affecting both paths. Approved the pure `base64` module in
+the architecture policy for byte-path selectors. Documented in
+doc/rule-language.md.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a, CPython 3.14.5.
+The exact harness command is retained in verification/06.01/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_invalidation_selectors, test_architecture_imports
+and the public architecture command: exit 0; all 41 expected, discovered and
+executed methods passed (9 new), none missing or unexpected; inputs and tracker
+files unchanged. Report SHA-256:
+7fe1c66cdfc196e32b7d3e291cc52eb411bdea24c3b3196a5fc31eb1c9b6c32e.
+
+Rows: literals with metacharacters and backslashes; prefixes excluding a
+similarly named sibling and the directory name; `*` and `?` within segments;
+`**/a.py` matching root and nested files, `src/**` descendants including
+dotfiles, middle and repeated `**`; Unicode matched by bytes without
+normalization or case folding; a non-UTF-8 name by base64 literal and by `?`;
+nineteen rejected selectors; shell-like text matching only itself; a
+pathological pattern finishing quickly; set unions, exclusions, order
+independence and globals surviving exclusion; and renames.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+A development run showed `src/**` matching a file named `src`; the trailing
+`**` rule was defined as descendants only and documented. Parsing selectors
+from `ledgislate.toml` and computing changes from inventories are 06.02-06.04.
+No acceptance criterion was weakened.
+<!-- /task-completion: 06.01 cycle=e234d5d562b042d29f9cc679a6892854 f3ae56cb97344da1efde9c21ccc3207cc975c7b5068f00ea9ff4fc13563ab7b6 -->
+

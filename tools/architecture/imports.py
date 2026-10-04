@@ -17,7 +17,7 @@ import tomllib
 # These modules supply values/algorithms, not filesystem, process, network or
 # ambient-clock adapters. Their individual operations still require code review.
 PURE_STDLIB = frozenset({
-    "__future__", "abc", "bisect", "collections", "copy", "dataclasses",
+    "__future__", "abc", "base64", "bisect", "collections", "copy", "dataclasses",
     "decimal", "enum", "fractions", "functools", "hashlib", "hmac",
     "itertools", "json", "math", "operator", "re", "statistics", "string",
     "struct", "types", "typing", "unicodedata",

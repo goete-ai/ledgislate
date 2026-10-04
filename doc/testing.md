@@ -360,6 +360,14 @@ left unknown, criss-cross histories with two merge bases, source-only and
 older-destination evidence going stale, source movement, unrelated histories,
 and artifact manifests with explicit receipts.
 
+## Selector checks
+
+Task 06.01 adds `test_invalidation_selectors`: literal, prefix and glob fixtures
+at the root and nested, zero-segment `**`, dotfiles, literal metacharacters and
+backslashes, Unicode without normalization or case folding, non-UTF-8 names,
+directory/file boundaries, rejected syntax, inert shell-like text, a
+pathological pattern, set unions and exclusions with globals, and renames.
+
 ## Evidence capture checks
 
 Task 04.01 adds `test_evidence_capture`: exact UTF-8 storage without
