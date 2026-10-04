@@ -301,7 +301,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-03-01"></a>
 
-- [ ] **03.01 — Define versioned candidate and action adapter contracts**
+- [x] **03.01 — Define versioned candidate and action adapter contracts**
 
 <!-- task: {"requires": ["00.04", "02.01"], "after": [], "priority": 40, "unit": null} -->
 

@@ -1507,3 +1507,67 @@ failures that predate this work (recorded under 01.04) are unchanged. No later
 sequence is completed by this gate.
 <!-- /task-completion: G02.1 cycle=21444f81602c481783e8537e8ce619e7 6379fdaa946f697113275ee1c1c8656ca5c59f8313e4119d507f16fc08136514 -->
 
+<a id="todo-03-01"></a>
+## 03.01 — Define versioned candidate and action adapter contracts
+
+### Completion recorded 2026-10-04T04:07:22+00:00
+
+Canonical task: [03.01](TASKS.md#todo-03-01). Recorded at HEAD `a2296ae331a00f2f6a5adbf77f0196f1ea4a2b7b`.
+
+<!-- task-completion: 03.01 cycle=4f575c663b7a4c7f8626a82f6f55e8a2 215035e3e0baf58a1cb8122725e82d802c381b30d0888ac5cef8f6d30bad17ca -->
+Implemented 03.01 — Define versioned candidate and action adapter contracts.
+
+Implementation
+
+Added `domain/candidates.py`: six explicit candidate kinds, `InventoryEntry`
+(exact path bytes, type including `absent`, mode, algorithm-tagged identity),
+`Inventory` with a mandatory complete-or-unknown marker that is part of its
+content identity, `Provenance` (adapter, version, consistency level, facts) and
+`CapturedCandidate`, whose `admitted()` value feeds the shared evaluator so an
+incomplete inventory yields `unknown`, never current. Added the new `ports`
+package with version 1 of `CandidateAdapter` (capture, enumerate_inputs,
+describe_action, verify_result) and `services/adapters.py`: an explicit
+`AdapterRegistry` of supplied objects plus checked call functions. The registry
+loads nothing by name, reads declarations without executing adapter code,
+refuses property-backed declarations, unknown kinds and capabilities, other
+contract versions and two adapters for one kind, and raises
+`UnsupportedCapability` for a kind or capability with no adapter rather than
+trying another. Everything an adapter returns is validated against the request;
+untyped adapter exceptions become integrity failures. Generic ledger logic does
+not import Git. Documented in doc/candidate-adapters.md.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a, CPython 3.14.5.
+The exact harness command is retained in verification/03.01/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_candidate_contracts, test_architecture_imports,
+test_domain_actions, test_domain_contracts and the public architecture command:
+exit 0; all 89 expected, discovered and executed methods passed (17 new), none
+missing or unexpected, inputs and tracker files unchanged. Report SHA-256:
+bb31258018137c479a890871fed08f8e39a0f82e286e046e56442b9fc61a6001.
+
+The new methods use a fake adapter that records every call: a literal
+canonical inventory fixture with non-UTF-8 path bytes; inventories rejected for
+a missing or contradictory completeness marker; nineteen malformed entries;
+duplicate and nested paths; incomplete candidates evaluating as unknown;
+registration and description with zero recorded adapter calls; a declaration
+property that would execute code, refused without running; strings, bytes,
+classes and None refused as adapters; ten malformed declarations; git.commit
+and git.integration requests raising unsupported with no call reaching the
+file-set adapter; an undeclared capability refused although the method exists;
+and wrong-kind, wrong-ID, wrong-provenance, non-candidate, raising and
+internally forged capture results, uncaptured or changed enumerated inputs,
+false completeness, mismatched descriptors and mismatched verifications, each
+rejected. `tools/check_architecture.py` (including the new ports layer),
+`tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+No real adapter exists yet; Git and file-set capture are 03.02–03.07. Adapters
+are trusted native code: the contract validates their outputs but is not a
+sandbox, and a property refusal does not stop other forms of code at import
+time, which the caller controls by constructing the adapter. Only this
+interpreter and platform were executed. No acceptance criterion was weakened.
+<!-- /task-completion: 03.01 cycle=4f575c663b7a4c7f8626a82f6f55e8a2 215035e3e0baf58a1cb8122725e82d802c381b30d0888ac5cef8f6d30bad17ca -->
+

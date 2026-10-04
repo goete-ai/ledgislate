@@ -9,7 +9,8 @@ also parse authored gate/profile Markdown, make validated localized file edits,
 resolve frozen profile populations with explicit matrix instances, validate
 typed readiness, execution-order and certification graphs, freeze policy
 revisions that change only through explicit, receipted refresh, and validate
-whole authoring proposals with explicit, inert imports. Pure storage
+whole authoring proposals with explicit, inert imports. Typed candidates and
+an explicit adapter registry define how subjects are captured. Pure storage
 values define typed identities, canonical digests and transaction envelopes, and
 filesystem primitives admit state roots with durable writes and a stable lock;
 complete batches publish at one root-generation boundary, with idempotent

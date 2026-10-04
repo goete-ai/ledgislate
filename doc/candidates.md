@@ -74,5 +74,7 @@ external result identity. The core ledger does not assume every action yields a
 new Git object. A new candidate adapter must implement inventory completeness,
 input identity and result verification contracts, with explicit capability errors.
 
+Task 03.01 implements the [candidate values and adapter contract](candidate-adapters.md).
+
 See [Git integration](git-integration.md), [execution](execution.md),
 [invalidation](invalidation.md) and [sources](sources.md).

@@ -60,7 +60,9 @@ into the captured qualification graph. Shared evaluation exposes typed blocking
 edges and uses separate readiness and execution orders. See
 [dependency graphs](dependency-graphs.md). Task 01.04 adds `domain.policy`
 snapshots and comparisons, `domain.refresh` transitions and `services.policy`
-proposals; see [policy revisions](policy-revisions.md). Binding and refresh are
+proposals; see [policy revisions](policy-revisions.md). Task 03.01 adds the
+`ports` package with the [candidate adapter contract](candidate-adapters.md),
+`domain.candidates` values and the explicit `services.adapters` registry. Binding and refresh are
 pure; they do not activate or durably publish policy.
 
 Task 00.03's `tools/checks` package is development infrastructure outside the runtime

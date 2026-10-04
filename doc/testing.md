@@ -271,6 +271,14 @@ import of executable-looking text with process and code-execution entry points
 patched to fail, file publication of stale and tampered proposals, and settings
 precedence. See [catalogue authoring](catalogue-authoring.md).
 
+## Candidate contract checks
+
+Task 03.01 adds `test_candidate_contracts`, which uses a recording fake adapter:
+literal inventory ordering and identity, mandatory completeness markers,
+malformed entries, registration that runs no adapter code, refused names and
+classes, unsupported kinds and capabilities, and validation of everything an
+adapter returns. See [candidate adapters](candidate-adapters.md).
+
 ## Identity and envelope checks
 
 Task 02.01 adds `test_storage_identity`. Literal byte and digest fixtures cover
