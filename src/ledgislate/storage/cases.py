@@ -103,3 +103,42 @@ def save_cases(root: StateRoot, before: CaseBook, after: CaseBook, *, operation:
         return Batch(envelope, tuple(changed))
 
     return submit(root, operation, request, build)
+
+
+def transact(root: StateRoot, operation: TypedID, request: bytes,
+             change) -> tuple[Receipt, CaseBook]:
+    """Apply `change(book) -> book` to the current cases as one idempotent publication.
+
+    The change runs under the writer lock against the current generation, so
+    concurrent processes serialize. A retry of the same operation and request
+    returns the original receipt without running the change again.
+    """
+    if not callable(change):
+        raise InvalidRequest("a case transaction applies a change function")
+    generation = TypedID("generation", operation.value)
+    result = {}
+
+    def build(head: RootPointer | None) -> Batch:
+        before = load_cases(root)
+        after = change(before)
+        if not isinstance(after, CaseBook):
+            raise InvalidRequest("a case change returns a CaseBook")
+        result["book"] = after
+        old = {c.id: _encode_case(c, tuple(ctx for ctx, cid in before.selected if cid == c.id))
+               for c in before.cases}
+        changed = []
+        for case in after.cases:
+            data = _encode_case(case, tuple(ctx for ctx, cid in after.selected if cid == case.id))
+            if old.get(case.id) != data:
+                changed.append((str(case.id), data))
+        records = tuple(Record("qualification", f"{name}/{generation}",
+                               {"case": name, "projection": str(digest_bytes(data))})
+                        for name, data in changed)
+        envelope = Envelope(1 if head is None else head.sequence + 1, operation,
+                            digest_bytes(request), generation,
+                            None if head is None else head.generation,
+                            None if head is None else head.transaction, records)
+        return Batch(envelope, tuple(changed))
+
+    receipt = submit(root, operation, request, build)
+    return receipt, result.get("book") or load_cases(root)

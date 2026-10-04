@@ -369,6 +369,12 @@ overlapping targets, application keeping results and candidates, exact
 retries and reused IDs, resetting an already pending gate, stale previews,
 empty scopes and persistence.
 
+Task 07.02 adds `test_reset_epochs` and the child `tests/case_worker.py`: a
+real process issues a ticket, is held at a barrier while the parent resets,
+then finishes and stays missing; runs finishing before a reset; reattached old
+reports refused and new assertions accepted; duplicate reset operations; and
+an independent gate untouched.
+
 ## Selector checks
 
 Task 06.01 adds `test_invalidation_selectors`: literal, prefix and glob fixtures

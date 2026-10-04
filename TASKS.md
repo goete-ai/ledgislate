@@ -1017,7 +1017,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-07-02"></a>
 
-- [ ] **07.02 — Advance gate epochs and reject pre-reset completions**
+- [x] **07.02 — Advance gate epochs and reject pre-reset completions**
 
 <!-- task: {"requires": ["07.01"], "after": [], "priority": 80, "unit": null} -->
 

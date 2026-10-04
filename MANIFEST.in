@@ -31,5 +31,6 @@ include tests/test_qualification_*.py
 include tests/test_invalidation_*.py
 include tests/test_reset_*.py
 include tests/storage_worker.py
+include tests/case_worker.py
 include examples/GATES.md
 global-exclude __pycache__ *.py[cod]

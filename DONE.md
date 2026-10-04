@@ -3396,3 +3396,56 @@ late results are 07.02. Only one platform was executed. No acceptance
 criterion was weakened.
 <!-- /task-completion: 07.01 cycle=9b6c838e9c25498ebd980599fdff90d1 585f5d18fbdf4699b62db2e413640e6f08086e9d2eee4142965ce1d67444cadc -->
 
+<a id="todo-07-02"></a>
+## 07.02 — Advance gate epochs and reject pre-reset completions
+
+### Completion recorded 2026-10-04T05:23:20+00:00
+
+Canonical task: [07.02](TASKS.md#todo-07-02). Recorded at HEAD `8f8eef2a25c2950cb241e00ea2df65d506af5aac`.
+
+<!-- task-completion: 07.02 cycle=dd22f076ce3046fbbb1792e0c3b4f92c fcb6bf0a6bdd3eb70711f94aa45abfbc316a96395fc34447b61abe9adb3afc39 -->
+Implemented 07.02 — Advance gate epochs and reject pre-reset completions.
+
+Implementation
+
+Added `storage.cases.transact`, which applies a case-book change under the
+writer lock against the current generation as one idempotent operation
+(generation derived from the operation ID), so concurrent processes serialize
+and a retried operation returns its original receipt without re-running the
+change. Resets (07.01), tickets (05.02) and results (05.03) publish through it.
+Epoch advance, cleared selections and decisions, late-result handling and
+history come from the existing shared transitions; this item adds the
+concurrent publication path and the race worker `tests/case_worker.py`.
+Documented in doc/reset.md.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5. The exact harness command is retained in
+verification/07.02/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_reset_epochs, test_reset_proposals,
+test_qualification_tickets, test_qualification_results, test_qualification_cases,
+test_storage_recovery and the public architecture command: exit 0; all 63
+expected, discovered and executed methods passed (5 new), none missing or
+unexpected; inputs and tracker files unchanged. Report SHA-256:
+7bd9765ef663097df2bed337f91d4dd37ffa2a7d5bf673b2ac98e212a12e4dfb.
+
+Rows: a real child process issues a unit ticket in its own transaction and is
+held at a process barrier while the parent publishes a reset, then records a
+pass that the child itself reports as `missing`; history keeps it at epoch 0,
+and a second child's fresh ticket clears the gate; a run finished before the
+reset is cleared by it; reattaching the old report as an epoch-0 import is
+refused, while a new manual assertion at epoch 1 with the same evidence bytes
+is recorded as a distinct result; a duplicate reset operation replays its
+receipt and the epoch advances once, a new request advances it again; and an
+independent integration gate stays current.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+Imports and queued bulk operations use the same recorder and are covered by
+the reattachment row; the bulk request interface is 09.x. Only one platform
+was executed. No acceptance criterion was weakened.
+<!-- /task-completion: 07.02 cycle=dd22f076ce3046fbbb1792e0c3b4f92c fcb6bf0a6bdd3eb70711f94aa45abfbc316a96395fc34447b61abe9adb3afc39 -->
+

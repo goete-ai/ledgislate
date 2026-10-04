@@ -62,6 +62,16 @@ An exact content revert or history-rewrite mapping does not defeat an epoch.
 There is no automatic “undo reset” or search for an older pass. Requalify with a
 new valid result, or record an explicit allowed disposition under the new epoch.
 
+Task 07.02 publishes resets and attempts through `storage.cases.transact`, which
+applies a case-book change under the writer lock against the current
+generation as one idempotent operation, so separate processes serialize. A
+ticket issued before a reset keeps its old epoch: its result is recorded as
+history but never selected, so the reset gate stays missing until a ticket
+issued afterwards passes. Reattaching the same report as an import of the old
+epoch is refused; a new manual assertion under the new epoch is recorded as a
+new result. A repeated reset operation returns its original receipt and
+advances the epoch once; a new request advances it again.
+
 ## Dependent checks
 
 A reset affects exact named epochs. Results that `consume` a reset gate's selected
