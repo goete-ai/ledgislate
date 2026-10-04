@@ -342,6 +342,12 @@ with typed blockers and an unaffected unrelated gate, an unchanged readiness
 prerequisite, a waived prerequisite satisfying `requires` but not `consumes`,
 withdrawn and unavailable evidence, matrix aggregates, and missing rows.
 
+Task 05.06 adds `test_qualification_history`: results across a reset with
+identical evidence, decisions, revocations and interruptions in history,
+missing legacy provenance labelled unknown, permanent action-use links, paging
+that reassembles the full history, audits of inconsistent state, and detached
+stored history.
+
 Task 03.06 adds `test_candidate_refresh` with real staged captures: results
 from different candidates judged against their own baselines over several
 refreshes and an exact revert, a shared-input change, a same-content no-op, a

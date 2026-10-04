@@ -2759,3 +2759,61 @@ inspection); history queries are 05.06. Only one platform was executed. No
 acceptance criterion was weakened.
 <!-- /task-completion: 05.05 cycle=e1d8297fc77943048bc929ea4eea2990 ebc6bce094b6d604a35223963732bf279b22ad6be26e5f1636453a4c547a4bd3 -->
 
+<a id="todo-05-06"></a>
+## 05.06 — Expose case and result history with immutable action-use links
+
+### Completion recorded 2026-10-04T04:59:13+00:00
+
+Canonical task: [05.06](TASKS.md#todo-05-06). Recorded at HEAD `cc10da985127ce510955961c360f83c25a2f8ced`.
+
+<!-- task-completion: 05.06 cycle=752ae2c09ffd44c987e155257acab74f af8fe29a52fd16789ad892cdc9a70da178ac0967d39a7ac8214d243dd8521039 -->
+Implemented 05.06 — Expose case and result history with immutable action-use links.
+
+Implementation
+
+Closing a case for a finalized action now records a permanent action-use link
+to the exact selected result IDs, persisted with the case. Added
+`domain/history.py`: `history` lists every recorded event of a case (case,
+candidates, tickets, attempt events, results with provenance and evidence,
+resets, policy refreshes, decisions, revocations, withdrawals, action uses,
+closure) in recorded order per kind with recorded revisions, and current
+selections labelled `derived`; it invents no timestamps, labels missing
+provenance `unknown` and never upgrades a message to an observed run.
+`results_of` lists a gate's results across resets; `page` slices for display
+only; `audit` reports disagreements between current state and history.
+Documented in doc/cases.md.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5. The exact harness command is retained in
+verification/05.06/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_qualification_history and the other
+qualification modules with the public architecture command: exit 0; all 49
+expected, discovered and executed methods passed (6 new), none missing or
+unexpected; inputs and tracker files unchanged. Report SHA-256:
+3cf48c837c99a74782842f29695e99d8dd6c441d54cf9edc0f0441b0702404e8.
+
+Rows: two passing unit results with identical evidence across a reset both
+listed with their epochs; a reset, two waivers, a revocation and an
+interruption with its detail in history, with only selections labelled
+derived; a result recorded without provenance labelled unknown while a manual
+assertion stays manual and no result gains a revision or timestamp; an action
+use linking the exact selected results, closure listed and events frozen;
+pages reassembling the full history and invalid paging refused; audits finding
+an attempt for an unknown ticket and an action using an unrecorded result; and
+history read from storage equal to the in-memory history and unchanged by later
+in-memory work.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+Kinds are not interleaved into one global order because transitions do not yet
+record a shared sequence; each kind is ordered and revisions are shown where
+recorded. Compaction (sequence 16) has not been run against history yet; only
+resets were exercised. Withdrawal reasons live in storage inspection records
+and are not repeated in case history. Only one platform was executed.
+No acceptance criterion was weakened.
+<!-- /task-completion: 05.06 cycle=752ae2c09ffd44c987e155257acab74f af8fe29a52fd16789ad892cdc9a70da178ac0967d39a7ac8214d243dd8521039 -->
+

@@ -64,6 +64,7 @@ class Case:
     decisions: tuple = ()
     revocations: tuple[tuple[str, str], ...] = ()
     predicates: tuple = ()
+    action_uses: tuple[tuple[str, tuple[str, ...]], ...] = ()
 
     def __post_init__(self) -> None:
         if not isinstance(self.id, TypedID) or self.id.kind != "qualification":
@@ -204,6 +205,10 @@ def close_case(book: CaseBook, case_id: TypedID, *, action_id: str | None = None
             raise InvalidRequest("action IDs and reasons are nonblank strings")
     closed = (_closed(case, "closed_finalized", (("action", action_id),)) if action_id
               else _closed(case, "abandoned", (("reason", reason),)))
+    if action_id:
+        # The exact results the action relied on, linked permanently.
+        used = tuple(g.selected for g in case.qualification.gates if g.selected is not None)
+        closed = replace(closed, action_uses=case.action_uses + ((action_id, used),))
     return _with(book, closed, unselect=case_id)
 
 

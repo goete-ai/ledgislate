@@ -625,7 +625,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-05-06"></a>
 
-- [ ] **05.06 — Expose case and result history with immutable action-use links**
+- [x] **05.06 — Expose case and result history with immutable action-use links**
 
 <!-- task: {"requires": ["05.05"], "after": [], "priority": 60, "unit": null} -->
 

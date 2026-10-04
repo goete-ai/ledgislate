@@ -158,3 +158,28 @@ blocker edges, and reasons.
   satisfied only when all are ready, recomputed on every assessment.
 - Gates with no runtime row are reported as missing and listed in
   `missing_runtime`; omitting a prerequisite never satisfies it.
+
+## History
+
+Task 05.06 adds `domain.history` and permanent action-use links: closing a case
+for a finalized action records the exact selected result IDs the action relied
+on. `history(case)` lists every recorded event — the case, captured candidates,
+tickets, attempt events, results with gate, candidate, epoch, outcome,
+provenance and evidence, resets, policy refreshes, decisions, revocations,
+withdrawals, action uses and closure — each kind in its recorded order, with the
+qualification revision where one was recorded. Current selections are listed
+last and labelled `derived`; everything else is `recorded`.
+
+History never invents a timestamp, labels a result without recorded provenance
+`unknown`, and never turns a supplied message into an observed run. Results
+superseded by a reset stay in the history, and two results with identical
+evidence bytes remain two events. `results_of(case, gate)` lists one gate's
+results; `page(events, offset, limit)` slices for display without affecting the
+full history; `audit(case)` reports disagreements between current state and
+history (unrecorded selections, evidence or attempts for unknown results or
+tickets, results naming candidates outside the case's history, actions using
+unrecorded results). Events are frozen values, and history read from storage is
+independent of later changes.
+
+History does not yet interleave different kinds into one global order; each
+kind is ordered and revisions are shown where recorded.
