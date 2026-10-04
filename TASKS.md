@@ -1001,7 +1001,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-07-01"></a>
 
-- [ ] **07.01 — Implement exact targeted and all-gate reset proposals**
+- [x] **07.01 — Implement exact targeted and all-gate reset proposals**
 
 <!-- task: {"requires": ["05.05", "06.06", "02.04"], "after": [], "priority": 80, "unit": null} -->
 

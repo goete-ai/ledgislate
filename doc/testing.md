@@ -360,6 +360,15 @@ left unknown, criss-cross histories with two merge bases, source-only and
 older-destination evidence going stale, source movement, unrelated histories,
 and artifact manifests with explicit receipts.
 
+## Reset checks
+
+Task 07.01 adds `test_reset_proposals`: definition names resolving to matrix
+instances, subset previews with cleared waivers and consumes paths, `all`
+including optional and pending gates, refused unknown, duplicate and
+overlapping targets, application keeping results and candidates, exact
+retries and reused IDs, resetting an already pending gate, stale previews,
+empty scopes and persistence.
+
 ## Selector checks
 
 Task 06.01 adds `test_invalidation_selectors`: literal, prefix and glob fixtures

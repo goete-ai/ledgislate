@@ -3333,3 +3333,66 @@ executed; no installed-wheel row was run. No later sequence is completed by
 this gate.
 <!-- /task-completion: G06.1 cycle=17e1dea4315a42ba889fe3077676d583 3225ae99c03645bba23c9ddbb73ebb4706cc7279c010c84fea0c4401f295de96 -->
 
+<a id="todo-07-01"></a>
+## 07.01 — Implement exact targeted and all-gate reset proposals
+
+### Completion recorded 2026-10-04T05:21:36+00:00
+
+Canonical task: [07.01](TASKS.md#todo-07-01). Recorded at HEAD `4bf44fb7c03cd7ec60269fa596a50eeaf70a0984`.
+
+<!-- task-completion: 07.01 cycle=9b6c838e9c25498ebd980599fdff90d1 585f5d18fbdf4699b62db2e413640e6f08086e9d2eee4142965ce1d67444cadc -->
+Implemented 07.01 — Implement exact targeted and all-gate reset proposals.
+
+Implementation
+
+Added `domain/resets.py`. `preview_reset` resolves targets for an open case (a
+definition name to all its current instances, an instance ID to itself, `all`
+to every current instance including optional, pending and waived ones), refuses
+unknown, duplicate and overlapping names as a whole and requires a nonblank
+reason; it reports each target's old and new epoch, cleared selections and
+decisions, and each consuming dependent made stale with its consumes path, and
+captures the case and policy revisions and a request body digest.
+`apply_reset` applies only if those revisions are unchanged, records the
+request ID with its body digest so an exact retry is a no-op and a different
+body conflicts, records an explicit empty receipt for an empty scope, and
+advances epochs through the shared `reset` (which also clears selections).
+Cases persist their reset requests. Documented in doc/reset.md.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a, CPython 3.14.5.
+The exact harness command is retained in verification/07.01/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_reset_proposals, test_qualification_satisfaction,
+test_qualification_readiness, test_qualification_cases, test_domain_contracts
+and the public architecture command: exit 0; all 56 expected, discovered and
+executed methods passed (10 new), none missing or unexpected; inputs and tracker
+files unchanged. Report SHA-256:
+7026f460e82d313d4a94edb316efdd8e9762985df13548e470b6e863bb979397.
+
+`tools/run_domain_checks.py --output-dir verification/07.01/domain-regression-001`:
+exit 0 with all 12 invariant mutations detected. Report SHA-256:
+323a9663ecb38f82f6e754955eae0cbed65d48266a9fc63429790e83ebde881c.
+
+Rows: `unit` resolving to both matrix instances with their selections; a
+subset (integration, waived docs) previewing the waiver and the
+integration→package→release consumes path while nothing changes; `all`
+covering optional and pending gates; refused unknown, duplicate, overlapping
+and non-tuple targets and a blank reason, with an empty tuple previewing empty;
+application advancing only targeted epochs, keeping results, candidate and
+candidate history, leaving integration missing, package and release stale with
+unchanged epochs, an untouched unit instance current and the docs waiver no
+longer counting; an exact retry returning the same book, a reused ID conflicting
+and a changed reason refused; an already pending gate advancing again for a new
+request; a preview made stale by a later result refused; an empty scope
+recorded as an empty receipt; and persistence.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+Prepared actions are not yet stored, so their invalidation is not listed in the
+preview; that comes with actions (07.05, 11.x). Publication with barriers and
+late results are 07.02. Only one platform was executed. No acceptance
+criterion was weakened.
+<!-- /task-completion: 07.01 cycle=9b6c838e9c25498ebd980599fdff90d1 585f5d18fbdf4699b62db2e413640e6f08086e9d2eee4142965ce1d67444cadc -->
+

@@ -9,26 +9,26 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 88.
+**Remaining required tasks:** 87.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 136 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 88.
+**Planned pending tasks:** 87.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [07.01](TASKS.md#todo-07-01) — Implement exact targeted and all-gate reset proposals (ready now).
-2. [07.02](TASKS.md#todo-07-02) — Advance gate epochs and reject pre-reset completions (after earlier forecast work).
-3. [07.03](TASKS.md#todo-07-03) — Derive downstream staleness without inventing unrelated resets (after earlier forecast work).
-4. [08.01](TASKS.md#todo-08-01) — Implement explicit initialization and scoped context discovery (ready now).
-5. [08.02](TASKS.md#todo-08-02) — Expose recording, gate checking and candidate refresh (after earlier forecast work).
-6. [21.01](TASKS.md#todo-21-01) — Track Ledgislate's own qualification evidence in Ledgislate (after earlier forecast work).
-7. [21.02](TASKS.md#todo-21-02) — Rewrite Git history to remove in-tree Ledgislate evidence (after earlier forecast work).
-8. [08.03](TASKS.md#todo-08-03) — Expose reset, impact and rule-test with coherent previews (after earlier forecast work).
-9. [08.04](TASKS.md#todo-08-04) — Provide focused status, history and evidence inspection (after earlier forecast work).
-10. [08.05](TASKS.md#todo-08-05) — Stabilize JSON envelopes, errors and process exit behavior (after earlier forecast work).
+1. [07.02](TASKS.md#todo-07-02) — Advance gate epochs and reject pre-reset completions (ready now).
+2. [07.03](TASKS.md#todo-07-03) — Derive downstream staleness without inventing unrelated resets (after earlier forecast work).
+3. [08.01](TASKS.md#todo-08-01) — Implement explicit initialization and scoped context discovery (ready now).
+4. [08.02](TASKS.md#todo-08-02) — Expose recording, gate checking and candidate refresh (after earlier forecast work).
+5. [21.01](TASKS.md#todo-21-01) — Track Ledgislate's own qualification evidence in Ledgislate (after earlier forecast work).
+6. [21.02](TASKS.md#todo-21-02) — Rewrite Git history to remove in-tree Ledgislate evidence (after earlier forecast work).
+7. [08.03](TASKS.md#todo-08-03) — Expose reset, impact and rule-test with coherent previews (after earlier forecast work).
+8. [08.04](TASKS.md#todo-08-04) — Provide focused status, history and evidence inspection (after earlier forecast work).
+9. [08.05](TASKS.md#todo-08-05) — Stabilize JSON envelopes, errors and process exit behavior (after earlier forecast work).
+10. [08.06](TASKS.md#todo-08-06) — Support safe stdin, explicit editors and offline completion (after earlier forecast work).
 
 ## Deferrals
 
@@ -82,9 +82,8 @@ No remaining items.
 
 ### reset — Explicit resets, epoch barriers and in-flight safety
 
-0/6 complete.
+1/6 complete.
 
-- [07.01](TASKS.md#todo-07-01) — Implement exact targeted and all-gate reset proposals
 - [07.02](TASKS.md#todo-07-02) — Advance gate epochs and reject pre-reset completions
 - [07.03](TASKS.md#todo-07-03) — Derive downstream staleness without inventing unrelated resets
 - [07.04](TASKS.md#todo-07-04) — Compose resets with batches and enforce anti-laundering semantics

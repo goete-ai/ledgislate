@@ -33,6 +33,18 @@ conflict requiring a new reviewed target set. Future gates start fresh but are n
 claimed to have been reset by an earlier operation. Subsets are explicit IDs,
 not live filters that expand at publication.
 
+Task 07.01 implements reset proposals in `domain.resets`.
+`preview_reset(book, case, targets, reason=...)` resolves targets (a definition
+name to all its current instances, an instance ID to itself, `all` to every
+current instance) and refuses unknown, duplicate or overlapping names as a
+whole. It lists each target's old and new epoch, the selections and decisions
+cleared, and every consuming gate made stale with its consumes path, and
+captures the case and policy revisions. `apply_reset(..., request_id=...)`
+applies it only if those revisions are unchanged; an exact retry is a no-op,
+reusing the request ID for another reset conflicts, and an empty scope is
+recorded as an explicit empty receipt. Results, candidates and evidence are
+untouched, and dependents keep their own epochs.
+
 ## Late results and imports
 
 A run ticket captures the current epoch at start. If a reset occurs before the run
