@@ -1043,3 +1043,61 @@ publication, pending intents and recovery remain 02.03–02.04 and G02.1.
 No acceptance criterion was deferred or weakened.
 <!-- /task-completion: 02.02 cycle=644d577152534e4fb55151c015d4663b 40b2885106ac2cac19b53d1553018fd93789f1cc45916e7e19855ddbd5848745 -->
 
+<a id="todo-02-03"></a>
+## 02.03 — Publish complete logical batches at one generation boundary
+
+### Completion recorded 2026-10-04T00:54:22+00:00
+
+Canonical task: [02.03](TASKS.md#todo-02-03). Recorded at HEAD `62ff6cb985f3266f66376feb12be4b1c87d97f06`.
+
+<!-- task-completion: 02.03 cycle=3541c23bf8ae4f0b8b9a311787339aa7 0519111f889d02e65fe1226c4bedb4d5416d25487f5e0400103e6d0e6402ce21 -->
+Implemented 02.03 — Publish complete logical batches at one generation boundary.
+
+Implementation
+
+Added `storage/publication.py`. `stage_object` stores evidence bytes under their
+digest before the lock is taken. `publish` runs under the writer lock: it
+refuses while a pending intent exists, requires the envelope to bind exactly the
+current head, requires every referenced object to be staged, writes an intent
+naming the operation, request digest, exact before and after root pointers and
+the changed projection, policy and object digests, writes policies, changed
+projections, the transaction and the generation manifest as immutable files,
+atomically replaces `root.json` and removes the intent. Manifests share
+unchanged projections copy-on-write; evidence is referenced by digest and never
+copied into state. `read_root` and `load` take no lock, create nothing and verify
+every digest and binding; missing or altered content is an error. Documented in
+doc/publication.md with index, storage, testing and README notes.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5. The exact harness command is retained in
+verification/02.03/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_storage_publication, test_storage_files,
+test_storage_identity and the public architecture command: exit 0; all 82
+expected, discovered and executed methods passed (18 new), none missing or
+unexpected, inputs and tracker files unchanged. Report SHA-256:
+b24b54f8345e88831e38c1a17dc5ca4eb4410afb9642b5ac7fd463d94b579841.
+
+The new methods raise a fault at each of the 44 named checkpoints of a
+two-projection, one-policy, one-evidence publication (before/after file sync,
+publish and directory sync for the intent, policy, each projection, transaction,
+manifest and root, plus before/after cleanup) and a real OSError from each of
+the individual file-sync, directory-sync, link, replace and unlink calls. After
+each, the complete loaded generation equals the literal old state or the literal
+new state; the new state appears only from the root replacement onward. A reader
+called at every checkpoint of a successful publication sees the same split. The
+intent captured mid-publication equals a literal expected document.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+Faults are in-process exceptions and injected OSErrors; abrupt process
+termination, retry receipts and recovery of the pending intent are 02.04, and
+barrier-paused concurrent readers are 02.05. A publication interrupted after its
+intent is written blocks further publication until that recovery exists. Only
+APFS on macos-host-a was executed. Git and other external commands are
+outside the guarantee. No acceptance criterion was deferred or weakened.
+<!-- /task-completion: 02.03 cycle=3541c23bf8ae4f0b8b9a311787339aa7 0519111f889d02e65fe1226c4bedb4d5416d25487f5e0400103e6d0e6402ce21 -->
+

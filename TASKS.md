@@ -219,7 +219,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-02-03"></a>
 
-- [ ] **02.03 — Publish complete logical batches at one generation boundary**
+- [x] **02.03 — Publish complete logical batches at one generation boundary**
 
 <!-- task: {"requires": ["02.02"], "after": [], "priority": 30, "unit": null} -->
 

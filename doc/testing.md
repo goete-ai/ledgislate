@@ -280,3 +280,13 @@ files, absent and substituted locks, and `flock` contention. Disk-full and I/O
 errors are real `OSError`s injected at the `FileOps` call seam. Every test also
 compares the process's open descriptors before and after. See
 [state files](state-files.md). Publication and crash recovery remain 02.03–02.04.
+
+## Publication checks
+
+Task 02.03 adds `test_storage_publication`. It raises a fault at every named
+checkpoint of a publication (intent, policy, projection, transaction, manifest,
+root replacement and cleanup) and a real `OSError` from every individual sync,
+link, replace and unlink call, then compares the complete loaded generation with
+literal old and new states. A reader invoked at every checkpoint must see
+exactly one of them. See [publication](publication.md). Abrupt process
+termination and recovery are 02.04; paused concurrent readers are 02.05.

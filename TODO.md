@@ -9,26 +9,26 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 123.
+**Remaining required tasks:** 122.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 134 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 123.
+**Planned pending tasks:** 122.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [02.03](TASKS.md#todo-02-03) — Publish complete logical batches at one generation boundary (ready now).
-2. [02.04](TASKS.md#todo-02-04) — Recover pending publications and make exact requests idempotent (after earlier forecast work).
-3. [01.05](TASKS.md#todo-01-05) — Expose authored catalogue changes through validated proposals (after earlier forecast work).
-4. [02.05](TASKS.md#todo-02-05) — Provide coherent read-only snapshots and projection verification (after earlier forecast work).
-5. [G01.1](TASKS.md#todo-g01-1) — Accept readable catalogue and frozen policy semantics (after earlier forecast work).
-6. [02.06](TASKS.md#todo-02-06) — Define version admission, upgrades and backup-compatible generations (after earlier forecast work).
-7. [G02.1](TASKS.md#todo-g02-1) — Accept local publication, retry and coherent-read guarantees (after earlier forecast work).
-8. [03.01](TASKS.md#todo-03-01) — Define versioned candidate and action adapter contracts (ready now).
-9. [03.02](TASKS.md#todo-03-02) — Discover repositories and worktrees with explicit local identity (after earlier forecast work).
-10. [03.03](TASKS.md#todo-03-03) — Capture complete staged commit candidates without modifying the real index (after earlier forecast work).
+1. [02.04](TASKS.md#todo-02-04) — Recover pending publications and make exact requests idempotent (ready now).
+2. [01.05](TASKS.md#todo-01-05) — Expose authored catalogue changes through validated proposals (after earlier forecast work).
+3. [02.05](TASKS.md#todo-02-05) — Provide coherent read-only snapshots and projection verification (after earlier forecast work).
+4. [G01.1](TASKS.md#todo-g01-1) — Accept readable catalogue and frozen policy semantics (after earlier forecast work).
+5. [02.06](TASKS.md#todo-02-06) — Define version admission, upgrades and backup-compatible generations (after earlier forecast work).
+6. [G02.1](TASKS.md#todo-g02-1) — Accept local publication, retry and coherent-read guarantees (after earlier forecast work).
+7. [03.01](TASKS.md#todo-03-01) — Define versioned candidate and action adapter contracts (ready now).
+8. [03.02](TASKS.md#todo-03-02) — Discover repositories and worktrees with explicit local identity (after earlier forecast work).
+9. [03.03](TASKS.md#todo-03-03) — Capture complete staged commit candidates without modifying the real index (after earlier forecast work).
+10. [03.04](TASKS.md#todo-03-04) — Capture workspace and non-Git file-set candidates with honest consistency (after earlier forecast work).
 
 ## Deferrals
 
@@ -53,9 +53,8 @@ No remaining items.
 
 ### storage — Recoverable local storage and coherent readers
 
-2/7 complete.
+3/7 complete.
 
-- [02.03](TASKS.md#todo-02-03) — Publish complete logical batches at one generation boundary
 - [02.04](TASKS.md#todo-02-04) — Recover pending publications and make exact requests idempotent
 - [02.05](TASKS.md#todo-02-05) — Provide coherent read-only snapshots and projection verification
 - [02.06](TASKS.md#todo-02-06) — Define version admission, upgrades and backup-compatible generations

@@ -35,7 +35,9 @@ compatible sharded indexes; no storage optimization may alter readiness semantic
 Task 02.01 implements the [typed identities, digests, canonical serialization
 and transaction envelopes](identities-and-records.md) these files will contain.
 No file layout, lock or root pointer is implemented by that task. Task 02.02
-adds [state-root admission and durable file primitives](state-files.md).
+adds [state-root admission and durable file primitives](state-files.md), and
+task 02.03 implements [generation publication](publication.md) with the layout
+it actually uses; recovery of an interrupted publication remains 02.04.
 
 ## Logical publication protocol
 
