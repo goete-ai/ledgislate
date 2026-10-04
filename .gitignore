@@ -6,3 +6,5 @@ dist/
 *.egg-info/
 .task-lock
 .task-state.lock
+# Task evidence lives in the self-hosted store (task 21.01), not in the tree.
+verification/

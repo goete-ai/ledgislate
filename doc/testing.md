@@ -396,6 +396,18 @@ failures reported as not ready (exit 1) distinctly from malformed input (exit
 2); refresh staling or making unknown without new results; incompatible
 imports refused; waivers reported as waived; and exact retries.
 
+## Where evidence lives
+
+Since task 21.01, focused harness runs are written outside the checkout and
+recorded with `tools/evidence_store.py record TASK DIR` in the self-hosted store
+described in [development tooling](../tools/README.md#self-hosted-evidence);
+completion text goes into the Queuetie `done` message. Earlier retained
+evidence was imported from `verification/` with its digests checked. Task
+21.01 adds `test_self_hosting`, which runs the tool against small real
+repositories: import, replayed import, verification, changed and added tracked
+files, recording, lookup, structure checks, backup and refusal of a store
+inside the checkout.
+
 ## Selector checks
 
 Task 06.01 adds `test_invalidation_selectors`: literal, prefix and glob fixtures

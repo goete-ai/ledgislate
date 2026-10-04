@@ -2287,7 +2287,7 @@ Qualify claimed platforms and distributions from frozen inputs. Release acceptan
 
 <a id="todo-21-01"></a>
 
-- [ ] **21.01 — Track Ledgislate's own qualification evidence in Ledgislate**
+- [x] **21.01 — Track Ledgislate's own qualification evidence in Ledgislate**
 
 <!-- task: {"requires": ["08.02", "04.02"], "after": [], "priority": 5, "unit": null, "labels": ["dogfood"]} -->
 

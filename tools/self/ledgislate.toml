@@ -1,0 +1,8 @@
+# Input policy for Ledgislate's self-qualification store (task 21.01).
+# Every self-qualification gate binds the whole candidate, so the whole
+# repository is one declared input set and no change is unclassified.
+schema = 1
+[inputs]
+unknown_changes = "invalidate-required"
+[input_sets.repository]
+include = ["**"]

@@ -3634,3 +3634,89 @@ reclaimable. Only one platform was executed. No acceptance criterion was
 weakened.
 <!-- /task-completion: 08.02 cycle=48d5bd1a3f814fd5a41f6c3ffedb79fc 825043f8121416682ee38b28d574e02644ad73172bc14c8fa3c28e4330a1bc40 -->
 
+<a id="todo-21-01"></a>
+## 21.01 — Track Ledgislate's own qualification evidence in Ledgislate
+
+### Completion recorded 2026-10-04T18:10:02+00:00
+
+Canonical task: [21.01](TASKS.md#todo-21-01). Recorded at HEAD `e4d0f10e8957cf98c6f07ffd96c13de976b45984`.
+
+<!-- task-completion: 21.01 cycle=91a9f4a8f60c4d5fbc5b7b7b77189967 50805881c0c7f122ce54c63417a902125b995f5345984715dda75d8d8d51c447 -->
+Implemented 21.01 — Track Ledgislate's own qualification evidence in Ledgislate.
+
+Store and import
+
+The evidence store is a Ledgislate state root at
+~/.local/state/ledgislate/self (chosen on 2026-10-04; override with
+LEDGISLATE_EVIDENCE_ROOT), outside every checkout. Added
+tools/evidence_store.py. `import` captured each of the 64 top-level entries of
+verification/ as owned directory or file evidence and published one
+`representation` record per entry tying it to its task ID, source path,
+manifest digest and the label `imported_report` ("not observed by
+Ledgislate"). Repeating `import` replayed all 64 records. `verify` read every
+imported payload through its manifest and compared it with the tracked tree:
+34,992 tracked files, 34,992 matching digests, 0 missing, 0 different; 8
+ignored `.pyc`/`.pyo` test-fixture files present on disk were also imported and
+are listed. The store is 173 MB after content de-duplication (the tree is 446
+MB). `check` reported the store coherent at generation 64 with no pending
+publication and 64 evidence records. Every import record names its task, so
+each completed task or gate's evidence is listed by `show TASK`.
+
+Workflow switch
+
+New task evidence is recorded with `evidence_store.py record TASK DIR` from a
+run directory outside the checkout; completion text goes in the Queuetie done
+message. `verification/` is now ignored for new files, verification/README.md,
+tools/README.md and doc/testing.md describe where evidence lives, how to
+inspect it (`show`, `verify`, `check`) and how to back it up (`backup`, a
+verified complete copy, or copying the directory while idle). tools/self/
+GATES.md and tools/self/ledgislate.toml define a `task` profile and an input
+policy (the whole repository as one declared set) for self-qualification cases
+in the same store. Without that policy the first refresh made every changed
+path unclassified and both gates `unknown`, which is the intended conservative
+behaviour; the policy was added and the case refreshed. Nothing in the tree was deleted or rewritten; that is 21.02.
+
+Fresh qualification through the CLI
+
+`ledgislate begin --repository <checkout> --profile task` opened case
+qual_5ecd7d2a11c9763722c3fb7a9354b4e0 in the store; after staging this change it
+was refreshed, the focused harness ran into the scratch run directory (the
+final run, attempt-005, on the final staged content after an intermediate
+check correctly reported the earlier results stale), the run
+directory was recorded in the store and attached with `ledgislate done --gate
+tests/focused --directory`, this completion text was attached with `ledgislate
+done --gate review/completion --file`, and `ledgislate check` reported the
+case ready (exit 0).
+
+Harness attempts (all recorded in the store under task 21.01)
+
+attempt-001: controller error before any test ran — the expected-ID file in the
+scratch directory was passed as an input, and the harness admits only inputs
+inside the repository. attempt-002: one failure — the architecture command's
+link check needs verification/README.md, which the helper had stopped passing
+as an input. attempt-003: passed, but the tool was then changed (re-recording a
+grown directory returned its earlier capture; new-work captures now get fresh
+IDs and identical content replays its record). attempt-004 passed but preceded
+the input-policy files. attempt-005: `tools/run_checks.py`
+over test_self_hosting, test_cli_recording, test_cli_workspace, test_bootstrap
+and the public architecture command: exit 0; all 31 expected, discovered and
+executed methods passed (3 new), none missing or unexpected; inputs and tracker
+files unchanged. Report SHA-256:
+a9c0e44cb29fa9b29432a77dd7262cb65bfb5c3e924b2cee90bc8e3ebdc76e3f
+(attempt-004 was 1fe3bcaee70b3f1e0adb39bf00d640d17a613f102ec97dbad1bda0de7c7def37).
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check`
+exited 0.
+
+Limits
+
+The qualified candidate is the staged change before Queuetie's own bookkeeping
+(`done` then rewrites TASKS.md, TODO.md, DONE.md and task-state.json), so the
+commit differs from the qualified tree by those tracker files.
+
+Imported records are evidence storage, not qualifications: they are not
+recorded as gate results, because Ledgislate did not observe those runs and
+they carry no candidate binding. Earlier completion.md files remain in the
+imported directories. The store has one owner-local location; backups are the
+owner's responsibility. No product sequence is accepted by self-hosting.
+<!-- /task-completion: 21.01 cycle=91a9f4a8f60c4d5fbc5b7b7b77189967 50805881c0c7f122ce54c63417a902125b995f5345984715dda75d8d8d51c447 -->
+

@@ -21,6 +21,35 @@ The former embedded launcher, dependency archive and Queuetie reference snapshot
 have been removed from repository history. Historical scaffold reports still
 describe the original inputs and commands; see [verification](../verification/README.md).
 
+## Self-hosted evidence
+
+Task evidence is recorded in a Ledgislate state root, not in the repository.
+The store is `~/.local/state/ledgislate/self` unless `LEDGISLATE_EVIDENCE_ROOT`
+names another absolute path outside the checkout. `tools/evidence_store.py`:
+
+```sh
+python3 -B tools/evidence_store.py record 08.02 /path/to/run-directory  # new work
+python3 -B tools/evidence_store.py show 08.02       # records for a task
+python3 -B tools/evidence_store.py verify           # tracked verification/ vs imports
+python3 -B tools/evidence_store.py check            # store structure and records
+python3 -B tools/evidence_store.py backup /path/to/new-copy
+```
+
+Run the harness with `--output-dir` in a scratch directory outside the
+checkout, record that directory, and put the completion text in the Queuetie
+`done` message. `import` recorded the historical `verification/` tree once as
+`imported_report` evidence; new runs are `development_evidence`. Records are
+published transactions, so they are never reclaimed, and repeating a command
+replays its original record. The same store holds self-qualification cases
+created with `ledgislate begin --profile task` from `tools/self/GATES.md` and
+`tools/self/ledgislate.toml` (copied to the store as `GATES.md` and
+`ledgislate.toml`; without an input policy every change is unclassified and
+required gates stay unknown).
+
+Back up the store with `backup` (a verified, complete copy) or by copying the
+whole directory while no command is running. `verify` reads every payload and
+checks its digest; `check` verifies structure and record references.
+
 `plan-seed.json` and `seed_plan.py` reproduce FIRST initialization through native
 CLI calls. The seeder refuses any destination containing tracker files. It creates
 tasks through the external Queuetie launcher in topological order, then native

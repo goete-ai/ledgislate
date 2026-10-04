@@ -14,6 +14,10 @@ include tests/test_check_*.py
 recursive-include tools/architecture *.py
 include tools/check_architecture.py
 include tools/validate_bundle.py
+include tools/evidence_store.py
+include tools/self/GATES.md
+include tools/self/ledgislate.toml
+include tests/test_self_hosting.py
 include tests/test_architecture_*.py
 include spec/requirements.json
 recursive-include tools/foundations *.py
