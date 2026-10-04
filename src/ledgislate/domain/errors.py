@@ -35,3 +35,9 @@ class NotReady(LedgislateError):
     """The complete required population does not qualify an action."""
 
     code = "not_ready"
+
+
+class IntegrityFailure(LedgislateError):
+    """Supplied bytes or records contradict their recorded identity."""
+
+    code = "integrity_failure"

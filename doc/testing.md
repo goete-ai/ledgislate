@@ -261,3 +261,13 @@ actions and receipt immutability. See [policy revisions](policy-revisions.md).
 Run it through the retained harness with the affected catalogue, profile and
 graph regressions, plus the domain runner for transition, action and invariant
 mutation checks. Stored receipts and G01.1 integration remain separate work.
+
+## Identity and envelope checks
+
+Task 02.01 adds `test_storage_identity`. Literal byte and digest fixtures cover
+typed identity parsing, known SHA-256 vectors, unknown algorithms, hash mismatch,
+canonical JSON ordering, Unicode, refused non-finite and fractional numbers,
+record immutability, envelope round trips, unknown schema versions, retries,
+reused operation IDs, identity collisions and reference resolution. See
+[identities and records](identities-and-records.md). These pure rows do not
+exercise files, locks or recovery, which belong to 02.02–02.04 and G02.1.

@@ -32,6 +32,10 @@ The initial implementation may rewrite a small root manifest but must not copy a
 history into every mutation. Sequence 18 measures scaling and can introduce
 compatible sharded indexes; no storage optimization may alter readiness semantics.
 
+Task 02.01 implements the [typed identities, digests, canonical serialization
+and transaction envelopes](identities-and-records.md) these files will contain.
+No file layout, lock or root pointer is implemented by that task.
+
 ## Logical publication protocol
 
 Acquire input and stage evidence before the short publication lock. A dry-run

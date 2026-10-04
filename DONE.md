@@ -914,3 +914,64 @@ proposals (01.05), G01.1 integration and release rows remain with their tasks.
 No acceptance criterion was deferred or weakened.
 <!-- /task-completion: 01.04 cycle=e20a0f5a5de94f48a0e7b943ea727b38 ca76b1287a041708b91b641829a9b3e7c7ea94a3172da730412d556eac76e992 -->
 
+<a id="todo-02-01"></a>
+## 02.01 — Implement typed identities, canonical digests and record envelopes
+
+### Completion recorded 2026-10-04T00:45:14+00:00
+
+Canonical task: [02.01](TASKS.md#todo-02-01). Recorded at HEAD `735b0c441d972220fbe0eb2bfbb7122c461644db`.
+
+<!-- task-completion: 02.01 cycle=ecf86327e43147618a82e7a15f3536cd 2272c25f1137d4ff855b686a69439b488c4425260866d261c636eafa1b30c0cb -->
+Implemented 02.01 — Implement typed identities, canonical digests and record envelopes.
+
+Implementation
+
+Added `domain/identity.py`: kind-prefixed 128-bit `TypedID` values formed from
+caller-supplied entropy, algorithm-tagged `ObjectID` digests (SHA-256) with an
+explicit `UnknownAlgorithm` error, `verify_bytes` raising the new
+`IntegrityFailure` (`integrity_failure`), and strict canonical JSON with
+`parse_canonical` admitting only canonical bytes. Floats (including non-finite),
+lone surrogates, out-of-range integers, duplicate keys and non-string keys are
+refused; text is not normalized. `storage/ids.py` supplies OS randomness.
+
+Added `domain/records.py`: `Record` (body held as canonical bytes) and typed
+`RecordRef`, the versioned `Envelope` with operation ID, request digest,
+generation and previous-generation/previous-transaction binding, canonical
+encode/decode with `UnknownSchema` checked before other fields, and `Chain` /
+`extend` admission. A repeated operation with the same request digest returns
+the unchanged chain and original receipt; a different request, a stale head, a
+reused record or generation identity conflicts; dangling references reject and
+digest disagreements are integrity failures. Documented in
+doc/identities-and-records.md with index, storage, testing, API and README notes.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a, CPython 3.14.5.
+The exact harness command is retained in verification/02.01/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_storage_identity, test_policy_revisions,
+test_graph_contracts, test_profile_contracts, test_domain_contracts,
+test_domain_actions and the public architecture command: exit 0; all 144
+expected, discovered and executed methods passed (33 new), none missing or
+unexpected, inputs and tracker files unchanged. Expected IDs were enumerated
+from test sources by AST. Report SHA-256:
+fd39a220db6fff810850170d1c0d8858d2842bb218da3b586dce52204daf6d98.
+
+`python3 -B tools/run_domain_checks.py --output-dir verification/02.01/domain-regression-001`:
+exit 0; domain and bootstrap rows passed and all 12 invariant mutations were
+detected. Report SHA-256:
+34bc22aeaf15f8ce542266c3489dcd2d3b8f37a0e28db9dd22a23d29ac7a68f3.
+
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check`
+exited 0. Fixtures use literal canonical bytes and hashlib vectors written
+independently of the production serializer.
+
+Scope and limitations
+
+Only this interpreter and platform were executed. This item supplies pure
+values and admission logic; files, locks, root publication, recovery and
+durable retry receipts remain 02.02–02.04 and G02.1. The full-suite failures
+that predate this work (recorded under 01.04) are unchanged and unrelated.
+No acceptance criterion was deferred or weakened.
+<!-- /task-completion: 02.01 cycle=ecf86327e43147618a82e7a15f3536cd 2272c25f1137d4ff855b686a69439b488c4425260866d261c636eafa1b30c0cb -->
+

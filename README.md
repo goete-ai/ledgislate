@@ -8,7 +8,8 @@ qualification over explicitly supplied immutable facts. Internal catalogue servi
 also parse authored gate/profile Markdown, make validated localized file edits,
 resolve frozen profile populations with explicit matrix instances, validate
 typed readiness, execution-order and certification graphs, and freeze policy
-revisions that change only through explicit, receipted refresh.
+revisions that change only through explicit, receipted refresh. Pure storage
+values define typed identities, canonical digests and transaction envelopes.
 Ledger, evidence and Git operations remain planned work and are rejected by the
 CLI. The repository also contains native
 Queuetie tracker files, design contracts, examples and an independent specification

@@ -187,7 +187,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-02-01"></a>
 
-- [ ] **02.01 — Implement typed identities, canonical digests and record envelopes**
+- [x] **02.01 — Implement typed identities, canonical digests and record envelopes**
 
 <!-- task: {"requires": ["00.02"], "after": [], "priority": 30, "unit": null} -->
 

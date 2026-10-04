@@ -22,6 +22,7 @@ Start with pitch, vision, glossary and architecture. Read reset, invalidation an
 - [Git integration contracts](git-integration.md)
 - [Glossary](glossary.md)
 - [Optional Git hooks](hooks.md)
+- [Identities, digests and transaction envelopes](identities-and-records.md)
 - [Implementation strategy and milestones](implementation-strategy.md)
 - [Selective automatic invalidation](invalidation.md)
 - [Lifecycle and transition rules](lifecycle.md)
