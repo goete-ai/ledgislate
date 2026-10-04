@@ -19,8 +19,8 @@ from ledgislate.domain.identity import (ObjectID, TypedID, canonical_json, diges
                                         parse_canonical, parse_digest, parse_id, verify_bytes)
 from ledgislate.domain.records import Envelope, UnknownSchema, decode_envelope, encode_envelope
 
-from .files import (Checkpoint, FileOps, StateRoot, _OS, acquire_writer_lock, read_regular,
-                    sync_directory, write_durable)
+from .files import (Checkpoint, FileOps, StateRoot, _OS, _TEMP_PREFIX as TEMP_PREFIX,
+                    acquire_writer_lock, read_regular, sync_directory, write_durable)
 
 STORE_SCHEMA = 1
 ROOT_NAME = "root.json"
@@ -257,78 +257,118 @@ def publish(root: StateRoot, batch: Batch, *, ops: FileOps = _OS,
     if not isinstance(root, StateRoot) or not isinstance(batch, Batch):
         raise InvalidRequest("publication requires an admitted state root and a Batch")
     batch.__post_init__()
+    with acquire_writer_lock(root, ops=ops):
+        return publish_locked(root, batch, ops=ops, checkpoint=checkpoint)
+
+
+def pending_intents(root: StateRoot) -> tuple[str, ...]:
+    """Names of intents left by publications that have not finished."""
+    try:
+        # A temporary name is an intent that was never published.
+        return tuple(sorted(name for name in os.listdir(root.path / "pending")
+                            if not name.startswith(TEMP_PREFIX)))
+    except FileNotFoundError:
+        return ()
+    except OSError as error:
+        raise StorageFailure(f"cannot list pending intents: {error.strerror}") from None
+
+
+def sweep_temporaries(root: StateRoot, ops: FileOps = _OS) -> None:
+    """Remove temporary files a terminated writer left; needs the writer lock.
+
+    Every temporary file outside `objects/` is written under the writer lock,
+    so while the caller holds it any such file belongs to a writer that died.
+    Evidence staging runs without the lock and its temporaries are left alone.
+    """
+    for folder in ("", "pending", "policy", "projections", "transactions", "generations"):
+        directory = root.path / folder
+        try:
+            names = [name for name in os.listdir(directory) if name.startswith(TEMP_PREFIX)]
+        except FileNotFoundError:
+            continue
+        except OSError as error:
+            raise StorageFailure(f"cannot list {directory}: {error.strerror}") from None
+        for name in names:
+            try:
+                ops.unlink(directory / name)
+            except OSError as error:
+                raise StorageFailure(f"cannot remove {directory / name}: {error.strerror}") from None
+        if names:
+            sync_directory(directory, ops=ops)
+
+
+def publish_locked(root: StateRoot, batch: Batch, *, ops: FileOps = _OS,
+                   checkpoint: Checkpoint | None = None) -> RootPointer:
+    """The body of `publish`; the caller must already hold the writer lock."""
     envelope = batch.envelope
     hit = checkpoint or (lambda point: None)
     token = _token(envelope.operation)
-    with acquire_writer_lock(root, ops=ops):
-        _ensure_directories(root, ops)
-        try:
-            pending = sorted(os.listdir(root.path / "pending"))
-        except OSError as error:
-            raise StorageFailure(f"cannot list pending intents: {error.strerror}") from None
-        if pending:
-            raise Conflict(f"pending publication requires recovery first: {pending[0]}")
-        head = read_root(root, ops=ops)
-        expected = ((1, None, None) if head is None
-                    else (head.sequence + 1, head.generation, head.transaction))
-        if (envelope.sequence, envelope.previous_generation,
-                envelope.previous_transaction) != expected:
-            raise Conflict("batch was prepared against a different published generation")
-        missing = [str(item) for item in batch.required_objects()
-                   if not _exists(_object_path(root, item), ops)]
-        if missing:
-            raise InvalidRequest(f"batch references unstaged evidence: {', '.join(missing)}")
-        previous = None if head is None else _manifest(root, head, ops)
-        projections = dict(previous["projections"]) if previous else {}
-        changed = {}
-        for name, data in batch.projections:
-            if data is None:
-                projections.pop(name, None)
-            else:
-                changed[name] = data
-                projections[name] = str(digest_bytes(data))
-        policies = set(previous["policies"]) if previous else set()
-        policy_files = {str(digest_bytes(data)): data for data in batch.policies}
-        policies.update(policy_files)
-        transaction = encode_envelope(envelope)
-        manifest = canonical_json({
-            "schema": STORE_SCHEMA, "generation": str(envelope.generation),
-            "sequence": envelope.sequence, "operation": str(envelope.operation),
-            "transaction": str(digest_bytes(transaction)),
-            "previous": None if head is None else str(head.generation),
-            "projections": projections, "policies": sorted(policies)})
-        after = RootPointer(envelope.generation, envelope.sequence, envelope.operation,
-                            digest_bytes(transaction), digest_bytes(manifest))
-        intent = canonical_json({
-            "schema": STORE_SCHEMA, "operation": str(envelope.operation),
-            "request": str(envelope.request),
-            "before": None if head is None else head.encoded(), "after": after.encoded(),
-            "projections": sorted(str(digest_bytes(data)) for data in changed.values()),
-            "policies": sorted(policy_files),
-            "objects": [str(item) for item in batch.required_objects()]})
-        intent_name = f"{envelope.operation}.json"
-        write_durable(root.path / "pending", intent_name, intent, token=token, ops=ops,
-                      checkpoint=lambda point: hit(f"intent:{point}"))
-        for digest, data in sorted(policy_files.items()):
-            _put(root.path / "policy", f"{parse_digest(digest).hex}.json", data, token, ops,
-                 checkpoint, "policy")
-        for data in changed.values():
-            _put(root.path / "projections", f"{digest_bytes(data).hex}.json", data, token, ops,
-                 checkpoint, "projection")
-        write_durable(root.path / "transactions",
-                      _transaction_name(envelope.sequence, envelope.operation), transaction,
-                      token=token, ops=ops, checkpoint=lambda point: hit(f"transaction:{point}"))
-        write_durable(root.path / "generations", f"{envelope.generation}.json", manifest,
-                      token=token, ops=ops, checkpoint=lambda point: hit(f"manifest:{point}"))
-        # Linearization point: before this replace readers see the old head,
-        # after it the new one. Nothing above is reachable from the old root.
-        write_durable(root.path, ROOT_NAME, canonical_json(after.encoded()), replace=True,
-                      token=token, ops=ops, checkpoint=lambda point: hit(f"root:{point}"))
-        hit("before:cleanup")
-        try:
-            ops.unlink(root.path / "pending" / intent_name)
-        except OSError as error:
-            raise StorageFailure(f"cannot remove completed intent: {error.strerror}") from None
-        sync_directory(root.path / "pending", ops=ops)
-        hit("after:cleanup")
-        return after
+    _ensure_directories(root, ops)
+    sweep_temporaries(root, ops)
+    pending = pending_intents(root)
+    if pending:
+        raise Conflict(f"pending publication requires recovery first: {pending[0]}")
+    head = read_root(root, ops=ops)
+    expected = ((1, None, None) if head is None
+                else (head.sequence + 1, head.generation, head.transaction))
+    if (envelope.sequence, envelope.previous_generation,
+            envelope.previous_transaction) != expected:
+        raise Conflict("batch was prepared against a different published generation")
+    missing = [str(item) for item in batch.required_objects()
+               if not _exists(_object_path(root, item), ops)]
+    if missing:
+        raise InvalidRequest(f"batch references unstaged evidence: {', '.join(missing)}")
+    previous = None if head is None else _manifest(root, head, ops)
+    projections = dict(previous["projections"]) if previous else {}
+    changed = {}
+    for name, data in batch.projections:
+        if data is None:
+            projections.pop(name, None)
+        else:
+            changed[name] = data
+            projections[name] = str(digest_bytes(data))
+    policies = set(previous["policies"]) if previous else set()
+    policy_files = {str(digest_bytes(data)): data for data in batch.policies}
+    policies.update(policy_files)
+    transaction = encode_envelope(envelope)
+    manifest = canonical_json({
+        "schema": STORE_SCHEMA, "generation": str(envelope.generation),
+        "sequence": envelope.sequence, "operation": str(envelope.operation),
+        "transaction": str(digest_bytes(transaction)),
+        "previous": None if head is None else str(head.generation),
+        "projections": projections, "policies": sorted(policies)})
+    after = RootPointer(envelope.generation, envelope.sequence, envelope.operation,
+                        digest_bytes(transaction), digest_bytes(manifest))
+    intent = canonical_json({
+        "schema": STORE_SCHEMA, "operation": str(envelope.operation),
+        "request": str(envelope.request),
+        "before": None if head is None else head.encoded(), "after": after.encoded(),
+        "projections": sorted(str(digest_bytes(data)) for data in changed.values()),
+        "policies": sorted(policy_files),
+        "objects": [str(item) for item in batch.required_objects()]})
+    intent_name = f"{envelope.operation}.json"
+    write_durable(root.path / "pending", intent_name, intent, token=token, ops=ops,
+                  checkpoint=lambda point: hit(f"intent:{point}"))
+    for digest, data in sorted(policy_files.items()):
+        _put(root.path / "policy", f"{parse_digest(digest).hex}.json", data, token, ops,
+             checkpoint, "policy")
+    for data in changed.values():
+        _put(root.path / "projections", f"{digest_bytes(data).hex}.json", data, token, ops,
+             checkpoint, "projection")
+    _put(root.path / "transactions",
+         _transaction_name(envelope.sequence, envelope.operation), transaction, token, ops,
+         checkpoint, "transaction")
+    _put(root.path / "generations", f"{envelope.generation}.json", manifest, token, ops,
+         checkpoint, "manifest")
+    # Linearization point: before this replace readers see the old head,
+    # after it the new one. Nothing above is reachable from the old root.
+    write_durable(root.path, ROOT_NAME, canonical_json(after.encoded()), replace=True,
+                  token=token, ops=ops, checkpoint=lambda point: hit(f"root:{point}"))
+    hit("before:cleanup")
+    try:
+        ops.unlink(root.path / "pending" / intent_name)
+    except OSError as error:
+        raise StorageFailure(f"cannot remove completed intent: {error.strerror}") from None
+    sync_directory(root.path / "pending", ops=ops)
+    hit("after:cleanup")
+    return after

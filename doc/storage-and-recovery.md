@@ -37,7 +37,7 @@ and transaction envelopes](identities-and-records.md) these files will contain.
 No file layout, lock or root pointer is implemented by that task. Task 02.02
 adds [state-root admission and durable file primitives](state-files.md), and
 task 02.03 implements [generation publication](publication.md) with the layout
-it actually uses; recovery of an interrupted publication remains 02.04.
+it actually uses. Task 02.04 adds [request identity, diagnosis and recovery](recovery.md).
 
 ## Logical publication protocol
 

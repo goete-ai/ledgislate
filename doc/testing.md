@@ -290,3 +290,13 @@ link, replace and unlink call, then compares the complete loaded generation with
 literal old and new states. A reader invoked at every checkpoint must see
 exactly one of them. See [publication](publication.md). Abrupt process
 termination and recovery are 02.04; paused concurrent readers are 02.05.
+
+## Recovery checks
+
+Task 02.04 adds `test_storage_recovery` and the child `tests/storage_worker.py`.
+A real child process is sent SIGKILL at every publication checkpoint; the parent
+then diagnoses, retries the same request and requires exactly one published
+event and the original receipt. Other rows cover duplicate and mismatched
+submissions, altered and ambiguous intents, edited staged files, a contradictory
+root, and recovery workers competing for the lock through a process barrier.
+See [recovery](recovery.md).

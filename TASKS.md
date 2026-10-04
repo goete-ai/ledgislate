@@ -235,7 +235,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-02-04"></a>
 
-- [ ] **02.04 — Recover pending publications and make exact requests idempotent**
+- [x] **02.04 — Recover pending publications and make exact requests idempotent**
 
 <!-- task: {"requires": ["02.03"], "after": [], "priority": 30, "unit": null} -->
 

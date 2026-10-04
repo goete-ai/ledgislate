@@ -27,6 +27,7 @@ Start with pitch, vision, glossary and architecture. Read reset, invalidation an
 - [Selective automatic invalidation](invalidation.md)
 - [Lifecycle and transition rules](lifecycle.md)
 - [Rebase and history rewriting](lineage.md)
+- [Request identity, diagnosis and recovery](recovery.md)
 - [Local operations and recovery](operations.md)
 - [Performance without weaker correctness](performance.md)
 - [Pitch](pitch.md)

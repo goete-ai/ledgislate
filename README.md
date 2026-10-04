@@ -11,7 +11,8 @@ typed readiness, execution-order and certification graphs, and freeze policy
 revisions that change only through explicit, receipted refresh. Pure storage
 values define typed identities, canonical digests and transaction envelopes, and
 filesystem primitives admit state roots with durable writes and a stable lock;
-complete batches publish at one root-generation boundary.
+complete batches publish at one root-generation boundary, with idempotent
+request retries and explicit recovery of interrupted publications.
 Ledger, evidence and Git operations remain planned work and are rejected by the
 CLI. The repository also contains native
 Queuetie tracker files, design contracts, examples and an independent specification

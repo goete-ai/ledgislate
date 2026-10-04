@@ -1101,3 +1101,75 @@ APFS on macos-host-a was executed. Git and other external commands are
 outside the guarantee. No acceptance criterion was deferred or weakened.
 <!-- /task-completion: 02.03 cycle=3541c23bf8ae4f0b8b9a311787339aa7 0519111f889d02e65fe1226c4bedb4d5416d25487f5e0400103e6d0e6402ce21 -->
 
+<a id="todo-02-04"></a>
+## 02.04 — Recover pending publications and make exact requests idempotent
+
+### Completion recorded 2026-10-04T01:00:02+00:00
+
+Canonical task: [02.04](TASKS.md#todo-02-04). Recorded at HEAD `52c09d788486934bd7f27630138b656e8475dad0`.
+
+<!-- task-completion: 02.04 cycle=9901d4fae8654780beb88754b5db4015 d49662524729a735189c02d3a83ab248e799731ff3cb0bb6a013fde8e439c201 -->
+Implemented 02.04 — Recover pending publications and make exact requests idempotent.
+
+Implementation
+
+Added `storage/recovery.py`. `submit` publishes a request exactly once under the
+writer lock: an operation ID with a published transaction and the same request
+digest returns the original receipt (`replayed=True`) without rebuilding or
+writing; a different body for the same ID conflicts; the request's own pending
+intent is resumed; any other operation's pending intent is left untouched and
+the submission conflicts. `diagnose` is read-only and classifies pending state
+as clean, roll_forward, cleanup, abandon, damaged, contradictory or ambiguous
+with a next action. `recover` acts only on roll_forward (root is the intent's
+exact before and every staged file verifies against the intent digests),
+cleanup (root is the exact after) and abandon (staging incomplete); every other
+state raises and changes nothing. Publication and recovery now remove temporary
+files left by a terminated writer while holding the lock, `pending_intents`
+ignores temporary names, and transaction/manifest placement accepts identical
+existing content. `publish` was split into a lock-held `publish_locked`.
+Documented in doc/recovery.md with index, storage, publication, testing and
+README notes.
+
+Defect found by this item's verification
+
+The first SIGKILL run showed that a writer killed mid-write left its temporary
+file, and recovery or retry then conflicted on that name, so a crashed
+publication could not be recovered. The temporary sweep under the writer lock
+fixes it; the kill rows below pass with the fix and assert no temporary remains.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5. The exact harness command is retained in
+verification/02.04/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_storage_recovery, test_storage_publication,
+test_storage_files, test_storage_identity and the public architecture command:
+exit 0; all 102 expected, discovered and executed methods passed (20 new), none
+missing or unexpected, inputs and tracker files unchanged. Report SHA-256:
+1ff13a5e1b23c79a247b23bee7a010a77bdb59b861413289d84ee13b33f4ff9f.
+
+The new methods start a real child process (tests/storage_worker.py) and send
+it SIGKILL at each of the 38 checkpoints of a publication; after each, the
+parent checks the diagnosed state, resubmits the same request, and requires the
+literal expected generation, exactly two transactions, no pending intent, no
+temporary file, the pre-crash root as the receipt when the root had already
+advanced, and a further child retry reporting `replayed` with no checkpoint
+reached. Other rows: duplicate and older-request retries, same ID with a
+different body (published and pending), altered intent digests, schema, fields,
+name and sequence, non-canonical intent bytes, edited policy, projection,
+manifest and transaction files, a contradictory root, two pending intents, a
+published generation with a missing manifest, an orphan transaction, and
+recovery workers competing through a process barrier while one holds the lock,
+including one killed while holding it.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+SIGKILL terminates the process, not the machine: power loss and whether the
+device honours syncs are not observable here. Operation lookup lists the
+transactions directory. Temporaries from unlocked evidence staging are not
+swept. Only APFS on macos-host-a was executed. Coherent snapshot reports and
+projection rebuild are 02.05. No acceptance criterion was deferred or weakened.
+<!-- /task-completion: 02.04 cycle=9901d4fae8654780beb88754b5db4015 d49662524729a735189c02d3a83ab248e799731ff3cb0bb6a013fde8e439c201 -->
+

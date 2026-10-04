@@ -60,7 +60,7 @@ empty store.
 A failure before step 6 leaves the old generation visible and a pending intent
 on disk; a failure after it leaves the new generation visible with cleanup
 outstanding. Either way `publish` raised, and further publication is blocked
-until recovery (02.04) resolves the intent.
+until [recovery](recovery.md) resolves the intent.
 
 Git commands, runners and editors are outside this guarantee: no ledger lock is
 held across them and their effects are not atomic with a publication.

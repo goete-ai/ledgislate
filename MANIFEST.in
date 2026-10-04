@@ -25,5 +25,6 @@ include tests/test_profile_*.py
 include tests/test_graph_*.py
 include tests/test_policy_*.py
 include tests/test_storage_*.py
+include tests/storage_worker.py
 include examples/GATES.md
 global-exclude __pycache__ *.py[cod]
