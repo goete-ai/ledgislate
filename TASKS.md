@@ -1033,7 +1033,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-07-03"></a>
 
-- [ ] **07.03 — Derive downstream staleness without inventing unrelated resets**
+- [x] **07.03 — Derive downstream staleness without inventing unrelated resets**
 
 <!-- task: {"requires": ["07.02"], "after": [], "priority": 80, "unit": null} -->
 

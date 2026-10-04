@@ -375,6 +375,11 @@ then finishes and stays missing; runs finishing before a reset; reattached old
 reports refused and new assertions accepted; duplicate reset operations; and
 an independent gate untouched.
 
+Task 07.03 adds `test_reset_propagation`: integration reset leaving unit
+current while package, sign, publish and both e2e instances go stale and smoke
+is only blocked; a diamond branch reset; an explicit downstream reset; stepwise
+requalification; and `after` edges carrying no validity.
+
 ## Selector checks
 
 Task 06.01 adds `test_invalidation_selectors`: literal, prefix and glob fixtures

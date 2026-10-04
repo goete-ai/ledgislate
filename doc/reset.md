@@ -86,6 +86,15 @@ transitively stale consumed-result conclusions and invalidated prepared actions.
 Derived staleness is mandatory correctness, not an unannounced destructive cascade.
 No historical evidence is removed.
 
+Task 07.03 verifies this propagation against the shared evaluator and
+[readiness assessment](cases.md#readiness-assessment) without new runtime code:
+only explicitly targeted epochs advance; consuming certifications go stale
+transitively through consumes paths, as the reset preview lists them; matrix
+aggregates over consuming instances become unsatisfied; readiness-only
+dependents keep their own current results and are blocked with typed reasons;
+`after` edges carry no validity; and requalifying a reset gate does not
+silently restore dependents that consumed its old result.
+
 ## Dispositions and closed cases
 
 A reset clears stored waivers/not-applicable decisions by default. A deterministic

@@ -3449,3 +3449,52 @@ the reattachment row; the bulk request interface is 09.x. Only one platform
 was executed. No acceptance criterion was weakened.
 <!-- /task-completion: 07.02 cycle=dd22f076ce3046fbbb1792e0c3b4f92c fcb6bf0a6bdd3eb70711f94aa45abfbc316a96395fc34447b61abe9adb3afc39 -->
 
+<a id="todo-07-03"></a>
+## 07.03 — Derive downstream staleness without inventing unrelated resets
+
+### Completion recorded 2026-10-04T05:24:14+00:00
+
+Canonical task: [07.03](TASKS.md#todo-07-03). Recorded at HEAD `8a9c6e2d110f232a0f3c364f07915104eb46cc51`.
+
+<!-- task-completion: 07.03 cycle=9d6e35c7480f43f087d26ac0c9192a34 f2fd085113e0700e73212336f7373e765246568aee3d34575ce6946d08c0c475 -->
+Implemented 07.03 — Derive downstream staleness without inventing unrelated resets.
+
+Implementation
+
+No runtime change was needed: the shared evaluator (01.03, 05.05) already
+propagates validity only through consumes edges and aggregates, and the reset
+preview (07.01) lists each stale dependent with its consumes path while
+advancing only targeted epochs. This item adds tests/test_reset_propagation.py
+and documents the behaviour in doc/reset.md.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a, CPython 3.14.5.
+The exact harness command is retained in verification/07.03/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_reset_propagation, test_reset_proposals,
+test_qualification_readiness, test_graph_contracts, test_domain_contracts and
+the public architecture command: exit 0; all 67 expected, discovered and
+executed methods passed (5 new), none missing or unexpected; inputs and tracker
+files unchanged. Report SHA-256:
+5fece04d1592bc4cdb63fefe9a2e1d140946a00ebbd0391d2cc98b3dbc13292b.
+
+Rows over a graph with unit, integration, package (consumes integration), sign
+(consumes package), smoke (requires package), publish (consumes package and
+unit, after smoke) and a two-instance e2e matrix consuming package: resetting
+integration advances only its epoch, leaves unit current, stales package, sign,
+publish and both e2e instances with no file change, leaves smoke's own pass
+current but blocked by `requires:package`, makes the e2e aggregate unsatisfied
+and previews the integration→package→sign and integration→package→publish
+paths; resetting unit stales only publish; an explicit integration+sign reset
+advances exactly those epochs; requalifying integration leaves package stale
+until package is re-run, then sign, publish and e2e until each is re-run, after
+which the case is ready; and resetting smoke leaves publish ready because
+`after` carries no validity.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+Only one platform was executed. No acceptance criterion was weakened.
+<!-- /task-completion: 07.03 cycle=9d6e35c7480f43f087d26ac0c9192a34 f2fd085113e0700e73212336f7373e765246568aee3d34575ce6946d08c0c475 -->
+
