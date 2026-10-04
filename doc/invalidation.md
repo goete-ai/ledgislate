@@ -48,8 +48,9 @@ gate as `affected`, `unaffected` or `unknown`. Global sets affect every
 declared-input gate regardless of local exclusions. Unknown paths, or an
 incomplete diff, make every required gate unknown under the default
 `invalidate-required` fallback, or every gate under `invalidate-all`; they are
-never silently unaffected. A path both declared and irrelevant is refused as
-contradictory. `rule_identities()` gives each set a rule identity that also
+never silently unaffected. A path both declared and classified irrelevant
+remains a declared input (irrelevance never suppresses a relevant match) and
+is reported in `overlapping`. `rule_identities()` gives each set a rule identity that also
 covers the globals, fallback and irrelevant classifications, so passing them as
 input-rule facts to [policy capture](policy-revisions.md) makes any change a
 policy revision.

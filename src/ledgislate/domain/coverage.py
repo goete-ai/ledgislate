@@ -8,7 +8,9 @@ covers is unknown, and the policy's fallback applies: by default every required
 gate becomes unknown, never silently unaffected. Declaring a path irrelevant
 needs a written reason, and the classification is part of each set's rule
 identity, so changing it is a policy revision rather than a quiet extension of
-old evidence. A path both declared and irrelevant is a contradiction.
+old evidence. A path both declared and classified irrelevant stays a declared
+input: irrelevance never suppresses a relevant match, and the overlap is
+reported.
 """
 
 from dataclasses import dataclass
@@ -106,6 +108,7 @@ class Classification:
     unknown: tuple[bytes, ...]
     gates: tuple[tuple[str, str], ...]   # gate -> affected, unaffected or unknown
     complete: bool
+    overlapping: tuple[tuple[bytes, tuple[str, ...]], ...] = ()
 
 
 def classify(changes: Diff, policy: InputPolicy, gates: dict[str, tuple[InputContract, bool]]
@@ -117,15 +120,16 @@ def classify(changes: Diff, policy: InputPolicy, gates: dict[str, tuple[InputCon
     if not isinstance(changes, Diff) or not isinstance(policy, InputPolicy):
         raise InvalidRequest("classification needs a diff and an input policy")
     sets = policy.by_name
-    known, irrelevant, unknown = [], [], []
+    known, irrelevant, unknown, overlapping = [], [], [], []
     for path in changes.paths:
         matching = tuple(name for name, group in policy.sets
                          if any(s.matches(path) for s in group.include)
                          and not any(s.matches(path) for s in group.exclude))
         reasons = [i.reason for i in policy.irrelevant if any(s.matches(path) for s in i.include)]
         if matching and reasons:
-            raise InvalidRequest(f"contradictory coverage: {path!r} is declared in "
-                                 f"{', '.join(matching)} and classified irrelevant")
+            # An irrelevant classification never suppresses a declared input; the
+            # overlap is reported so the policy author can see it.
+            overlapping.append((path, matching))
         if matching:
             known.append((path, matching))
         elif reasons:
@@ -152,4 +156,4 @@ def classify(changes: Diff, policy: InputPolicy, gates: dict[str, tuple[InputCon
             state = "unaffected"
         exposure.append((gate, state))
     return Classification(tuple(known), tuple(irrelevant), tuple(unknown), tuple(exposure),
-                          changes.complete)
+                          changes.complete, tuple(overlapping))

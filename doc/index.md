@@ -49,6 +49,7 @@ Start with pitch, vision, glossary and architecture. Read reset, invalidation an
 - [Explicit reset and clearance epochs](reset.md)
 - [Multi-stage evidence retention](retention.md)
 - [Input-rule language, version 1](rule-language.md)
+- [Invalidation sequence gate](invalidation-gate.md)
 - [Temporary scripts and bulk actions](scripting.md)
 - [Safety, trust and threat boundaries](security.md)
 - [Sources and design provenance](sources.md)

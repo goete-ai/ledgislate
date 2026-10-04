@@ -79,12 +79,14 @@ class Classification(unittest.TestCase):
         result = dict(classify(diff(inv(BASE), partial), POLICY, GATES).gates)
         self.assertEqual((result["test/unit"], result["lint/optional"]), ("unknown", "unaffected"))
 
-    def test_contradictory_coverage_and_invalid_policies(self):
+    def test_overlapping_coverage_and_invalid_policies(self):
         text = (ROOT / "examples" / "ledgislate.toml").read_text()
-        contradictory = parse_input_policy(tomllib.loads(text.replace(
+        overlapping = parse_input_policy(tomllib.loads(text.replace(
             'include = ["doc/**"]', 'include = ["doc/**", "src/**"]')))
-        with self.assertRaisesRegex(InvalidRequest, "contradictory coverage"):
-            classify(diff(inv(BASE), inv(BASE | {b"src/a.py": "9"})), contradictory, GATES)
+        # Irrelevance never suppresses a declared input; the overlap is reported.
+        result = classify(diff(inv(BASE), inv(BASE | {b"src/a.py": "9"})), overlapping, GATES)
+        self.assertEqual(dict(result.gates)["test/unit"], "affected")
+        self.assertEqual(result.overlapping, ((b"src/a.py", ("source",)),))
         for broken in (text.replace("schema = 1", "schema = 2"),
                        text.replace('unknown_changes = "invalidate-required"',
                                     'unknown_changes = "ignore"'),

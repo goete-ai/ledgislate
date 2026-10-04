@@ -247,6 +247,11 @@
       "task": "06.07",
       "reason": "",
       "at_commit": "b79405cf655c410d26f05395856aab3f5771f95e"
+    },
+    {
+      "task": "G06.1",
+      "reason": "",
+      "at_commit": "e650b8c1b387f0de1118e7fb5c0ad69de011da3d"
     }
   ],
   "removed": {},
@@ -645,6 +650,14 @@
         "recorded_at": "2026-10-04T05:13:46+00:00",
         "head": "b79405cf655c410d26f05395856aab3f5771f95e"
       }
+    ],
+    "G06.1": [
+      {
+        "cycle": "17e1dea4315a42ba889fe3077676d583",
+        "digest": "3225ae99c03645bba23c9ddbb73ebb4706cc7279c010c84fea0c4401f295de96",
+        "recorded_at": "2026-10-04T05:19:25+00:00",
+        "head": "e650b8c1b387f0de1118e7fb5c0ad69de011da3d"
+      }
     ]
   },
   "pending_completion": null,
@@ -983,6 +996,18 @@
       "request_id": null,
       "recorded_at": "2026-10-04T04:37:22+00:00",
       "head": "0ad4812100bf763c6dfcd4de4b3da5a04172bf83",
+      "completion_count": 1,
+      "lifecycle_count": 0,
+      "complete": true
+    },
+    {
+      "operation_id": "f3e884dd521942f495c874b617f73f24",
+      "task": "06.04",
+      "message": "G06.1 found that classify() rejected a path both declared and classified irrelevant as 'contradictory coverage', contradicting spec fixture I39 (irrelevance must not suppress a relevant match). Fixed under G06.1: the declared match governs and the overlap is reported in Classification.overlapping; test_invalidation_coverage now asserts that behaviour. The 06.04 evidence reports remain as recorded.\n",
+      "digest": "5fe773ca8acdb0fd3bca10df1b86cc0a9505f8b8e6c07d31426ad31dc3560b5a",
+      "request_id": null,
+      "recorded_at": "2026-10-04T05:17:11+00:00",
+      "head": "e650b8c1b387f0de1118e7fb5c0ad69de011da3d",
       "completion_count": 1,
       "lifecycle_count": 0,
       "complete": true

@@ -3260,3 +3260,76 @@ memory policies are sequence 18 work. Only one platform was executed. No
 acceptance criterion was weakened.
 <!-- /task-completion: 06.07 cycle=e1cd8097b6424e1bb5c2519980e28cba 5a74335f4b72c7e5917b86a626493f837ab01d9f54613cd34cd3ba3dd76417cc -->
 
+<a id="todo-g06-1"></a>
+## G06.1 — Accept selective invalidation and conservative unknown handling
+
+### Completion recorded 2026-10-04T05:19:25+00:00
+
+Canonical task: [G06.1](TASKS.md#todo-g06-1). Recorded at HEAD `e650b8c1b387f0de1118e7fb5c0ad69de011da3d`.
+
+<!-- task-completion: G06.1 cycle=17e1dea4315a42ba889fe3077676d583 3225ae99c03645bba23c9ddbb73ebb4706cc7279c010c84fea0c4401f295de96 -->
+Complete only G06.1: Accept selective invalidation and conservative unknown handling.
+
+Members 06.01 through 06.07 are complete in Queuetie with their own retained
+evidence. This gate adds tests/test_invalidation_gate.py and
+doc/invalidation-gate.md and fixes one defect the integration found.
+
+Defect found and fixed
+
+`domain.coverage.classify` refused a path that is both declared in an input set
+and classified irrelevant as "contradictory coverage". Specification case I39
+states that an irrelevant classification must not suppress a relevant match.
+The declared match now governs and the overlap is reported in
+`Classification.overlapping`; the 06.04 regression was corrected and a Queuetie
+note on 06.04 records it. The pre-harness run that exposed it showed only I39
+failing, in both capture variants.
+
+Integrated scenario
+
+All 40 cases of spec/invalidation-cases.json are materialized as real files in
+real Git repositories (contents, executable modes, symbolic links), captured
+from the index and from the working tree, and evaluated by production code:
+inventory diff, coverage classification under each case's policy, before and
+after projections with context, consumed selections and contracts, and the
+shared evaluator. All 80 runs equal the independently authored expected
+states, including the integration-only witness (I02), shared and lockfile
+inputs (I04-I06), irrelevant docs (I07, I40), unknown root configuration (I08,
+I29, I33), population changes, renames, modes and links (I09-I15, I28, I30),
+globals (I16, I32, I37), a genuinely incomplete after-capture (I17: a removed
+blob and an unreadable file), context (I18, I19), contracts (I20), epochs and
+selections (I21-I24, I27), unavailable evidence (I25), exact reverts (I26),
+consumed and readiness edges (I34-I36), interruption (I38) and overlapping
+classification (I39). On every captured inventory the indexed projection
+equals the reference projection. No watcher or hook is used.
+
+Attempts
+
+verification/G06.1/attempt-001: exit 1. The module list included
+test_domain_fixtures, whose 40 methods are generated at load time, so the
+source-enumerated expected-ID list reported them as unexpected; all executed
+methods passed. Report SHA-256:
+18acb95e08d71d261cb5a1d70a2bbfaf0bdeb4218e7c43292df266cef9581173.
+
+verification/G06.1/attempt-002: `tools/run_checks.py` over test_invalidation_gate,
+all invalidation modules, test_candidate_refresh, test_domain_contracts and the
+public architecture command: exit 0; all 74 expected, discovered and executed
+methods passed, none missing or unexpected; inputs and tracker files unchanged.
+Report SHA-256: 53eca156c275091de4ac5106c778aadf111ca3fc2b618cd142853029fc1f1f80.
+
+`tools/run_domain_checks.py --output-dir verification/G06.1/domain-regression-001`
+(which runs test_domain_fixtures and the 40 reference-model fixtures): exit 0
+with all 12 invariant mutations detected. Report SHA-256:
+c1709a230b788b720a8598c28d131d520e4104b59745176c7c646f4c43fff14d.
+
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+The driver builds qualifications directly from fixture facts for transition
+cases (epochs, outcomes, evidence availability) rather than through tickets;
+those transitions have their own sequence evidence (G05.1). Non-UTF-8 names
+cannot be created on APFS. Only one Git version, platform and interpreter were
+executed; no installed-wheel row was run. No later sequence is completed by
+this gate.
+<!-- /task-completion: G06.1 cycle=17e1dea4315a42ba889fe3077676d583 3225ae99c03645bba23c9ddbb73ebb4706cc7279c010c84fea0c4401f295de96 -->
+

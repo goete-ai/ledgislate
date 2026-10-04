@@ -382,7 +382,7 @@ candidate and artifact modes, and exact-identity caching.
 Task 06.04 adds `test_invalidation_coverage` against `examples/ledgislate.toml`:
 integration-only changes, shared source, runner scripts and lockfiles, global
 `.gitattributes`, unknown root configuration under both fallbacks, explicit
-irrelevant docs, incomplete inventories, contradictory coverage, eight invalid
+irrelevant docs, incomplete inventories, overlapping coverage, eight invalid
 policies and irrelevance changes altering every rule identity.
 
 Task 06.05 adds `test_invalidation_refresh`, the required witness on real

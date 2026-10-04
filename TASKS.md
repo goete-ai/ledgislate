@@ -771,7 +771,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-g06-1"></a>
 
-- [ ] **G06.1 — Accept selective invalidation and conservative unknown handling**
+- [x] **G06.1 — Accept selective invalidation and conservative unknown handling**
 
 <!-- task: {"requires": [], "after": [], "priority": 79, "unit": null} -->
 
