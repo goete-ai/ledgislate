@@ -79,6 +79,16 @@ transition. `rule_test(policy, gates, cases)` runs before/after inventory
 fixtures against independently written per-gate expectations and reports every
 mismatch.
 
+Task 06.07 adds `domain.impact_index`. `SetIndex.build` matches every inventory
+path against every input set once, so projecting many gates costs one index
+plus per-gate assembly, and `project_indexed` shares identical projections
+through a cache keyed by all of their inputs; it equals `fingerprints.project`,
+which stays the reference. `affected(graph, changed)` walks only the consumes
+edges downstream of changed gates. No count limit is used as a correctness
+shortcut. A `Budget` may bound work: an exhausted index yields incomplete
+projections and an exhausted traversal reports `exhausted` with every gate
+affected, never a smaller set.
+
 ## Input sets and coverage
 
 A profile declares named sets such as source, shared harness/configuration, unit

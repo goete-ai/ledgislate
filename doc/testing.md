@@ -396,6 +396,13 @@ nothing and leaves the case unrefreshed with index bytes and timestamp
 unchanged, successive disk observations without a refresh, and rule-test
 fixtures including a deliberately wrong expectation.
 
+Task 06.07 adds `test_invalidation_performance`: 30 seeded random inventories
+where indexed projections equal the reference for six contracts with and
+without globals, index work counted as paths × selectors regardless of 500
+gates, a 10,000-node graph where traversal visits only the nine downstream
+consumes edges, exhausted budgets reported as incomplete or fully affected, and
+a timed 20,001-path comparison printed with its workload.
+
 ## Evidence capture checks
 
 Task 04.01 adds `test_evidence_capture`: exact UTF-8 storage without

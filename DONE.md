@@ -3203,3 +3203,60 @@ Only one Git version on one platform was executed. No acceptance criterion
 was weakened.
 <!-- /task-completion: 06.06 cycle=e0a90dc7e285467b986f43bd82d19bdd 7f742aa64b05d944269299dafde6d07f0ae241a6ce5accb316e9e20a827ca539 -->
 
+<a id="todo-06-07"></a>
+## 06.07 — Optimize impact computation without pruning valid work
+
+### Completion recorded 2026-10-04T05:13:46+00:00
+
+Canonical task: [06.07](TASKS.md#todo-06-07). Recorded at HEAD `b79405cf655c410d26f05395856aab3f5771f95e`.
+
+<!-- task-completion: 06.07 cycle=e1cd8097b6424e1bb5c2519980e28cba 5a74335f4b72c7e5917b86a626493f837ab01d9f54613cd34cd3ba3dd76417cc -->
+Implemented 06.07 — Optimize impact computation without pruning valid work.
+
+Implementation
+
+Added `domain/impact_index.py`. `SetIndex.build` matches every inventory path
+against every input set once (keeping include-only and include-minus-exclude
+memberships); `project_indexed` assembles a declared gate's projection from the
+index, shares identical projections through a cache keyed by every input, and
+delegates other modes to the reference `fingerprints.project`. `affected`
+walks only consumes edges downstream of changed gates. `Budget` counts work;
+exhausting it makes the index and its projections incomplete and makes a
+traversal report `exhausted` with every gate affected. No count limit is used
+as a correctness shortcut. Documented in doc/invalidation.md.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a, CPython 3.14.5.
+The exact harness command is retained in verification/06.07/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_invalidation_performance,
+test_invalidation_projections, test_invalidation_impact and the public
+architecture command: exit 0; all 19 expected, discovered and executed methods
+passed (6 new), none missing or unexpected; inputs and tracker files unchanged.
+Report SHA-256: c2ac603528ba871243fdcd470a390f8e66ca0e76bff890011fdc93a9c037bdca.
+
+Rows: 30 seeded random inventories (0-400 paths) where indexed projections
+equal the reference for six contracts with and without a global set,
+including a set whose members another set excludes; non-declared modes
+delegated; index work exactly paths × selectors and unchanged after projecting
+500 gates through a six-entry cache; a 10,000-node graph where a change visits
+only its nine downstream consumes edges, an unrelated change visits none, and
+a root change reaches all 5,000 consumers; exhausted index and traversal
+budgets reported incomplete and fully affected; and a timed 20,001-path,
+six-contract comparison equal to the reference.
+
+The retained measurement in the attempt's worker stderr reads
+`measurement paths=20001 contracts=6 indexed=1.000s reference=1.815s`;
+verification/06.07/measurements.json records the workload, seed and platform.
+A pre-harness developer run on the same workload printed 1.454s and 2.240s.
+Timings are observations on this machine, not thresholds asserted by tests.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+The index rebuilds per inventory; incremental indexes across candidates and
+memory policies are sequence 18 work. Only one platform was executed. No
+acceptance criterion was weakened.
+<!-- /task-completion: 06.07 cycle=e1cd8097b6424e1bb5c2519980e28cba 5a74335f4b72c7e5917b86a626493f837ab01d9f54613cd34cd3ba3dd76417cc -->
+

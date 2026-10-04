@@ -755,7 +755,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-06-07"></a>
 
-- [ ] **06.07 — Optimize impact computation without pruning valid work**
+- [x] **06.07 — Optimize impact computation without pruning valid work**
 
 <!-- task: {"requires": ["06.06"], "after": [], "priority": 70, "unit": null} -->
 
