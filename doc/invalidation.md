@@ -25,6 +25,19 @@ addition. If either inventory is incomplete, the diff is incomplete and names
 the reasons instead of reporting no changes. Compare each result's own baseline
 inventory with the current one.
 
+Task 06.03 adds `domain.fingerprints.project`, which computes a gate's input
+projection from a candidate inventory and its input contract: the contract
+revision; for declared mode, every path selected by the gate's sets and the
+global sets with its type, mode and identity, each set's member population (so
+a file appearing under an empty glob changes the projection) and an explicit
+absence entry for each missing declared literal; for whole-candidate mode, the
+candidate content identity; each named context or artifact value; and each
+consumed result with its epoch. Unselected paths are not inputs, so editing
+them leaves a declared-input gate's projection unchanged even though the
+candidate identity changes. Modification times are never inputs. A missing
+context value or an incomplete inventory makes the projection incomplete.
+`ProjectionCache` reuses a projection only for exactly identical inputs.
+
 ## Input sets and coverage
 
 A profile declares named sets such as source, shared harness/configuration, unit

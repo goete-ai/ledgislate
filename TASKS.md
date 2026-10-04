@@ -691,7 +691,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-06-03"></a>
 
-- [ ] **06.03 — Fingerprint complete gate input projections**
+- [x] **06.03 — Fingerprint complete gate input projections**
 
 <!-- task: {"requires": ["06.02", "05.02"], "after": [], "priority": 70, "unit": null} -->
 

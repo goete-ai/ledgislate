@@ -373,6 +373,12 @@ rename across the unit/integration boundary seen by both sets, copies and new
 files under a formerly empty glob, incomplete inventories, binary changes, a
 missing Git object and a shallow clone compared by tree identity.
 
+Task 06.03 adds `test_invalidation_projections`: 200 seeded random mutations
+compared with an independent regular-expression oracle for two gates, unchanged
+projections for unselected edits, empty-glob additions and absent literals,
+mode changes, context, consumed results, contract and completeness, the
+candidate and artifact modes, and exact-identity caching.
+
 ## Evidence capture checks
 
 Task 04.01 adds `test_evidence_capture`: exact UTF-8 storage without

@@ -2979,3 +2979,55 @@ coverage classification are 06.03-06.04. Only one Git version on one platform
 was executed. No acceptance criterion was weakened.
 <!-- /task-completion: 06.02 cycle=b35758b08a024921875f9b7136f233c9 1427570a2ea447de080b9de3d18c789ba2116e3d697fa5fa1b1d0aa977a8cebc -->
 
+<a id="todo-06-03"></a>
+## 06.03 — Fingerprint complete gate input projections
+
+### Completion recorded 2026-10-04T05:05:28+00:00
+
+Canonical task: [06.03](TASKS.md#todo-06-03). Recorded at HEAD `c6950de600d883431257735552c6c898da1ecd61`.
+
+<!-- task-completion: 06.03 cycle=6f1b7cb16ca94336b58df6fd5c48611b d8f7b09b18cc8855e373bc2fa7c6c46e22d0123f88a4ba6e0ece9571309caccf -->
+Implemented 06.03 — Fingerprint complete gate input projections.
+
+Implementation
+
+Added `domain/fingerprints.py`. `project` builds a gate's projection from an
+inventory and its input contract: the contract revision; for declared mode,
+each selected path (gate sets plus global sets) with type, mode and identity,
+each set's member population and an absence entry for each missing declared
+literal; for whole-candidate mode, the candidate content identity; named
+context and artifact values; and consumed results with epochs. Unselected paths
+and modification times are not inputs. Missing context values and incomplete
+inventories make the projection incomplete. `ProjectionCache` keys projections
+by the exact identity of all inputs. Documented in doc/invalidation.md.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a, CPython 3.14.5.
+The exact harness command is retained in verification/06.03/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_invalidation_projections, test_invalidation_changes,
+test_invalidation_selectors, test_domain_contracts and the public architecture
+command: exit 0; all 44 expected, discovered and executed methods passed (7
+new), none missing or unexpected; inputs and tracker files unchanged. Report
+SHA-256: 84b7ccb3ff54c3b1bd55451a82d36fabb956685ecc8fb33e1d054d7727215d2e.
+
+Rows: 200 seeded random add/edit/delete mutations where the selected paths of a
+unit and an integration gate equal an independent regular-expression oracle at
+every step; edits to integration tests, docs and excluded Markdown leaving the
+unit projection identical while the candidate identity changes, and edits to
+source, unit tests, the shared literal and the global `.gitattributes` changing
+it; a first file under an empty unit glob and a missing declared literal
+changing the projection with an explicit absence entry; a mode-only change;
+context values, a missing context value, consumed results, contract revision
+and inventory completeness; the whole-candidate and artifact modes; and cache
+reuse only for identical inputs.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+Input sets are supplied as values; parsing them from `ledgislate.toml` and
+classifying unknown changes are 06.04. Only this interpreter and platform were
+executed. No acceptance criterion was weakened.
+<!-- /task-completion: 06.03 cycle=6f1b7cb16ca94336b58df6fd5c48611b d8f7b09b18cc8855e373bc2fa7c6c46e22d0123f88a4ba6e0ece9571309caccf -->
+
