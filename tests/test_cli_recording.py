@@ -21,7 +21,9 @@ WAIVABLE = GATES.replace('"id":"review/diff","required":true',
                          '"id":"review/diff","required":true,"satisfaction":["waiver"]')
 
 
-class Recording(GitFixture):
+class RecordingFixture(GitFixture):
+    """A state root, policy and an open case; no tests of its own."""
+
     def setUp(self):
         super().setUp()
         self.state = self.base / "state"
@@ -56,6 +58,9 @@ class Recording(GitFixture):
         return {g["gate"]: (g["satisfied_by"], g["applicability"])
                 for g in self.cli("check", *self.here(), expect=expect)["result"]["gates"]}
 
+
+
+class Recording(RecordingFixture):
     def test_complete_workflow_with_all_three_evidence_types(self):
         self.assertEqual(self.check(1), {g: ("unsatisfied", "missing") for g in
                                          ("review/diff", "test/integration", "test/unit")})

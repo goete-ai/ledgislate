@@ -3793,3 +3793,58 @@ the owner accepts the result. `origin` still has the old history; pushing the
 rewrite requires a force-push and the owner's confirmation.
 <!-- /task-completion: 21.02 cycle=e4e0601a2190442dbf14778a07049aa4 30b57a9109ae3d52646b61b7e9e54eea50a3ca21e0e058219e3857cc07f56d2f -->
 
+<a id="todo-08-03"></a>
+## 08.03 — Expose reset, impact and rule-test with coherent previews
+
+### Completion recorded 2026-10-04T22:22:25+00:00
+
+Canonical task: [08.03](TASKS.md#todo-08-03). Recorded at HEAD `e53b0902198013c5f5ce39e3847650fccfdc6cd9`.
+
+<!-- task-completion: 08.03 cycle=bf998f824718439299d6d0816fcc3f30 4ad9efb5e559eea962c83c5464ff6f911e4f766e1dd762711e03a281fffba232 -->
+Implemented 08.03 — Expose reset, impact and rule-test with coherent previews.
+
+Implementation
+
+Added `reset`, `impact` and `rules test` to cli/commands.py. `reset (--gate
+G... | --all) --reason TEXT [--dry-run]` previews or applies through the
+domain reset transitions (07.01), reporting targets with old and new epochs,
+cleared selections and decisions, consuming dependents made stale with their
+consumes paths, and the case's expected revision and policy;
+`--expect-revision`/`--expect-policy` make application refuse when the case
+changed since the reviewed preview. `impact` captures the current candidate and
+explains each gate through services.impact without recording anything.
+`rules test --cases FILE` runs JSON fixtures against the state root's input
+policy, exit 1 on mismatches. The executables' capability lists and help gained
+the three commands; the CLI recording tests now share a fixture-only base.
+Documented in doc/cli.md and doc/testing.md.
+
+Evidence (recorded in the self-hosted store under task 08.03)
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5, Git 2.54.0. attempt-001 passed (53/53) before a testing-document note
+was added; attempt-002 reran over the final inputs: `tools/run_checks.py` over
+test_cli_analysis, test_cli_recording, test_cli_workspace, test_bootstrap,
+test_foundations_integration, test_reset_proposals and the architecture
+command: exit 0; all 53 expected methods passed (7 new), none missing or
+unexpected; inputs and tracker files unchanged. Report SHA-256:
+1b8499ad848ca77d8d9300d4e97834a1f182795ba83164d549d66d7af463dfb4.
+
+Rows on a real repository and state root: an integration-only edit explained by
+`impact` as unit retained ("none of its declared inputs changed") and
+integration changed at `path:test/integration/t.py`, with no candidate
+recorded; after a unit reset and an integration edit, `check` reports unit
+`missing` and integration and review `stale`; an `--all` dry run changing
+nothing, then applied with expected revisions advancing all three epochs once,
+and an identical retry replaying; a stale `--all` preview refused as a conflict
+after a new result; a pending-gate reset and five invalid requests; CLI and
+domain resets producing identical qualifications; and rule fixtures passing,
+reporting a deliberate mismatch, and rejecting invalid JSON.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check`
+exited 0.
+
+Limits
+
+`rules test` evaluates the state root's policy, not an uncommitted alternative.
+Only one platform was executed. No acceptance criterion was weakened.
+<!-- /task-completion: 08.03 cycle=bf998f824718439299d6d0816fcc3f30 4ad9efb5e559eea962c83c5464ff6f911e4f766e1dd762711e03a281fffba232 -->
+

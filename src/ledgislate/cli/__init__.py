@@ -36,6 +36,9 @@ ledger commands (state root: --state-root or LEDGISLATE_STATE_ROOT):
   record, done  record an outcome (done records a pass) with evidence
   check         report readiness; exit 1 when not ready
   refresh       capture the current candidate and reevaluate applicability
+  reset         preview (--dry-run) or apply a reset of named gates or --all
+  impact        explain which gates the current sources retain or stale
+  rules test    check input rules against before/after fixtures
 """
 
 

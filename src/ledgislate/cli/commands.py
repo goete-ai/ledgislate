@@ -96,6 +96,8 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     """Run one ledger command; returns (result, exit status)."""
     if command in RECORDING:
         return run_recording(command, argv, ledger)
+    if command in ANALYSIS:
+        return run_analysis(command, argv, ledger)
     parser = _parser(command)
     if command == "init":
         parser.add_argument("--state-root")
@@ -379,5 +381,132 @@ def run_recording(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     return {"qualification": str(case_id), "result": result_id, "gate": result.gate_id,
             "outcome": result.outcome, "epoch": result.epoch, "selected": gate.selected == result_id,
             "evidence": [e.capture for e in evidence], "request_id": request}, 0
+
+
+# --- 08.03: reset, impact and rule tests -------------------------------------
+
+from ledgislate.domain.candidates import Inventory, InventoryEntry  # noqa: E402
+from ledgislate.domain.catalogue import InputContract  # noqa: E402
+from ledgislate.domain.resets import ALL, apply_reset, preview_reset  # noqa: E402
+from ledgislate.services.impact import RuleCase, explain, rule_test  # noqa: E402
+
+ANALYSIS = ("reset", "impact", "rules")
+COMMANDS = COMMANDS + ANALYSIS
+
+
+def _preview_result(preview, applied: bool, request: str | None) -> dict:
+    return {"qualification": preview.case, "applied": applied,
+            "targets": [{"gate": g, "old_epoch": old, "new_epoch": new}
+                        for g, old, new in preview.targets],
+            "cleared_selections": [{"gate": g, "result": r} for g, r in preview.cleared_selections],
+            "cleared_decisions": list(preview.cleared_decisions),
+            "stale_dependents": [{"gate": g, "via": list(path)}
+                                 for g, path in preview.stale_dependents],
+            "expected_revision": preview.revision, "expected_policy": preview.policy_id,
+            "request_id": request}
+
+
+def _inventory(value) -> Inventory:
+    if type(value) is not dict:
+        raise InvalidRequest("an inventory maps paths to {type, mode, identity}")
+    entries = []
+    for path, spec in sorted(value.items()):
+        if type(spec) is not dict:
+            raise InvalidRequest(f"inventory entry {path!r} is an object")
+        entries.append(InventoryEntry(path.encode("utf-8"), spec.get("type", "file"),
+                                      spec.get("mode", "100644"), spec.get("identity", "")))
+    return Inventory(tuple(entries), True)
+
+
+def run_analysis(command: str, argv: list[str], ledger) -> tuple[dict, int]:
+    if command == "rules":
+        if not argv or argv[0] != "test":
+            raise InvalidRequest("use 'rules test --cases FILE'")
+        parser = _parser("rules test")
+        parser.add_argument("--cases", required=True)
+        args = parser.parse_args(argv[1:])
+        root = ledger.admit_root(state_root(args.state_root))
+        policy = input_policy(ledger, root)
+        import json
+        try:
+            document = json.loads(ledger.read_path(args.cases).decode("utf-8"))
+        except (UnicodeDecodeError, ValueError) as error:
+            raise InvalidRequest(f"rule cases are not valid JSON: {error}") from None
+        if type(document) is not dict or set(document) != {"gates", "cases"}:
+            raise InvalidRequest("rule cases have exactly 'gates' and 'cases'")
+        gates = {}
+        for name, spec in document["gates"].items():
+            gates[name] = (InputContract(spec.get("mode", "declared"), tuple(spec.get("sets", ()))),
+                           bool(spec.get("required", True)))
+        cases = tuple(RuleCase(c["name"], _inventory(c["before"]), _inventory(c["after"]),
+                               tuple(sorted(c["expected"].items())))
+                      for c in document["cases"])
+        report = rule_test(policy, gates, cases)
+        failures = [{"case": name, "mismatches": list(rows)} for name, rows in report if rows]
+        return {"cases": len(report), "failed": failures}, (1 if failures else 0)
+
+    parser = _parser(command)
+    _case_options(parser)
+    if command == "impact":
+        parser.add_argument("--path")
+        parser.add_argument("--include", action="append", default=[])
+        args = parser.parse_args(argv)
+        root = ledger.admit_root(state_root(args.state_root))
+        book = ledger.load_cases(root)
+        case_id = _case_id(args, ledger, root, book)
+        case = book.get(case_id)
+        kind = case.candidates[-1].kind if case.candidates else "git.commit"
+        observed_id = ledger.new_id("candidate")
+        if kind == "fileset":
+            if not args.path or not args.include:
+                raise InvalidRequest("a file-set case is observed with --path and --include")
+            observed = ledger.capture(root, "fileset", observed_id, args.path,
+                                      include=tuple(args.include))
+        else:
+            if args.repository is None:
+                raise InvalidRequest("impact on a repository case needs --repository")
+            observed = ledger.capture(root, kind, observed_id, args.repository, index=args.index)
+        rows = explain(book, case_id, observed, input_policy(ledger, root))
+        return {"qualification": str(case_id), "recorded": False,
+                "gates": [{"gate": r.gate, "decision": r.decision, "explanation": r.text(),
+                           "changed_inputs": list(r.changed_inputs),
+                           "unclassified": list(r.unknown_paths),
+                           "consumed_changed": list(r.dependencies)} for r in rows]}, 0
+
+    # reset
+    parser.add_argument("--gate", action="append", default=[])
+    parser.add_argument("--all", action="store_true")
+    parser.add_argument("--reason", required=True)
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--expect-revision", type=int)
+    parser.add_argument("--expect-policy")
+    parser.add_argument("--request-id")
+    args = parser.parse_args(argv)
+    if bool(args.gate) == args.all:
+        raise InvalidRequest("name gates with --gate, or --all, not both or neither")
+    root = ledger.admit_root(state_root(args.state_root))
+    book = ledger.load_cases(root)
+    case_id = _case_id(args, ledger, root, book)
+    targets = ALL if args.all else tuple(args.gate)
+    preview = preview_reset(book, case_id, targets, reason=args.reason)
+    if args.dry_run:
+        return _preview_result(preview, False, None), 0
+    if (args.expect_revision is None) != (args.expect_policy is None):
+        raise InvalidRequest("--expect-revision and --expect-policy go together")
+    request = _request(args, ledger)
+    expected = (args.expect_revision, args.expect_policy)
+
+    def change(current):
+        fresh = preview_reset(current, case_id, targets, reason=args.reason)
+        if expected[0] is not None and (fresh.revision, fresh.policy_id) != expected:
+            from ledgislate.domain.errors import Conflict
+            raise Conflict("the case changed since the reviewed preview "
+                           f"(revision {fresh.revision}, policy {fresh.policy_id}); preview again")
+        return apply_reset(current, case_id, fresh, reason=args.reason, request_id=request)
+
+    ledger.transact(root, operation_for(request), canonical_json(
+        {"reset": str(case_id), "targets": [t for t, _, _ in preview.targets],
+         "reason": args.reason, "expected": list(expected)}), change)
+    return _preview_result(preview, True, request), 0
 
 __all__ = ["COMMANDS", "run"]

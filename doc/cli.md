@@ -77,6 +77,23 @@ Task 08.02 adds recording, checking and refresh. Each names a case with
   inputs; it never reruns checks. Unclassified changes are reported as unknown
   inputs.
 
+Task 08.03 adds analysis commands:
+
+- `reset (--gate G... | --all) --reason TEXT [--dry-run]` previews or applies a
+  reset. The result lists each target with its old and new epoch, the
+  selections and decisions cleared, every consuming gate made stale with its
+  consumes path, and the case's `expected_revision` and `expected_policy`.
+  Passing those back with `--expect-revision` and `--expect-policy` makes the
+  application refuse if anything changed since the reviewed preview, so a stale
+  `--all` preview can neither include nor omit work silently. The command uses
+  the same domain transitions as the API.
+- `impact` captures the current candidate and explains each gate (`retained`,
+  `stale`, `unknown`, `missing`) with changed inputs, without recording
+  anything. After a reset `check` reports the gate `missing`; a gate whose
+  inputs changed is `stale`.
+- `rules test --cases FILE` runs JSON before/after inventory fixtures against
+  the state root's input policy and exits 1 listing every mismatch.
+
 ## Proposed core command families
 
 | Command | Responsibility |

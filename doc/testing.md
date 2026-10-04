@@ -396,6 +396,12 @@ failures reported as not ready (exit 1) distinctly from malformed input (exit
 2); refresh staling or making unknown without new results; incompatible
 imports refused; waivers reported as waived; and exact retries.
 
+Task 08.03 adds `test_cli_analysis`: the unit/integration example through
+`impact`, reset-required versus changed-input staleness, dry-run and all-gate
+resets with expected revisions and an exact retry, a stale `--all` preview
+refused, a pending-gate reset and invalid requests, agreement with the domain
+reset, and rule-test fixtures.
+
 ## Where evidence lives
 
 Since task 21.01, focused harness runs are written outside the checkout and

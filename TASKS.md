@@ -821,7 +821,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-08-03"></a>
 
-- [ ] **08.03 — Expose reset, impact and rule-test with coherent previews**
+- [x] **08.03 — Expose reset, impact and rule-test with coherent previews**
 
 <!-- task: {"requires": ["08.02", "07.03"], "after": [], "priority": 90, "unit": null} -->
 
