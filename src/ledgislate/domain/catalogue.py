@@ -562,6 +562,120 @@ def _newline(source: bytes, definition: GateDefinition | ProfileDefinition) -> b
     return b"\n"
 
 
+def _comment(kind: str, metadata: dict, source: bytes, offset: int) -> bytes:
+    """Encode a metadata object as comment-safe ASCII JSON."""
+    try:
+        encoded = json.dumps(metadata, ensure_ascii=True, allow_nan=False, separators=(",", ":"))
+    except (TypeError, ValueError, RecursionError) as error:
+        raise _error(f"replacement metadata is not JSON: {error}", source, offset) from error
+    # HTML comment delimiters remain inert even inside JSON strings.
+    encoded = encoded.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+    encoded = encoded.replace("--", "\\u002d\\u002d")
+    return ("<!-- " + kind + ": " + encoded + " -->").encode("ascii")
+
+
+def _admitted(document: object, kind: object) -> None:
+    if not isinstance(document, Catalogue):
+        raise CatalogueError("document must be a parsed Catalogue")
+    # Do not trust caller-forged or dataclasses.replace-modified source spans.
+    if parse_catalogue(document.source) != document:
+        raise CatalogueError("catalogue values do not match their original source", document.source)
+    if not isinstance(kind, str) or kind not in {"gate", "profile"}:
+        raise CatalogueError("definition kind must be gate or profile", document.source)
+
+
+def _unchanged(before: tuple, after: tuple, result: bytes) -> None:
+    """Every definition in `before` must survive with exactly its meaning."""
+    if len(before) != len(after) or any(
+            type(old) is not type(new) or _meaning(old) != _meaning(new)
+            for old, new in zip(before, after)):
+        raise CatalogueError("authoring change altered an unaddressed definition", result)
+
+
+def add_definition(document: Catalogue, kind: str, identity: str, *, title: str,
+                   metadata: dict, description: str = "") -> Catalogue:
+    """Append one new definition, leaving every existing byte in place.
+
+    The stable ID must be unused for its kind. The whole result is reparsed and
+    must contain exactly the previous definitions plus the requested one with
+    the requested meaning; text that parses as anything else is rejected.
+    """
+    _admitted(document, kind)
+    source = document.source
+    existing = document.gates if kind == "gate" else document.profiles
+    if not isinstance(identity, str) or not _valid_id(identity, profile=kind == "profile"):
+        raise _error(f"invalid {kind} ID", source, len(source))
+    if any(item.id == identity for item in existing):
+        raise _error(f"{kind} ID already exists: {identity}", source, len(source))
+    _text(title, "title", source, len(source))
+    if any(char in title for char in "\r\n") or any(
+            token in title for token in ("<!--", "-->", "--!>")):
+        raise _error("title must occupy one line", source, len(source))
+    if not isinstance(metadata, dict):
+        raise _error("metadata must be an object", source, len(source))
+    if not isinstance(description, str) or not _valid_unicode(description):
+        raise _error("description must be valid Unicode text", source, len(source))
+    newline = b"\r\n" if b"\r\n" in source else b"\r" if b"\r" in source else b"\n"
+    heading = (f"- [ ] **{identity} — {title}**" if kind == "gate"
+               else f"## Profile {identity} — {title}").encode("utf-8")
+    block = heading + newline + newline + _comment(kind, metadata, source, len(source)) + newline
+    if description:
+        block += newline + description.encode("utf-8") + newline
+    separator = b""
+    if source and not source.endswith((b"\r", b"\n")):
+        separator = newline + newline
+    elif source and not source.endswith((newline + newline,)):
+        separator = newline
+    result = source + separator + block
+    edited = parse_catalogue(result)
+    old = document.gates + document.profiles
+    kept = tuple(item for item in edited.gates + edited.profiles
+                 if not (item.id == identity
+                         and isinstance(item, GateDefinition if kind == "gate"
+                                        else ProfileDefinition)))
+    _unchanged(old, kept, result)
+    added = next((item for item in (edited.gates if kind == "gate" else edited.profiles)
+                  if item.id == identity), None)
+    if added is None or added.title != title or added.description != description:
+        raise CatalogueError("added definition does not parse as requested", result)
+    return edited
+
+
+def remove_definition(document: Catalogue, kind: str, identity: str) -> Catalogue:
+    """Remove one definition's heading, metadata and acceptance prose.
+
+    Bytes outside that block are untouched and every other definition keeps its
+    meaning. References to the removed ID are not rewritten here; a whole
+    proposal is validated for dangling references before it can be published.
+    """
+    _admitted(document, kind)
+    source = document.source
+    definition = next((item for item in (document.gates if kind == "gate" else document.profiles)
+                       if item.id == identity), None)
+    if definition is None:
+        raise CatalogueError(f"unknown {kind} ID: {identity}", source)
+    end = max(definition.metadata_span.end, definition.description_span.end
+              if definition.description else definition.metadata_span.end)
+    # Take the rest of the final line and the blank lines that follow it.
+    while end < len(source):
+        stop = min((position for position in (source.find(b"\r", end), source.find(b"\n", end))
+                    if position >= 0), default=len(source))
+        if source[end:stop].strip(b" \t"):
+            break
+        end = stop + (2 if source[stop:stop + 2] == b"\r\n" else 1)
+        end = min(end, len(source))
+    line_start = max(source.rfind(b"\r", 0, definition.header_span.start),
+                     source.rfind(b"\n", 0, definition.header_span.start)) + 1
+    if source[line_start:definition.header_span.start].strip(b" \t\xef\xbb\xbf"):
+        line_start = definition.header_span.start
+    start = definition.header_span.start if line_start == 0 else line_start
+    result = source[:start] + source[end:]
+    edited = parse_catalogue(result)
+    remaining = tuple(item for item in document.gates + document.profiles if item is not definition)
+    _unchanged(remaining, edited.gates + edited.profiles, result)
+    return edited
+
+
 def replace_definition(document: Catalogue, kind: str, identity: str, *,
                        title: str | None = None, description: str | None = None,
                        metadata: dict | None = None) -> Catalogue:
@@ -592,16 +706,8 @@ def replace_definition(document: Catalogue, kind: str, identity: str, *,
     if metadata is not None:
         if not isinstance(metadata, dict):
             raise _error("replacement metadata must be an object", document.source, definition.metadata_span.start)
-        try:
-            encoded = json.dumps(metadata, ensure_ascii=True, allow_nan=False, separators=(",", ":"))
-        except (TypeError, ValueError, RecursionError) as error:
-            raise _error(f"replacement metadata is not JSON: {error}", document.source,
-                         definition.metadata_span.start) from error
-        # HTML comment delimiters remain inert even inside JSON strings.
-        encoded = encoded.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
-        encoded = encoded.replace("--", "\\u002d\\u002d")
-        replacement = ("<!-- " + kind + ": " + encoded + " -->").encode("ascii")
-        edits.append((definition.metadata_span, replacement))
+        edits.append((definition.metadata_span,
+                      _comment(kind, metadata, document.source, definition.metadata_span.start)))
     if description is not None:
         if not isinstance(description, str) or not _valid_unicode(description):
             raise _error("description must be valid Unicode text", document.source,

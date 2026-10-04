@@ -9,26 +9,26 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 121.
+**Remaining required tasks:** 120.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 134 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 121.
+**Planned pending tasks:** 120.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [01.05](TASKS.md#todo-01-05) — Expose authored catalogue changes through validated proposals (ready now).
-2. [02.05](TASKS.md#todo-02-05) — Provide coherent read-only snapshots and projection verification (ready now).
-3. [G01.1](TASKS.md#todo-g01-1) — Accept readable catalogue and frozen policy semantics (after earlier forecast work).
-4. [02.06](TASKS.md#todo-02-06) — Define version admission, upgrades and backup-compatible generations (after earlier forecast work).
-5. [G02.1](TASKS.md#todo-g02-1) — Accept local publication, retry and coherent-read guarantees (after earlier forecast work).
-6. [03.01](TASKS.md#todo-03-01) — Define versioned candidate and action adapter contracts (ready now).
-7. [03.02](TASKS.md#todo-03-02) — Discover repositories and worktrees with explicit local identity (after earlier forecast work).
-8. [03.03](TASKS.md#todo-03-03) — Capture complete staged commit candidates without modifying the real index (after earlier forecast work).
-9. [03.04](TASKS.md#todo-03-04) — Capture workspace and non-Git file-set candidates with honest consistency (after earlier forecast work).
-10. [04.01](TASKS.md#todo-04-01) — Stream message and regular-file evidence into owned objects (ready now).
+1. [02.05](TASKS.md#todo-02-05) — Provide coherent read-only snapshots and projection verification (ready now).
+2. [G01.1](TASKS.md#todo-g01-1) — Accept readable catalogue and frozen policy semantics (after earlier forecast work).
+3. [02.06](TASKS.md#todo-02-06) — Define version admission, upgrades and backup-compatible generations (after earlier forecast work).
+4. [G02.1](TASKS.md#todo-g02-1) — Accept local publication, retry and coherent-read guarantees (after earlier forecast work).
+5. [03.01](TASKS.md#todo-03-01) — Define versioned candidate and action adapter contracts (ready now).
+6. [03.02](TASKS.md#todo-03-02) — Discover repositories and worktrees with explicit local identity (after earlier forecast work).
+7. [03.03](TASKS.md#todo-03-03) — Capture complete staged commit candidates without modifying the real index (after earlier forecast work).
+8. [03.04](TASKS.md#todo-03-04) — Capture workspace and non-Git file-set candidates with honest consistency (after earlier forecast work).
+9. [04.01](TASKS.md#todo-04-01) — Stream message and regular-file evidence into owned objects (ready now).
+10. [04.02](TASKS.md#todo-04-02) — Capture directories with complete manifests and safe entry semantics (after earlier forecast work).
 
 ## Deferrals
 
@@ -46,9 +46,8 @@ No remaining items.
 
 ### catalogue — Readable gates, profiles and policy revisions
 
-4/6 complete.
+5/6 complete.
 
-- [01.05](TASKS.md#todo-01-05) — Expose authored catalogue changes through validated proposals
 - [G01.1](TASKS.md#todo-g01-1) — Accept readable catalogue and frozen policy semantics
 
 ### storage — Recoverable local storage and coherent readers

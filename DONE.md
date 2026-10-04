@@ -1173,3 +1173,68 @@ swept. Only APFS on macos-host-a was executed. Coherent snapshot reports and
 projection rebuild are 02.05. No acceptance criterion was deferred or weakened.
 <!-- /task-completion: 02.04 cycle=9901d4fae8654780beb88754b5db4015 d49662524729a735189c02d3a83ab248e799731ff3cb0bb6a013fde8e439c201 -->
 
+<a id="todo-01-05"></a>
+## 01.05 — Expose authored catalogue changes through validated proposals
+
+### Completion recorded 2026-10-04T01:04:48+00:00
+
+Canonical task: [01.05](TASKS.md#todo-01-05). Recorded at HEAD `2eae89e6b0944d06f628c9b5d76107cd184bf48f`.
+
+<!-- task-completion: 01.05 cycle=6eaa2cdb79714dbaa606bf73842d5b21 9aa1804003e1d5597b75bd926941251aa4f7918120fef701e1a08ca1cce396e8 -->
+Implemented 01.05 — Expose authored catalogue changes through validated proposals.
+
+Implementation
+
+Added `add_definition` and `remove_definition` to `domain/catalogue.py` beside
+the existing localized edit; each reparses the whole result and requires every
+other definition to keep its meaning. Added `services/authoring.py`:
+`Change` (add, edit, retire), `propose_changes` applying an ordered batch and
+validating the complete final catalogue, `validate_catalogue` rejecting any
+gate relationship or profile member that names a missing definition and
+requiring every profile to resolve, a per-profile preview built from captured
+policy revisions, stale-revision conflicts through an expected source digest,
+and `propose_import`, which adds only explicitly selected definitions from
+other catalogue bytes and never replaces an existing ID. Added
+`write_proposal` to the catalogue file adapter, which revalidates the whole
+proposal against the captured bytes before creating any file, and
+`services/settings.py` with one explicit > workspace > default precedence,
+strict keys and types, presence-not-truthiness overrides and user ceilings.
+Retired definitions stay inspectable through already captured policy snapshots
+and refresh receipts. Documented in doc/catalogue-authoring.md with related
+updates and an R01 crosswalk reference.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a, CPython 3.14.5.
+The exact harness command is retained in verification/01.05/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_catalogue_authoring with the catalogue, profile,
+graph and policy regressions and the public architecture command: exit 0; all
+299 expected, discovered and executed methods passed (27 new), none missing or
+unexpected, inputs and tracker files unchanged. Report SHA-256:
+c1c20a0f295c08e7c8c2fe7eb330ddfee8a31efce8d0783a8268071093fdb3ff.
+
+The new methods cover byte-exact add and remove fixtures (LF, CRLF, empty and
+unterminated sources, unclosed fences, smuggled definitions in descriptions),
+a batch that adds a gate and references it, a batch whose intermediate state
+dangles, five dangling-reference shapes, a batch-introduced cycle, unknown and
+duplicate IDs, stale revisions, an invalid base, previews across added, removed,
+changed and presentation-only profiles, and a retired gate still described by
+the qualification's captured snapshot and its refresh receipt. Import rows use
+descriptions and metadata containing shell substitutions, YAML object tags,
+script tags and Python expressions while subprocess.Popen, os.system, os.exec*,
+os.fork, os.posix_spawn, eval and exec are patched to fail; the working
+directory stays empty, an existing qualification's policy and evaluation are
+unchanged, and no runner identity is created. File publication rows reject
+stale, dangling and digest-mismatched proposals without writing.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+Patched entry points show that these code paths make no such call; they are not
+a sandbox for hostile catalogue content. Settings are resolved from supplied
+mappings; parsing configuration files, CLI commands and storing proposals in
+the ledger remain with 08.x and 09.x. Only this interpreter and platform were
+executed. No acceptance criterion was deferred or weakened.
+<!-- /task-completion: 01.05 cycle=6eaa2cdb79714dbaa606bf73842d5b21 9aa1804003e1d5597b75bd926941251aa4f7918120fef701e1a08ca1cce396e8 -->
+

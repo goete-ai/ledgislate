@@ -262,6 +262,15 @@ Run it through the retained harness with the affected catalogue, profile and
 graph regressions, plus the domain runner for transition, action and invariant
 mutation checks. Stored receipts and G01.1 integration remain separate work.
 
+## Catalogue authoring checks
+
+Task 01.05 adds `test_catalogue_authoring`: byte-exact add and remove fixtures,
+batch graph changes, dangling references, cycles, unknown IDs, stale revisions,
+per-profile previews, retired definitions in captured revisions, explicit
+import of executable-looking text with process and code-execution entry points
+patched to fail, file publication of stale and tampered proposals, and settings
+precedence. See [catalogue authoring](catalogue-authoring.md).
+
 ## Identity and envelope checks
 
 Task 02.01 adds `test_storage_identity`. Literal byte and digest fixtures cover

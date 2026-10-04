@@ -16,6 +16,8 @@ import tempfile
 
 from ledgislate.domain.catalogue import Catalogue, parse_catalogue
 from ledgislate.domain.errors import Conflict, InvalidRequest
+from ledgislate.domain.identity import digest_bytes
+from ledgislate.services.authoring import Proposal, validate_catalogue
 from ledgislate.services.catalogue import CatalogueEdit
 
 
@@ -182,3 +184,23 @@ def write_catalogue(snapshot: CatalogueFile, edit: CatalogueEdit) -> CatalogueFi
             os.close(descriptor)
         if temporary is not None:
             temporary.unlink(missing_ok=True)
+
+
+def write_proposal(snapshot: CatalogueFile, proposal: Proposal) -> CatalogueFile:
+    """Publish a whole authoring proposal, or write nothing.
+
+    The proposal must be based on exactly the captured bytes and its complete
+    result is validated again, including every reference, before any temporary
+    file is created. Publishing a catalogue file does not refresh the policy of
+    any existing qualification.
+    """
+    if not isinstance(snapshot, CatalogueFile) or not isinstance(proposal, Proposal):
+        raise InvalidRequest("A captured catalogue file and a proposal are required")
+    if proposal.base != digest_bytes(snapshot.document.source):
+        raise Conflict("The proposal was based on a different catalogue revision")
+    after = parse_catalogue(proposal.after.source)
+    if (proposal.before.source != snapshot.document.source
+            or digest_bytes(after.source) != proposal.result):
+        raise InvalidRequest("The proposal does not match its recorded revisions")
+    validate_catalogue(after)
+    return write_catalogue(snapshot, CatalogueEdit(proposal.before, after))

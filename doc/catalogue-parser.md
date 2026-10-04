@@ -168,8 +168,9 @@ arbitrary ACLs or extended attributes. Symlinks, multiply linked files, special
 permission bits and detected extended attributes are refused. Replacement checks
 ownership preservation and refuses when it cannot preserve the captured owner
 and group. ACLs that the platform does not expose as extended attributes are
-outside this adapter's supported file contract. Durable generation publication,
-policy refresh and complete authoring proposals remain later task obligations.
+outside this adapter's supported file contract. Adding, retiring and importing
+definitions and whole-proposal validation are described in
+[catalogue authoring](catalogue-authoring.md).
 
 ## Focused verification
 

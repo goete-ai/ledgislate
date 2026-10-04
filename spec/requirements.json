@@ -30,6 +30,10 @@
         {
           "id": "tests/test_profile_resolution.py::ProfileQualification.test_runtime_row_omission_does_not_remove_required_matrix_obligation",
           "scope": "Frozen authored profile population and missing required runtime rows; stored/public lifecycle remains planned"
+        },
+        {
+          "id": "tests/test_catalogue_authoring.py::Proposals.test_references_cannot_dangle",
+          "scope": "Whole-proposal validation, explicit inert import and file publication; CLI and stored proposals remain planned"
         }
       ]
     },

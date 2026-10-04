@@ -66,6 +66,8 @@ obligations; historical receipts keep their old snapshot. Pure display title/ord
 changes have separate presentation identity where semantics truly do not change.
 Task 01.04 implements these [policy revisions](policy-revisions.md) over supplied
 catalogue bytes and rule/runner identities; activation and storage remain later.
+Task 01.05 implements the [settings precedence](catalogue-authoring.md#settings-precedence)
+above as one shared resolver; configuration file parsing remains with the CLI.
 
 Retention changes take effect through explicit maintenance proposals and captured
 stage receipts. They do not rewrite gate freshness, reset epochs or action history.

@@ -153,7 +153,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-01-05"></a>
 
-- [ ] **01.05 — Expose authored catalogue changes through validated proposals**
+- [x] **01.05 — Expose authored catalogue changes through validated proposals**
 
 <!-- task: {"requires": ["01.04", "02.04"], "after": [], "priority": 20, "unit": null} -->
 
