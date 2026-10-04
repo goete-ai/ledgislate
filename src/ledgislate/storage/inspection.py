@@ -1,0 +1,131 @@
+"""Evidence lookup, read-only verification, withdrawal, tombstones and derivations.
+
+Inspection never repairs or fetches. It reports one availability for a piece of
+evidence, keeping apart corruption, absence, deletion by retention policy,
+withdrawal, missing external data and the case where only a derivative remains.
+Withdrawals, tombstones and derivation relations are append-only records; a
+derivative is always reported as a derivative of its original, never as it.
+"""
+
+from dataclasses import dataclass
+
+from ledgislate.domain.errors import Conflict, InvalidRequest, StorageFailure
+from ledgislate.domain.identity import TypedID, canonical_json, parse_canonical, parse_id
+
+from .evidence import directory_manifest, read_capture
+from .files import FileOps, StateRoot, _OS, read_regular, write_durable
+from .publication import _exists
+from .references import status
+
+WITHDRAWN, DELETED, DERIVATIVE_ONLY = "withdrawn", "deleted_by_policy", "derivative_only"
+
+
+@dataclass(frozen=True, slots=True)
+class Inspection:
+    capture: str
+    ownership: str
+    availability: str
+    detail: str = ""
+    derived_from: str | None = None
+    derivatives: tuple[str, ...] = ()
+    withdrawal: str | None = None
+
+
+def _record(root: StateRoot, folder: str, capture: TypedID, value: dict, ops: FileOps) -> None:
+    if not isinstance(capture, TypedID) or capture.kind != "capture":
+        raise InvalidRequest("evidence is identified by a capture ID")
+    try:
+        ops.mkdir(root.path / folder, 0o700)
+    except FileExistsError:
+        pass
+    except OSError as error:
+        raise StorageFailure(f"cannot create {folder}: {error.strerror}") from None
+    if _exists(root.path / folder / f"{capture}.json", ops):
+        raise Conflict(f"{folder[:-1]} for {capture} is already recorded")
+    write_durable(root.path / folder, f"{capture}.json", canonical_json({"schema": 1, **value}),
+                  token=folder, ops=ops)
+
+
+def _read(root: StateRoot, folder: str, capture: TypedID, ops: FileOps) -> dict | None:
+    path = root.path / folder / f"{capture}.json"
+    return parse_canonical(read_regular(path, ops=ops)) if _exists(path, ops) else None
+
+
+def _reason(reason: object) -> str:
+    if not isinstance(reason, str) or not reason.strip():
+        raise InvalidRequest("a reason is required")
+    return reason
+
+
+def withdraw(root: StateRoot, capture: TypedID, reason: str, *, ops: FileOps = _OS) -> None:
+    """Record that evidence must no longer qualify anything; it cannot be undone."""
+    status(root, capture, ops=ops)  # The evidence must exist.
+    _record(root, "withdrawals", capture, {"reason": _reason(reason)}, ops)
+
+
+def record_policy_deletion(root: StateRoot, capture: TypedID, policy: str, *,
+                           ops: FileOps = _OS) -> None:
+    """Leave a tombstone when retention deletes a payload (used by sequence 16)."""
+    _record(root, "tombstones", capture, {"policy": _reason(policy)}, ops)
+
+
+def record_derivation(root: StateRoot, derivative: TypedID, original: TypedID, *,
+                      transformation: str, lossy: bool, ops: FileOps = _OS) -> None:
+    """Relate a derivative to its original immutably; both must exist now."""
+    if type(lossy) is not bool:
+        raise InvalidRequest("lossy must be a boolean")
+    if derivative == original:
+        raise InvalidRequest("evidence cannot derive from itself")
+    read_capture(root, derivative, ops=ops)
+    status(root, original, ops=ops)
+    _record(root, "derivations", derivative, {
+        "original": str(original), "transformation": _reason(transformation), "lossy": lossy},
+        ops)
+
+
+def _derivatives(root: StateRoot, original: TypedID, ops: FileOps) -> tuple[str, ...]:
+    folder = root.path / "derivations"
+    if not folder.exists():
+        return ()
+    found = []
+    for name in sorted(folder.iterdir()):
+        if name.name.startswith(".tmp-"):
+            continue
+        value = parse_canonical(read_regular(name, ops=ops))
+        if value["original"] == str(original):
+            found.append(name.stem)
+    return tuple(found)
+
+
+def inspect(root: StateRoot, capture: TypedID, *, ops: FileOps = _OS) -> Inspection:
+    """Look up and verify one piece of evidence, read-only."""
+    if not isinstance(root, StateRoot):
+        raise InvalidRequest("inspection needs an admitted state root")
+    derivation = _read(root, "derivations", capture, ops)
+    derived_from = None if derivation is None else derivation["original"]
+    derivatives = _derivatives(root, capture, ops)
+    withdrawal = _read(root, "withdrawals", capture, ops)
+    tombstone = _read(root, "tombstones", capture, ops)
+    if tombstone is not None and not _exists(root.path / "references" / f"{capture}.json", ops):
+        try:
+            read_capture(root, capture, ops=ops)
+            current = None
+        except Exception:  # The payload is gone, as the tombstone says.
+            current = (DERIVATIVE_ONLY if derivatives else DELETED,
+                       f"deleted under {tombstone['policy']}")
+        if current is not None:
+            return Inspection(str(capture), "owned", current[0], current[1], derived_from,
+                              derivatives, None if withdrawal is None else withdrawal["reason"])
+    current = status(root, capture, ops=ops)
+    availability, detail = current.availability, current.detail
+    if availability == "owned_original":
+        record = read_capture(root, capture, ops=ops)
+        if record.kind == "directory":
+            try:
+                directory_manifest(root, record, ops=ops)
+            except Exception as error:  # A file object of the manifest is damaged.
+                availability, detail = "corrupt", str(error)
+    if withdrawal is not None:
+        availability, detail = WITHDRAWN, withdrawal["reason"]
+    return Inspection(str(capture), current.ownership, availability, detail, derived_from,
+                      derivatives, None if withdrawal is None else withdrawal["reason"])

@@ -511,7 +511,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-04-06"></a>
 
-- [ ] **04.06 — Expose integrity inspection, withdrawal and derivation relations**
+- [x] **04.06 — Expose integrity inspection, withdrawal and derivation relations**
 
 <!-- task: {"requires": ["04.04", "04.05"], "after": [], "priority": 50, "unit": null} -->
 

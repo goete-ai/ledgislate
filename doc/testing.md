@@ -343,6 +343,13 @@ requests asking for execution, preserved and contradictory import claims, an
 old report attached today, missing candidate IDs, verification that does not
 change the origin, and manual-message policies. See [provenance](provenance.md).
 
+Task 04.06 adds `test_evidence_inspection`: corrupt, missing, deleted-by-policy,
+external-missing, withdrawn and intact evidence side by side; altered directory
+members and manifests; read-only inspection of a read-only store; a lossy
+summary never standing in for its deleted original; permanent withdrawal; the
+same withdrawal applied to two qualifications; and a finalized action annotated
+rather than rewritten.
+
 ## Identity and envelope checks
 
 Task 02.01 adds `test_storage_identity`. Literal byte and digest fixtures cover

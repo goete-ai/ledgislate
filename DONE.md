@@ -2132,3 +2132,66 @@ API discipline, not protection against hostile code. Only this interpreter and
 platform were executed. No acceptance criterion was weakened.
 <!-- /task-completion: 04.05 cycle=11e9bd7db55c4e429374b7e4cec19c9a 50e3de7ea3696cce91128f3c3b60e6c8b5f8428d5cb9c39136f6844ece57a873 -->
 
+<a id="todo-04-06"></a>
+## 04.06 — Expose integrity inspection, withdrawal and derivation relations
+
+### Completion recorded 2026-10-04T04:36:08+00:00
+
+Canonical task: [04.06](TASKS.md#todo-04-06). Recorded at HEAD `3ee1fa55945a307fbf9714074950bca45d9ea7b5`.
+
+<!-- task-completion: 04.06 cycle=69f0a328d9a94a889f5aca160ff10a00 dac5ccf0ad26883e8b4e7914d5000fce06b9bc519dbc77dd7b7a6c779459310b -->
+Implemented 04.06 — Expose integrity inspection, withdrawal and derivation relations.
+
+Implementation
+
+Added `storage/inspection.py`: `inspect` looks up and verifies evidence
+read-only and reports ownership, one availability and relations, keeping
+`owned_original`, `corrupt` (including a damaged directory member or manifest),
+`missing`, `deleted_by_policy`, `derivative_only`, `withdrawn` and the external
+reference states distinct. `withdraw` records a permanent reasoned withdrawal;
+`record_policy_deletion` writes the tombstone retention will use;
+`record_derivation` records an immutable original-to-derivative relation, and a
+derivative is reported as derived, never returned as its original. Added
+`domain/withdrawal.py`: `withdraw_results` proposes the successor
+qualification with the affected results withdrawn (applicable to every
+qualification sharing the evidence, never editing results), and `annotate`
+reports withdrawals affecting a finalized action without changing its receipt.
+Documented in doc/evidence-capture.md.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5. The exact harness command is retained in
+verification/04.06/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_evidence_inspection, test_evidence_references,
+test_evidence_provenance, test_evidence_lifetimes, test_evidence_directories,
+test_evidence_capture, test_domain_actions, test_domain_contracts and the
+public architecture command: exit 0; all 103 expected, discovered and executed
+methods passed (7 new), none missing or unexpected; inputs and tracker files
+unchanged. Report SHA-256:
+a6c03dcdec5d7f2734d1cb9989f319a42531c147042ac00d8580f6932932d783.
+
+`tools/run_domain_checks.py --output-dir verification/04.06/domain-regression-001`:
+exit 0 with all 12 invariant mutations detected. Report SHA-256:
+2afd708e0f095a7854e9692bec4ec6f60f41a57f1e2b825e5afb58639ce8d4ff.
+
+Rows: six pieces of evidence that are respectively corrupt, missing, deleted by
+policy, external and missing, withdrawn and intact, each reported distinctly;
+an altered directory member and an altered manifest reported corrupt;
+inspection of a store whose directories are all mode 0500 with an unchanged
+listing; a lossy summary of a deleted original reported as `derivative_only`
+with the original's identity; permanent, reasoned withdrawal; one withdrawal
+applied to two qualifications making both not ready with results unchanged;
+and a finalized action annotated with the withdrawal while its receipt and
+captured qualification stay identical.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+Mapping withdrawn attachments to result IDs and publishing withdrawal as a
+ledger transaction are consumer work for 05.x and 08.04; retention writes
+tombstones in 16.05. Only one platform was executed. No acceptance criterion
+was weakened.
+<!-- /task-completion: 04.06 cycle=69f0a328d9a94a889f5aca160ff10a00 dac5ccf0ad26883e8b4e7914d5000fce06b9bc519dbc77dd7b7a6c779459310b -->
+

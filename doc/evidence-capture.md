@@ -111,3 +111,27 @@ missing.
 `require(root, id, retained=..., verified=...)` applies a gate's needs: a
 reference never satisfies `retained`, and anything other than verified original
 or verified external content fails either requirement with its status.
+
+## Inspection, withdrawal and derivation
+
+Task 04.06 adds `storage.inspection` and `domain.withdrawal`.
+`inspect(root, id)` looks up and verifies one piece of evidence read-only and
+reports ownership, one availability and its relations. Availabilities are kept
+distinct: `owned_original`, `corrupt` (bytes or a directory member differ from
+their digest), `missing`, `deleted_by_policy` (a retention tombstone exists),
+`derivative_only` (deleted, but a recorded derivative remains), `withdrawn`,
+and the external states of references.
+
+`withdraw(root, id, reason)` records a permanent withdrawal with its reason.
+`withdraw_results(qualification, result_ids, expected_revision=...)` proposes
+the successor qualification in which those results are withdrawn, so the shared
+evaluator reports them `withdrawn` and the case is not ready; it can be applied
+to every qualification sharing the evidence and never edits results.
+`annotate(finalized_action, withdrawn)` reports withdrawals affecting a
+historical action beside its unchanged receipt.
+
+`record_derivation(root, derivative, original, transformation=..., lossy=...)`
+records an immutable relation. Inspection lists an original's derivatives and a
+derivative's original; a summary is reported as derived from the original and
+is never returned in its place. `record_policy_deletion` leaves the tombstone
+that retention (sequence 16) will write when it deletes a payload.
