@@ -22,6 +22,7 @@ class UnknownAlgorithm(InvalidRequest):
 ID_KINDS = {
     "operation": "op", "result": "res", "candidate": "cand", "qualification": "qual",
     "action": "act", "ticket": "tkt", "capture": "cap", "generation": "gen",
+    "repository": "repo", "worktree": "wt",
 }
 _PREFIXES = {prefix: kind for kind, prefix in ID_KINDS.items()}
 _ID = re.compile(r"([a-z]+)_([0-9a-f]{32})\Z")

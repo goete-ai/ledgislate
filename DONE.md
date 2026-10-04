@@ -1571,3 +1571,66 @@ time, which the caller controls by constructing the adapter. Only this
 interpreter and platform were executed. No acceptance criterion was weakened.
 <!-- /task-completion: 03.01 cycle=4f575c663b7a4c7f8626a82f6f55e8a2 215035e3e0baf58a1cb8122725e82d802c381b30d0888ac5cef8f6d30bad17ca -->
 
+<a id="todo-03-02"></a>
+## 03.02 — Discover repositories and worktrees with explicit local identity
+
+### Completion recorded 2026-10-04T04:10:43+00:00
+
+Canonical task: [03.02](TASKS.md#todo-03-02). Recorded at HEAD `8eb20e86fafb18a3b1f3e113e2aee895c971abcb`.
+
+<!-- task-completion: 03.02 cycle=aeca2b097c1f48fea686570d00b591dc 0a6428942103cfadf77730674894cfca9a802c499c07628647cc64e89cb7ab89 -->
+Implemented 03.02 — Discover repositories and worktrees with explicit local identity.
+
+Implementation
+
+Added `adapters/git/discovery.py`: `discover` resolves the common Git
+directory, worktree Git directory, top level, index, object format and HEAD
+(branch, unborn or detached, with object-format-tagged commits) only through
+`git rev-parse` and `git symbolic-ref`, with no shell, optional locks disabled
+and inherited Git location variables removed; an alternate index is honoured
+only when passed explicitly. Added `domain/repositories.py`: repository and
+worktree IDs (new `repo` and `wt` identity kinds) bound to path plus filesystem
+identity, `ContextKey` (repository, worktree, index), and `resolve`, `register`
+and explicit `relocate`, which refuse to match a moved or replaced location
+silently. Added `storage/registrations.py`, which keeps registrations in the
+state root with compare-and-replace under the writer lock. Documented in
+doc/repositories.md.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5, Git 2.54.0. The exact harness command is retained in
+verification/03.02/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_candidate_discovery, test_candidate_contracts,
+test_storage_identity, test_storage_files and the public architecture command
+(with `--require-command git`): exit 0; all 99 expected, discovered and
+executed methods passed (18 new), none missing, unexpected or unavailable;
+inputs and tracker files unchanged. Report SHA-256:
+c299486b9b30559bf0724d20814958b65f83fd2cd94374405bb60cfd15e4c57a.
+
+All new rows use real repositories created by Git in a temporary directory
+whose path contains spaces: a linked worktree (shared common directory and
+repository ID, distinct Git directory, index, HEAD and worktree ID); detached
+and unborn HEADs; a SHA-256 repository (supported by this Git, so it ran);
+an alternate index used only when explicit, including with GIT_INDEX_FILE set
+in the environment, and forming a distinct context key; GIT_DIR, GIT_WORK_TREE,
+GIT_COMMON_DIR and GIT_OBJECT_DIRECTORY pointing at another repository without
+effect; separate Git directory and bare repositories; discovery leaving the
+working tree and index bytes unchanged; two clones with identical remote URL and
+HEAD and a copied directory receiving three repository IDs; a renamed
+repository, a directory replaced at the same path and a moved linked worktree
+each conflicting, with explicit relocation accepted only when path or identity
+agrees; and persisted registrations with stale-save conflicts.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+The first development run expected Git's worktree administrative directory to
+keep a space; Git replaces it with a dash, and the test was corrected. Identity
+by inode assumes a local filesystem with stable inode numbers; non-UTF-8 Git
+paths are refused rather than registered. Only one Git version on one platform
+was executed. Candidate capture is 03.03 onward. No acceptance criterion was
+weakened.
+<!-- /task-completion: 03.02 cycle=aeca2b097c1f48fea686570d00b591dc 0a6428942103cfadf77730674894cfca9a802c499c07628647cc64e89cb7ab89 -->
+

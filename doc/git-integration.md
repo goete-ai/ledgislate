@@ -8,7 +8,8 @@ still be tested against the actual executable used by each release.
 
 Use Git path-resolution interfaces to discover repository/common/worktree/index
 state. Linked worktrees share some repository data and have worktree-specific data;
-`.git` need not be a directory [S-GIT-WORKTREE]. Keep local repository/worktree
+`.git` need not be a directory [S-GIT-WORKTREE]. Task 03.02 implements
+[discovery and local identities](repositories.md). Keep local repository/worktree
 identities separate from paths, remote URLs and branch labels. Do not use Git
 notes, hidden refs or evidence commits as ledger storage.
 

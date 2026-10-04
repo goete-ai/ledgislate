@@ -279,6 +279,15 @@ malformed entries, registration that runs no adapter code, refused names and
 classes, unsupported kinds and capabilities, and validation of everything an
 adapter returns. See [candidate adapters](candidate-adapters.md).
 
+## Discovery checks
+
+Task 03.02 adds `test_candidate_discovery`, which creates real repositories
+with the installed `git` in a directory whose path contains spaces: linked
+worktrees, detached and unborn HEADs, SHA-256 repositories (an explicit failure,
+not a skip, if unsupported), alternate indexes, separate Git directories, bare
+repositories, clones with identical remotes, copies, moved and replaced
+directories. See [repositories](repositories.md).
+
 ## Identity and envelope checks
 
 Task 02.01 adds `test_storage_identity`. Literal byte and digest fixtures cover

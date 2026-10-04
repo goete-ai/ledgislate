@@ -317,7 +317,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-03-02"></a>
 
-- [ ] **03.02 — Discover repositories and worktrees with explicit local identity**
+- [x] **03.02 — Discover repositories and worktrees with explicit local identity**
 
 <!-- task: {"requires": ["03.01"], "after": [], "priority": 40, "unit": null} -->
 
