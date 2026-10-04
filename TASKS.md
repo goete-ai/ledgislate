@@ -2323,3 +2323,43 @@ Qualify claimed platforms and distributions from frozen inputs. Release acceptan
 
 Move Ledgislate's own qualification evidence into Ledgislate as soon as the CLI can record it, then remove the evidence from the tree and from Git history. Queuetie remains the task tracker.
 
+## 22 — Tasks
+
+<a id="todo-22-01"></a>
+
+- [ ] **22.01 — Record gate weights, preferably measured from Ledgislate-run executions**
+
+<!-- task: {"requires": ["10.02", "01.04"], "after": [], "priority": 100, "unit": null, "labels": ["weights"]} -->
+
+**Implementation scope:** Let a gate carry a weight: the expected cost of satisfying it, expressed as wall-clock duration. The preferred source is measurement: when Ledgislate itself runs the gate's work through execution capture (sequence execution), record the measured duration of each captured run and derive the gate's weight from those measurements under an explicit, documented rule (for example a recent-run statistic per gate instance and environment). An authored weight in GATES.md metadata is supported as a fallback or override and is labelled as authored, never presented as measured. Weight is gate policy data visible through status and explanations.
+
+**Acceptance criteria:** Measured weights come only from executions Ledgislate captured, never from imported or asserted results, and each weight can be traced to the exact runs it was derived from. Interrupted, timed-out and failed runs are handled by a stated rule rather than silently averaged in. A gate with neither measurements nor an authored weight reports its weight as unknown, not zero. Weight never changes applicability, readiness or reset semantics on its own.
+
+**Verification and completion evidence:** Run real captured executions of known duration (using an injected clock where exact values are asserted), test authored versus measured precedence, unknown weights, matrix instances with different environments, and excluded nonpassing runs.
+
+**Dependencies and boundaries:** Uses execution capture timing (10.02) and the catalogue/policy revision model (01.04). Decide explicitly whether a weight change is a semantic policy revision; do not let it invalidate results by accident.
+
+**Design references:** [execution](doc/execution.md); [format](doc/format.md); [policy-revisions](doc/policy-revisions.md).
+
+<a id="todo-22-02"></a>
+
+- [ ] **22.02 — Support policies with a maximum gate weight**
+
+<!-- task: {"requires": ["22.01", "05.05"], "after": [], "priority": 100, "unit": null, "labels": ["weights"]} -->
+
+**Implementation scope:** Let a profile (or other policy) declare a maximum weight it supports, for example a fast pre-commit profile limited to cheap gates. Define precisely whether the limit applies to each member gate, to the total of the profile's required population, or both, and how unknown weights count. Check the limit when a profile is resolved, when a policy is captured or refreshed, and when weights change.
+
+**Acceptance criteria:** A profile whose required gates exceed its maximum weight is reported explicitly: authoring and refresh refuse it or require an auditable scope decision; required gates are never silently dropped to fit the limit, and unknown weights cannot pass as within the limit. Any selection of gates by weight is an explicit, previewable authoring change, not an implicit runtime filter.
+
+**Verification and completion evidence:** Test profiles at, below and above the limit, unknown weights, weights that grow past the limit after new measurements, matrix instances, and refresh with and without scope decisions.
+
+**Dependencies and boundaries:** Builds on gate weights (22.01) and frozen policy revisions with scope decisions (01.04); readiness evaluation (05.05) must not change meaning.
+
+**Design references:** [profile-resolution](doc/profile-resolution.md); [policy-revisions](doc/policy-revisions.md); [configuration](doc/configuration.md).
+
+## Sequence weights — Gate weights and weight-limited policies
+
+<!-- sequence: {"items": ["22.01", "22.02"]} -->
+
+Give gates a weight, measured where possible from executions Ledgislate runs, and let policies declare the maximum weight they support without silently dropping obligations.
+

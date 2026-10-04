@@ -9,13 +9,13 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 114.
+**Remaining required tasks:** 116.
 **Excluded optional tasks:** 0.
-**Planning dispositions (live):** 134 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 114.
+**Planning dispositions (live):** 136 planned; 0 unplanned; 0 rejected.
+**Planned pending tasks:** 116.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
-**Current:** no task selected.
+**Current:** [03.03](TASKS.md#todo-03-03) — Capture complete staged commit candidates without modifying the real index.
 
 ## Recommended next work
 
@@ -264,6 +264,13 @@ No remaining items.
 
 - [21.01](TASKS.md#todo-21-01) — Track Ledgislate's own qualification evidence in Ledgislate
 - [21.02](TASKS.md#todo-21-02) — Rewrite Git history to remove in-tree Ledgislate evidence
+
+### weights — Gate weights and weight-limited policies
+
+0/2 complete.
+
+- [22.01](TASKS.md#todo-22-01) — Record gate weights, preferably measured from Ledgislate-run executions
+- [22.02](TASKS.md#todo-22-02) — Support policies with a maximum gate weight
 
 
 ## All remaining unsequenced tasks by group
