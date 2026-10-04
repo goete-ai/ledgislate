@@ -72,8 +72,9 @@ action. Task 01.02 adds full profile population resolution, explicit environment
 matrices and requirement dispositions, with binding enforced by shared domain
 evaluation. Task 01.03 adds [typed dependency graphs](dependency-graphs.md),
 explicit instance mapping and separate readiness and certification validity.
-Policy revision and complete public authoring proposals remain tasks 01.04–01.05,
-and G01.1 still requires their integrated acceptance. See
+Task 01.04 adds [frozen policy revisions](policy-revisions.md) with explicit
+refresh, scope decisions and permanent receipts. Complete public authoring
+proposals remain task 01.05, and G01.1 still requires integrated acceptance. See
 [profile resolution](profile-resolution.md).
 
 ## Delivery increments

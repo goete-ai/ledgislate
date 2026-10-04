@@ -1,0 +1,354 @@
+"""Frozen policy revisions and exact comparisons between two revisions.
+
+A snapshot is self-contained: it keeps every normative fact needed to explain a
+historical obligation without consulting a later catalogue. Identities are
+SHA-256 digests of canonical JSON over supplied values. Input-rule and runner
+identities are admitted facts; compiling rules and running commands are separate
+boundaries. Nothing here reads files, activates configuration or publishes.
+"""
+
+from dataclasses import dataclass
+import hashlib
+import json
+
+from .catalogue import EvidencePolicy, InputContract
+from .errors import InvalidRequest
+from .graphs import Edge, Graph
+from .population import ProfilePopulation
+from .profiles import ResolvedProfile, resolve_profile
+
+
+Facts = tuple[tuple[str, str], ...]
+
+_NARROWINGS = ("gate_removed", "requirement_weakened", "relationship_removed",
+               "empty_profile_allowed")
+# Aspects that alter what a recorded result certifies, in report order.
+_CONTRACT_ASPECTS = ("description", "inputs", "evidence", "input_rules", "runner")
+
+
+def _digest(domain: str, value: object) -> str:
+    raw = json.dumps([domain, value], sort_keys=True, separators=(",", ":"),
+                     ensure_ascii=False).encode("utf-8")
+    return "sha256:" + hashlib.sha256(raw).hexdigest()
+
+
+def _text(value: object, label: str) -> None:
+    if not isinstance(value, str) or not value.strip():
+        raise InvalidRequest(f"{label} must be a nonblank string")
+
+
+def _facts(value: object, label: str) -> Facts:
+    if not isinstance(value, tuple):
+        raise InvalidRequest(f"{label} must be an immutable tuple of string pairs")
+    for pair in value:
+        if (not isinstance(pair, tuple) or len(pair) != 2
+                or not all(isinstance(part, str) and part.strip() for part in pair)):
+            raise InvalidRequest(f"{label} must be an immutable tuple of nonblank string pairs")
+    if len({pair[0] for pair in value}) != len(value):
+        raise InvalidRequest(f"{label} contains a duplicate key")
+    return tuple(sorted(value))
+
+
+def _names(value: tuple[str, ...] | None) -> list[str] | None:
+    return None if value is None else list(value)
+
+
+@dataclass(frozen=True, slots=True)
+class GateRevision:
+    """Every normative and display fact of one active gate instance.
+
+    The contract identity covers what a result certifies: acceptance prose, the
+    input and evidence contracts, referenced input-rule identities and the runner
+    definition. Requirement disposition and relationships belong to the profile
+    revision instead, so tightening a disposition does not discard evidence.
+    A declared input name without a supplied rule identity stays explicitly
+    unbound; it is never treated as equal to a later bound rule.
+    """
+
+    instance_id: str
+    definition_id: str
+    dimensions: tuple[tuple[str, str], ...]
+    requirement: str
+    title: str
+    description: str
+    inputs: InputContract
+    evidence: EvidencePolicy
+    input_rules: tuple[tuple[str, str | None], ...] = ()
+    runner: str | None = None
+
+    def __post_init__(self) -> None:
+        _text(self.instance_id, "gate instance ID")
+        _text(self.definition_id, "gate definition ID")
+        if self.requirement not in ("required", "optional"):
+            raise InvalidRequest("a gate revision describes an active required or optional instance")
+        if not isinstance(self.title, str) or not isinstance(self.description, str):
+            raise InvalidRequest("gate revision text must be strings")
+        if not isinstance(self.inputs, InputContract) or not isinstance(self.evidence, EvidencePolicy):
+            raise InvalidRequest("gate revision needs its input and evidence contracts")
+        if self.runner is not None:
+            _text(self.runner, "runner identity")
+        if (not isinstance(self.input_rules, tuple) or any(
+                not isinstance(pair, tuple) or len(pair) != 2 or not isinstance(pair[0], str)
+                or not (pair[1] is None or (isinstance(pair[1], str) and pair[1].strip()))
+                for pair in self.input_rules)):
+            raise InvalidRequest("input rules must be name/identity pairs")
+        if tuple(name for name, _ in self.input_rules) != _referenced(self.inputs):
+            raise InvalidRequest("input rules must cover exactly the declared input names")
+
+    def aspects(self) -> dict[str, object]:
+        return {
+            "description": self.description,
+            "inputs": [self.inputs.mode, _names(self.inputs.sets),
+                       _names(self.inputs.context), _names(self.inputs.artifacts)],
+            "evidence": _names(self.evidence.accept),
+            "input_rules": [list(pair) for pair in self.input_rules],
+            "runner": self.runner,
+        }
+
+    @property
+    def contract(self) -> str:
+        return _digest("ledgislate.gate-contract.v1", [
+            self.definition_id, [list(pair) for pair in self.dimensions], self.aspects()])
+
+
+def _referenced(inputs: InputContract) -> tuple[str, ...]:
+    names: set[str] = set()
+    for group in (inputs.sets, inputs.context, inputs.artifacts):
+        names.update(group or ())
+    return tuple(sorted(names))
+
+
+@dataclass(frozen=True, slots=True)
+class PolicySnapshot:
+    """One captured profile revision: population, graph and gate revisions.
+
+    `id` is the semantic revision. `presentation_id` covers display titles only,
+    so a retitled gate is distinguishable without disturbing any obligation.
+    `source_digest` identifies the authored bytes the capture was resolved from.
+    """
+
+    population: ProfilePopulation
+    graph: Graph
+    gates: tuple[GateRevision, ...]
+    profile_title: str
+    source_digest: str
+    id: str = ""
+    presentation_id: str = ""
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.population, ProfilePopulation) or not isinstance(self.graph, Graph):
+            raise InvalidRequest("policy snapshot needs a population and graph")
+        self.population.__post_init__()
+        self.graph.__post_init__()
+        if (not isinstance(self.gates, tuple)
+                or any(not isinstance(item, GateRevision) for item in self.gates)):
+            raise InvalidRequest("policy gates must be an immutable tuple of GateRevision")
+        if not isinstance(self.profile_title, str):
+            raise InvalidRequest("profile title must be a string")
+        _text(self.source_digest, "catalogue source digest")
+        active = tuple((item.id, item.definition_id, item.dimensions, item.requirement)
+                       for item in self.population.instances if item.requirement != "disabled")
+        for item in self.gates:
+            item.__post_init__()
+        if tuple((item.instance_id, item.definition_id, item.dimensions, item.requirement)
+                 for item in self.gates) != active:
+            raise InvalidRequest("gate revisions must describe exactly the active population")
+        if set(self.graph.nodes) != {row[0] for row in active}:
+            raise InvalidRequest("policy graph nodes differ from the active population")
+        semantic = _digest("ledgislate.policy.v1", {
+            "profile": self.population.profile_id, "action": self.population.action,
+            "allow_empty": self.population.allow_empty,
+            "instances": [[item.id, item.requirement] for item in self.population.instances],
+            "edges": [[edge.dependent, edge.prerequisite, edge.kind] for edge in self.graph.edges],
+            "contracts": [[item.instance_id, item.contract] for item in self.gates]})
+        presentation = _digest("ledgislate.policy-presentation.v1", {
+            "profile": self.profile_title,
+            "titles": [[item.instance_id, item.title] for item in self.gates]})
+        for name, expected in (("id", semantic), ("presentation_id", presentation)):
+            if getattr(self, name) not in ("", expected):
+                raise InvalidRequest("policy snapshot identity differs from its content")
+            object.__setattr__(self, name, expected)
+
+    @property
+    def contracts(self) -> tuple[tuple[str, str], ...]:
+        return tuple((item.instance_id, item.contract) for item in self.gates)
+
+
+def capture_policy(resolved: ResolvedProfile, *, input_rules: Facts = (),
+                   runners: Facts = ()) -> PolicySnapshot:
+    """Freeze the effective revision of a resolved profile and supplied facts.
+
+    `input_rules` maps a declared input name to its compiled rule identity and
+    `runners` maps a member gate definition to its runner definition identity.
+    A fact naming nothing in this profile rejects rather than being ignored.
+    """
+    if (not isinstance(resolved, ResolvedProfile) or not hasattr(resolved.profile, "id")
+            or resolve_profile(resolved.catalogue, resolved.profile.id) != resolved):
+        raise InvalidRequest("policy capture requires a profile matching its captured catalogue")
+    rules = dict(_facts(input_rules, "input rules"))
+    commands = dict(_facts(runners, "runners"))
+    definitions = {item.id: item for item in resolved.definitions}
+    if commands.keys() - definitions.keys():
+        raise InvalidRequest("runner names a gate definition outside the profile")
+    gates = []
+    used: set[str] = set()
+    for instance in resolved.population.instances:
+        if instance.requirement == "disabled":
+            continue
+        definition = definitions[instance.definition_id]
+        names = _referenced(definition.inputs)
+        used.update(names)
+        gates.append(GateRevision(
+            instance.id, definition.id, instance.dimensions, instance.requirement,
+            definition.title, definition.description, definition.inputs, definition.evidence,
+            tuple((name, rules.get(name)) for name in names), commands.get(definition.id)))
+    if rules.keys() - used:
+        raise InvalidRequest("input rule is not declared by any active gate in the profile")
+    return PolicySnapshot(resolved.population, resolved.graph, tuple(gates),
+                          resolved.profile.title,
+                          "sha256:" + hashlib.sha256(resolved.catalogue.source).hexdigest())
+
+
+@dataclass(frozen=True, slots=True, order=True)
+class Narrowing:
+    """One exact way a new revision demands less than the old one."""
+
+    kind: str
+    subject: str
+
+    def __post_init__(self) -> None:
+        if self.kind not in _NARROWINGS:
+            raise InvalidRequest("unknown scope narrowing kind")
+        _text(self.subject, "narrowing subject")
+
+
+@dataclass(frozen=True, slots=True)
+class ScopeDecision:
+    """An auditable acceptance of exactly the named narrowed obligations."""
+
+    reason: str
+    narrowings: tuple[Narrowing, ...]
+
+    def __post_init__(self) -> None:
+        _text(self.reason, "scope decision reason")
+        if (not isinstance(self.narrowings, tuple) or not self.narrowings
+                or any(not isinstance(item, Narrowing) for item in self.narrowings)):
+            raise InvalidRequest("a scope decision names at least one exact narrowing")
+        if len(set(self.narrowings)) != len(self.narrowings):
+            raise InvalidRequest("duplicate scope narrowing")
+        object.__setattr__(self, "narrowings", tuple(sorted(self.narrowings)))
+
+
+@dataclass(frozen=True, slots=True)
+class GateChange:
+    """Changed aspects of one gate present in both revisions."""
+
+    gate_id: str
+    old_contract: str
+    new_contract: str
+    aspects: tuple[str, ...]
+
+    @property
+    def recertify(self) -> bool:
+        return self.old_contract != self.new_contract
+
+
+@dataclass(frozen=True, slots=True)
+class PolicyChange:
+    """Exact old/new obligations between two snapshots of one profile.
+
+    `kind` is `identical`, `presentation` (display text only) or `semantic`.
+    """
+
+    old_id: str
+    new_id: str
+    kind: str
+    added: tuple[tuple[str, str], ...] = ()
+    removed: tuple[tuple[str, str], ...] = ()
+    changed: tuple[GateChange, ...] = ()
+    added_edges: tuple[Edge, ...] = ()
+    removed_edges: tuple[Edge, ...] = ()
+    narrowings: tuple[Narrowing, ...] = ()
+
+
+def compare_policies(old: PolicySnapshot, new: PolicySnapshot) -> PolicyChange:
+    """Explain a revision change without deciding whether it may be applied."""
+    for value in (old, new):
+        if not isinstance(value, PolicySnapshot):
+            raise InvalidRequest("policy comparison requires two snapshots")
+        value.__post_init__()
+    if (old.population.profile_id != new.population.profile_id
+            or old.population.action != new.population.action):
+        raise InvalidRequest("a policy revision keeps its profile and action; open a new case")
+    before = {item.instance_id: item for item in old.gates}
+    after = {item.instance_id: item for item in new.gates}
+    narrowings = [Narrowing("gate_removed", name) for name, item in before.items()
+                  if name not in after and item.requirement == "required"]
+    changed = []
+    for name in sorted(before.keys() & after.keys()):
+        left, right = before[name], after[name]
+        old_aspects, new_aspects = left.aspects(), right.aspects()
+        aspects = [key for key in _CONTRACT_ASPECTS if old_aspects[key] != new_aspects[key]]
+        if left.requirement != right.requirement:
+            aspects.append("requirement")
+            if left.requirement == "required":
+                narrowings.append(Narrowing("requirement_weakened", name))
+        if left.title != right.title:
+            aspects.append("title")
+        if aspects:
+            changed.append(GateChange(name, left.contract, right.contract, tuple(aspects)))
+    old_edges, new_edges = set(old.graph.edges), set(new.graph.edges)
+    removed_edges = tuple(sorted(old_edges - new_edges,
+                                 key=lambda e: (e.dependent, e.prerequisite, e.kind)))
+    # A dropped readiness or certification edge of a surviving gate demands
+    # less than before. Ordering-only edges never carried an obligation.
+    narrowings.extend(Narrowing("relationship_removed",
+                                f"{edge.dependent} {edge.kind} {edge.prerequisite}")
+                      for edge in removed_edges
+                      if edge.dependent in after and edge.kind != "after")
+    if new.population.allow_empty and not old.population.allow_empty:
+        narrowings.append(Narrowing("empty_profile_allowed", old.population.profile_id))
+    kind = ("semantic" if old.id != new.id else
+            "presentation" if old.presentation_id != new.presentation_id else "identical")
+    return PolicyChange(
+        old.id, new.id, kind,
+        tuple(sorted((name, item.requirement) for name, item in after.items()
+                     if name not in before)),
+        tuple(sorted((name, item.requirement) for name, item in before.items()
+                     if name not in after)),
+        tuple(changed),
+        tuple(sorted(new_edges - old_edges, key=lambda e: (e.dependent, e.prerequisite, e.kind))),
+        removed_edges, tuple(sorted(narrowings)))
+
+
+@dataclass(frozen=True, slots=True)
+class PolicyRefresh:
+    """Permanent receipt of one applied refresh, including the prior snapshot.
+
+    `retired` keeps the epoch of every dropped runtime gate so a later revision
+    that restores the gate starts beyond every earlier ticket. `retained` and
+    `recertify` name the exact selected results kept current or left stale.
+    """
+
+    revision: int
+    reason: str
+    previous: PolicySnapshot
+    change: PolicyChange
+    retired: tuple[tuple[str, int], ...] = ()
+    retained: tuple[tuple[str, str], ...] = ()
+    recertify: tuple[tuple[str, str], ...] = ()
+    scope_decision: ScopeDecision | None = None
+
+    def __post_init__(self) -> None:
+        if type(self.revision) is not int or self.revision < 1:
+            raise InvalidRequest("refresh revision must be a positive integer")
+        _text(self.reason, "refresh reason")
+        if not isinstance(self.previous, PolicySnapshot) or not isinstance(self.change, PolicyChange):
+            raise InvalidRequest("refresh receipt needs its prior snapshot and exact change")
+        if self.previous.id != self.change.old_id:
+            raise InvalidRequest("refresh receipt change differs from its prior snapshot")
+        if self.scope_decision is not None and not isinstance(self.scope_decision, ScopeDecision):
+            raise InvalidRequest("scope decision must be a ScopeDecision")
+        decided = self.scope_decision.narrowings if self.scope_decision else ()
+        if decided != self.change.narrowings:
+            raise InvalidRequest("refresh receipt needs a decision for exactly its narrowings")

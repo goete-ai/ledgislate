@@ -389,7 +389,12 @@
         "G01.1",
         "G07.1"
       ],
-      "test_references": []
+      "test_references": [
+        {
+          "id": "tests/test_policy_revisions.py::PolicyRefreshes.test_removing_a_required_gate_needs_the_exact_scope_decision",
+          "scope": "Pure frozen revisions, stale old-contract results and exact scope decisions; stored receipts and reset composition remain planned"
+        }
+      ]
     },
     {
       "id": "R17",

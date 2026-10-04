@@ -836,3 +836,81 @@ Read-only integration review and retained-input audit found no remaining require
 weakened. Changes remain uncommitted pending a separate commit request.
 <!-- /task-completion: 01.03 cycle=596f502fae8a4a3ba619348695985b00 9bcd525f41f4975cfa24ce447c849e21a05bf15634b4ff6c489b93ab943046a6 -->
 
+<a id="todo-01-04"></a>
+## 01.04 — Freeze policy revisions and reconcile catalogue changes explicitly
+
+### Completion recorded 2026-10-04T00:40:38+00:00
+
+Canonical task: [01.04](TASKS.md#todo-01-04). Recorded at HEAD `3fc7a612897341c1f5f16359e8cb815521c81569`.
+
+<!-- task-completion: 01.04 cycle=e20a0f5a5de94f48a0e7b943ea727b38 ca76b1287a041708b91b641829a9b3e7c7ea94a3172da730412d556eac76e992 -->
+Implemented 01.04 — Freeze policy revisions and reconcile catalogue changes explicitly.
+
+Implementation
+
+Added `domain/policy.py`: self-contained `PolicySnapshot` and `GateRevision`
+values with SHA-256 semantic, presentation and per-gate contract identities that
+are rechecked on admission; `compare_policies` reporting exact added/removed
+instances and edges, per-gate changed aspects and scope narrowings; and the
+`ScopeDecision` and `PolicyRefresh` receipt values. Added `domain/refresh.py`
+with `freeze_policy` (creation only) and `refresh_policy`, and
+`services/policy.py` with capture, creation, preview and refresh proposals over
+supplied catalogue bytes. `Qualification` now carries `policy` and
+`policy_events`; ordinary replacement, record and reset cannot swap, drop or
+reorder them, and each runtime gate's contract must equal its frozen revision.
+
+A changed acceptance description, input contract, evidence policy, input-rule
+identity or runner identity changes the gate contract, so the shared evaluator
+reports the old selection as stale; an old-contract report recorded after refresh
+stays stale. Title-only edits are presentation changes that retain every result.
+Removing or weakening a required gate, dropping a requires/consumes edge of a
+surviving gate, or newly allowing an empty profile needs a scope decision naming
+exactly the computed narrowings. Receipts keep the full previous snapshot, the
+change, retained and to-recertify selections and retired gate epochs; a restored
+gate resumes beyond its retired epoch. Closed qualifications refuse refresh and
+prepared actions keep their original snapshot. Documented in
+doc/policy-revisions.md with related updates and the R16 crosswalk reference.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a, CPython 3.14.5.
+
+`python3 -B tools/run_checks.py --root . --output-dir verification/01.04/attempt-001 --input src --input tests --input tools --input spec --input doc --input examples --input README.md --input MANIFEST.in --input pyproject.toml --input TASKS.md --input TODO.md --input DONE.md --input verification/README.md --input verification/01.04/expected-ids.json --expected-ids verification/01.04/expected-ids.json --module test_catalogue_parser --module test_catalogue_editing --module test_catalogue_files --module test_catalogue_literals --module test_profile_schema --module test_profile_resolution --module test_profile_contracts --module test_graph_analysis --module test_graph_profiles --module test_graph_contracts --module test_policy_revisions --module test_architecture_cli.ArchitectureCommand.test_all_checks_run_through_public_command --timeout 300`
+
+Exit 0. All 272 expected, discovered, started and executed methods passed (28
+new policy methods plus the 244 catalogue/profile/graph/architecture rows), with
+no missing, unexpected, skipped or protocol-invalid row; inputs and protected
+tracker files unchanged. Expected IDs were enumerated from the test sources by
+AST, independently of unittest discovery. Report SHA-256:
+9a6f28835a5f213f2cddcee969be48181191c8756b0813a12da6a9c702769ce1.
+
+`python3 -B tools/run_domain_checks.py --output-dir verification/01.04/domain-regression-001`
+
+Exit 0. Domain and source bootstrap rows passed and all 12 deliberate invariant
+mutations (INV-01 to INV-12) were detected against the edited contracts.py.
+Report SHA-256: 93570e8eabdfe1b9338137f3ff6992a446ea6474a9c0a233e87c87392ca132af.
+
+`python3 -B tools/check_architecture.py`, `python3 -B tools/validate_bundle.py`,
+`git diff --check` and `queuetie check --strict-evidence --generated` exited 0.
+
+Known unrelated failures
+
+`python3 -B -m unittest discover -s tests` ran 723 tests with 2 failures and 7
+errors. Eight reproduce on the prior commit without this change: six test_bundle
+errors from a link in verification/G00.1/README.md to a build artifact that
+.gitignore excludes from the checkout, the stale R01 row expected by
+test_architecture_requirements.test_markdown_owner_drift_is_rejected, and a
+path-prefix assertion in test_foundations_runner. The ninth,
+test_check_process.test_kill_cleans_up_descendant_in_owned_process_group, failed
+only while other check runs executed concurrently and passed when rerun alone.
+None is in this task's acceptance set; they were not fixed here.
+
+Scope and limitations
+
+Only this interpreter and platform were executed. Input-rule and runner
+identities are supplied facts; rule compilation, runner definitions, durable
+storage of snapshots and receipts, reset composition (07.05), public authoring
+proposals (01.05), G01.1 integration and release rows remain with their tasks.
+No acceptance criterion was deferred or weakened.
+<!-- /task-completion: 01.04 cycle=e20a0f5a5de94f48a0e7b943ea727b38 ca76b1287a041708b91b641829a9b3e7c7ea94a3172da730412d556eac76e992 -->
+

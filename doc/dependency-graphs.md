@@ -45,7 +45,7 @@ instances with no runtime row. `bind_profile` installs the mapped relationships
 in supplied runtime rows, fills empty edge arrays, and rejects conflicting
 nonempty arrays or a conflicting existing graph. `Qualification.graph` and the
 captured population persist through ordinary replacements, `record` and `reset`.
-Changing or dropping a captured graph rejects; policy refresh remains 01.04.
+Changing or dropping a captured graph rejects; only [explicit policy refresh](policy-revisions.md) replaces it.
 Missing runtime rows retain their graph edges during evaluation and cannot make
 an obligation disappear. Trusted low-level unbound construction remains available
 for explicitly admitted facts; these guards do not sandbox arbitrary Python.

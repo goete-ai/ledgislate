@@ -58,8 +58,10 @@ enforce the captured population, including missing runtime rows. See
 rules. Task 01.03 adds `domain.graphs` and maps exact authored relationships
 into the captured qualification graph. Shared evaluation exposes typed blocking
 edges and uses separate readiness and execution orders. See
-[dependency graphs](dependency-graphs.md). Binding is pure; it does not activate
-or durably publish policy.
+[dependency graphs](dependency-graphs.md). Task 01.04 adds `domain.policy`
+snapshots and comparisons, `domain.refresh` transitions and `services.policy`
+proposals; see [policy revisions](policy-revisions.md). Binding and refresh are
+pure; they do not activate or durably publish policy.
 
 Task 00.03's `tools/checks` package is development infrastructure outside the runtime
 layers. Its isolation, process and reporting helpers observe real files/processes

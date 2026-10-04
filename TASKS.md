@@ -137,7 +137,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-01-04"></a>
 
-- [ ] **01.04 — Freeze policy revisions and reconcile catalogue changes explicitly**
+- [x] **01.04 — Freeze policy revisions and reconcile catalogue changes explicitly**
 
 <!-- task: {"requires": ["01.03"], "after": [], "priority": 20, "unit": null} -->
 

@@ -64,6 +64,8 @@ requirements or evidence requirements produces a new semantic policy revision.
 Existing cases require explicit refresh/reconciliation with exact changed/removed
 obligations; historical receipts keep their old snapshot. Pure display title/order
 changes have separate presentation identity where semantics truly do not change.
+Task 01.04 implements these [policy revisions](policy-revisions.md) over supplied
+catalogue bytes and rule/runner identities; activation and storage remain later.
 
 Retention changes take effect through explicit maintenance proposals and captured
 stage receipts. They do not rewrite gate freshness, reset epochs or action history.

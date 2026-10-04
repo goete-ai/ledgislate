@@ -26,7 +26,8 @@ Task 01.01 implements this version-1 parsing subset; the
 schema, byte spans and localized edits. Task 01.02 adds
 [explicit profile populations](profile-resolution.md); policy activation remains
 a later service. Task 01.03 maps and validates [dependency graphs](dependency-graphs.md)
-without inferring edges from grouping or matrix axes. Example template boxes have no runtime
+without inferring edges from grouping or matrix axes. Task 01.04 derives
+[semantic and presentation revisions](policy-revisions.md) from these definitions. Example template boxes have no runtime
 completion authority. Runtime checkboxes appear only in a generated per-case
 `LEDGER.md` with explicit case/candidate/generation headers and satisfaction labels.
 

@@ -29,6 +29,7 @@ Start with pitch, vision, glossary and architecture. Read reset, invalidation an
 - [Local operations and recovery](operations.md)
 - [Performance without weaker correctness](performance.md)
 - [Pitch](pitch.md)
+- [Policy revisions and explicit refresh](policy-revisions.md)
 - [Requirements and implementation ownership](requirements.md)
 - [Explicit reset and clearance epochs](reset.md)
 - [Multi-stage evidence retention](retention.md)

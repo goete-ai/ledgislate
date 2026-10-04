@@ -9,6 +9,7 @@ from dataclasses import dataclass, field, replace
 
 from .errors import Conflict, InvalidRequest, NotReady
 from .graphs import Edge, Graph, GraphAnalysis, analyze_graph
+from .policy import PolicyRefresh, PolicySnapshot
 from .population import ProfilePopulation
 
 
@@ -190,6 +191,10 @@ class Qualification:
     graph: Graph | None = None
     _captured_graph: Graph | None = field(
         default=None, repr=False, compare=False, kw_only=True)
+    policy: PolicySnapshot | None = None
+    policy_events: tuple[PolicyRefresh, ...] = ()
+    _captured_policy: tuple | None = field(
+        default=None, repr=False, compare=False, kw_only=True)
 
     def __post_init__(self) -> None:
         _text(self.id, "qualification ID")
@@ -244,6 +249,26 @@ class Qualification:
                     if set(getattr(gate, kind)) != set(relationships[gate.id][kind]):
                         raise InvalidRequest("runtime relationships differ from the frozen graph")
             object.__setattr__(self, "_captured_graph", self.graph)
+        # A frozen policy revision changes only through the explicit refresh
+        # transition, which builds a successor value with a permanent receipt.
+        if (self._captured_policy is not None
+                and (self.policy, self.policy_events) != self._captured_policy):
+            raise InvalidRequest("frozen policy revision changes only through explicit refresh")
+        _tuple(self.policy_events, PolicyRefresh, "policy refresh receipts")
+        if self.policy is None:
+            if self.policy_events:
+                raise InvalidRequest("refresh receipts require a frozen policy")
+        else:
+            if not isinstance(self.policy, PolicySnapshot):
+                raise InvalidRequest("policy must be a PolicySnapshot")
+            self.policy.__post_init__()
+            if (self.policy_id != self.policy.id or self.population != self.policy.population
+                    or self.graph != self.policy.graph):
+                raise InvalidRequest("qualification differs from its frozen policy revision")
+            contracts = dict(self.policy.contracts)
+            if any(gate.contract != contracts[gate.id] for gate in self.gates):
+                raise InvalidRequest("runtime gate contract differs from its frozen revision")
+            object.__setattr__(self, "_captured_policy", (self.policy, self.policy_events))
         records = {r.id: r for r in self.results}
         if len(records) != len(self.results):
             raise InvalidRequest("duplicate result ID")

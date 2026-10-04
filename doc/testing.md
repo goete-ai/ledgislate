@@ -250,3 +250,14 @@ replacement and readiness blocking without false evidence invalidation. See
 profile/catalogue regressions and architecture checks, plus the domain runner
 for transition, action, bootstrap and invariant mutation checks. G01.1 remains
 the integrated catalogue gate; this item does not require unrelated release rows.
+
+## Policy revision checks
+
+Task 01.04 adds `test_policy_revisions`. Literal expectations cover capture and
+forged snapshots, display-only versus normative edits, rule/runner/input/evidence
+changes, added, removed, weakened and restored gates, exact scope decisions,
+relationship changes, concurrent refreshes, closed qualifications, prepared
+actions and receipt immutability. See [policy revisions](policy-revisions.md).
+Run it through the retained harness with the affected catalogue, profile and
+graph regressions, plus the domain runner for transition, action and invariant
+mutation checks. Stored receipts and G01.1 integration remain separate work.

@@ -6,8 +6,9 @@ an immutable introspection API and typed errors. Its internal domain layer also
 implements qualification evaluation, result recording, epoch resets and action
 qualification over explicitly supplied immutable facts. Internal catalogue services
 also parse authored gate/profile Markdown, make validated localized file edits,
-resolve frozen profile populations with explicit matrix instances, and validate
-typed readiness, execution-order and certification graphs.
+resolve frozen profile populations with explicit matrix instances, validate
+typed readiness, execution-order and certification graphs, and freeze policy
+revisions that change only through explicit, receipted refresh.
 Ledger, evidence and Git operations remain planned work and are rejected by the
 CLI. The repository also contains native
 Queuetie tracker files, design contracts, examples and an independent specification
