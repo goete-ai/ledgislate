@@ -12,7 +12,8 @@ case from ordinary listings and never deletes evidence or history.
 
 from dataclasses import dataclass, replace
 
-from .contracts import Qualification
+from .candidates import CapturedCandidate
+from .contracts import Projection, Qualification
 from .errors import Conflict, InvalidRequest
 from .identity import TypedID, parse_id
 from .repositories import ContextKey
@@ -56,6 +57,7 @@ class Case:
     archived: bool = False
     origin: TypedID | None = None
     closing: tuple[tuple[str, str], ...] = ()
+    candidates: tuple[CapturedCandidate, ...] = ()
 
     def __post_init__(self) -> None:
         if not isinstance(self.id, TypedID) or self.id.kind != "qualification":
@@ -73,6 +75,12 @@ class Case:
             raise InvalidRequest("only an open case has an open qualification")
         if self.archived and self.state == "open":
             raise InvalidRequest("an open case cannot be archived")
+        if (not isinstance(self.candidates, tuple)
+                or any(not isinstance(item, CapturedCandidate) for item in self.candidates)
+                or len({item.id for item in self.candidates}) != len(self.candidates)):
+            raise InvalidRequest("candidate history holds distinct captured candidates")
+        if self.candidates and self.candidates[-1].admitted() != self.qualification.candidate:
+            raise InvalidRequest("the qualification's candidate is the latest captured candidate")
         if self.origin is not None and (not isinstance(self.origin, TypedID)
                                         or self.origin.kind != "qualification"):
             raise InvalidRequest("a successor names its origin case")
@@ -204,3 +212,47 @@ def archive_case(book: CaseBook, case_id: TypedID) -> CaseBook:
     if case.state in ("open", "unresolved"):
         raise Conflict(f"case {case_id} is {case.state}; only settled cases are archived")
     return _with(book, replace(case, archived=True))
+
+
+def refresh_candidate(book: CaseBook, case_id: TypedID, candidate: CapturedCandidate,
+                      projections: tuple[tuple[str, Projection], ...], *,
+                      expected_revision: int) -> CaseBook:
+    """Advance an open case to a newly captured candidate.
+
+    Every earlier candidate stays in the case's history and every result keeps
+    its original candidate ID. `projections` gives each gate's input projection
+    for the new candidate; the shared evaluator compares each selected result
+    with its own captured baseline, not with the previous candidate. A
+    candidate with the same content and projections is a no-op.
+    """
+    case = book.get(case_id)
+    if case.state != "open":
+        raise Conflict(f"case {case_id} is {case.state}; refresh needs an open case")
+    if expected_revision != case.qualification.revision:
+        raise Conflict("qualification revision changed")
+    if not isinstance(candidate, CapturedCandidate):
+        raise InvalidRequest("refresh needs a captured candidate")
+    if candidate.kind != (case.candidates[-1].kind if case.candidates else candidate.kind):
+        raise InvalidRequest("a case keeps one candidate kind; open a new case for another")
+    supplied = dict(projections)
+    if (not isinstance(projections, tuple) or len(supplied) != len(projections)
+            or any(not isinstance(v, Projection) for v in supplied.values())):
+        raise InvalidRequest("projections are distinct gate/Projection pairs")
+    gates = {gate.id for gate in case.qualification.gates}
+    if set(supplied) != gates:
+        raise InvalidRequest("refresh supplies a projection for exactly every runtime gate")
+    admitted = candidate.admitted()
+    current = case.qualification
+    latest = case.candidates[-1] if case.candidates else None
+    # Same captured content and action context under a new capture ID is no change.
+    if (latest is not None and (latest.content_id, latest.context, latest.inventory.complete)
+            == (candidate.content_id, candidate.context, candidate.inventory.complete)
+            and all(gate.projection == supplied[gate.id] for gate in current.gates)):
+        return book
+    if any(item.id == candidate.id for item in case.candidates):
+        raise Conflict(f"candidate {candidate.id} is already in this case's history")
+    qualification = replace(current, candidate=admitted, revision=current.revision + 1,
+                            gates=tuple(replace(gate, projection=supplied[gate.id])
+                                        for gate in current.gates))
+    return _with(book, replace(case, qualification=qualification,
+                               candidates=case.candidates + (candidate,)))

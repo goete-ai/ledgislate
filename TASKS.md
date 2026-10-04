@@ -381,7 +381,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-03-06"></a>
 
-- [ ] **03.06 — Publish candidate refresh with immutable history and exact comparison bases**
+- [x] **03.06 — Publish candidate refresh with immutable history and exact comparison bases**
 
 <!-- task: {"requires": ["03.04", "05.01"], "after": [], "priority": 40, "unit": null} -->
 

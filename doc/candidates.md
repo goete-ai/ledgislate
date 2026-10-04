@@ -77,7 +77,8 @@ input identity and result verification contracts, with explicit capability error
 Task 03.01 implements the [candidate values and adapter contract](candidate-adapters.md)
 and task 03.03 implements [staged commit capture](staged-capture.md). Task 03.04
 implements [workspace and file-set capture](workspace-capture.md); task 03.05
-implements [raw materialization](materialization.md).
+implements [raw materialization](materialization.md), and task 03.06
+implements [candidate refresh within a case](cases.md#candidate-refresh).
 
 See [Git integration](git-integration.md), [execution](execution.md),
 [invalidation](invalidation.md) and [sources](sources.md).

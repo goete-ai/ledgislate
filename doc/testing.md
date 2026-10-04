@@ -319,6 +319,12 @@ cases, explicit non-Git contexts, empty-profile policies, case books stored and
 reloaded across generations (including refreshed and reset qualifications),
 stale books, retries and codec refusals. See [cases](cases.md).
 
+Task 03.06 adds `test_candidate_refresh` with real staged captures: results
+from different candidates judged against their own baselines over several
+refreshes and an exact revert, a shared-input change, a same-content no-op, a
+capture made stale before publication, HEAD movement, captures from another
+worktree or index, concurrent publications and invalid refreshes.
+
 ## Evidence capture checks
 
 Task 04.01 adds `test_evidence_capture`: exact UTF-8 storage without

@@ -39,3 +39,25 @@ the idempotent publisher; a book computed from stale state is refused.
 codec encodes only allowlisted value types, never stores private capture fields,
 and rebuilds every value through its constructor, so data read from disk passes
 the same validation as values built in memory.
+
+## Candidate refresh
+
+Task 03.06 adds candidate history to cases. `refresh_candidate(book, case_id,
+candidate, projections, expected_revision=...)` advances an open case to a newly
+captured candidate: the case keeps every earlier captured candidate, results
+keep their original candidate IDs, and each gate receives its input projection
+for the new candidate. The shared evaluator compares each selected result with
+the projection captured when it ran, so a unit result from the first candidate
+and an integration result from the second are each judged against their own
+inputs, and an exact revert restores applicability. A candidate with the same
+content, action context and completeness is a no-op; a candidate ID already in
+the history, another candidate kind, a stale revision or a closed case is
+refused.
+
+`services.refresh.refresh(..., recapture=...)` adds publication-time checks: the
+candidate must come from the case's own worktree and index (or a non-Git
+candidate for a non-Git context), and an immediate recapture must have
+identical content and context, so a capture that went stale before publication
+cannot qualify newly edited sources. Concurrent refreshes of one case conflict
+when the second publication finds the case book changed. Computing gate
+projections from declared inputs is sequence 06.

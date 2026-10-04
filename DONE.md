@@ -2329,3 +2329,63 @@ Each save rewrites the changed cases' complete projections; scaling is sequence
 18. Only one platform was executed. No acceptance criterion was weakened.
 <!-- /task-completion: 05.01 cycle=02178a14f6984fcdaac484040bb8d031 bc70d6803854d7cd2fe3343c31688ae42068da96f12d2e8e88dcf4d1855568b3 -->
 
+<a id="todo-03-06"></a>
+## 03.06 — Publish candidate refresh with immutable history and exact comparison bases
+
+### Completion recorded 2026-10-04T04:43:29+00:00
+
+Canonical task: [03.06](TASKS.md#todo-03-06). Recorded at HEAD `e682053996453415132e8d3de7a926b0e2500ebb`.
+
+<!-- task-completion: 03.06 cycle=4eb0367640a746d8b7abec2e9172ac68 a0608ffac062afd83e7bd69c896f39596a4d50b136b580b0f16ab8bd2bf42a87 -->
+Implemented 03.06 — Publish candidate refresh with immutable history and exact comparison bases.
+
+Implementation
+
+Cases now carry an immutable history of captured candidates, whose latest
+admitted value must be the qualification's candidate, and the case store
+persists it. `domain.cases.refresh_candidate` advances an open case to a new
+captured candidate with each gate's projection for it, keeping every earlier
+candidate and every result's original candidate ID; same content, context and
+completeness is a no-op, and reused candidate IDs, another kind, stale
+revisions and closed cases are refused. The shared evaluator already compares
+each selected result with its own captured projection. `services/refresh.py`
+adds publication-time checks: the capture must come from the case's own
+worktree and index, and an immediate recapture must match, otherwise the
+refresh conflicts. Concurrent publications are serialized by the case store's
+stale-book check. Documented in doc/cases.md.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5, Git 2.54.0. The exact harness command is retained in
+verification/03.06/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_candidate_refresh, test_qualification_cases,
+test_candidate_staged, test_candidate_discovery, test_domain_contracts and the
+public architecture command: exit 0; all 67 expected, discovered and executed
+methods passed (6 new), none missing or unexpected; inputs and tracker files
+unchanged. Report SHA-256:
+506084d4fa872aa0b4d90f424a418f8532ecdaf7d4e2e358e471dd55cb4ced85.
+
+Rows use real staged captures: an integration-only edit leaving the unit result
+from candidate 1 current; a new integration result from candidate 2, then a
+third candidate judged against each result's own baseline, then an exact
+revert making both current, with four candidates in history and result
+candidate IDs unchanged; a shared source edit staling both; a recapture with a
+new ID but identical content returning the same book; a capture whose sources
+were restaged before publication refused; a moved HEAD producing a new
+candidate with different parents and unchanged applicability; captures from a
+linked worktree and an alternate index refused; two refreshes computed from one
+book where the second publication is refused and the store holds the first;
+and stale revisions, missing projections, reused IDs and closed cases refused.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+Gate projections are supplied by the caller (here, the identities of files
+under declared prefixes); computing them from declared inputs is 06.03. The
+recapture check narrows but cannot close the window between recapture and the
+lock-protected publication. Only one platform was executed. No acceptance
+criterion was weakened.
+<!-- /task-completion: 03.06 cycle=4eb0367640a746d8b7abec2e9172ac68 a0608ffac062afd83e7bd69c896f39596a4d50b136b580b0f16ab8bd2bf42a87 -->
+
