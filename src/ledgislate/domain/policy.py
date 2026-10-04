@@ -21,7 +21,7 @@ from .profiles import ResolvedProfile, resolve_profile
 Facts = tuple[tuple[str, str], ...]
 
 _NARROWINGS = ("gate_removed", "requirement_weakened", "relationship_removed",
-               "empty_profile_allowed")
+               "empty_profile_allowed", "satisfaction_widened")
 # Aspects that alter what a recorded result certifies, in report order.
 _CONTRACT_ASPECTS = ("description", "inputs", "evidence", "input_rules", "runner")
 
@@ -75,6 +75,7 @@ class GateRevision:
     evidence: EvidencePolicy
     input_rules: tuple[tuple[str, str | None], ...] = ()
     runner: str | None = None
+    satisfaction: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         _text(self.instance_id, "gate instance ID")
@@ -92,6 +93,10 @@ class GateRevision:
                 or not (pair[1] is None or (isinstance(pair[1], str) and pair[1].strip()))
                 for pair in self.input_rules)):
             raise InvalidRequest("input rules must be name/identity pairs")
+        if (not isinstance(self.satisfaction, tuple)
+                or any(item not in ("not_applicable", "waiver") for item in self.satisfaction)
+                or tuple(sorted(set(self.satisfaction))) != self.satisfaction):
+            raise InvalidRequest("satisfaction is a sorted tuple of waiver/not_applicable")
         if tuple(name for name, _ in self.input_rules) != _referenced(self.inputs):
             raise InvalidRequest("input rules must cover exactly the declared input names")
 
@@ -160,7 +165,9 @@ class PolicySnapshot:
             "allow_empty": self.population.allow_empty,
             "instances": [[item.id, item.requirement] for item in self.population.instances],
             "edges": [[edge.dependent, edge.prerequisite, edge.kind] for edge in self.graph.edges],
-            "contracts": [[item.instance_id, item.contract] for item in self.gates]})
+            "contracts": [[item.instance_id, item.contract] for item in self.gates],
+            "satisfaction": [[item.instance_id, list(item.satisfaction)] for item in self.gates
+                             if item.satisfaction]})
         presentation = _digest("ledgislate.policy-presentation.v1", {
             "profile": self.profile_title,
             "titles": [[item.instance_id, item.title] for item in self.gates]})
@@ -201,7 +208,8 @@ def capture_policy(resolved: ResolvedProfile, *, input_rules: Facts = (),
         gates.append(GateRevision(
             instance.id, definition.id, instance.dimensions, instance.requirement,
             definition.title, definition.description, definition.inputs, definition.evidence,
-            tuple((name, rules.get(name)) for name in names), commands.get(definition.id)))
+            tuple((name, rules.get(name)) for name in names), commands.get(definition.id),
+            definition.satisfaction))
     if rules.keys() - used:
         raise InvalidRequest("input rule is not declared by any active gate in the profile")
     return PolicySnapshot(resolved.population, resolved.graph, tuple(gates),
@@ -293,6 +301,10 @@ def compare_policies(old: PolicySnapshot, new: PolicySnapshot) -> PolicyChange:
             aspects.append("requirement")
             if left.requirement == "required":
                 narrowings.append(Narrowing("requirement_weakened", name))
+        if left.satisfaction != right.satisfaction:
+            aspects.append("satisfaction")
+            if set(right.satisfaction) - set(left.satisfaction):
+                narrowings.append(Narrowing("satisfaction_widened", name))
         if left.title != right.title:
             aspects.append("title")
         if aspects:

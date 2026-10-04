@@ -19,6 +19,7 @@ from .policy import (GateChange, GateRevision, Narrowing, PolicyChange, PolicyRe
 from .population import ProfileInstance, ProfilePopulation
 from .provenance import ExecutionReceipt, Origin, issue_execution_receipt
 from .results import EvidenceRef, ResultEvidence
+from .satisfaction import Decision, PredicateFact
 from .tickets import Ticket
 
 _TYPES = {cls.__name__: cls for cls in (
@@ -26,7 +27,7 @@ _TYPES = {cls.__name__: cls for cls in (
     ProfileInstance, ProfilePopulation, GateRevision, PolicySnapshot, PolicyChange, GateChange,
     Narrowing, PolicyRefresh, ScopeDecision, InputContract, EvidencePolicy, CapturedCandidate,
     Inventory, InventoryEntry, Provenance, Ticket, Origin, EvidenceRef, ResultEvidence,
-    ExecutionReceipt)}
+    ExecutionReceipt, Decision, PredicateFact)}
 
 
 def encode(value: object) -> object:

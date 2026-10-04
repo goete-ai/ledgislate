@@ -125,6 +125,8 @@ a nonempty array of distinct nonblank Unicode values without whitespace or
 controls. Axes and values are represented as sorted immutable tuples while
 original source bytes remain unchanged. Missing matrix means one singleton.
 The [resolution contract](profile-resolution.md) specifies expansion and IDs.
+Gates may list `satisfaction` kinds (`waiver`, `not_applicable`) their policy
+permits; see [cases](cases.md#waivers-and-not-applicable-decisions).
 Action names and dependency references remain inert during parsing; task 01.03
 performs [graph mapping and validation](dependency-graphs.md) during profile
 resolution. Unsupported fields still reject.

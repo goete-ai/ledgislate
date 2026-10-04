@@ -2635,3 +2635,66 @@ not-applicable decisions are 05.04. Only one platform was executed. No
 acceptance criterion was weakened.
 <!-- /task-completion: 05.03 cycle=a5321882f86d4a3891bc65dbbcc83ff1 2c115311caf25ef733430a2920a5738cbf2021e5dd576fc054bc8e9181a3c7bb -->
 
+<a id="todo-05-04"></a>
+## 05.04 — Implement waivers and not-applicable decisions as distinct satisfaction types
+
+### Completion recorded 2026-10-04T04:55:40+00:00
+
+Canonical task: [05.04](TASKS.md#todo-05-04). Recorded at HEAD `32243991902282e970f234381259a7b7526a9ae8`.
+
+<!-- task-completion: 05.04 cycle=8176f4abcc854664a8654f87a5522371 8bc5a771af41d18c969e779e479878189a95404ae878472713f434db8cd61063 -->
+Implemented 05.04 — Implement waivers and not-applicable decisions as distinct satisfaction types.
+
+Implementation
+
+Gate metadata accepts an optional `satisfaction` list (`waiver`,
+`not_applicable`), parsed strictly and carried into `GateRevision` and the
+semantic policy revision; widening it is a new `satisfaction_widened` scope
+narrowing. Added `domain/satisfaction.py`: `Decision` (ID, kind, gate, epoch,
+policy revision, reason, asserted actor, optional expiry), `decide` (refused
+where policy does not permit the kind or the epoch/revision is not current),
+`revoke`, `PredicateFact` with `record_predicate` (only for gates permitting
+not_applicable), and `satisfaction`/`ready`, which report each gate as passed,
+waived, not_applicable or unsatisfied. Decisions stop counting on expiry,
+revocation, reset or policy change; predicate evaluations count only at the
+current epoch with the gate's exact current complete inputs. Cases store
+decisions, revocations and predicate facts. Documented in doc/cases.md.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5. The exact harness command is retained in
+verification/05.04/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_qualification_satisfaction, the other
+qualification modules, test_policy_revisions, test_catalogue_parser,
+test_catalogue_editing, test_catalogue_authoring, test_profile_resolution and
+the public architecture command: exit 0; all 176 expected, discovered and
+executed methods passed (8 new), none missing or unexpected; inputs and tracker
+files unchanged. Report SHA-256:
+6854b802eb08463df6e4ba6a528dd589e717d55265f7388b8e877d802f99cf9e.
+
+`tools/run_domain_checks.py --output-dir verification/05.04/domain-regression-001`:
+exit 0 with all 12 invariant mutations detected. Report SHA-256:
+29469c118d9ebeb457df72ed8374b84605de14e0683233a1e2acf4372105b8fa.
+
+Rows: passed, waived and not-applicable gates reported as themselves with what
+satisfies each; waivers and not-applicable decisions refused for gates whose
+policy does not list them, including a profile of all-required gates without
+permissions; a waiver counting before its expiry and not at it, and a revoked
+decision no longer counting; a reset clearing a waiver, a decision for the old
+epoch refused and a fresh one accepted; a predicate evaluation that stops
+counting when inputs change or after a reset, a fresh still-false evaluation
+restoring not_applicable and a true one leaving the gate unsatisfied; stale
+policy revisions and malformed decisions refused; widening permissions reported
+as a scope narrowing; and persistence of decisions, revocations and predicates.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+`satisfaction`/`ready` sit beside the shared result evaluator; folding them
+into aggregate readiness and dependency propagation is 05.05. Predicates are
+evaluated by the caller and recorded as facts. Only one platform was executed.
+No acceptance criterion was weakened.
+<!-- /task-completion: 05.04 cycle=8176f4abcc854664a8654f87a5522371 8bc5a771af41d18c969e779e479878189a95404ae878472713f434db8cd61063 -->
+

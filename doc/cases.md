@@ -106,3 +106,31 @@ and inputs cannot be chosen: recovery takes a new passing result. Timestamps
 are never consulted. A result recorded for an earlier candidate keeps its
 candidate ID and stays current after a refresh only when its inputs still match.
 Execution receipts stored with results are re-issued when the ledger is read.
+
+## Waivers and not-applicable decisions
+
+Task 05.04 adds `domain.satisfaction` and an optional gate metadata field,
+`"satisfaction": ["waiver", "not_applicable"]`, which lists the non-result
+satisfaction a gate's policy permits (none by default). It is part of the
+frozen [policy revision](policy-revisions.md); widening it is a
+`satisfaction_widened` scope narrowing that needs an explicit decision.
+
+`decide(book, case_id, Decision(...))` records a waiver or not-applicable
+decision with an ID, gate, reason, asserted actor, optional expiry, the gate's
+current epoch and the current policy revision. It is refused where policy does
+not permit that kind or when the epoch or revision is not current. `revoke`
+withdraws a decision with a reason. A decision stops counting when it expires,
+is revoked, or the gate's epoch or policy revision changes, so a manual reset
+clears it by default.
+
+`record_predicate(book, case_id, PredicateFact(...))` records one evaluation of
+a deterministic applicability predicate: the gate, predicate name, epoch, the
+input projection evaluated and the boolean result. Only an evaluation at the
+gate's current epoch with exactly its current, complete inputs counts; after a
+reset or an input change the old evaluation is ignored, and a fresh evaluation
+that still finds the gate inapplicable reports not applicable again.
+
+`satisfaction(book, case_id, now=...)` reports every gate as `passed`,
+`waived`, `not_applicable` or `unsatisfied`, with what satisfies it; waived and
+not-applicable gates are never reported as passed. `ready(...)` is true when
+every required gate is satisfied in one of those ways.

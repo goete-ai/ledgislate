@@ -68,6 +68,8 @@ class GateDefinition:
     metadata_span: SourceSpan
     description_span: SourceSpan
     matrix: tuple[tuple[str, tuple[str, ...]], ...] | None = None
+    # Decisions other than a result that policy permits: waiver, not_applicable.
+    satisfaction: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -118,7 +120,9 @@ _PARAGRAPH_BREAK = re.compile(
 )
 _LIST_ITEM = re.compile(r" {0,3}(?:[-+*]|[0-9]{1,9}[.)])[ \t]+")
 _QUOTE = re.compile(r" {0,3}>[ \t]?(.*)\Z")
-_GATE_FIELDS = frozenset({"id", "required", "requires", "after", "consumes", "inputs", "evidence", "matrix"})
+_GATE_FIELDS = frozenset({"id", "required", "requires", "after", "consumes", "inputs", "evidence", "matrix",
+                          "satisfaction"})
+_SATISFACTION_KINDS = frozenset({"waiver", "not_applicable"})
 _PROFILE_FIELDS = frozenset({"id", "action", "gates", "requirements", "allow_empty"})
 _EVIDENCE_KINDS = frozenset({"message", "file", "directory", "execution"})
 _REQUIREMENT_KINDS = frozenset({"required", "optional", "disabled"})
@@ -385,6 +389,11 @@ def _definition(kind: str, identity: str, title: str, checked: bool, metadata: d
                                identities=True) for name in ("requires", "after", "consumes")}
     inputs = _inputs(data["inputs"], source, comment.start) if "inputs" in data else InputContract()
     matrix = _matrix(data["matrix"], source, comment.start) if "matrix" in data else None
+    satisfaction = _string_list(data.get("satisfaction", []), "satisfaction", source,
+                                comment.start)
+    if any(item not in _SATISFACTION_KINDS for item in satisfaction):
+        raise _error("satisfaction lists waiver and/or not_applicable", source, comment.start)
+    satisfaction = tuple(sorted(satisfaction))
     evidence = EvidencePolicy()
     if "evidence" in data:
         value = _object(data["evidence"], frozenset({"accept"}), "evidence", source, comment.start)
@@ -393,7 +402,8 @@ def _definition(kind: str, identity: str, title: str, checked: bool, metadata: d
             raise _error("unknown evidence acceptance kind", source, comment.start)
         evidence = EvidencePolicy(accept)
     return GateDefinition(**common, template_checked=checked, required=required,
-                          inputs=inputs, evidence=evidence, matrix=matrix, **edges)
+                          inputs=inputs, evidence=evidence, matrix=matrix,
+                          satisfaction=satisfaction, **edges)
 
 
 def _metadata(lines: tuple[_Line, ...], index: int, kind: str, source: bytes
@@ -749,5 +759,6 @@ def _meaning(value: GateDefinition | ProfileDefinition) -> tuple:
     common = (value.id, value.title, value.description)
     if isinstance(value, GateDefinition):
         return common + (value.template_checked, value.required, value.requires, value.after,
-                         value.consumes, value.inputs, value.evidence, value.matrix)
+                         value.consumes, value.inputs, value.evidence, value.matrix,
+                         value.satisfaction)
     return common + (value.action, value.gates, value.requirements, value.allow_empty)

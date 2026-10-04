@@ -61,6 +61,9 @@ class Case:
     tickets: tuple = ()
     attempts: tuple[tuple[str, str, str], ...] = ()
     evidence: tuple = ()
+    decisions: tuple = ()
+    revocations: tuple[tuple[str, str], ...] = ()
+    predicates: tuple = ()
 
     def __post_init__(self) -> None:
         if not isinstance(self.id, TypedID) or self.id.kind != "qualification":
@@ -88,6 +91,10 @@ class Case:
                 or len({item.id for item in self.tickets}) != len(self.tickets)):
             raise InvalidRequest("a case holds distinct tickets")
         from .results import ResultEvidence
+        from .satisfaction import Decision, PredicateFact
+        for items, kind in ((self.decisions, Decision), (self.predicates, PredicateFact)):
+            if not isinstance(items, tuple) or any(not isinstance(i, kind) for i in items):
+                raise InvalidRequest(f"a case holds {kind.__name__} values")
         if not isinstance(self.evidence, tuple) or any(
                 not isinstance(item, ResultEvidence) for item in self.evidence):
             raise InvalidRequest("result evidence rows are ResultEvidence values")

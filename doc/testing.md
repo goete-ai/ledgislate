@@ -330,6 +330,12 @@ candidates or epochs, failures kept with damaged evidence, duplicate requests,
 retry success, refused old-pass laundering, out-of-order completion, reuse for a
 refreshed candidate only by matching inputs, and stored execution origins.
 
+Task 05.04 adds `test_qualification_satisfaction`: waived and not-applicable
+gates reported distinctly, forbidden policies and all-required profiles,
+expiry, revocation, reset clearing decisions, predicate facts invalidated by
+input changes and resets and re-established by fresh evaluation, stale policy
+revisions, widening as a scope narrowing, and persistence.
+
 Task 03.06 adds `test_candidate_refresh` with real staged captures: results
 from different candidates judged against their own baselines over several
 refreshes and an exact revert, a shared-input change, a same-content no-op, a

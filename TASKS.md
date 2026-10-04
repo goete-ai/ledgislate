@@ -593,7 +593,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-05-04"></a>
 
-- [ ] **05.04 — Implement waivers and not-applicable decisions as distinct satisfaction types**
+- [x] **05.04 — Implement waivers and not-applicable decisions as distinct satisfaction types**
 
 <!-- task: {"requires": ["05.03"], "after": [], "priority": 60, "unit": null} -->
 
