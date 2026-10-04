@@ -324,6 +324,12 @@ a reset between start and finish, concurrent attempts finishing out of order,
 consumed prerequisites bound at issue, reused and unknown ticket IDs,
 interruptions without results, and persistence.
 
+Task 05.03 adds `test_qualification_results`: passes refused without admissible
+available evidence, manual statements where policy permits, imports for other
+candidates or epochs, failures kept with damaged evidence, duplicate requests,
+retry success, refused old-pass laundering, out-of-order completion, reuse for a
+refreshed candidate only by matching inputs, and stored execution origins.
+
 Task 03.06 adds `test_candidate_refresh` with real staged captures: results
 from different candidates judged against their own baselines over several
 refreshes and an exact revert, a shared-input change, a same-content no-op, a

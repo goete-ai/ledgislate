@@ -17,13 +17,16 @@ from .identity import TypedID, parse_id
 from .policy import (GateChange, GateRevision, Narrowing, PolicyChange, PolicyRefresh,
                      PolicySnapshot, ScopeDecision)
 from .population import ProfileInstance, ProfilePopulation
+from .provenance import ExecutionReceipt, Origin, issue_execution_receipt
+from .results import EvidenceRef, ResultEvidence
 from .tickets import Ticket
 
 _TYPES = {cls.__name__: cls for cls in (
     Candidate, Gate, Projection, Qualification, ResetEvent, Result, Selection, Edge, Graph,
     ProfileInstance, ProfilePopulation, GateRevision, PolicySnapshot, PolicyChange, GateChange,
     Narrowing, PolicyRefresh, ScopeDecision, InputContract, EvidencePolicy, CapturedCandidate,
-    Inventory, InventoryEntry, Provenance, Ticket)}
+    Inventory, InventoryEntry, Provenance, Ticket, Origin, EvidenceRef, ResultEvidence,
+    ExecutionReceipt)}
 
 
 def encode(value: object) -> object:
@@ -64,6 +67,13 @@ def decode(data: object) -> object:
         if name not in _TYPES:
             raise InvalidRequest(f"unknown stored value type: {name!r}")
         cls = _TYPES[name]
+        if cls is ExecutionReceipt:
+            # Receipts in the ledger were issued by the runner when recorded;
+            # rebuilding one from the store re-issues it with the same facts.
+            if set(data) != {"$type", "run_id", "candidate_id", "epoch", "facts"}:
+                raise InvalidRequest("stored ExecutionReceipt is malformed")
+            return issue_execution_receipt(data["run_id"], data["candidate_id"], data["epoch"],
+                                           decode(data["facts"]))
         allowed = {field.name for field in fields(cls) if not field.name.startswith("_")}
         given = set(data) - {"$type"}
         if not given <= allowed:

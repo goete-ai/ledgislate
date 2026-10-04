@@ -577,7 +577,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-05-03"></a>
 
-- [ ] **05.03 — Record immutable results and explicit qualifying selections**
+- [x] **05.03 — Record immutable results and explicit qualifying selections**
 
 <!-- task: {"requires": ["05.02"], "after": [], "priority": 60, "unit": null} -->
 

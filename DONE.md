@@ -2572,3 +2572,66 @@ runner that issues tickets is 10.x. Only this interpreter and platform were
 executed. No acceptance criterion was weakened.
 <!-- /task-completion: 05.02 cycle=83a3c1be3f044172860c05b72482bded 74585d6c2457f2b9a52e64a800c3b898e74ecd0dfe3d7994136c35f360467a89 -->
 
+<a id="todo-05-03"></a>
+## 05.03 — Record immutable results and explicit qualifying selections
+
+### Completion recorded 2026-10-04T04:52:37+00:00
+
+Canonical task: [05.03](TASKS.md#todo-05-03). Recorded at HEAD `1b77d79afc3e20525bfd5a1458f6fb06165e2d33`.
+
+<!-- task-completion: 05.03 cycle=a5321882f86d4a3891bc65dbbcc83ff1 2c115311caf25ef733430a2920a5738cbf2021e5dd576fc054bc8e9181a3c7bb -->
+Implemented 05.03 — Record immutable results and explicit qualifying selections.
+
+Implementation
+
+Added `domain/results.py`. `record_result` records a ticket's outcome through
+the ticket recorder together with `EvidenceRef` rows (capture, kind,
+availability at recording) and an `Origin`. A pass requires some available
+evidence admissible under the gate's frozen evidence policy for the ticket's
+candidate and epoch; otherwise it is refused with the reasons. Failures,
+interruptions and not-run outcomes are recorded with whatever evidence exists.
+Identical repeats are no-ops and conflicting reuse of a result ID is refused.
+`select_result` explicitly chooses a gate's result within its current epoch and
+refuses a pass recorded before a later failure on the same contract and inputs.
+Cases persist result evidence; the codec stores origins and re-issues execution
+receipts when reading the ledger. `storage.inspection.evidence_ref` describes a
+stored capture or reference for recording. Documented in doc/cases.md.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5. The exact harness command is retained in
+verification/05.03/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_qualification_results, test_qualification_tickets,
+test_qualification_cases, test_evidence_provenance, test_evidence_inspection,
+test_domain_contracts and the public architecture command: exit 0; all 67
+expected, discovered and executed methods passed (11 new), none missing or
+unexpected; inputs and tracker files unchanged. Report SHA-256:
+686c210c0a9895fdfd1e086674338a74f4aaba2534afc9a28e2a8e359f46ecb6.
+
+`tools/run_domain_checks.py --output-dir verification/05.03/domain-regression-001`:
+exit 0 with all 12 invariant mutations detected. Report SHA-256:
+71496377d2fd63bc91259705f5f23309cfa4e71f24a4319fc91cb3cf6eb251cd.
+
+Rows: an execution-only gate refusing a manual message, a pass with no report
+and missing external evidence, then accepting a captured execution; a review
+gate accepting a manual statement while a file-only gate refuses it; imports for
+another candidate and another epoch refused and a matching import accepted; a
+failure with corrupt evidence and an interruption both kept; an identical
+repeat as a no-op and a conflicting repeat refused; a retry pass after a failure
+selectable; an older pass refused in favour of a later failure on the same
+inputs; out-of-order completion resolved only by explicit selection; a result
+reused after refreshing to a candidate with matching inputs, keeping its
+original candidate ID, and stale when inputs differ; and stored results with
+evidence and execution origins reloaded identically.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+Evidence availability is recorded as observed at recording time; later changes
+are inspected through storage inspection and withdrawal (04.06). Waivers and
+not-applicable decisions are 05.04. Only one platform was executed. No
+acceptance criterion was weakened.
+<!-- /task-completion: 05.03 cycle=a5321882f86d4a3891bc65dbbcc83ff1 2c115311caf25ef733430a2920a5738cbf2021e5dd576fc054bc8e9181a3c7bb -->
+

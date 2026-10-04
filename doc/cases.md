@@ -84,3 +84,25 @@ earlier pass.
 Ticket issue records a `started` attempt event; `attempt_event` records
 `interrupted` or `cancelled` with detail, independently of any result.
 Tickets and attempt events are stored with the case.
+
+## Results and selection
+
+Task 05.03 adds `domain.results`. `record_result(book, case_id, ticket_id,
+result_id=..., outcome=..., evidence=..., origin=...)` records a ticket's
+outcome with the evidence it rests on (`EvidenceRef`: capture, kind and the
+availability observed at recording, from `storage.inspection.evidence_ref`) and
+its [provenance](provenance.md). A pass is refused unless some attached
+evidence is available and admissible under the gate's evidence policy for the
+ticket's candidate and epoch: a manual message cannot pass an execution-only
+gate, an import from another candidate or epoch cannot pass at all, and a gate
+that names accepted evidence kinds needs a report. Failures, interruptions and
+not-run outcomes are always recorded with whatever evidence exists. Recording
+the identical result again is a no-op; reusing its ID otherwise conflicts.
+
+`select_result(book, case_id, gate, result_id, expected_revision=...)` chooses
+explicitly which result represents a gate. The result must belong to the gate's
+current epoch, and a pass recorded before a later failure on the same contract
+and inputs cannot be chosen: recovery takes a new passing result. Timestamps
+are never consulted. A result recorded for an earlier candidate keeps its
+candidate ID and stays current after a refresh only when its inputs still match.
+Execution receipts stored with results are re-issued when the ledger is read.

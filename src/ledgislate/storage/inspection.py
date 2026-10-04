@@ -129,3 +129,17 @@ def inspect(root: StateRoot, capture: TypedID, *, ops: FileOps = _OS) -> Inspect
         availability, detail = WITHDRAWN, withdrawal["reason"]
     return Inspection(str(capture), current.ownership, availability, detail, derived_from,
                       derivatives, None if withdrawal is None else withdrawal["reason"])
+
+
+def evidence_ref(root: StateRoot, capture: TypedID, *, ops: FileOps = _OS):
+    """Describe a stored capture or reference for recording with a result."""
+    from ledgislate.domain.results import EvidenceRef
+
+    found = inspect(root, capture, ops=ops)
+    if found.ownership == "external":
+        kind = "file"
+    else:
+        value = _read(root, "staging", capture, ops)
+        kind = {"message": "message", "stdin": "message", "file": "file",
+                "directory": "directory"}[value["kind"]] if value else "file"
+    return EvidenceRef(str(capture), kind, found.availability)

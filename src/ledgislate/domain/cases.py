@@ -60,6 +60,7 @@ class Case:
     candidates: tuple[CapturedCandidate, ...] = ()
     tickets: tuple = ()
     attempts: tuple[tuple[str, str, str], ...] = ()
+    evidence: tuple = ()
 
     def __post_init__(self) -> None:
         if not isinstance(self.id, TypedID) or self.id.kind != "qualification":
@@ -86,6 +87,10 @@ class Case:
                 or any(not isinstance(item, Ticket) for item in self.tickets)
                 or len({item.id for item in self.tickets}) != len(self.tickets)):
             raise InvalidRequest("a case holds distinct tickets")
+        from .results import ResultEvidence
+        if not isinstance(self.evidence, tuple) or any(
+                not isinstance(item, ResultEvidence) for item in self.evidence):
+            raise InvalidRequest("result evidence rows are ResultEvidence values")
         if not isinstance(self.attempts, tuple) or any(
                 not isinstance(row, tuple) or len(row) != 3 for row in self.attempts):
             raise InvalidRequest("attempt events are (ticket, event, detail) rows")
