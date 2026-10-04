@@ -2283,3 +2283,37 @@ Exercise the complete promised workflows through actual APIs, scripts, Git opera
 
 Qualify claimed platforms and distributions from frozen inputs. Release acceptance is not implied by configuration, focused tests or a planning bundle.
 
+## 21 — Tasks
+
+<a id="todo-21-01"></a>
+
+- [ ] **21.01 — Track Ledgislate's own qualification evidence in Ledgislate**
+
+<!-- task: {"requires": ["08.02", "04.02"], "after": [], "priority": 5, "unit": null, "labels": ["dogfood"]} -->
+
+**Implementation scope:** As soon as the public CLI can record owned evidence and check gates (08.02 over the evidence store), initialize a Ledgislate workspace for this project and make it the system of record for the project's own qualification evidence. Import the existing in-tree `verification/` attempts, logs, reports and closure records as owned evidence with honest import provenance, and switch the contributor workflow so new task and gate evidence is recorded through Ledgislate rather than committed under `verification/`. Queuetie remains the task tracker; only evidence storage moves.
+
+**Acceptance criteria:** Every retained in-tree evidence payload is present in the Ledgislate store with matching digests, and each completed Queuetie task or gate can be traced to its imported evidence. Imported records are labelled as imports, not as executions Ledgislate observed. New work no longer adds evidence files to the tree, and the documented workflow says where evidence lives and how to inspect it. Evidence state lives outside Git and has a documented backup location.
+
+**Verification and completion evidence:** Compare a complete manifest of tracked `verification/` files against the imported objects (count, paths, digests), run integrity inspection on the store, and record one fresh qualification end to end through the CLI. Record the comparison results and any payload that could not be imported as a blocker, not a pass.
+
+**Dependencies and boundaries:** Do not delete or rewrite in-tree evidence in this task; removal from the tree and from history is 21.02. Do not weaken later tasks' evidence obligations, and do not treat self-hosting as product acceptance of any sequence.
+
+**Design references:** [workflows](doc/workflows.md); [cli](doc/cli.md); [testing](doc/testing.md).
+
+<a id="todo-21-02"></a>
+
+- [ ] **21.02 — Rewrite Git history to remove in-tree Ledgislate evidence**
+
+<!-- task: {"requires": ["21.01"], "after": [], "priority": 5, "unit": null, "labels": ["dogfood"]} -->
+
+**Implementation scope:** Once Ledgislate holds the project's evidence (21.01), remove the evidence from the working tree and rewrite Git history so no commit contains Ledgislate's own evidence (the `verification/` tree, about 18,000 files and 199 MB at the time this task was written). Update ignore rules, manifests, documentation links and any tests or tools that read in-tree evidence paths so every rewritten commit's successor state is coherent.
+
+**Acceptance criteria:** No reachable commit on any retained branch or tag contains evidence paths, the rewritten tip differs from the pre-rewrite tip only by the removed evidence and the reference updates, and the test suite and Queuetie check pass at the new tip. An old-to-new commit mapping is retained, and Queuetie history that cites commits or evidence paths remains resolvable through it or through Ledgislate.
+
+**Verification and completion evidence:** Before rewriting, take a full backup (mirror clone or bundle) and verify the 21.01 import against it. After rewriting, scan all objects reachable from every ref for evidence paths, compare tip trees, run the full suite, and record the commit mapping and repository size before and after in Ledgislate.
+
+**Dependencies and boundaries:** History rewriting is destructive and changes every commit ID: obtain explicit confirmation from the repository owner immediately before running it, and again before any force-push to a remote. Do not rewrite until the 21.01 import is verified, and do not discard the backup until the owner accepts the result.
+
+**Design references:** [workflows](doc/workflows.md); [testing](doc/testing.md); [decisions](doc/decisions.md).
+

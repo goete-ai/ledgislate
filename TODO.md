@@ -9,10 +9,10 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 124.
+**Remaining required tasks:** 126.
 **Excluded optional tasks:** 0.
-**Planning dispositions (live):** 132 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 124.
+**Planning dispositions (live):** 134 planned; 0 unplanned; 0 rejected.
+**Planned pending tasks:** 126.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
@@ -272,3 +272,8 @@ No remaining items.
 ## All remaining unsequenced tasks by group
 
 The grouped catalogue below is not a promised execution order. Use `queuetie status ID` to inspect prerequisites.
+
+### Group 21
+
+- [21.01](TASKS.md#todo-21-01) — Track Ledgislate's own qualification evidence in Ledgislate
+- [21.02](TASKS.md#todo-21-02) — Rewrite Git history to remove in-tree Ledgislate evidence
