@@ -61,3 +61,26 @@ identical content and context, so a capture that went stale before publication
 cannot qualify newly edited sources. Concurrent refreshes of one case conflict
 when the second publication finds the case book changed. Computing gate
 projections from declared inputs is sequence 06.
+
+## Run tickets and attempts
+
+Task 05.02 adds `domain.tickets`. `issue_ticket(book, case_id, gate, ticket_id=...,
+request=..., environment=())` records what an attempt is started against: the
+qualification, candidate, gate instance, its current epoch, contract and input
+projection, the exact selected results its `consumes` edges point at, and
+environment facts. Issuing a ticket never changes the qualification or clears a
+gate. Reissuing the same ticket ID with the same request digest returns the
+original ticket; a different request conflicts. A consumed prerequisite with no
+selected result cannot be bound, and closed cases refuse new tickets.
+
+`record_ticket_result(book, case_id, ticket_id, result_id=..., outcome=...)`
+records a result exactly as its ticket bound it. A ticket from before a manual
+reset still records its result for history, but the shared recorder never
+selects it, so the reset gate stays uncleared however identical the inputs. An
+unknown ticket is refused because its epoch is unknown. Results may arrive in
+any order; a relevant failure on the same inputs is never hidden behind an
+earlier pass.
+
+Ticket issue records a `started` attempt event; `attempt_event` records
+`interrupted` or `cancelled` with detail, independently of any result.
+Tickets and attempt events are stored with the case.

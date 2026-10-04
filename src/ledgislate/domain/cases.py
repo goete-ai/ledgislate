@@ -58,6 +58,8 @@ class Case:
     origin: TypedID | None = None
     closing: tuple[tuple[str, str], ...] = ()
     candidates: tuple[CapturedCandidate, ...] = ()
+    tickets: tuple = ()
+    attempts: tuple[tuple[str, str, str], ...] = ()
 
     def __post_init__(self) -> None:
         if not isinstance(self.id, TypedID) or self.id.kind != "qualification":
@@ -79,6 +81,14 @@ class Case:
                 or any(not isinstance(item, CapturedCandidate) for item in self.candidates)
                 or len({item.id for item in self.candidates}) != len(self.candidates)):
             raise InvalidRequest("candidate history holds distinct captured candidates")
+        from .tickets import Ticket  # Tickets refer back to cases.
+        if (not isinstance(self.tickets, tuple)
+                or any(not isinstance(item, Ticket) for item in self.tickets)
+                or len({item.id for item in self.tickets}) != len(self.tickets)):
+            raise InvalidRequest("a case holds distinct tickets")
+        if not isinstance(self.attempts, tuple) or any(
+                not isinstance(row, tuple) or len(row) != 3 for row in self.attempts):
+            raise InvalidRequest("attempt events are (ticket, event, detail) rows")
         if self.candidates and self.candidates[-1].admitted() != self.qualification.candidate:
             raise InvalidRequest("the qualification's candidate is the latest captured candidate")
         if self.origin is not None and (not isinstance(self.origin, TypedID)

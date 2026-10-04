@@ -561,7 +561,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-05-02"></a>
 
-- [ ] **05.02 — Issue run tickets bound to gate epochs and exact inputs**
+- [x] **05.02 — Issue run tickets bound to gate epochs and exact inputs**
 
 <!-- task: {"requires": ["05.01", "04.05"], "after": [], "priority": 60, "unit": null} -->
 

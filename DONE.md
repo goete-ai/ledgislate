@@ -2512,3 +2512,63 @@ executed; no installed-wheel row was run. No later sequence is completed by
 this gate.
 <!-- /task-completion: G03.1 cycle=e3c85e77428645db9959f6c242b3d8ec 6354413d116b35617bca5f5bd79f70e63a44d82f3345381788dd5c589645a1bb -->
 
+<a id="todo-05-02"></a>
+## 05.02 — Issue run tickets bound to gate epochs and exact inputs
+
+### Completion recorded 2026-10-04T04:50:19+00:00
+
+Canonical task: [05.02](TASKS.md#todo-05-02). Recorded at HEAD `f0f4f249b54783315acd988344507fc9871bc91e`.
+
+<!-- task-completion: 05.02 cycle=83a3c1be3f044172860c05b72482bded 74585d6c2457f2b9a52e64a800c3b898e74ecd0dfe3d7994136c35f360467a89 -->
+Implemented 05.02 — Issue run tickets bound to gate epochs and exact inputs.
+
+Implementation
+
+Added `domain/tickets.py`. `Ticket` captures the qualification, candidate, gate
+instance, current epoch, gate contract, input projection, the exact selected
+results named by consumed edges, environment facts and the request digest.
+`issue_ticket` leaves the qualification unchanged, returns the original ticket
+for an exact retry, conflicts on a reused ID with a different request, refuses
+unbindable consumed prerequisites and closed cases, and records a `started`
+attempt event. `record_ticket_result` builds the result from the ticket's own
+epoch, inputs, contract and prerequisites and records it through the shared
+recorder, which never selects a pre-reset epoch; unknown tickets are refused.
+`attempt_event` records interruptions and cancellations separately from
+results. Cases now hold tickets and attempt events, persisted by the case store
+and the codec. Documented in doc/cases.md.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a, CPython 3.14.5.
+The exact harness command is retained in verification/05.02/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_qualification_tickets, test_qualification_cases,
+test_candidate_refresh, test_domain_contracts, test_graph_contracts and the
+public architecture command: exit 0; all 67 expected, discovered and executed
+methods passed (7 new), none missing or unexpected; inputs and tracker files
+unchanged. Report SHA-256:
+b9874f7d710a0e65401092f2b502bf53eeb19bd379f240426190a1780e3b2b33.
+
+`tools/run_domain_checks.py --output-dir verification/05.02/domain-regression-001`:
+exit 0 with all 12 invariant mutations detected. Report SHA-256:
+e9a1192c393a2d28488de467abcc2b06085c41e141701b62c572b069111b74c9.
+
+Rows: a ticket matching the gate's epoch, contract and projection while the
+gate stays missing and the qualification unchanged; a reset between start and
+finish, after which the late pass is retained but not selected and only a new
+epoch-1 ticket clears; two concurrent attempts finishing in reverse order with
+the later failure on identical inputs blocking clearance; consumed
+prerequisites bound at issue and the dependent result staling when the
+prerequisite is superseded; exact retries, conflicting reuse, unknown tickets
+and gates, and closed cases; interruption recorded without a result; and
+tickets and events persisted and reloaded.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+Ticket issue and result recording are pure case-book transitions; callers
+persist them with save_cases. Evidence attachment to results is 05.03 and the
+runner that issues tickets is 10.x. Only this interpreter and platform were
+executed. No acceptance criterion was weakened.
+<!-- /task-completion: 05.02 cycle=83a3c1be3f044172860c05b72482bded 74585d6c2457f2b9a52e64a800c3b898e74ecd0dfe3d7994136c35f360467a89 -->
+

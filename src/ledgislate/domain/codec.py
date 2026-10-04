@@ -17,12 +17,13 @@ from .identity import TypedID, parse_id
 from .policy import (GateChange, GateRevision, Narrowing, PolicyChange, PolicyRefresh,
                      PolicySnapshot, ScopeDecision)
 from .population import ProfileInstance, ProfilePopulation
+from .tickets import Ticket
 
 _TYPES = {cls.__name__: cls for cls in (
     Candidate, Gate, Projection, Qualification, ResetEvent, Result, Selection, Edge, Graph,
     ProfileInstance, ProfilePopulation, GateRevision, PolicySnapshot, PolicyChange, GateChange,
     Narrowing, PolicyRefresh, ScopeDecision, InputContract, EvidencePolicy, CapturedCandidate,
-    Inventory, InventoryEntry, Provenance)}
+    Inventory, InventoryEntry, Provenance, Ticket)}
 
 
 def encode(value: object) -> object:

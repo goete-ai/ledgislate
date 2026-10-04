@@ -13,7 +13,8 @@ A historical closed case is not reused as mutable current work. Start a successo
 case linked to its origin. Ordinary archival changes presentation/location, not
 result truth or retention permission.
 
-Task 05.01 implements [cases, selection and closure](cases.md).
+Task 05.01 implements [cases, selection and closure](cases.md); task 05.02 adds
+[run tickets and attempt events](cases.md#run-tickets-and-attempts).
 
 ## Attempts and outcomes
 
