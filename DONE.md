@@ -1441,3 +1441,69 @@ this engine. Interchange export/import and restore procedures are 17.03–17.04.
 Only APFS on macos-host-a was executed. No acceptance criterion was weakened.
 <!-- /task-completion: 02.06 cycle=e3e06e4b40344ce78ab534778c9c43ae 7d31e664b060a3031df95e5ddcb4426313e001bccc50318e42ff1558a8848058 -->
 
+<a id="todo-g02-1"></a>
+## G02.1 — Accept local publication, retry and coherent-read guarantees
+
+### Completion recorded 2026-10-04T04:03:59+00:00
+
+Canonical task: [G02.1](TASKS.md#todo-g02-1). Recorded at HEAD `767d613619d945c7a59be461fd3274ea547c9675`.
+
+<!-- task-completion: G02.1 cycle=21444f81602c481783e8537e8ce619e7 6379fdaa946f697113275ee1c1c8656ca5c59f8313e4119d507f16fc08136514 -->
+Complete only G02.1: Accept local publication, retry and coherent-read guarantees.
+
+Members 02.01 through 02.06 are complete in Queuetie with their own retained
+evidence. This gate adds tests/test_storage_gate.py and doc/storage-gate.md; it
+changes no runtime code.
+
+Integrated scenario
+
+One scenario runs real processes against one state root on a real filesystem.
+Five writer processes submit distinct requests at once and lock losers are
+retried until all publish: the result is one gap-free verified history with each
+request exactly once and literal expected projections. New processes retrying
+three of the requests receive the original receipts with no checkpoint reached
+and an unchanged directory listing. A writer is then killed with SIGKILL
+immediately before root replacement: a snapshot still shows the complete
+previous generation with the intent listed as pending, another request's
+submission and a direct publish both conflict without finishing that attempt,
+a separate process recovers it explicitly (roll_forward), the killed request's
+retry is a replay and the blocked request then publishes. With every directory
+mode 0500, inspection returns the same generation with an identical listing and
+a write attempt fails as storage_failure. A backup reproduces the generation;
+overwriting a current projection with a claim of success yields a non-coherent
+snapshot, no usable value and a refused backup.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5. The exact harness command is retained in
+verification/G02.1/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_storage_gate, test_storage_versions,
+test_storage_snapshots, test_storage_recovery, test_storage_publication,
+test_storage_files, test_storage_identity and the public architecture command:
+exit 0; all 134 expected, discovered and executed methods passed, none missing,
+unexpected or skipped; inputs and tracker files unchanged. Report SHA-256:
+c9934a49ed02d97b2f01d2ffa7e0b571c508b2cca7b7ea9cae99c38390fd3f8f.
+
+`python3 -B tools/run_domain_checks.py --output-dir verification/G02.1/domain-regression-001`:
+exit 0 with all 12 invariant mutations detected. Report SHA-256:
+131abdb8d5bd53688fcb0c76409d23e6549369d02112977337a5da479163494e.
+
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+One earlier developer run of the new scenario errored in the test's own
+sorting of identities; it ran outside the harness and was not retained.
+
+Scope and limitations
+
+The concurrent-writer step starts five processes together but does not force
+them to overlap; forced contention is established by the barrier rows in
+test_storage_recovery and test_storage_snapshots, which this run includes.
+SIGKILL ends a process, not the machine: power loss and device sync honesty are
+not observable here. Only APFS on macos-host-a and one interpreter were
+executed; no installed-wheel row was run. The store holds caller-supplied
+projections; qualification semantics over it arrive with 05.x. The full-suite
+failures that predate this work (recorded under 01.04) are unchanged. No later
+sequence is completed by this gate.
+<!-- /task-completion: G02.1 cycle=21444f81602c481783e8537e8ce619e7 6379fdaa946f697113275ee1c1c8656ca5c59f8313e4119d507f16fc08136514 -->
+

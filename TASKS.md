@@ -283,7 +283,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-g02-1"></a>
 
-- [ ] **G02.1 — Accept local publication, retry and coherent-read guarantees**
+- [x] **G02.1 — Accept local publication, retry and coherent-read guarantees**
 
 <!-- task: {"requires": [], "after": [], "priority": 39, "unit": null} -->
 

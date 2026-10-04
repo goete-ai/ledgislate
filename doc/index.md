@@ -46,6 +46,7 @@ Start with pitch, vision, glossary and architecture. Read reset, invalidation an
 - [State roots and filesystem primitives](state-files.md)
 - [Storage, publication and recovery](storage-and-recovery.md)
 - [Storage format, upgrades and backups](storage-versions.md)
+- [Storage sequence gate](storage-gate.md)
 - [Verification strategy](testing.md)
 - [Verification environments](verification-environments.md)
 - [Reusable verification harness](verification-harness.md)

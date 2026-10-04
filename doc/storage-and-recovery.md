@@ -40,6 +40,7 @@ task 02.03 implements [generation publication](publication.md) with the layout
 it actually uses. Task 02.04 adds [request identity, diagnosis and recovery](recovery.md) and
 task 02.05 adds [read-only snapshots, verification and rebuild](snapshots.md).
 Task 02.06 adds [format admission, upgrades and backups](storage-versions.md).
+[G02.1](storage-gate.md) accepts their integration.
 
 ## Logical publication protocol
 
