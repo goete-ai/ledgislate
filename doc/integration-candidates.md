@@ -21,8 +21,8 @@ different action outcomes:
 - `fast-forward`: the source tree, allowed only when the destination is an
   ancestor of the source, otherwise a conflict.
 
-`merge-tree` writes tree objects but never touches refs, the index or the
-working tree. A conflicted merge leaves the inventory incomplete and names the
+`merge-tree` writes tree objects (refreshing the timestamps of ones that already
+exist) but never touches refs, the index or the working tree. A conflicted merge leaves the inventory incomplete and names the
 conflicted paths, so the result is unknown rather than guessed. Unrelated
 histories are unsupported.
 

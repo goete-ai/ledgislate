@@ -413,7 +413,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-g03-1"></a>
 
-- [ ] **G03.1 — Accept immutable candidate and input-domain capture**
+- [x] **G03.1 — Accept immutable candidate and input-domain capture**
 
 <!-- task: {"requires": [], "after": [], "priority": 49, "unit": null} -->
 

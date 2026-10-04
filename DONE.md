@@ -2450,3 +2450,65 @@ commit and on colliding derived capture IDs, which now use a hash. No
 acceptance criterion was weakened.
 <!-- /task-completion: 03.07 cycle=3885ccb140864e3bb293c6d671eec732 51288ee5f26b8b481c3bbd0183debdba1d09d4a5a24b32f7ecbfb3678fd83c24 -->
 
+<a id="todo-g03-1"></a>
+## G03.1 — Accept immutable candidate and input-domain capture
+
+### Completion recorded 2026-10-04T04:48:20+00:00
+
+Canonical task: [G03.1](TASKS.md#todo-g03-1). Recorded at HEAD `29cfb6b8209011b1b390f3c7ab773e81379f5893`.
+
+<!-- task-completion: G03.1 cycle=e3c85e77428645db9959f6c242b3d8ec 6354413d116b35617bca5f5bd79f70e63a44d82f3345381788dd5c589645a1bb -->
+Complete only G03.1: Accept immutable candidate and input-domain capture.
+
+Members 03.01 through 03.07 are complete in Queuetie with their own retained
+evidence. This gate adds tests/test_candidate_gate.py and
+doc/candidate-gate.md and clarifies doc/integration-candidates.md; it changes
+no runtime code.
+
+Integrated scenario
+
+In a real repository with a linked worktree, a partially staged edit, an
+unstaged edit and an untracked file: one repository and two worktrees are
+registered with shared repository and distinct worktree identities; staged
+(through the adapter registry), workspace snapshot, branch, merge integration,
+file-set snapshot and artifact candidates are captured; all six differ by kind,
+content and context, staged and on-disk bytes of the same file differ, and the
+untracked file appears only in the workspace candidate that declared it; the
+staged and workspace candidates materialize with exactly their captured bytes;
+an observed file set cannot be materialized, a kind without an adapter is
+refused, and consistency levels are reported as immutable or observation.
+
+Failed attempt
+
+verification/G03.1/attempt-001: exit 1, 91 of 92 passed. The gate scenario
+compared the entire repository listing after integration capture, and
+`git merge-tree --write-tree` had refreshed the timestamp of an existing tree
+object. That is expected behaviour of the documented object writes, not a
+ref, index or working-tree change. The check now excludes the object store and
+the documentation states the timestamp refresh. Report SHA-256:
+b60e1b32781ec60daf7ddfc00dd56c260a2de1d9dd9887caa4b7b5374f904439. An earlier
+development run also showed that a branch and a fast-forwardable merge share an
+inventory; the scenario now asserts distinctness by kind, content and context.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5, Git 2.54.0. Exact harness commands are retained beside each attempt.
+
+verification/G03.1/attempt-002: `tools/run_checks.py` over test_candidate_gate,
+all candidate modules, test_qualification_cases and the public architecture
+command: exit 0; all 92 expected, discovered and executed methods passed, none
+missing or unexpected; inputs and tracker files unchanged. Report SHA-256:
+ca8b4ae9d95c8458c32b16ae6dca7f9bfa27fd974690d5efa696b26a96e244e5.
+
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+Non-UTF-8 names and case collisions cannot be created on APFS and remain Linux
+rows for 20.01. Integration capture writes tree objects into the repository's
+object store by design. Only one Git version, platform and interpreter were
+executed; no installed-wheel row was run. No later sequence is completed by
+this gate.
+<!-- /task-completion: G03.1 cycle=e3c85e77428645db9959f6c242b3d8ec 6354413d116b35617bca5f5bd79f70e63a44d82f3345381788dd5c589645a1bb -->
+
