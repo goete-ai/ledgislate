@@ -333,7 +333,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-03-03"></a>
 
-- [ ] **03.03 — Capture complete staged commit candidates without modifying the real index**
+- [x] **03.03 — Capture complete staged commit candidates without modifying the real index**
 
 <!-- task: {"requires": ["03.02", "02.05"], "after": [], "priority": 40, "unit": null} -->
 

@@ -1634,3 +1634,74 @@ was executed. Candidate capture is 03.03 onward. No acceptance criterion was
 weakened.
 <!-- /task-completion: 03.02 cycle=aeca2b097c1f48fea686570d00b591dc 0a6428942103cfadf77730674894cfca9a802c499c07628647cc64e89cb7ab89 -->
 
+<a id="todo-03-03"></a>
+## 03.03 — Capture complete staged commit candidates without modifying the real index
+
+### Completion recorded 2026-10-04T04:17:59+00:00
+
+Canonical task: [03.03](TASKS.md#todo-03-03). Recorded at HEAD `8d6cdb0dbeca4a188b3a504ba26a340e1317aea1`.
+
+<!-- task-completion: 03.03 cycle=caa902a95b9a4387b68e40f108d6d841 f1b5bfbc7393df8e507ae789aad60b608499fd7593eff95fabf77d2217019cd0 -->
+Implemented 03.03 — Capture complete staged commit candidates without modifying the real index.
+
+Implementation
+
+Added `adapters/git/staged.py` with `capture_staged` and `StagedCommitAdapter`
+(`git.commit`, capture only). The selected index (default or explicit
+alternate) is listed with `git ls-files -z --stage --debug --sparse`; entries
+become an exact inventory (path bytes, mode, object-format-tagged IDs), and the
+tree ID is computed in-process with Git's tree format and ordering, so no
+object is written. Context records the tree and expected parents (HEAD, plus
+MERGE_HEAD when merging); facts record Git directory, index, HEAD state, ref,
+skip-worktree count and intent-to-add paths. Unmerged entries raise a conflict;
+unsupported modes and bare repositories are unsupported; intent-to-add entries
+are excluded like Git excludes them; sparse directory entries are expanded with
+`git ls-tree` instead of letting Git expand the index; missing blobs found by
+`cat-file --batch-check` make the inventory incomplete. Discovery's Git runner
+now sets GIT_NO_LAZY_FETCH and accepts stdin. Documented in doc/staged-capture.md.
+
+Defects found by this item's verification
+
+Comparing full repository listings showed that letting `git ls-files` expand a
+sparse index refreshed the timestamps of existing tree objects; capture now
+uses `--sparse` and expands sparse directories itself. The same comparison
+exposed detached automatic Git maintenance from fixture commits repacking
+objects during the check; the Git fixtures now disable maintenance.auto and
+gc.auto. A stray test-only directory outside the sparse cone was removed.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5, Git 2.54.0. The exact harness command is retained in
+verification/03.03/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_candidate_staged, test_candidate_discovery,
+test_candidate_contracts and the public architecture command (with
+`--require-command git`): exit 0; all 48 expected, discovered and executed
+methods passed (12 new), none missing, unexpected or unavailable; inputs and
+tracker files unchanged. Report SHA-256:
+d43d1e5576ea888badffef61f9275d6171794b69c246d016b27decbf3473397b.
+
+Every capture row asserts the real index bytes, the index timestamp and the
+complete listing (paths, types, sizes, timestamps) of the repository are
+unchanged, and compares the tree with real `git write-tree` run on a copy of
+the index (`--missing-ok` for the missing-object row). Rows: staged versus
+unstaged divergence with untracked files present; deletion, executable bit and
+file-to-symlink change; intent-to-add; sparse checkout and a collapsed sparse
+index giving identical inventories and tree; an unmerged merge refused with the
+conflicted file untouched; a resolved in-progress merge with both parents;
+unborn repository; explicit alternate index; a deleted blob reported as unknown
+without being fetched; a newline path and a non-UTF-8 path; a gitlink; SHA-256;
+and capture through the adapter registry with other kinds unsupported.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+Only the default commit mode (the whole index) is captured; `-a`, pathspec and
+`--only` modes are 12.01. This APFS volume refuses non-UTF-8 file names, so
+that path was placed in the index directly with `update-index --index-info`.
+Unavailability is checked for blobs, not for trees, which are recomputed.
+Only one Git version on one platform was executed. No acceptance criterion was
+weakened.
+<!-- /task-completion: 03.03 cycle=caa902a95b9a4387b68e40f108d6d841 f1b5bfbc7393df8e507ae789aad60b608499fd7593eff95fabf77d2217019cd0 -->
+

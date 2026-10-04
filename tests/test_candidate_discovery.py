@@ -44,7 +44,12 @@ class GitFixture(unittest.TestCase):
                     "GIT_AUTHOR_NAME": "T", "GIT_AUTHOR_EMAIL": "t@example.invalid",
                     "GIT_COMMITTER_NAME": "T", "GIT_COMMITTER_EMAIL": "t@example.invalid",
                     "GIT_AUTHOR_DATE": "2026-01-01T00:00:00Z",
-                    "GIT_COMMITTER_DATE": "2026-01-01T00:00:00Z"}
+                    "GIT_COMMITTER_DATE": "2026-01-01T00:00:00Z",
+                    # Detached automatic maintenance would repack objects while a
+                    # test compares directory listings; fixtures turn it off.
+                    "GIT_CONFIG_COUNT": "2", "GIT_CONFIG_KEY_0": "maintenance.auto",
+                    "GIT_CONFIG_VALUE_0": "false", "GIT_CONFIG_KEY_1": "gc.auto",
+                    "GIT_CONFIG_VALUE_1": "0"}
         patcher = mock.patch.dict(os.environ, self.env, clear=True)
         patcher.start()
         self.addCleanup(patcher.stop)

@@ -49,19 +49,22 @@ def git_environment(index_file: str | None = None) -> dict[str, str]:
     """A child environment without inherited Git location overrides."""
     environment = {name: value for name, value in os.environ.items()
                    if name not in _LOCATION_OVERRIDES}
-    environment.update(GIT_OPTIONAL_LOCKS="0", LC_ALL="C", GIT_TERMINAL_PROMPT="0")
+    # No optional index refresh, no prompts and no fetching of missing objects.
+    environment.update(GIT_OPTIONAL_LOCKS="0", LC_ALL="C", GIT_TERMINAL_PROMPT="0",
+                       GIT_NO_LAZY_FETCH="1")
     if index_file is not None:
         environment["GIT_INDEX_FILE"] = index_file
     return environment
 
 
 def run_git(arguments: tuple[str, ...], cwd: Path, *, index_file: str | None = None,
-            git: str = "git", check: bool = True) -> subprocess.CompletedProcess:
+            git: str = "git", check: bool = True,
+            stdin: bytes | None = None) -> subprocess.CompletedProcess:
     """Run one explicit Git command with bytes output and no shell."""
     try:
         result = subprocess.run([git, *arguments], cwd=cwd, env=git_environment(index_file),
                                 capture_output=True, timeout=_TIMEOUT, check=False,
-                                stdin=subprocess.DEVNULL)
+                                input=stdin if stdin is not None else b"")
     except FileNotFoundError:
         raise UnsupportedCapability(f"Git executable is unavailable: {git}") from None
     except (OSError, subprocess.TimeoutExpired) as error:

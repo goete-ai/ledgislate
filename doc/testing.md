@@ -288,6 +288,16 @@ not a skip, if unsupported), alternate indexes, separate Git directories, bare
 repositories, clones with identical remotes, copies, moved and replaced
 directories. See [repositories](repositories.md).
 
+Task 03.03 adds `test_candidate_staged`. Each capture is checked against real
+`git write-tree` run on a copy of the index, and the real index bytes, its
+timestamp and the full repository listing must be unchanged afterwards. Rows
+cover partial staging, deletions, mode and type changes, intent-to-add,
+sparse checkout with and without a sparse index, unmerged and merging indexes,
+unborn repositories, alternate indexes, missing objects, newline and non-UTF-8
+paths, gitlinks and SHA-256. Git fixtures disable automatic maintenance, which
+otherwise repacks objects in the background while listings are compared.
+See [staged capture](staged-capture.md).
+
 ## Identity and envelope checks
 
 Task 02.01 adds `test_storage_identity`. Literal byte and digest fixtures cover
