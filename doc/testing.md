@@ -271,3 +271,12 @@ record immutability, envelope round trips, unknown schema versions, retries,
 reused operation IDs, identity collisions and reference resolution. See
 [identities and records](identities-and-records.md). These pure rows do not
 exercise files, locks or recovery, which belong to 02.02–02.04 and G02.1.
+
+## State file checks
+
+Task 02.02 adds `test_storage_files`, which runs against a real temporary
+filesystem: actual permission denials, FIFOs, devices, symbolic links, exchanged
+files, absent and substituted locks, and `flock` contention. Disk-full and I/O
+errors are real `OSError`s injected at the `FileOps` call seam. Every test also
+compares the process's open descriptors before and after. See
+[state files](state-files.md). Publication and crash recovery remain 02.03–02.04.

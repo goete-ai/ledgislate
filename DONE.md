@@ -975,3 +975,71 @@ that predate this work (recorded under 01.04) are unchanged and unrelated.
 No acceptance criterion was deferred or weakened.
 <!-- /task-completion: 02.01 cycle=ecf86327e43147618a82e7a15f3536cd 2272c25f1137d4ff855b686a69439b488c4425260866d261c636eafa1b30c0cb -->
 
+<a id="todo-02-02"></a>
+## 02.02 — Admit state paths and implement filesystem durability primitives
+
+### Completion recorded 2026-10-04T00:50:53+00:00
+
+Canonical task: [02.02](TASKS.md#todo-02-02). Recorded at HEAD `177e5740013e8991ec7308d7820df684e684565a`.
+
+<!-- task-completion: 02.02 cycle=644d577152534e4fb55151c015d4663b 40b2885106ac2cac19b53d1553018fd93789f1cc45916e7e19855ddbd5848745 -->
+Implemented 02.02 — Admit state paths and implement filesystem durability primitives.
+
+Implementation
+
+Added `storage/files.py`. `create_root` makes a private 0700 state directory and
+its stable empty lock file and never adopts an existing path; `admit_root`
+inspects an existing root without modifying it and requires an ordinary,
+user-owned directory not writable by others. A root inside a supplied source
+root is refused by default; the explicit override also requires the relative
+path in the candidate exclusions and returns a visible warning. `read_regular`
+rejects symbolic links, FIFOs, devices and directories before opening, opens
+without blocking, proves the descriptor is the inspected inode and detects a
+change during the read; it creates no file. `write_durable` writes a synced
+private temporary file, publishes by exclusive hard link or atomic replacement
+and syncs the directory; every failed open, write, sync, link, rename or
+directory sync raises `StorageFailure` and removes the temporary file.
+`acquire_writer_lock` takes a non-waiting exclusive flock on the existing lock
+file, never creates or unlinks it, and refuses a substituted or replaced inode.
+`guarantees()` names the primitives used (F_FULLFSYNC where available) and the
+environments left unverified. Added `StorageFailure` (`storage_failure`).
+Documented in doc/state-files.md with index, storage, testing, API and README notes.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS temporary
+directory), CPython 3.14.5, as an unprivileged user. The exact harness command
+is retained in verification/02.02/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_storage_files, test_storage_identity and the
+public architecture command: exit 0; all 64 expected, discovered and executed
+methods passed (30 new), none missing or unexpected, inputs and tracker files
+unchanged. Report SHA-256:
+ad72e78a22007e07589af5b8c8cd75d18c10997cfc9c41a2a1f76069ef6a7250.
+
+The 30 new methods use real chmod permission denials for root creation, reads
+and writes; real FIFOs, /dev/null, symbolic links and directories; files
+exchanged between inspection and open; absent, FIFO, symlinked and replaced
+lock files; real flock contention; and read-only inspection of a read-only root
+and of a root without a lock, comparing complete directory listings before and
+after. ENOSPC, EDQUOT, EIO, EACCES and ENOLCK are real OSErrors injected at the
+FileOps call seam for open, write, file sync, link, replace, directory sync,
+mkdir and flock. Every test compares /dev/fd before and after, and injected
+cases also compare opened against closed descriptors.
+
+`python3 -B tools/run_domain_checks.py --output-dir verification/02.02/domain-regression-001`:
+exit 0 with all 12 invariant mutations detected (errors.py changed). Report SHA-256:
+5dc1b04f5144c62a174d3e3a590358acd7001207701d64c007396461b583c6e2.
+
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+Low-space behaviour was exercised by injected ENOSPC/EDQUOT errors, not by
+filling a real volume. Only APFS on macos-host-a was executed; Linux, other
+filesystems and network mounts remain release-matrix rows (20.01). Whether the
+storage device honours a sync cannot be observed by a test. Generation
+publication, pending intents and recovery remain 02.03–02.04 and G02.1.
+No acceptance criterion was deferred or weakened.
+<!-- /task-completion: 02.02 cycle=644d577152534e4fb55151c015d4663b 40b2885106ac2cac19b53d1553018fd93789f1cc45916e7e19855ddbd5848745 -->
+

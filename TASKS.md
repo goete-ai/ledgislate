@@ -203,7 +203,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-02-02"></a>
 
-- [ ] **02.02 — Admit state paths and implement filesystem durability primitives**
+- [x] **02.02 — Admit state paths and implement filesystem durability primitives**
 
 <!-- task: {"requires": ["02.01"], "after": [], "priority": 30, "unit": null} -->
 

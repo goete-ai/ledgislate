@@ -1,0 +1,415 @@
+"""Admitted state roots and the filesystem primitives publication is built from.
+
+Every function here either completes and says so or raises; none reports
+success after a failed write, sync or rename. Reads never create a lock, a
+cache or any other file. The writer lock is an existing, stable regular file
+that is locked in place and never unlinked. These primitives promise coherent
+behaviour to cooperating local processes, not safety against a hostile user.
+"""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+import errno
+import fcntl
+import os
+from pathlib import Path
+import stat
+import sys
+
+from ledgislate.domain.errors import Conflict, InvalidRequest, StorageFailure
+
+LOCK_NAME = "lock"
+_TEMP_PREFIX = ".tmp-"
+Checkpoint = Callable[[str], None]
+
+
+@dataclass(frozen=True, slots=True)
+class Guarantees:
+    """What this platform's primitives are relied on to provide."""
+
+    platform: str
+    file_sync: str
+    directory_sync: str
+    exclusive_publish: str
+    unverified: tuple[str, ...]
+
+
+def guarantees() -> Guarantees:
+    """Describe the primitives in use; this is a statement, not a probe."""
+    full = hasattr(fcntl, "F_FULLFSYNC")
+    return Guarantees(
+        sys.platform,
+        "F_FULLFSYNC" if full else "fsync",
+        "fsync on the containing directory",
+        "hard link to a new name fails if the name exists",
+        ("network and FUSE filesystems", "storage that acknowledges writes it has not persisted",
+         "noncooperating processes changing the state root"))
+
+
+class FileOps:
+    """The operating-system calls used below, replaceable for failure injection."""
+
+    open = staticmethod(os.open)
+    close = staticmethod(os.close)
+    write = staticmethod(os.write)
+    read = staticmethod(os.read)
+    replace = staticmethod(os.replace)
+    link = staticmethod(os.link)
+    unlink = staticmethod(os.unlink)
+    mkdir = staticmethod(os.mkdir)
+    lstat = staticmethod(os.lstat)
+    fstat = staticmethod(os.fstat)
+    flock = staticmethod(fcntl.flock)
+
+    @staticmethod
+    def sync_file(descriptor: int) -> None:
+        # macOS fsync leaves data in the drive cache; F_FULLFSYNC flushes it.
+        if hasattr(fcntl, "F_FULLFSYNC"):
+            try:
+                fcntl.fcntl(descriptor, fcntl.F_FULLFSYNC)
+                return
+            except OSError as error:
+                if error.errno not in (errno.ENOTSUP, errno.EINVAL, errno.ENOTTY):
+                    raise
+        os.fsync(descriptor)
+
+    @staticmethod
+    def sync_directory(descriptor: int) -> None:
+        os.fsync(descriptor)
+
+
+_OS = FileOps()
+
+
+def _failure(action: str, path: object, error: OSError) -> StorageFailure:
+    return StorageFailure(f"cannot {action} {path}: {error.strerror or error}")
+
+
+def _close(ops: FileOps, descriptor: int) -> None:
+    try:
+        ops.close(descriptor)
+    except OSError:
+        pass  # The descriptor is released either way; the caller reports its own error.
+
+
+def _directory(path: Path, ops: FileOps, action: str) -> int:
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+    try:
+        return ops.open(path, flags)
+    except OSError as error:
+        if error.errno in (errno.ELOOP, errno.ENOTDIR):
+            raise InvalidRequest(f"{path} is not an ordinary directory") from None
+        raise _failure(action, path, error) from None
+
+
+def sync_directory(path: Path, *, ops: FileOps = _OS) -> None:
+    """Persist a directory's entries; a failed sync is a failure."""
+    descriptor = _directory(Path(path), ops, "open directory")
+    try:
+        ops.sync_directory(descriptor)
+    except OSError as error:
+        raise _failure("sync directory", path, error) from None
+    finally:
+        _close(ops, descriptor)
+
+
+@dataclass(frozen=True, slots=True)
+class StateRoot:
+    """An admitted state directory and the conditions it was admitted under."""
+
+    path: Path
+    device: int
+    inode: int
+    inside_source: Path | None = None
+    warnings: tuple[str, ...] = ()
+
+
+def _resolved(path: object, label: str) -> Path:
+    if not isinstance(path, (str, Path)) or not str(path):
+        raise InvalidRequest(f"{label} must be a filesystem path")
+    path = Path(path)
+    if not path.is_absolute():
+        raise InvalidRequest(f"{label} must be an absolute path")
+    try:
+        # Resolve the parent only: the final component itself must not be a link.
+        return path.parent.resolve(strict=True) / path.name
+    except OSError as error:
+        raise _failure("resolve", path.parent, error) from None
+
+
+def _placement(path: Path, source_roots: tuple, allow_inside_source: bool,
+               candidate_excludes: tuple) -> tuple[Path | None, tuple[str, ...]]:
+    for source in source_roots:
+        try:
+            source = Path(source).resolve(strict=True)
+        except OSError as error:
+            raise _failure("resolve source root", source, error) from None
+        if path != source and source not in path.parents:
+            continue
+        if not allow_inside_source:
+            raise InvalidRequest(
+                f"state root {path} is inside source root {source}; choose a location outside "
+                "the candidate tree or pass an explicit override")
+        relative = path.relative_to(source).as_posix()
+        if relative == "." or relative not in candidate_excludes:
+            raise InvalidRequest(
+                f"an inside-source state root must be excluded from candidates: {relative}")
+        return source, (
+            f"state root {relative} is inside source root {source}; it is excluded from "
+            "candidate inputs and its records cannot qualify themselves",)
+    return None, ()
+
+
+def _admit(path: Path, info: os.stat_result) -> None:
+    if not stat.S_ISDIR(info.st_mode):
+        raise InvalidRequest(f"state root {path} is not an ordinary directory")
+    if info.st_uid != os.geteuid():
+        raise InvalidRequest(f"state root {path} is not owned by the current user")
+    if stat.S_IMODE(info.st_mode) & 0o022:
+        raise InvalidRequest(f"state root {path} is writable by other users")
+
+
+def admit_root(path: object, *, source_roots: tuple = (), allow_inside_source: bool = False,
+               candidate_excludes: tuple[str, ...] = (), ops: FileOps = _OS) -> StateRoot:
+    """Admit an existing user-owned state directory without modifying anything."""
+    path = _resolved(path, "state root")
+    inside, warnings = _placement(path, source_roots, allow_inside_source, candidate_excludes)
+    try:
+        info = ops.lstat(path)
+    except OSError as error:
+        raise _failure("inspect state root", path, error) from None
+    _admit(path, info)
+    return StateRoot(path, info.st_dev, info.st_ino, inside, warnings)
+
+
+def create_root(path: object, *, source_roots: tuple = (), allow_inside_source: bool = False,
+                candidate_excludes: tuple[str, ...] = (), ops: FileOps = _OS) -> StateRoot:
+    """Create a private state directory and its stable lock file, durably.
+
+    This is the only operation that creates a lock. An existing directory is
+    never adopted here; initialization of an existing path is a conflict.
+    """
+    path = _resolved(path, "state root")
+    _placement(path, source_roots, allow_inside_source, candidate_excludes)
+    try:
+        ops.mkdir(path, 0o700)
+    except FileExistsError:
+        raise Conflict(f"state root {path} already exists") from None
+    except OSError as error:
+        raise _failure("create state root", path, error) from None
+    sync_directory(path.parent, ops=ops)
+    try:
+        descriptor = ops.open(path / LOCK_NAME,
+                              os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
+                              0o600)
+    except OSError as error:
+        raise _failure("create lock", path / LOCK_NAME, error) from None
+    try:
+        ops.sync_file(descriptor)
+    except OSError as error:
+        raise _failure("sync lock", path / LOCK_NAME, error) from None
+    finally:
+        _close(ops, descriptor)
+    sync_directory(path, ops=ops)
+    return admit_root(path, source_roots=source_roots, allow_inside_source=allow_inside_source,
+                      candidate_excludes=candidate_excludes, ops=ops)
+
+
+def _regular(path: Path, info: os.stat_result) -> None:
+    if stat.S_ISLNK(info.st_mode):
+        raise InvalidRequest(f"{path} is a symbolic link, not a regular state file")
+    if not stat.S_ISREG(info.st_mode):
+        raise InvalidRequest(f"{path} is a special file, not a regular state file")
+
+
+def _open_same(path: Path, flags: int, ops: FileOps, action: str) -> tuple[int, os.stat_result]:
+    """Open a regular file and prove the descriptor is the inspected inode.
+
+    The name is inspected without following links before any open, so a FIFO or
+    device is rejected instead of blocking, and a file exchanged between the
+    inspection and the open is detected by comparing identities.
+    """
+    try:
+        before = ops.lstat(path)
+    except OSError as error:
+        raise _failure(action, path, error) from None
+    _regular(path, before)
+    try:
+        descriptor = ops.open(path, flags | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    except OSError as error:
+        if error.errno == errno.ELOOP:
+            raise InvalidRequest(f"{path} is a symbolic link, not a regular state file") from None
+        raise _failure(action, path, error) from None
+    try:
+        opened = ops.fstat(descriptor)
+        _regular(path, opened)
+        if (opened.st_dev, opened.st_ino) != (before.st_dev, before.st_ino):
+            raise Conflict(f"{path} was exchanged while it was being opened")
+    except BaseException:
+        _close(ops, descriptor)
+        raise
+    return descriptor, opened
+
+
+def read_regular(path: object, *, limit: int | None = None, ops: FileOps = _OS) -> bytes:
+    """Read one stable regular file completely, creating nothing."""
+    path = Path(path)
+    descriptor, opened = _open_same(path, os.O_RDONLY, ops, "read")
+    try:
+        if limit is not None and opened.st_size > limit:
+            raise InvalidRequest(f"{path} exceeds the {limit}-byte limit")
+        chunks = []
+        while True:
+            try:
+                chunk = ops.read(descriptor, 1 << 20)
+            except OSError as error:
+                raise _failure("read", path, error) from None
+            if not chunk:
+                break
+            chunks.append(chunk)
+        data = b"".join(chunks)
+        after = ops.fstat(descriptor)
+        if (len(data) != after.st_size or after.st_size != opened.st_size
+                or after.st_mtime_ns != opened.st_mtime_ns):
+            raise Conflict(f"{path} changed while it was being read")
+        return data
+    finally:
+        _close(ops, descriptor)
+
+
+def _plain_name(name: object) -> str:
+    if (not isinstance(name, str) or not name or name in (".", "..") or "/" in name
+            or "\x00" in name or name.startswith(_TEMP_PREFIX)):
+        raise InvalidRequest(f"invalid state file name: {name!r}")
+    return name
+
+
+def write_durable(directory: object, name: str, data: bytes, *, replace: bool = False,
+                  token: str, ops: FileOps = _OS, checkpoint: Checkpoint | None = None) -> None:
+    """Write a complete synced file, then publish it under its final name.
+
+    With `replace=False` the name must not exist: publication is an exclusive
+    hard link, so an existing file is a conflict and is left untouched. With
+    `replace=True` the name is atomically replaced. Either way a reader sees the
+    whole old content, the whole new content or no file. `token` makes the
+    temporary name unique to the caller's operation. On failure the temporary
+    file is removed, the final name is not reported as written and an error is
+    raised. `checkpoint` is called at named points for failure injection.
+    """
+    directory, name = Path(directory), _plain_name(name)
+    if not isinstance(data, bytes):
+        raise InvalidRequest("state files are written from exact bytes")
+    if not isinstance(token, str) or not token.isalnum():
+        raise InvalidRequest("temporary file token must be alphanumeric")
+    hit = checkpoint or (lambda point: None)
+    temporary, final = directory / f"{_TEMP_PREFIX}{token}-{name}", directory / name
+    try:
+        descriptor = ops.open(
+            temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+    except FileExistsError:
+        raise Conflict(f"temporary file already exists: {temporary}") from None
+    except OSError as error:
+        raise _failure("create", temporary, error) from None
+    published = False
+    try:
+        try:
+            view = memoryview(data)
+            while view:
+                written = ops.write(descriptor, view)
+                if written <= 0:
+                    raise OSError(errno.EIO, "write made no progress")
+                view = view[written:]
+            hit("before:file-sync")
+            ops.sync_file(descriptor)
+            hit("after:file-sync")
+        except OSError as error:
+            raise _failure("write", temporary, error) from None
+        finally:
+            _close(ops, descriptor)
+        hit("before:publish")
+        try:
+            if replace:
+                ops.replace(temporary, final)
+            else:
+                ops.link(temporary, final)
+        except FileExistsError:
+            raise Conflict(f"state file already exists: {final}") from None
+        except OSError as error:
+            raise _failure("publish", final, error) from None
+        published = True
+        hit("after:publish")
+    finally:
+        if not published or not replace:
+            try:
+                ops.unlink(temporary)
+            except FileNotFoundError:
+                pass
+            except OSError as error:
+                if published:
+                    raise _failure("remove", temporary, error) from None
+    hit("before:directory-sync")
+    sync_directory(directory, ops=ops)
+    hit("after:directory-sync")
+
+
+@dataclass(slots=True)
+class WriterLock:
+    """A held exclusive lock on the root's stable lock file."""
+
+    path: Path
+    device: int
+    inode: int
+    _descriptor: int
+    _ops: FileOps
+
+    @property
+    def held(self) -> bool:
+        return self._descriptor >= 0
+
+    def release(self) -> None:
+        """Unlock by closing; the lock file itself is never removed."""
+        if self._descriptor >= 0:
+            descriptor, self._descriptor = self._descriptor, -1
+            _close(self._ops, descriptor)
+
+    def __enter__(self) -> "WriterLock":
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.release()
+
+
+def acquire_writer_lock(root: StateRoot, *, ops: FileOps = _OS) -> WriterLock:
+    """Take the exclusive writer lock without waiting and without creating it.
+
+    A missing lock means the root was not initialized; it is reported, not
+    created. The lock file must be a regular file that is still the same inode
+    under its name after the lock is taken.
+    """
+    if not isinstance(root, StateRoot):
+        raise InvalidRequest("locking requires an admitted state root")
+    path = root.path / LOCK_NAME
+    try:
+        ops.lstat(path)
+    except FileNotFoundError:
+        raise InvalidRequest(f"state root {root.path} has no lock; it is not initialized") from None
+    except OSError as error:
+        raise _failure("inspect lock", path, error) from None
+    descriptor, opened = _open_same(path, os.O_RDWR, ops, "open lock")
+    try:
+        try:
+            ops.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise Conflict(f"another writer holds the lock on {root.path}") from None
+        except OSError as error:
+            raise _failure("lock", path, error) from None
+        try:
+            current = ops.lstat(path)
+        except OSError as error:
+            raise _failure("inspect lock", path, error) from None
+        if (current.st_dev, current.st_ino) != (opened.st_dev, opened.st_ino):
+            raise Conflict(f"lock file {path} was replaced; refusing to lock a stale inode")
+    except BaseException:
+        _close(ops, descriptor)
+        raise
+    return WriterLock(path, opened.st_dev, opened.st_ino, descriptor, ops)

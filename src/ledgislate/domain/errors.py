@@ -41,3 +41,9 @@ class IntegrityFailure(LedgislateError):
     """Supplied bytes or records contradict their recorded identity."""
 
     code = "integrity_failure"
+
+
+class StorageFailure(LedgislateError):
+    """The local filesystem refused or could not complete a state operation."""
+
+    code = "storage_failure"
