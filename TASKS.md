@@ -431,7 +431,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-04-01"></a>
 
-- [ ] **04.01 — Stream message and regular-file evidence into owned objects**
+- [x] **04.01 — Stream message and regular-file evidence into owned objects**
 
 <!-- task: {"requires": ["02.03"], "after": [], "priority": 50, "unit": null} -->
 

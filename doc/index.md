@@ -20,6 +20,7 @@ Start with pitch, vision, glossary and architecture. Read reset, invalidation an
 - [Executable domain contracts](domain-contracts.md)
 - [Executable foundations sequence gate](foundations-gate.md)
 - [Evidence ownership, strength and availability](evidence.md)
+- [Message, stream and file evidence capture](evidence-capture.md)
 - [Optional execution capture](execution.md)
 - [Authored and machine file formats](format.md)
 - [Git integration contracts](git-integration.md)

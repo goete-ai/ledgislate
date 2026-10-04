@@ -304,6 +304,15 @@ the two passes; a same-bytes ABA rewrite; a concurrent writer thread; FIFOs and
 unreadable files; drift after a check; and Git working trees with untracked and
 ignored fixtures included only when declared. See [workspace capture](workspace-capture.md).
 
+## Evidence capture checks
+
+Task 04.01 adds `test_evidence_capture`: exact UTF-8 storage without
+normalization, invalid text, split multibyte chunks, empty-input policy,
+shared objects for identical bytes, interrupted and failing streams, size
+limits, a 64 MiB file read in bounded chunks, a file appended to while read,
+overwritten and deleted sources, refused special files and tampered objects.
+See [evidence capture](evidence-capture.md).
+
 ## Identity and envelope checks
 
 Task 02.01 adds `test_storage_identity`. Literal byte and digest fixtures cover

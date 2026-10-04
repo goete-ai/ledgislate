@@ -73,5 +73,7 @@ original only under an explicit policy. Hashing secrets does not ensure secrecy.
 No built-in adversarial isolation, encryption, credential service or compliance
 certification is promised.
 
+Task 04.01 implements [message, stream and file capture](evidence-capture.md).
+
 See [retention](retention.md), [execution](execution.md),
 [security](security.md) and [storage/recovery](storage-and-recovery.md).

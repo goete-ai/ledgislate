@@ -1768,3 +1768,64 @@ standard exclude rules. Only one platform was executed. No acceptance
 criterion was weakened.
 <!-- /task-completion: 03.04 cycle=4520778b13524172a72d9eff22039a10 94410a9cc894189f72d4c3c4622a69cb530c6c20da86d0367319d1af79b105b5 -->
 
+<a id="todo-04-01"></a>
+## 04.01 — Stream message and regular-file evidence into owned objects
+
+### Completion recorded 2026-10-04T04:23:36+00:00
+
+Canonical task: [04.01](TASKS.md#todo-04-01). Recorded at HEAD `a1d4e0e96bd4de06f8a1c115edd831c54951191d`.
+
+<!-- task-completion: 04.01 cycle=d317b56da5ce4555901a727b195a67f1 43acac8a99d52b6ee79ce833e1cb5b839a9320c97649120fbc6be35ba9d7856f -->
+Implemented 04.01 — Stream message and regular-file evidence into owned objects.
+
+Implementation
+
+Added `storage/evidence.py` with `capture_message`, `capture_stream` and
+`capture_file`. Each reads its input once in chunks of at most 1 MiB into a
+private temporary file in the object store, computing SHA-256 and size as it
+goes, then links the result into `objects/sha256/<digest>` without taking the
+writer lock. A capture record in `staging/` holds the capture ID, kind, object
+digest, size and provenance facts but never the payload. Identical bytes share
+one object while captures stay distinct. Messages are exact UTF-8 without
+normalization (invalid bytes and surrogates refused, checked incrementally
+across chunks); streams and files are bytes. Empty evidence needs explicit
+permission. Exceeding the size limit, read errors, interruption and disk
+failures remove the temporary file and raise. Files must be regular, the
+inspected inode, and unchanged in size and timestamps while read; source path,
+device, inode and modification time are recorded. `read_capture` verifies
+objects; `discard` removes staging records. Documented in doc/evidence-capture.md.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5. The exact harness command is retained in
+verification/04.01/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_evidence_capture, test_storage_publication,
+test_storage_files and the public architecture command: exit 0; all 64
+expected, discovered and executed methods passed (15 new), none missing or
+unexpected; inputs and tracker files unchanged. Report SHA-256:
+9113714853ffa20788f41e2a010f9fe474da5762e044d500ad60a70b0a09d179.
+
+Rows: a Unicode message stored byte-exactly with a record that does not contain
+the body; composed versus decomposed text giving different objects, a kept BOM,
+and five invalid inputs refused; UTF-8 split across chunks; empty message and
+stream refused unless allowed; identical bytes deduplicated across two captures
+with a reused capture ID conflicting; a binary stream; a stream failing with EIO
+and one interrupted with KeyboardInterrupt, each leaving no object, record or
+temporary file; a limit rejecting rather than truncating; injected ENOSPC on
+write, sync and link with descriptors closed; a source overwritten and deleted
+after capture with the captured bytes intact; a 64 MiB file read in chunks no
+larger than 1 MiB with its digest matching hashlib; a file appended to during
+the read discarded as a conflict; FIFO, symlink, directory, unreadable, missing
+and relative sources refused; tampered and deleted objects detected.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+Capture records are not yet published into a ledger generation; binding,
+pinning and reclamation of staged content are 04.03. A change to a file that
+restores its size and timestamps within the read cannot be detected. Only one
+platform was executed. No acceptance criterion was weakened.
+<!-- /task-completion: 04.01 cycle=d317b56da5ce4555901a727b195a67f1 43acac8a99d52b6ee79ce833e1cb5b839a9320c97649120fbc6be35ba9d7856f -->
+
