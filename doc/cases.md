@@ -134,3 +134,27 @@ that still finds the gate inapplicable reports not applicable again.
 `waived`, `not_applicable` or `unsatisfied`, with what satisfies it; waived and
 not-applicable gates are never reported as passed. `ready(...)` is true when
 every required gate is satisfied in one of those ways.
+
+## Readiness assessment
+
+Task 05.05 adds `domain.readiness.assess(book, case_id, now=..., evidence=...)`,
+the single readiness view of a case. For each gate it reports the selected
+outcome, its applicability, what satisfies it (`passed`, `waived`,
+`not_applicable` or `unsatisfied`), readiness, typed readiness and validity
+blocker edges, and reasons.
+
+- A gate's own satisfaction is a current, passing, validly certified selected
+  result, or a valid waiver or not-applicable decision.
+- `evidence` maps capture IDs to their current availability. A selected result
+  whose evidence is now withdrawn reports `withdrawn`, and one whose evidence is
+  otherwise unusable reports `unavailable`; neither satisfies its gate.
+- Readiness propagates through the frozen graph: a `requires` prerequisite may
+  be satisfied in any way, but a `consumes` prerequisite must have an actual
+  current result, because a decision certifies nothing a dependent could
+  consume. Reset or replacement of a consumed result stales dependents
+  transitively, while readiness-only dependents keep their own applicability and
+  unrelated gates are unaffected.
+- Aggregates list every active member instance of each definition and are
+  satisfied only when all are ready, recomputed on every assessment.
+- Gates with no runtime row are reported as missing and listed in
+  `missing_runtime`; omitting a prerequisite never satisfies it.

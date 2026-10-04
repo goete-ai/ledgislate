@@ -609,7 +609,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-05-05"></a>
 
-- [ ] **05.05 — Evaluate readiness, result dependencies and aggregate gates**
+- [x] **05.05 — Evaluate readiness, result dependencies and aggregate gates**
 
 <!-- task: {"requires": ["05.04", "01.03"], "after": [], "priority": 60, "unit": null} -->
 

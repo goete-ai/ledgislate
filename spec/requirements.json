@@ -371,6 +371,10 @@
         {
           "id": "tests/test_graph_contracts.py::GraphContracts.test_consumed_readiness_blocker_does_not_become_fictional_staleness",
           "scope": "Authored graph binding and independent readiness versus certification validity; durable lifecycle remains planned"
+        },
+        {
+          "id": "tests/test_qualification_readiness.py::Graphs.test_diamond_with_mixed_edges_and_unrelated_checks",
+          "scope": "Case-level readiness over stored results, decisions, current evidence and transitive consumes staleness"
         }
       ]
     },

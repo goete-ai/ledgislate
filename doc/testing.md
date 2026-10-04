@@ -336,6 +336,12 @@ expiry, revocation, reset clearing decisions, predicate facts invalidated by
 input changes and resets and re-established by fresh evaluation, stale policy
 revisions, widening as a scope narrowing, and persistence.
 
+Task 05.05 adds `test_qualification_readiness`: a 30-gate consumes chain staled
+transitively from a replaced middle result, a mixed-edge diamond after a reset
+with typed blockers and an unaffected unrelated gate, an unchanged readiness
+prerequisite, a waived prerequisite satisfying `requires` but not `consumes`,
+withdrawn and unavailable evidence, matrix aggregates, and missing rows.
+
 Task 03.06 adds `test_candidate_refresh` with real staged captures: results
 from different candidates judged against their own baselines over several
 refreshes and an exact revert, a shared-input change, a same-content no-op, a

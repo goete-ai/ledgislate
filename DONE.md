@@ -2698,3 +2698,64 @@ evaluated by the caller and recorded as facts. Only one platform was executed.
 No acceptance criterion was weakened.
 <!-- /task-completion: 05.04 cycle=8176f4abcc854664a8654f87a5522371 8bc5a771af41d18c969e779e479878189a95404ae878472713f434db8cd61063 -->
 
+<a id="todo-05-05"></a>
+## 05.05 — Evaluate readiness, result dependencies and aggregate gates
+
+### Completion recorded 2026-10-04T04:57:29+00:00
+
+Canonical task: [05.05](TASKS.md#todo-05-05). Recorded at HEAD `6b4c8a023e3c0134e4a609f45c598060f9bf1460`.
+
+<!-- task-completion: 05.05 cycle=e1d8297fc77943048bc929ea4eea2990 ebc6bce094b6d604a35223963732bf279b22ad6be26e5f1636453a4c547a4bd3 -->
+Implemented 05.05 — Evaluate readiness, result dependencies and aggregate gates.
+
+Implementation
+
+Added `domain/readiness.py` with `assess`, the single readiness view of a case.
+It re-checks the evidence of selected results against supplied current
+availabilities (withdrawn and unusable evidence mark results withdrawn or
+unavailable), runs the shared evaluator for applicability and transitive
+consumes staleness, combines each gate's own satisfaction (current passing
+certified result, or a valid waiver or not-applicable decision), and propagates
+readiness in graph order: `requires` accepts any satisfaction, `consumes`
+requires an actual current result. Each gate reports outcome, applicability,
+what satisfies it, readiness, typed readiness and validity blockers and
+reasons; aggregates list every active member instance per definition; missing
+runtime rows stay in the output. Documented in doc/cases.md; R15 crosswalk
+updated.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a, CPython 3.14.5.
+The exact harness command is retained in verification/05.05/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_qualification_readiness, the other
+qualification modules, test_graph_contracts, test_graph_analysis,
+test_domain_contracts and the public architecture command: exit 0; all 106
+expected, discovered and executed methods passed (7 new), none missing or
+unexpected; inputs and tracker files unchanged. Report SHA-256:
+87e36d71031f4f4377f621ad2f9f656e55e8ffb19a41ea557bb8033fecdc5de3.
+
+`tools/run_domain_checks.py --output-dir verification/05.05/domain-regression-001`:
+exit 0 with all 12 invariant mutations detected. Report SHA-256:
+eefec9aba12b78598f042fbe1923de636b3dd6445cfa52c5767e71ad21532c93.
+
+Rows: a 30-gate consumes chain where replacing the 11th result leaves earlier
+gates ready and stales every later gate; a diamond with consumes and requires
+edges after resetting its base, where the consumes branch and its dependent go
+stale, the requires branch keeps a current result but is blocked with the typed
+edge and reason, and an unrelated gate stays ready; a new prerequisite result
+on unchanged inputs leaving a requires dependent current; a waived prerequisite
+satisfying requires but blocking consumes with a typed reason; withdrawn and
+corrupt evidence removing satisfaction and staling a consumer, restored when
+evidence is available; a matrix aggregate unsatisfied until both instances pass
+and again after one is reset; and a profile member with no runtime row reported
+missing so the case is not ready.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+Current evidence availability is supplied by the caller (from storage
+inspection); history queries are 05.06. Only one platform was executed. No
+acceptance criterion was weakened.
+<!-- /task-completion: 05.05 cycle=e1d8297fc77943048bc929ea4eea2990 ebc6bce094b6d604a35223963732bf279b22ad6be26e5f1636453a4c547a4bd3 -->
+
