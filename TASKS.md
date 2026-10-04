@@ -2317,3 +2317,9 @@ Qualify claimed platforms and distributions from frozen inputs. Release acceptan
 
 **Design references:** [workflows](doc/workflows.md); [testing](doc/testing.md); [decisions](doc/decisions.md).
 
+## Sequence self-hosting — Self-hosted evidence and history without in-tree evidence
+
+<!-- sequence: {"items": ["21.01", "21.02"]} -->
+
+Move Ledgislate's own qualification evidence into Ledgislate as soon as the CLI can record it, then remove the evidence from the tree and from Git history. Queuetie remains the task tracker.
+

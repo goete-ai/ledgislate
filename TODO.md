@@ -268,12 +268,14 @@ No remaining items.
 - [20.04](TASKS.md#todo-20-04) — Close evidence-backed tasks and publish the operational handoff
 - [G20.1](TASKS.md#todo-g20-1) — Accept the complete verified Ledgislate release
 
+### self-hosting — Self-hosted evidence and history without in-tree evidence
+
+0/2 complete.
+
+- [21.01](TASKS.md#todo-21-01) — Track Ledgislate's own qualification evidence in Ledgislate
+- [21.02](TASKS.md#todo-21-02) — Rewrite Git history to remove in-tree Ledgislate evidence
+
 
 ## All remaining unsequenced tasks by group
 
 The grouped catalogue below is not a promised execution order. Use `queuetie status ID` to inspect prerequisites.
-
-### Group 21
-
-- [21.01](TASKS.md#todo-21-01) — Track Ledgislate's own qualification evidence in Ledgislate
-- [21.02](TASKS.md#todo-21-02) — Rewrite Git history to remove in-tree Ledgislate evidence
