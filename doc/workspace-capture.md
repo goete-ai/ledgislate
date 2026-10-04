@@ -30,7 +30,8 @@ inventory is incomplete, so dependent checks are `unknown`, never unchanged.
 Without a store the provenance level is `observation`. Passing a state root as
 `store` copies each file's bytes into its object store as they are hashed; the
 level is then `immutable`, a cooperative snapshot whose retained bytes are
-exactly the bytes the identities name.
+exactly the bytes the identities name. Symlink targets are retained too, so
+such candidates can be [materialized](materialization.md).
 
 `verify_unchanged(candidate, base)` observes the inputs again after a check ran
 and returns every path that drifted.

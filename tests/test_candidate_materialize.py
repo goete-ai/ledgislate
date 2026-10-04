@@ -1,0 +1,159 @@
+"""Materialization of captured candidates into private directories.
+
+Every row compares the receipt and the written tree with the captured
+inventory, and checks that the source checkout is unchanged.
+"""
+
+import hashlib
+import os
+from pathlib import Path
+import stat
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
+
+from ledgislate.adapters.files import materialize as module
+from ledgislate.adapters.files.materialize import materialize
+from ledgislate.adapters.files.workspace import capture_fileset
+from ledgislate.adapters.git.staged import capture_staged
+from ledgislate.domain.errors import InvalidRequest, UnsupportedCapability
+from ledgislate.storage.files import create_root
+from test_candidate_discovery import GitFixture, ident
+from test_storage_files import listing
+
+CID = ident("candidate", 1)
+
+
+def sha(data):
+    return "sha256:" + hashlib.sha256(data).hexdigest()
+
+
+class Materialize(GitFixture):
+    def staged_repo(self):
+        path = self.repo()
+        (path / "pkg").mkdir()
+        (path / "pkg" / "mod.py").write_bytes(b"print('staged')\n")
+        (path / "run.sh").write_bytes(b"#!/bin/sh\n")
+        os.chmod(path / "run.sh", 0o755)
+        os.symlink("pkg/mod.py", path / "alias")
+        self.git(path, "add", ".")
+        (path / "pkg" / "mod.py").write_bytes(b"print('unstaged edit')\n")
+        return path
+
+    def test_staged_candidate_materializes_exact_bytes_modes_and_links(self):
+        path = self.staged_repo()
+        candidate = capture_staged(CID, path)
+        before = listing(path)
+        out = self.base / "exec"
+        receipt = materialize(candidate, out, repository=path)
+        self.assertEqual(listing(path), before)
+        self.assertEqual((out / "pkg" / "mod.py").read_bytes(), b"print('staged')\n")
+        self.assertEqual(os.readlink(out / "alias"), "pkg/mod.py")
+        self.assertTrue(os.stat(out / "run.sh").st_mode & stat.S_IXUSR)
+        self.assertFalse(os.stat(out / "pkg" / "mod.py").st_mode & stat.S_IXUSR)
+        self.assertEqual(stat.S_IMODE(os.stat(out).st_mode), 0o700)
+        self.assertEqual([(p, t, m) for p, t, m, _ in receipt.entries],
+                         [(e.path, e.type, e.mode) for e in candidate.inventory.entries])
+        self.assertEqual(dict((p, d) for p, _, _, d in receipt.entries)[b"pkg/mod.py"],
+                         sha(b"print('staged')\n"))
+        self.assertEqual(sorted(os.path.relpath(os.path.join(f, n), out)
+                                for f, _, files in os.walk(out) for n in files),
+                         ["alias", "file.txt", "pkg/mod.py", "run.sh"])
+        self.assertEqual((receipt.profile, receipt.candidate), ("raw", str(CID)))
+
+    def test_snapshot_fileset_materializes_from_the_store(self):
+        work = self.base / "work"
+        (work / "src").mkdir(parents=True)
+        (work / "src" / "a.py").write_bytes(b"a\n")
+        os.symlink("a.py", work / "src" / "link")
+        store = create_root(self.base / "state")
+        candidate = capture_fileset(CID, work, ("src",), store=store)
+        (work / "src" / "a.py").write_bytes(b"changed after capture\n")
+        out = self.base / "exec"
+        receipt = materialize(candidate, out, store=store)
+        self.assertEqual((out / "src" / "a.py").read_bytes(), b"a\n")
+        self.assertEqual(os.readlink(out / "src" / "link"), "a.py")
+        self.assertEqual(len(receipt.entries), 2)
+
+    def test_observed_or_incomplete_candidates_cannot_be_materialized(self):
+        work = self.base / "work"
+        work.mkdir()
+        (work / "a").write_bytes(b"a")
+        with self.assertRaisesRegex(UnsupportedCapability, "observed, not retained"):
+            materialize(capture_fileset(CID, work, ("a",)), self.base / "out")
+        path = self.repo("lost")
+        (path / "lost.txt").write_text("x\n")
+        self.git(path, "add", "lost.txt")
+        blob = self.git(path, "rev-parse", ":lost.txt")
+        os.unlink(path / ".git" / "objects" / blob[:2] / blob[2:])
+        with self.assertRaisesRegex(UnsupportedCapability, "incomplete candidate"):
+            materialize(capture_staged(CID, path), self.base / "out", repository=path)
+        self.assertFalse((self.base / "out").exists())
+
+    def test_filters_text_conversion_lfs_and_submodules_refuse(self):
+        cases = {
+            "filter": (b"*.bin filter=lfs diff=lfs merge=lfs -text\n", "filter=lfs"),
+            "eol": (b"*.txt eol=crlf\n", "eol=crlf"),
+            "text": (b"*.txt text\n", "text=set"),
+        }
+        for name, (attributes, message) in cases.items():
+            path = self.repo(f"attr-{name}")
+            (path / ".gitattributes").write_bytes(attributes)
+            (path / "data.bin").write_bytes(b"\x00\x01")
+            self.git(path, "add", ".")
+            with self.subTest(name=name):
+                with self.assertRaisesRegex(UnsupportedCapability, message):
+                    materialize(capture_staged(CID, path), self.base / f"out-{name}",
+                                repository=path)
+                self.assertFalse((self.base / f"out-{name}").exists())
+        path = self.repo("pointer")
+        (path / "big.bin").write_bytes(
+            b"version https://git-lfs.github.com/spec/v1\noid sha256:" + b"0" * 64 + b"\nsize 9\n")
+        self.git(path, "add", ".")
+        with self.assertRaisesRegex(UnsupportedCapability, "Git LFS pointer"):
+            materialize(capture_staged(CID, path), self.base / "out-lfs", repository=path)
+        path = self.repo("super")
+        inner = self.repo("inner")
+        self.git(path, "update-index", "--add", "--cacheinfo",
+                 "160000," + self.git(inner, "rev-parse", "HEAD") + ",vendor")
+        with self.assertRaisesRegex(UnsupportedCapability, "submodule content"):
+            materialize(capture_staged(CID, path), self.base / "out-sub", repository=path)
+
+    def test_path_collisions_and_destinations_refuse(self):
+        path = self.staged_repo()
+        candidate = capture_staged(CID, path)
+        original = module.colliding
+        module.colliding = lambda paths: ((b"run.sh", b"RUN.sh"),)
+        try:
+            with self.assertRaisesRegex(UnsupportedCapability, "collide"):
+                materialize(candidate, self.base / "out", repository=path)
+        finally:
+            module.colliding = original
+        with self.assertRaisesRegex(InvalidRequest, "never writes into the source checkout"):
+            materialize(candidate, path / "build", repository=path)
+        (self.base / "exists").mkdir()
+        with self.assertRaises(FileExistsError):
+            materialize(candidate, self.base / "exists", repository=path)
+        for arguments in (("relative",), (self.base / "o",)):
+            with self.assertRaises(InvalidRequest):
+                materialize(candidate, *arguments)
+        with self.assertRaises(UnsupportedCapability):
+            materialize(candidate, self.base / "o2", repository=path, profile="checkout")
+
+    def test_content_not_matching_its_identity_is_refused(self):
+        path = self.staged_repo()
+        candidate = capture_staged(CID, path)
+        original = module._git_blobs
+        module._git_blobs = lambda repository, oids: {o: b"forged" for o in oids}
+        try:
+            with self.assertRaisesRegex(UnsupportedCapability, "does not match its identity"):
+                materialize(candidate, self.base / "out", repository=path)
+        finally:
+            module._git_blobs = original
+        self.assertFalse((self.base / "out").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

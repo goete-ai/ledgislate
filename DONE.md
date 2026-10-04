@@ -1951,3 +1951,67 @@ failed because a test used a fixed future clock where it meant the real clock.
 No acceptance criterion was weakened.
 <!-- /task-completion: 04.03 cycle=0ce8631031a14063bcb1e8193080efa9 ec4a7639174f9931a97684b0989fdc326a36bd983dba85c3c4db3084d34d3a89 -->
 
+<a id="todo-03-05"></a>
+## 03.05 — Materialize captured candidates in isolated execution directories
+
+### Completion recorded 2026-10-04T04:30:36+00:00
+
+Canonical task: [03.05](TASKS.md#todo-03-05). Recorded at HEAD `277f500baafb0a3ed91fa5d315116f0195550ee1`.
+
+<!-- task-completion: 03.05 cycle=ddcdad07c843447da4a66eebdf45477c 0af071022453c2990eebfbf442aad9bf7678237bdc73a29c6e72e62dca207960 -->
+Implemented 03.05 — Materialize captured candidates in isolated execution directories.
+
+Implementation
+
+Added `adapters/files/materialize.py`. `materialize` writes a captured
+candidate into a new private (0700) directory under the `raw` profile: exact
+captured bytes and executable bits, captured symlink targets, absent entries
+kept absent, and no checkout, filter, hook or download. Commit content comes
+from `git cat-file --batch`; file-set and workspace content from the state
+root's object store. Every byte string is checked against its captured identity
+before writing and every entry is read back afterwards; the `Receipt` records
+candidate, profile, destination and each path, type, mode and SHA-256 of the
+effective bytes. Incomplete or observed-only candidates, unavailable or
+mismatched objects, filter/text/eol/working-tree-encoding/ident attributes, LFS
+pointers, submodule gitlinks, colliding paths, existing destinations and
+destinations inside the source checkout are refused with no directory left.
+Workspace snapshots now also retain symlink targets in the store. Documented
+in doc/materialization.md.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5, Git 2.54.0. Exact harness commands are retained beside each attempt.
+
+verification/03.05/attempt-001: exit 1, 66 of 67 passed. The failure was
+test_candidate_workspace.FileSets.test_snapshot_mode_retains_the_hashed_bytes,
+whose expected set of stored objects predated retaining symlink targets. The
+expectation was updated to include the two targets; the report is retained
+(SHA-256 d0c7ba379ee4c0199fae02f75ca38ab103155a2a98cbf12557c5100839d11c52).
+
+verification/03.05/attempt-002: `tools/run_checks.py` over
+test_candidate_materialize, test_candidate_workspace, test_candidate_staged,
+test_candidate_discovery, test_candidate_contracts and the public architecture
+command: exit 0; all 67 expected, discovered and executed methods passed (6
+new), none missing or unexpected; inputs and tracker files unchanged. Report
+SHA-256: c4024585471049081098c6aa87a07e1bbe7e48772d7975e2ccc99be112d3804d.
+
+Rows: a staged candidate (partially staged file, executable, symlink) whose
+materialized tree has exactly the staged bytes, modes and link, whose receipt
+matches the inventory, and whose source checkout listing is unchanged; a
+snapshot file set restored from the store after the source changed; refusals
+for an observed file set, an incomplete commit capture, `filter=lfs`,
+`eol=crlf` and `text` attributes, an LFS pointer, a submodule gitlink, an
+injected path collision, a destination inside the checkout, an existing or
+relative destination, an unknown profile and forged object content.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+Only the raw profile exists; filter-applying, LFS-fetching and submodule
+profiles are not implemented and are refused rather than approximated. A
+candidate whose attributes declare `text=auto` is also refused, which is
+conservative. Collisions cannot be created on APFS and were injected. Only one
+platform was executed. No acceptance criterion was weakened.
+<!-- /task-completion: 03.05 cycle=ddcdad07c843447da4a66eebdf45477c 0af071022453c2990eebfbf442aad9bf7678237bdc73a29c6e72e62dca207960 -->
+

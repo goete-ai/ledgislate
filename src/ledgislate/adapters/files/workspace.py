@@ -71,6 +71,8 @@ def _observe(base: bytes, relative: bytes, store: StateRoot | None) -> _Seen:
     try:
         if stat.S_ISLNK(info.st_mode):
             target = os.readlink(path)
+            if store is not None:
+                stage_object(store, target, token="capture")
             return _Seen(InventoryEntry(relative, "symlink", "120000",
                                         "sha256:" + hashlib.sha256(target).hexdigest()), change)
         if not stat.S_ISREG(info.st_mode):

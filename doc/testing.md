@@ -304,6 +304,12 @@ the two passes; a same-bytes ABA rewrite; a concurrent writer thread; FIFOs and
 unreadable files; drift after a check; and Git working trees with untracked and
 ignored fixtures included only when declared. See [workspace capture](workspace-capture.md).
 
+Task 03.05 adds `test_candidate_materialize`: staged bytes, modes and links
+materialized with an unchanged checkout and a receipt matching the inventory;
+snapshot file sets restored from the store; and refusals for observed or
+incomplete candidates, filter, `eol` and `text` attributes, LFS pointers,
+submodules, collisions, forged content and invalid destinations.
+
 ## Evidence capture checks
 
 Task 04.01 adds `test_evidence_capture`: exact UTF-8 storage without

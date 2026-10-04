@@ -365,7 +365,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-03-05"></a>
 
-- [ ] **03.05 — Materialize captured candidates in isolated execution directories**
+- [x] **03.05 — Materialize captured candidates in isolated execution directories**
 
 <!-- task: {"requires": ["03.04", "04.03"], "after": [], "priority": 40, "unit": null} -->
 

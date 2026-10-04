@@ -9,26 +9,26 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 111.
+**Remaining required tasks:** 110.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 136 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 111.
+**Planned pending tasks:** 110.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [03.05](TASKS.md#todo-03-05) — Materialize captured candidates in isolated execution directories (ready now).
-2. [04.04](TASKS.md#todo-04-04) — Support external references without pretending to own their bytes (ready now).
-3. [04.05](TASKS.md#todo-04-05) — Record assertion, import and execution provenance independently (after earlier forecast work).
-4. [04.06](TASKS.md#todo-04-06) — Expose integrity inspection, withdrawal and derivation relations (after earlier forecast work).
-5. [G04.1](TASKS.md#todo-g04-1) — Accept owned evidence and provenance boundaries (after earlier forecast work).
-6. [05.01](TASKS.md#todo-05-01) — Create, select, close and archive stable qualification cases (ready now).
-7. [03.06](TASKS.md#todo-03-06) — Publish candidate refresh with immutable history and exact comparison bases (after earlier forecast work).
-8. [03.07](TASKS.md#todo-03-07) — Represent branch, integration and artifact candidates explicitly (after earlier forecast work).
-9. [G03.1](TASKS.md#todo-g03-1) — Accept immutable candidate and input-domain capture (after earlier forecast work).
-10. [05.02](TASKS.md#todo-05-02) — Issue run tickets bound to gate epochs and exact inputs (after earlier forecast work).
+1. [04.04](TASKS.md#todo-04-04) — Support external references without pretending to own their bytes (ready now).
+2. [04.05](TASKS.md#todo-04-05) — Record assertion, import and execution provenance independently (after earlier forecast work).
+3. [04.06](TASKS.md#todo-04-06) — Expose integrity inspection, withdrawal and derivation relations (after earlier forecast work).
+4. [G04.1](TASKS.md#todo-g04-1) — Accept owned evidence and provenance boundaries (after earlier forecast work).
+5. [05.01](TASKS.md#todo-05-01) — Create, select, close and archive stable qualification cases (ready now).
+6. [03.06](TASKS.md#todo-03-06) — Publish candidate refresh with immutable history and exact comparison bases (after earlier forecast work).
+7. [03.07](TASKS.md#todo-03-07) — Represent branch, integration and artifact candidates explicitly (after earlier forecast work).
+8. [G03.1](TASKS.md#todo-g03-1) — Accept immutable candidate and input-domain capture (after earlier forecast work).
+9. [05.02](TASKS.md#todo-05-02) — Issue run tickets bound to gate epochs and exact inputs (after earlier forecast work).
+10. [05.03](TASKS.md#todo-05-03) — Record immutable results and explicit qualifying selections (after earlier forecast work).
 
 ## Deferrals
 
@@ -58,9 +58,8 @@ No remaining items.
 
 ### candidates — Repository identity and immutable candidate capture
 
-4/8 complete.
+5/8 complete.
 
-- [03.05](TASKS.md#todo-03-05) — Materialize captured candidates in isolated execution directories
 - [03.06](TASKS.md#todo-03-06) — Publish candidate refresh with immutable history and exact comparison bases
 - [03.07](TASKS.md#todo-03-07) — Represent branch, integration and artifact candidates explicitly
 - [G03.1](TASKS.md#todo-g03-1) — Accept immutable candidate and input-domain capture

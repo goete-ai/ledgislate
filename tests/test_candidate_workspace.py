@@ -76,7 +76,8 @@ class FileSets(GitFixture):
         self.assertEqual(captured.provenance.consistency, "immutable")
         stored = {(store.path / "objects" / "sha256" / name).read_bytes()
                   for name in os.listdir(store.path / "objects" / "sha256")}
-        self.assertEqual(stored, {b"a\n", b"#!/bin/sh\n"})
+        # File bytes and symlink targets are both retained.
+        self.assertEqual(stored, {b"a\n", b"#!/bin/sh\n", b"pkg/a.py", b"pkg"})
 
     def test_change_between_passes_is_unknown_not_unchanged(self):
         base = self.tree()

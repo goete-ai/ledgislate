@@ -46,6 +46,7 @@ Start with pitch, vision, glossary and architecture. Read reset, invalidation an
 - [Temporary scripts and bulk actions](scripting.md)
 - [Safety, trust and threat boundaries](security.md)
 - [Sources and design provenance](sources.md)
+- [Materializing captured candidates](materialization.md)
 - [Staged commit capture](staged-capture.md)
 - [Workspace and file-set capture](workspace-capture.md)
 - [State roots and filesystem primitives](state-files.md)
