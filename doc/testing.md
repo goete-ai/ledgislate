@@ -338,6 +338,11 @@ absent digests, remote and `file://` locators with sockets patched to fail, an
 executable attachment that is never run, gates requiring retained or verified
 evidence, and owned evidence reported corrupt versus missing.
 
+Task 04.05 adds `test_evidence_provenance`: forged execution tags and receipts,
+requests asking for execution, preserved and contradictory import claims, an
+old report attached today, missing candidate IDs, verification that does not
+change the origin, and manual-message policies. See [provenance](provenance.md).
+
 ## Identity and envelope checks
 
 Task 02.01 adds `test_storage_identity`. Literal byte and digest fixtures cover

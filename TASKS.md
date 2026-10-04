@@ -495,7 +495,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-04-05"></a>
 
-- [ ] **04.05 — Record assertion, import and execution provenance independently**
+- [x] **04.05 — Record assertion, import and execution provenance independently**
 
 <!-- task: {"requires": ["04.03"], "after": [], "priority": 50, "unit": null} -->
 

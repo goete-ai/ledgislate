@@ -12,6 +12,7 @@ Start with pitch, vision, glossary and architecture. Read reset, invalidation an
 - [Catalogue authoring proposals](catalogue-authoring.md)
 - [Catalogue sequence gate](catalogue-gate.md)
 - [Frozen profile membership and gate instances](profile-resolution.md)
+- [Evidence provenance](provenance.md)
 - [Proposed CLI](cli.md)
 - [Configuration and precedence](configuration.md)
 - [Starting architectural decisions](decisions.md)

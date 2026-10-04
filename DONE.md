@@ -2070,3 +2070,65 @@ published into a generation or bound to results; that consumer is 05.03.
 Only one platform was executed. No acceptance criterion was weakened.
 <!-- /task-completion: 04.04 cycle=e03609462b594366b383360ea1cd647f 72a76feb85aa6c9dfedf06f79c605b4856d9b221f7317149fde6d7189d98a2a3 -->
 
+<a id="todo-04-05"></a>
+## 04.05 — Record assertion, import and execution provenance independently
+
+### Completion recorded 2026-10-04T04:34:09+00:00
+
+Canonical task: [04.05](TASKS.md#todo-04-05). Recorded at HEAD `5b65c32612056af850d378c551e585e0f4f70993`.
+
+<!-- task-completion: 04.05 cycle=11e9bd7db55c4e429374b7e4cec19c9a 50e3de7ea3696cce91128f3c3b60e6c8b5f8428d5cb9c39136f6844ece57a873 -->
+Implemented 04.05 — Record assertion, import and execution provenance independently.
+
+Implementation
+
+Added `domain/provenance.py`: four origin classes (manual_assertion,
+imported_report, captured_execution, derived) in an `Origin` value with an
+asserted actor, claimed run/candidate/epoch, attachment time, derived sources
+and trusted verification facts. `captured_execution` requires an
+`ExecutionReceipt` matching its claims, issued only through
+`issue_execution_receipt` for the execution service; direct construction,
+issuer replacement and dictionaries are refused. `origin_from_request` admits
+only manual assertions and imports and refuses requests to label evidence as
+observed execution. `import_report` preserves a report's own run, candidate and
+epoch and refuses contradicting caller values. `with_verification` annotates
+without changing the class. `admissible` applies the gate's `evidence.accept`
+list: execution is satisfied only by captured execution, other kinds only where
+accepted, and imports or executions must name the qualified candidate and
+epoch. Documented in doc/provenance.md.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a, CPython 3.14.5.
+The exact harness command is retained in verification/04.05/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_evidence_provenance, test_evidence_references,
+test_catalogue_parser and the public architecture command: exit 0; all 53
+expected, discovered and executed methods passed (11 new), none missing or
+unexpected; inputs and tracker files unchanged. Report SHA-256:
+06597f4986c5b8bf9c14770c44cc1a2669998107dbf2dba1c55348583967c0bc.
+
+`tools/run_domain_checks.py --output-dir verification/04.05/domain-regression-001`:
+exit 0 with all 12 invariant mutations detected. Report SHA-256:
+a1d7a52bf55308730d9b11ab80bb0676ab3ef4bc0a1b9baeabd513d72b527933.
+
+Rows: requests for captured_execution, unknown kinds and smuggled execution
+fields refused; an execution origin without a receipt, a receipt with a forged
+issuer, a dictionary receipt, a replaced issuer and mismatched claims refused;
+verification facts leaving an import unable to satisfy an execution-only gate;
+derived sources required exactly for derived evidence; preserved report claims,
+contradicting candidate and epoch refused, non-numeric epochs refused; a report
+from epoch 0 attached today refused for epoch 1; a report without candidate
+refused; manual messages accepted by unrestricted and message gates and
+refused by execution-only and file gates; captured executions accepted only
+for their own candidate and epoch.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+Origins are not yet stored with results or attachments; recording them is the
+consumer work of 05.03 and 10.x. The receipt-issuer restriction is in-process
+API discipline, not protection against hostile code. Only this interpreter and
+platform were executed. No acceptance criterion was weakened.
+<!-- /task-completion: 04.05 cycle=11e9bd7db55c4e429374b7e4cec19c9a 50e3de7ea3696cce91128f3c3b60e6c8b5f8428d5cb9c39136f6844ece57a873 -->
+
