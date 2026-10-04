@@ -325,6 +325,12 @@ refreshes and an exact revert, a shared-input change, a same-content no-op, a
 capture made stale before publication, HEAD movement, captures from another
 worktree or index, concurrent publications and invalid refreshes.
 
+Task 03.07 adds `test_candidate_integration`: branch trees, merge and squash
+results with refs, index and files unchanged, fast-forward ancestry, conflicts
+left unknown, criss-cross histories with two merge bases, source-only and
+older-destination evidence going stale, source movement, unrelated histories,
+and artifact manifests with explicit receipts.
+
 ## Evidence capture checks
 
 Task 04.01 adds `test_evidence_capture`: exact UTF-8 storage without

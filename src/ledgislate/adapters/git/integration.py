@@ -1,0 +1,157 @@
+"""Branch, integration and artifact candidates, each an explicit kind.
+
+A branch candidate is the tree of one source tip. An integration candidate
+names the source tip, destination tip, every merge base, the integration mode
+and the proposed result tree, which Git computes with `merge-tree` without
+touching any ref, index or working tree. Conflicts leave the result unknown
+rather than guessed. An artifact candidate is an immutable manifest of owned
+file objects; its relation to any source exists only if a receipt states it.
+"""
+
+import hashlib
+from pathlib import Path
+
+from ledgislate.domain.candidates import (CapturedCandidate, Inventory, InventoryEntry,
+                                          Provenance)
+from ledgislate.domain.contracts import Projection
+from ledgislate.domain.errors import Conflict, InvalidRequest, UnsupportedCapability
+from ledgislate.domain.identity import TypedID
+from ledgislate.storage.evidence import capture_file
+from ledgislate.storage.files import StateRoot
+from ledgislate.storage.lifetimes import handle
+
+from .discovery import discover, run_git
+from .staged import _TYPES
+
+ADAPTER = "git.integration"
+VERSION = "1"
+MODES = ("merge", "fast-forward", "squash")
+
+
+def _commit(cwd: Path, name: str, git: str) -> str:
+    result = run_git(("rev-parse", "--quiet", "--verify", f"{name}^{{commit}}"), cwd, git=git,
+                     check=False)
+    if result.returncode != 0:
+        raise InvalidRequest(f"{name!r} does not name a commit")
+    return result.stdout.decode().strip()
+
+
+def _tree_inventory(cwd: Path, tree: str, algorithm: str, git: str) -> Inventory:
+    raw = run_git(("ls-tree", "-r", "-z", "--full-tree", tree), cwd, git=git).stdout
+    entries = []
+    for row in filter(None, raw.split(b"\0")):
+        meta, path = row.split(b"\t", 1)
+        mode, _, oid = meta.decode("ascii").split(" ")
+        if mode not in _TYPES:
+            raise UnsupportedCapability(f"unsupported tree entry mode {mode}")
+        entries.append(InventoryEntry(path, _TYPES[mode], mode, f"{algorithm}:{oid}"))
+    return Inventory(tuple(entries), True)
+
+
+def capture_branch(candidate_id: TypedID, path: object, ref: str, *,
+                   git: str = "git") -> CapturedCandidate:
+    """Capture the tree of one branch tip as a `git.branch` candidate."""
+    context = discover(path, git=git)
+    cwd = Path(path)
+    algorithm = context.observed.object_format
+    tip = _commit(cwd, ref, git)
+    tree = run_git(("rev-parse", f"{tip}^{{tree}}"), cwd, git=git).stdout.decode().strip()
+    return CapturedCandidate(
+        candidate_id, "git.branch", _tree_inventory(cwd, tree, algorithm, git),
+        Provenance(ADAPTER, VERSION, "immutable", (("git_dir", context.observed.git_dir),)),
+        (("source_ref", ref), ("source_tip", f"{algorithm}:{tip}"),
+         ("tree", f"{algorithm}:{tree}")), "git.tree")
+
+
+def capture_integration(candidate_id: TypedID, path: object, source: str, destination: str,
+                        mode: str, *, git: str = "git") -> CapturedCandidate:
+    """Capture a proposed integration of `source` into `destination`."""
+    if mode not in MODES:
+        raise InvalidRequest(f"integration mode is one of {', '.join(MODES)}")
+    context = discover(path, git=git)
+    cwd = Path(path)
+    algorithm = context.observed.object_format
+    source_tip, destination_tip = _commit(cwd, source, git), _commit(cwd, destination, git)
+    bases = run_git(("merge-base", "--all", source_tip, destination_tip), cwd, git=git,
+                    check=False).stdout.decode().split()
+    if not bases:
+        raise UnsupportedCapability("source and destination share no history")
+    facts = [("source_ref", source), ("destination_ref", destination), ("mode", mode),
+             ("source_tip", f"{algorithm}:{source_tip}"),
+             ("destination_tip", f"{algorithm}:{destination_tip}"),
+             ("merge_bases", " ".join(f"{algorithm}:{b}" for b in sorted(bases)))]
+    if mode == "fast-forward":
+        if destination_tip not in bases:
+            raise Conflict("the destination is not an ancestor of the source; "
+                           "a fast-forward is impossible")
+        tree = run_git(("rev-parse", f"{source_tip}^{{tree}}"), cwd, git=git).stdout.decode().strip()
+        inventory = _tree_inventory(cwd, tree, algorithm, git)
+    else:
+        merged = run_git(("merge-tree", "--write-tree", "--name-only", "--no-messages", "-z",
+                          destination_tip, source_tip), cwd, git=git, check=False)
+        if merged.returncode not in (0, 1):
+            raise InvalidRequest("git merge-tree could not compute the proposed result")
+        parts = merged.stdout.split(b"\0")
+        tree = parts[0].decode().strip()
+        if merged.returncode == 1:
+            names = sorted({p.decode("utf-8", "backslashreplace") for p in parts[1:] if p})
+            inventory = Inventory(_tree_inventory(cwd, tree, algorithm, git).entries, False,
+                                  ("merge has conflicts; the resolved result is unknown: "
+                                   + ", ".join(names),))
+        else:
+            inventory = _tree_inventory(cwd, tree, algorithm, git)
+    facts.append(("result_tree", f"{algorithm}:{tree}"))
+    parents = [f"{algorithm}:{destination_tip}"]
+    if mode == "merge":
+        parents.append(f"{algorithm}:{source_tip}")
+    elif mode == "fast-forward":
+        parents = [f"{algorithm}:{source_tip}"]
+    facts.append(("result_parents", " ".join(parents)))
+    return CapturedCandidate(
+        candidate_id, "git.integration", inventory,
+        Provenance(ADAPTER, VERSION, "immutable", (("git_dir", context.observed.git_dir),)),
+        tuple(facts), "git.tree")
+
+
+def integration_projection(candidate: CapturedCandidate) -> Projection:
+    """Inputs of an integration-bound gate: the result plus its integration context.
+
+    The destination tip, merge bases and mode are inputs, so evidence about the
+    source alone, or about an older destination, cannot satisfy such a gate.
+    """
+    if candidate.kind != "git.integration":
+        raise InvalidRequest("integration projections apply to integration candidates")
+    context = dict(candidate.context)
+    entries = [("result_tree", context["result_tree"]), ("mode", context["mode"]),
+               ("destination_tip", context["destination_tip"]),
+               ("merge_bases", context["merge_bases"])]
+    return Projection(tuple(entries), candidate.inventory.complete)
+
+
+def capture_artifact(candidate_id: TypedID, root: StateRoot, files: tuple[tuple[str, str], ...],
+                     *, receipt: tuple[tuple[str, str], ...] = ()) -> CapturedCandidate:
+    """Capture named artifact files into owned objects as an `artifact` candidate.
+
+    `files` maps each artifact name to an absolute file path; every file must
+    exist. `receipt` may state relations such as the source candidate a build
+    used; nothing is inferred when it is absent.
+    """
+    if not isinstance(files, tuple) or not files:
+        raise InvalidRequest("an artifact names at least one file")
+    entries = []
+    for index, pair in enumerate(files):
+        if not isinstance(pair, tuple) or len(pair) != 2:
+            raise InvalidRequest("artifact files are (name, absolute path) pairs")
+        name, location = pair
+        # One capture per file, derived from the artifact candidate and position.
+        capture = TypedID("capture", hashlib.sha256(
+            f"{candidate_id}/{index}".encode()).hexdigest()[:32])
+        record = handle(root, capture_file(root, capture, location).id).capture
+        entries.append(InventoryEntry(name.encode("utf-8"), "file", "100644",
+                                      str(record.object)))
+    allowed = {"built_from", "builder", "build_receipt"}
+    if any(key not in allowed for key, _ in receipt):
+        raise InvalidRequest(f"receipt facts are limited to {', '.join(sorted(allowed))}")
+    return CapturedCandidate(candidate_id, "artifact", Inventory(tuple(entries), True),
+                             Provenance(ADAPTER, VERSION, "immutable", receipt),
+                             materialization="store")

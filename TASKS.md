@@ -397,7 +397,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-03-07"></a>
 
-- [ ] **03.07 — Represent branch, integration and artifact candidates explicitly**
+- [x] **03.07 — Represent branch, integration and artifact candidates explicitly**
 
 <!-- task: {"requires": ["03.06"], "after": [], "priority": 40, "unit": null} -->
 

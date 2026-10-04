@@ -2389,3 +2389,64 @@ lock-protected publication. Only one platform was executed. No acceptance
 criterion was weakened.
 <!-- /task-completion: 03.06 cycle=4eb0367640a746d8b7abec2e9172ac68 a0608ffac062afd83e7bd69c896f39596a4d50b136b580b0f16ab8bd2bf42a87 -->
 
+<a id="todo-03-07"></a>
+## 03.07 — Represent branch, integration and artifact candidates explicitly
+
+### Completion recorded 2026-10-04T04:45:52+00:00
+
+Canonical task: [03.07](TASKS.md#todo-03-07). Recorded at HEAD `3109dfa58100900a611b017ea7aab69841d382bf`.
+
+<!-- task-completion: 03.07 cycle=3885ccb140864e3bb293c6d671eec732 51288ee5f26b8b481c3bbd0183debdba1d09d4a5a24b32f7ecbfb3678fd83c24 -->
+Implemented 03.07 — Represent branch, integration and artifact candidates explicitly.
+
+Implementation
+
+Added `adapters/git/integration.py`. `capture_branch` captures a source tip's
+full tree as `git.branch`. `capture_integration` captures `git.integration`
+candidates with source and destination refs and tips, every merge base, the
+mode (merge, squash, fast-forward), the proposed result tree from
+`git merge-tree --write-tree` (no ref, index or worktree change) and the
+result's parents; fast-forward requires an ancestor destination, conflicts make
+the inventory incomplete naming the paths, and unrelated histories are
+unsupported. `integration_projection` makes destination tip, merge bases, mode
+and result tree inputs of integration-bound gates. `capture_artifact` stores
+named files as owned objects in an immutable `artifact` manifest whose
+relation to any source exists only in explicit receipt facts. Documented in
+doc/integration-candidates.md.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5, Git 2.54.0. The exact harness command is retained in
+verification/03.07/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_candidate_integration and the other candidate
+modules with the public architecture command: exit 0; all 82 expected,
+discovered and executed methods passed (9 new), none missing or unexpected;
+inputs and tracker files unchanged. Report SHA-256:
+af96f0bc8f2b3e52c0bad136bdc515065f1c831fb8d6b4b7ca9561f18353bc1d.
+
+Rows: a branch tree matching `rev-parse feature^{tree}`; a merge integration
+recording the real merge base and result entries with refs, index and working
+directory unchanged, and a squash with the same tree but one parent; a
+fast-forward allowed then refused after the destination advanced; a content
+conflict left unknown with the path named and an incomplete projection; a
+criss-cross history recording two merge bases; an integration result and a
+source-only branch result both stale after the destination advanced, and an
+unchanged recapture giving an identical projection; source movement changing
+the projection; invalid modes, refs and unrelated histories; and an artifact
+manifest of owned files unaffected by a later rebuild, with relations present
+only through allowed receipt facts.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+Merge results follow this Git's default merge strategy with no options;
+strategy options and resolved conflict results are 13.02-13.03. Integration
+gates use `integration_projection`; mapping it into gate input contracts is
+06.x. Only one Git version on one platform was executed. One development run
+failed on a test fixture whose "unrelated" repository had an identical root
+commit and on colliding derived capture IDs, which now use a hash. No
+acceptance criterion was weakened.
+<!-- /task-completion: 03.07 cycle=3885ccb140864e3bb293c6d671eec732 51288ee5f26b8b481c3bbd0183debdba1d09d4a5a24b32f7ecbfb3678fd83c24 -->
+
