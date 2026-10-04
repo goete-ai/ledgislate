@@ -46,6 +46,7 @@ Start with pitch, vision, glossary and architecture. Read reset, invalidation an
 - [Safety, trust and threat boundaries](security.md)
 - [Sources and design provenance](sources.md)
 - [Staged commit capture](staged-capture.md)
+- [Workspace and file-set capture](workspace-capture.md)
 - [State roots and filesystem primitives](state-files.md)
 - [Storage, publication and recovery](storage-and-recovery.md)
 - [Storage format, upgrades and backups](storage-versions.md)

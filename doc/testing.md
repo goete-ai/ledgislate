@@ -298,6 +298,12 @@ paths, gitlinks and SHA-256. Git fixtures disable automatic maintenance, which
 otherwise repacks objects in the background while listings are compared.
 See [staged capture](staged-capture.md).
 
+Task 03.04 adds `test_candidate_workspace`: declared files, directories,
+symlinks and external inputs; snapshot retention; edits and additions between
+the two passes; a same-bytes ABA rewrite; a concurrent writer thread; FIFOs and
+unreadable files; drift after a check; and Git working trees with untracked and
+ignored fixtures included only when declared. See [workspace capture](workspace-capture.md).
+
 ## Identity and envelope checks
 
 Task 02.01 adds `test_storage_identity`. Literal byte and digest fixtures cover

@@ -75,7 +75,8 @@ new Git object. A new candidate adapter must implement inventory completeness,
 input identity and result verification contracts, with explicit capability errors.
 
 Task 03.01 implements the [candidate values and adapter contract](candidate-adapters.md)
-and task 03.03 implements [staged commit capture](staged-capture.md).
+and task 03.03 implements [staged commit capture](staged-capture.md). Task 03.04
+implements [workspace and file-set capture](workspace-capture.md).
 
 See [Git integration](git-integration.md), [execution](execution.md),
 [invalidation](invalidation.md) and [sources](sources.md).

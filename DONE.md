@@ -1705,3 +1705,66 @@ Only one Git version on one platform was executed. No acceptance criterion was
 weakened.
 <!-- /task-completion: 03.03 cycle=caa902a95b9a4387b68e40f108d6d841 f1b5bfbc7393df8e507ae789aad60b608499fd7593eff95fabf77d2217019cd0 -->
 
+<a id="todo-03-04"></a>
+## 03.04 — Capture workspace and non-Git file-set candidates with honest consistency
+
+### Completion recorded 2026-10-04T04:20:37+00:00
+
+Canonical task: [03.04](TASKS.md#todo-03-04). Recorded at HEAD `5344a8379f8a5660b1d2e8891cc2ce43ee513743`.
+
+<!-- task-completion: 03.04 cycle=4520778b13524172a72d9eff22039a10 94410a9cc894189f72d4c3c4622a69cb530c6c20da86d0367319d1af79b105b5 -->
+Implemented 03.04 — Capture workspace and non-Git file-set candidates with honest consistency.
+
+Implementation
+
+Added `adapters/files/workspace.py`. `capture_fileset` captures explicitly
+declared relative files and directories (walked without following links) plus
+named external inputs (`:external/<name>`); `capture_workspace` captures a Git
+working tree as on disk, with every tracked path as an input (deleted ones
+`absent`) and untracked or ignored files only when declared, naming excluded
+files that exist in the `excluded_present` fact. Each input records path bytes,
+type, executable mode and a SHA-256 of file bytes or link target. Inputs are
+observed in two passes comparing content, type, mode, inode, change time and
+modification time, and each read checks for replacement or modification; any
+difference, special file or unreadable entry becomes a named unknown reason and
+the inventory is incomplete. Without a store the level is `observation`; with a
+state root the hashed bytes are staged as objects and the level is `immutable`.
+`verify_unchanged` re-observes inputs after a check. Documented in
+doc/workspace-capture.md, including what cannot be detected.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5, Git 2.54.0. The exact harness command is retained in
+verification/03.04/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_candidate_workspace, test_candidate_staged,
+test_candidate_discovery, test_candidate_contracts and the public architecture
+command: exit 0; all 61 expected, discovered and executed methods passed (13
+new), none missing or unexpected; inputs and tracker files unchanged. Report
+SHA-256: fc1eb665ad6d87a71c18c66df7894944559a9cac3d4e94d9baf76909b55f7432.
+
+Rows: a literal inventory with files, an executable, file and directory
+symlinks (recorded as links) and an absent declared path; external inputs;
+snapshot mode retaining exactly the hashed bytes; an edit and an addition
+between passes reported as unknown with the edited path excluded and the shared
+evaluator returning `unknown`; an ABA rewrite back to identical bytes detected
+by change time; twenty captures under a real concurrent writer thread, none
+complete with a wrong entry and at least one incomplete (stable across six
+repeated runs before the harness run); a FIFO and a mode-000 file; drift after
+a check; Git working trees with tracked edits, a deleted tracked file,
+untracked files and ignored fixtures included only when declared and otherwise
+named as excluded; the repository listing and index unchanged; bare refused.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+A change made and undone without altering inode change time, a change before
+the first pass, and changes after the last pass are not detected by capture;
+the documentation states this. APFS refuses non-UTF-8 file names, so that row
+was not executed here; the code handles paths as bytes and the row remains for
+a Linux platform run (20.01). Ignored-directory listing relies on Git's
+standard exclude rules. Only one platform was executed. No acceptance
+criterion was weakened.
+<!-- /task-completion: 03.04 cycle=4520778b13524172a72d9eff22039a10 94410a9cc894189f72d4c3c4622a69cb530c6c20da86d0367319d1af79b105b5 -->
+

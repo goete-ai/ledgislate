@@ -349,7 +349,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-03-04"></a>
 
-- [ ] **03.04 — Capture workspace and non-Git file-set candidates with honest consistency**
+- [x] **03.04 — Capture workspace and non-Git file-set candidates with honest consistency**
 
 <!-- task: {"requires": ["03.03"], "after": [], "priority": 40, "unit": null} -->
 
