@@ -527,7 +527,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-g04-1"></a>
 
-- [ ] **G04.1 — Accept owned evidence and provenance boundaries**
+- [x] **G04.1 — Accept owned evidence and provenance boundaries**
 
 <!-- task: {"requires": [], "after": [], "priority": 59, "unit": null} -->
 

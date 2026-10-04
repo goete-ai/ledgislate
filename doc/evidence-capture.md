@@ -85,7 +85,8 @@ is refused.
 and refuses while a publication is pending. Live content is everything
 referenced by any published transaction (including the files of a referenced
 directory manifest), by an unexpired hold, or by a capture record younger than
-`grace`. Any object file written within `grace` is also kept, which protects a
+`grace`; a capture record whose content a published transaction references
+is history and is never reclaimed. Any object file written within `grace` is also kept, which protects a
 capture that has stored its bytes but not yet written its record. Everything
 else is deleted: expired holds, abandoned capture records and unreferenced
 objects. `dry_run` reports what would be removed. Retention classes and

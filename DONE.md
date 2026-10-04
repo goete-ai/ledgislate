@@ -2195,3 +2195,71 @@ tombstones in 16.05. Only one platform was executed. No acceptance criterion
 was weakened.
 <!-- /task-completion: 04.06 cycle=69f0a328d9a94a889f5aca160ff10a00 dac5ccf0ad26883e8b4e7914d5000fce06b9bc519dbc77dd7b7a6c779459310b -->
 
+<a id="todo-g04-1"></a>
+## G04.1 — Accept owned evidence and provenance boundaries
+
+### Completion recorded 2026-10-04T04:37:58+00:00
+
+Canonical task: [G04.1](TASKS.md#todo-g04-1). Recorded at HEAD `0ad4812100bf763c6dfcd4de4b3da5a04172bf83`.
+
+<!-- task-completion: G04.1 cycle=86831871804c41cba662cad81f8e9831 9510b7cf621584a3a009103728e2da64b50e443ff3ee99a2254e11aa949e003e -->
+Complete only G04.1: Accept owned evidence and provenance boundaries.
+
+Members 04.01 through 04.06 are complete in Queuetie with their own retained
+evidence. This gate adds tests/test_evidence_gate.py and doc/evidence-gate.md,
+and fixes one defect the integration found.
+
+Defect found and fixed
+
+Reclamation treated the capture record of published content as abandoned once
+its hold expired, deleting the record (so the attachment could no longer be
+inspected) while keeping the object. `storage/lifetimes.reclaim` now keeps any
+capture record whose object a published transaction references. The 04.03
+regression that encoded the old behaviour was corrected to assert no abandoned
+captures and that the handle still resolves; a Queuetie note on 04.03 records
+this. The first in-development run of the gate scenario that exposed it was not
+under the harness and is not retained.
+
+Integrated scenario
+
+On a real store: message, stdin stream, file and directory captures with
+literal digests; two threads capturing identical bytes sharing one blob with
+distinct attachments; an EIO-interrupted stream leaving nothing; a binding over
+message, file and directory verified after the source file was rewritten, held,
+and referenced by a published generation whose snapshot is coherent; an import
+preserving its report's run admitted for a file gate but not an execution-only
+gate, a request for captured execution refused, and a runner-issued execution
+admitted; a reference refused where retained evidence is required while the
+owned capture passes; a withdrawal and a lossy derivation reported distinctly;
+and reclamation after the hold expired deleting abandoned shared bytes while
+the published file, message and directory content and their records remain.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5. The exact harness command is retained in
+verification/G04.1/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_evidence_gate, test_evidence_inspection,
+test_evidence_references, test_evidence_provenance, test_evidence_lifetimes,
+test_evidence_directories, test_evidence_capture, test_storage_snapshots,
+test_storage_publication and the public architecture command: exit 0; all 97
+expected, discovered and executed methods passed, none missing or unexpected;
+inputs and tracker files unchanged. Report SHA-256:
+a90beefe6ec12a4dc2015856fa330c9ebed50444d315fc4ebfa4d621ddb94841.
+
+`tools/run_domain_checks.py --output-dir verification/G04.1/domain-regression-001`:
+exit 0 with all 12 invariant mutations detected. Report SHA-256:
+d6ae09ab1dfd9f092108e2cd762108e78026cb245b684e35c695b007b129eaf8.
+
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+Evidence is not yet attached to stored results through the qualification
+services (05.x) or exposed by the CLI (08.x). Non-UTF-8 and colliding names
+cannot be created on APFS and remain Linux rows for 20.01. Only one platform and
+interpreter were executed; no installed-wheel row was run. No later sequence is
+completed by this gate.
+<!-- /task-completion: G04.1 cycle=86831871804c41cba662cad81f8e9831 9510b7cf621584a3a009103728e2da64b50e443ff3ee99a2254e11aa949e003e -->
+

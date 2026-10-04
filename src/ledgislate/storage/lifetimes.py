@@ -17,7 +17,7 @@ from ledgislate.domain.errors import Conflict, InvalidRequest, StorageFailure
 from ledgislate.domain.identity import (ObjectID, TypedID, canonical_json, digest_bytes,
                                         parse_canonical, parse_digest, parse_id)
 
-from .evidence import Captured, directory_manifest, read_capture
+from .evidence import Captured, directory_manifest, read_capture  # noqa: F401
 from .files import (FileOps, StateRoot, _OS, acquire_writer_lock, read_regular,
                     sync_directory, write_durable)
 from .publication import _exists, _object_path, pending_intents, sweep_temporaries
@@ -159,6 +159,7 @@ def reclaim(root: StateRoot, *, now: float | None = None, grace: float = DEFAULT
                 live.update(ref.digest for ref in record.references if ref.kind == "object")
         for digest in list(live):
             _expand(root, digest, live, ops)
+        published = set(live)
         expired = []
         for name in _listing(root.path / "holds"):
             value = parse_canonical(read_regular(root.path / "holds" / name, ops=ops))
@@ -176,10 +177,13 @@ def reclaim(root: StateRoot, *, now: float | None = None, grace: float = DEFAULT
         for name in _listing(root.path / "staging"):
             path = root.path / "staging" / name
             capture = name[:-5]
-            if capture in held or now - os.lstat(path).st_mtime < grace:
-                record = read_capture(root, parse_id(capture, "capture"), ops=ops)
-                live.add(record.object)
-                _expand(root, record.object, live, ops)
+            value = parse_canonical(read_regular(path, ops=ops))
+            # A capture whose content a published transaction references is
+            # part of history, not abandoned staging, whatever its age.
+            if (capture in held or parse_digest(value["object"]) in published
+                    or now - os.lstat(path).st_mtime < grace):
+                live.add(parse_digest(value["object"]))
+                _expand(root, parse_digest(value["object"]), live, ops)
             else:
                 abandoned.append(capture)
         deleted = []

@@ -157,6 +157,11 @@
       "task": "04.06",
       "reason": "",
       "at_commit": "3ee1fa55945a307fbf9714074950bca45d9ea7b5"
+    },
+    {
+      "task": "G04.1",
+      "reason": "",
+      "at_commit": "0ad4812100bf763c6dfcd4de4b3da5a04172bf83"
     }
   ],
   "removed": {},
@@ -410,6 +415,14 @@
         "digest": "dac5ccf0ad26883e8b4e7914d5000fce06b9bc519dbc77dd7b7a6c779459310b",
         "recorded_at": "2026-10-04T04:36:08+00:00",
         "head": "3ee1fa55945a307fbf9714074950bca45d9ea7b5"
+      }
+    ],
+    "G04.1": [
+      {
+        "cycle": "86831871804c41cba662cad81f8e9831",
+        "digest": "9510b7cf621584a3a009103728e2da64b50e443ff3ee99a2254e11aa949e003e",
+        "recorded_at": "2026-10-04T04:37:58+00:00",
+        "head": "0ad4812100bf763c6dfcd4de4b3da5a04172bf83"
       }
     ]
   },
@@ -740,6 +753,18 @@
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false
+    },
+    {
+      "operation_id": "16e6f07b39d74e71b39e1dfb92488fb4",
+      "task": "04.03",
+      "message": "G04.1 integration found that reclaim() treated the capture record of published content as abandoned once its hold expired, deleting the record while keeping the object. Fixed under G04.1: capture records whose object a published transaction references are kept. test_evidence_lifetimes.test_published_references_keep_shared_content_until_every_reference_is_gone now asserts no abandoned captures. The 04.03 evidence reports remain as recorded.\n",
+      "digest": "ba4ed3b3dd600971c040a92d7b635a41df0dde56a4ce2266e26fb6c9cd8832dc",
+      "request_id": null,
+      "recorded_at": "2026-10-04T04:37:22+00:00",
+      "head": "0ad4812100bf763c6dfcd4de4b3da5a04172bf83",
+      "completion_count": 1,
+      "lifecycle_count": 0,
+      "complete": true
     }
   ]
 }

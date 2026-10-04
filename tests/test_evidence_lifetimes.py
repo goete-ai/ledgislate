@@ -127,8 +127,10 @@ class Reclaiming(Store):
         self.age()
         report = reclaim(self.root, now=NOW)
         self.assertEqual(report.deleted_objects, ())
-        self.assertEqual(sorted(report.abandoned_captures), sorted([str(cid(1)), str(cid(2))]))
+        # Records of published content are history, not abandoned staging.
+        self.assertEqual(report.abandoned_captures, ())
         self.assertEqual(self.objects(), {published.object.hex})
+        self.assertEqual(handle(self.root, cid(1)).blob, published.object)
 
     def test_published_directory_keeps_its_file_objects(self):
         folder = self.base / "reports"
