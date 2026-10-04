@@ -51,8 +51,8 @@ content. Competing recovery workers are serialized by the writer lock; the
 loser conflicts and later finds the root clean.
 
 A writer killed mid-write leaves temporary files. Publication and recovery
-remove them while holding the writer lock, since every temporary file outside
-`objects/` is created under that lock. A temporary file in `pending/` is never
+remove them anywhere under the root except `objects/` while holding the writer
+lock, since every temporary file outside `objects/` is created under that lock. A temporary file in `pending/` is never
 treated as an intent. Staging temporaries in `objects/` are left for retention.
 
 ## Limits

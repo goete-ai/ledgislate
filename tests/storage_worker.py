@@ -2,6 +2,7 @@
 
 usage: storage_worker.py ROOT submit NUMBER KILL_INDEX [PAUSE_POINT...]
        storage_worker.py ROOT recover [pause]
+       storage_worker.py ROOT upgrade NUMBER TARGET KILL_INDEX
 
 `submit` publishes the deterministic request NUMBER and sends itself SIGKILL at
 checkpoint KILL_INDEX (-1 never), and waits at each named PAUSE_POINT. `recover pause` stops at its first recovery
@@ -51,6 +52,31 @@ def builder(number):
     return build
 
 
+def _index(root, shape, retain, checkpoint):
+    """Test-only derived index of operations; shape 2 replaces shape 1 files."""
+    import os
+    from ledgislate.storage.files import read_regular, write_durable
+    directory = root.path / "requests"
+    directory.mkdir(mode=0o700, exist_ok=True)
+    for name in sorted(os.listdir(root.path / "transactions")):
+        sequence, operation = name[:-5].split("-", 1)
+        target = f"{operation}.json"
+        value = ({"sequence": int(sequence)} if shape == 1
+                 else {"shape": 2, "sequence": int(sequence), "operation": operation})
+        if shape == 2:
+            retain(f"requests/{target}")
+        checkpoint(f"index:{operation}")
+        write_durable(directory, target, canonical_json(value), replace=True, token="index")
+
+
+def test_steps():
+    from ledgislate.storage.versions import Step
+    return (Step(1, 2, "add a derived operation index",
+                 lambda root, retain, checkpoint: _index(root, 1, retain, checkpoint)),
+            Step(2, 3, "rewrite the operation index",
+                 lambda root, retain, checkpoint: _index(root, 2, retain, checkpoint)))
+
+
 def main(arguments):
     root = admit_root(arguments[0])
     try:
@@ -75,6 +101,20 @@ def main(arguments):
             print(json.dumps({"sequence": receipt.pointer.sequence,
                               "transaction": str(receipt.pointer.transaction),
                               "replayed": receipt.replayed, "checkpoints": seen}))
+        elif arguments[1] == "upgrade":
+            from ledgislate.storage.versions import upgrade
+            number, target, kill_at = (int(item) for item in arguments[2:5])
+            seen = []
+
+            def checkpoint(point):
+                seen.append(point)
+                if len(seen) - 1 == kill_at:
+                    os.kill(os.getpid(), signal.SIGKILL)
+
+            receipt = upgrade(root, ident("operation", number), target=target,
+                              steps=test_steps(), checkpoint=checkpoint)
+            print(json.dumps({"version": receipt.version, "replayed": receipt.replayed,
+                              "checkpoints": seen}))
         else:
             pause = None
             if arguments[2:] == ["pause"]:

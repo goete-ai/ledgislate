@@ -267,7 +267,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-02-06"></a>
 
-- [ ] **02.06 — Define version admission, upgrades and backup-compatible generations**
+- [x] **02.06 — Define version admission, upgrades and backup-compatible generations**
 
 <!-- task: {"requires": ["02.05"], "after": [], "priority": 30, "unit": null} -->
 

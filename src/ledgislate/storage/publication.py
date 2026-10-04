@@ -19,6 +19,7 @@ from ledgislate.domain.identity import (ObjectID, TypedID, canonical_json, diges
                                         parse_canonical, parse_digest, parse_id, verify_bytes)
 from ledgislate.domain.records import Envelope, UnknownSchema, decode_envelope, encode_envelope
 
+from .format import admit_version
 from .files import (Checkpoint, FileOps, StateRoot, _OS, _TEMP_PREFIX as TEMP_PREFIX,
                     acquire_writer_lock, read_regular, sync_directory, write_durable)
 
@@ -182,6 +183,7 @@ def stage_object(root: StateRoot, data: bytes, *, token: str, ops: FileOps = _OS
     if not isinstance(root, StateRoot):
         raise InvalidRequest("staging requires an admitted state root")
     digest = digest_bytes(data)
+    admit_version(root, ops=ops)
     _ensure_directories(root, ops)
     try:
         _put(_object_path(root, digest).parent, digest.hex, data, token, ops, checkpoint, "object")
@@ -195,6 +197,7 @@ def read_root(root: StateRoot, *, ops: FileOps = _OS) -> RootPointer | None:
     """Return the published head, or None for a root with no generation yet."""
     if not isinstance(root, StateRoot):
         raise InvalidRequest("reading requires an admitted state root")
+    admit_version(root, ops=ops)
     path = root.path / ROOT_NAME
     if not _exists(path, ops):
         return None
@@ -280,21 +283,17 @@ def sweep_temporaries(root: StateRoot, ops: FileOps = _OS) -> None:
     so while the caller holds it any such file belongs to a writer that died.
     Evidence staging runs without the lock and its temporaries are left alone.
     """
-    for folder in ("", "pending", "policy", "projections", "transactions", "generations"):
-        directory = root.path / folder
-        try:
-            names = [name for name in os.listdir(directory) if name.startswith(TEMP_PREFIX)]
-        except FileNotFoundError:
-            continue
-        except OSError as error:
-            raise StorageFailure(f"cannot list {directory}: {error.strerror}") from None
-        for name in names:
-            try:
-                ops.unlink(directory / name)
-            except OSError as error:
-                raise StorageFailure(f"cannot remove {directory / name}: {error.strerror}") from None
-        if names:
-            sync_directory(directory, ops=ops)
+    try:
+        for folder, names, files in os.walk(root.path):
+            if folder == str(root.path):
+                names[:] = [name for name in names if name != "objects"]
+            stale = [name for name in files if name.startswith(TEMP_PREFIX)]
+            for name in stale:
+                ops.unlink(Path(folder) / name)
+            if stale:
+                sync_directory(Path(folder), ops=ops)
+    except OSError as error:
+        raise StorageFailure(f"cannot remove stale temporary files: {error.strerror}") from None
 
 
 def publish_locked(root: StateRoot, batch: Batch, *, ops: FileOps = _OS,

@@ -318,3 +318,13 @@ must be the whole old or whole new generation. Other rows cover detached
 immutable results, read-only directory trees, missing, corrupt and unreadable
 projections, policies, history and evidence payloads, explicit rebuild through
 the publisher, and edited or stale `LEDGER.md` views. See [snapshots](snapshots.md).
+
+## Storage version checks
+
+Task 02.06 adds `test_storage_versions`. Format 1 roots without a marker are the
+oldest supported fixture. Because no migration is shipped, the upgrade engine is
+exercised with two test-only steps from `tests/storage_worker.py`; a child
+process is sent SIGKILL at every upgrade checkpoint and the upgrade is resumed.
+Other rows cover newer-format refusal on every entry point, steps that try to
+alter history, and backups with missing, altered and unreadable reachable
+files. See [storage versions](storage-versions.md).

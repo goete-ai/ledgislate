@@ -51,7 +51,7 @@ into a second completion tracker.
 | R27 | Multiple configurable evidence compaction stages | 16.01, 16.03, 16.04 | Clock-driven lossless then lossy transitions | 16.01, 16.03, 16.04, G16.1, 19.04 | None yet |
 | R28 | Deletion, pins and shared-reference safety | 16.02, 16.05, 16.06 | GC/new-pin/action races and payload canary scan | 16.02, 16.05, 16.06, G16.1, 19.04 | None yet |
 | R29 | Durable logical publication and exact idempotency | 02.03, 02.04 | Every root/object publication failpoint | 02.03, 02.04, G02.1, 19.04 | None yet |
-| R30 | Coherent reads and explicit migrations/rebuild | 02.05, 02.06, 17.02 | Reader/writer barriers and upgrade kills | 02.05, 02.06, 17.02, G02.1, G17.1, 19.04 | None yet |
+| R30 | Coherent reads and explicit migrations/rebuild | 02.05, 02.06, 17.02 | Reader/writer barriers and upgrade kills | 02.05, 02.06, 17.02, G02.1, G17.1, 19.04 | tests/test_storage_snapshots.py::PausedWriter.test_readers_around_a_paused_root_publication_see_whole_generations — Barrier-paused real writer, detached snapshots, explicit rebuild and format admission; stored qualification state remains planned |
 | R31 | Backup, export, import and integrity | 17.01, 17.03, 17.04 | Reachable-generation round trips and corruption | 17.01, 17.03, 17.04, G17.1, 19.04 | None yet |
 | R32 | No hidden code execution, network or privilege claims | 18.01, 18.04 | Positive-controlled import/network/write sentinels | 18.01, 18.04, G18.1, 19.02 | tests/test_bootstrap.py::Bootstrap.test_all_module_imports_are_silent_and_guarded — Bootstrap imports only; full product audit remains planned |
 | R33 | Correctness-preserving scale, no silent semantic caps | 06.07, 18.02 | Full-oracle parity and structural work counts | 06.07, 18.02, G06.1, G18.1, 19.01 | None yet |

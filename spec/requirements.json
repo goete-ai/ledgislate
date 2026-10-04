@@ -739,7 +739,12 @@
         "G17.1",
         "19.04"
       ],
-      "test_references": []
+      "test_references": [
+        {
+          "id": "tests/test_storage_snapshots.py::PausedWriter.test_readers_around_a_paused_root_publication_see_whole_generations",
+          "scope": "Barrier-paused real writer, detached snapshots, explicit rebuild and format admission; stored qualification state remains planned"
+        }
+      ]
     },
     {
       "id": "R31",

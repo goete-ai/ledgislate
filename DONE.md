@@ -1368,3 +1368,76 @@ failures that predate this work (recorded under 01.04) are unchanged. No later
 sequence is completed by this gate.
 <!-- /task-completion: G01.1 cycle=d618ceef0c354ae89c54ca12c27b343a 8152720bed09f0091c8210075cb1a8ac0f31248751ca42e9517be4c6936391a8 -->
 
+<a id="todo-02-06"></a>
+## 02.06 — Define version admission, upgrades and backup-compatible generations
+
+### Completion recorded 2026-10-04T04:01:47+00:00
+
+Canonical task: [02.06](TASKS.md#todo-02-06). Recorded at HEAD `daab6b0fe506163b4372c77f38fb391d5d86a8b0`.
+
+<!-- task-completion: 02.06 cycle=e3e06e4b40344ce78ab534778c9c43ae 7d31e664b060a3031df95e5ddcb4426313e001bccc50318e42ff1558a8848058 -->
+Implemented 02.06 — Define version admission, upgrades and backup-compatible generations.
+
+Implementation
+
+Added `storage/format.py`: the storage format marker (`format.json`, absent
+means format 1), `storage_version`, `admit_version` and `UnsupportedVersion`.
+Admission is now called by `read_root` and `stage_object`, so every reader and
+writer refuses a newer format without changing anything. Added
+`storage/versions.py`: `preview_upgrade`, the `upgrade` engine and `backup`.
+An upgrade records each step with a digest of all authoritative content,
+applies the step, refuses it if that content changed, then replaces the format
+marker; steps keep originals of replaced derived files through `retain`.
+`backup` copies and verifies one complete reachable generation into a new
+independent root and fails, removing the destination, if anything reachable is
+missing, altered or unreadable. The temporary sweep now covers the whole root
+except `objects/`. Documented in doc/storage-versions.md with an R30 reference.
+
+Only format 1 exists, so no migration is shipped (`STEPS` is empty) and none was
+invented to have something to migrate. The engine is exercised with two
+test-only steps in tests/storage_worker.py that build and then rewrite a
+derived operation index.
+
+Defect found by this item's verification
+
+The first SIGKILL run showed temporaries left under `upgrades/` and a step's
+own directory blocking the resumed upgrade; the root-wide sweep fixes it.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5. The exact harness command is retained in
+verification/02.06/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_storage_versions, test_storage_snapshots,
+test_storage_recovery, test_storage_publication, test_storage_files,
+test_storage_identity and the public architecture command: exit 0; all 133
+expected, discovered and executed methods passed (16 new), none missing or
+unexpected, inputs and tracker files unchanged. Report SHA-256:
+0536e001f5f864ff6ac7a1647d8df25cc0eb0ab9c0dbabb5eac34a12eabd5eed.
+
+New rows: a newer format refused by nine entry points with identical listings
+before and after; malformed markers; reads of the markerless format 1 fixture
+leaving it byte-identical; preview without change; an upgrade through two steps
+with every authoritative file byte-identical, the retained original index and
+the original result record and epoch; repeated and competing requests; steps
+that edit a transaction epoch, add a projection or repoint the root, each
+refused with the format unchanged; a child process killed with SIGKILL at every
+upgrade checkpoint, after which the format is exactly the original or migrated
+value, authoritative bytes are unchanged, another operation cannot take over,
+and the same operation resumes to completion and then reports `replayed`;
+content changed between interruption and resume refused; backups equal to the
+source snapshot and usable independently; and backups failing on missing,
+corrupt and unreadable objects, projection, policy, transaction and manifest
+with no destination left behind.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+No real cross-version migration has been run because only one format exists;
+the first real format change must add its own fixture and kill rows. Steps that
+would need to rewrite authoritative records are deliberately impossible with
+this engine. Interchange export/import and restore procedures are 17.03–17.04.
+Only APFS on macos-host-a was executed. No acceptance criterion was weakened.
+<!-- /task-completion: 02.06 cycle=e3e06e4b40344ce78ab534778c9c43ae 7d31e664b060a3031df95e5ddcb4426313e001bccc50318e42ff1558a8848058 -->
+
