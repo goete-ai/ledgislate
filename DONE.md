@@ -3031,3 +3031,58 @@ classifying unknown changes are 06.04. Only this interpreter and platform were
 executed. No acceptance criterion was weakened.
 <!-- /task-completion: 06.03 cycle=6f1b7cb16ca94336b58df6fd5c48611b d8f7b09b18cc8855e373bc2fa7c6c46e22d0123f88a4ba6e0ece9571309caccf -->
 
+<a id="todo-06-04"></a>
+## 06.04 — Enforce global inputs, explicit coverage and unknown-change fallback
+
+### Completion recorded 2026-10-04T05:07:10+00:00
+
+Canonical task: [06.04](TASKS.md#todo-06-04). Recorded at HEAD `bb7a06baed5fa083810d268c2f8c9e6767323197`.
+
+<!-- task-completion: 06.04 cycle=1fe1eadae55842ae880aa97d4bc5e5be 7a1313e36ef4132efed803917850e349569f0af32d6ba2a71435ebc0ee027dd5 -->
+Implemented 06.04 — Enforce global inputs, explicit coverage and unknown-change fallback.
+
+Implementation
+
+Added `domain/coverage.py`. `parse_input_policy` strictly admits the input
+sections of a parsed `ledgislate.toml` (schema, `[inputs]` fallback and global
+sets, `[input_sets.*]` include/exclude, `[[coverage.irrelevant]]` with a
+written reason), refusing unknown tables and keys, undefined globals, invalid
+selectors and reasonless irrelevance. `classify` labels each changed path as
+known (with its declaring sets), irrelevant (with its reason) or unknown and
+reports every gate as affected, unaffected or unknown: global sets affect all
+declared-input gates regardless of exclusions; unknown paths or an incomplete
+diff make required gates (or all gates under `invalidate-all`) unknown; a path
+both declared and irrelevant is a contradiction. `rule_identities` covers each
+set plus globals, fallback and irrelevance so they enter policy revisions.
+Documented in doc/invalidation.md.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a, CPython 3.14.5.
+The exact harness command is retained in verification/06.04/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_invalidation_coverage and the other invalidation
+modules with the public architecture command: exit 0; all 31 expected,
+discovered and executed methods passed (8 new), none missing or unexpected;
+inputs and tracker files unchanged. Report SHA-256:
+b067ae1eba8da69f6eb58a44d2595e6e12d107a2ba212d80e46489a54001173e.
+
+Rows, using the delivered `examples/ledgislate.toml`: a test/integration change
+affecting only integration (and the whole-candidate review) without hitting the
+unknown fallback for unit; shared source, test support, a runner script, the
+lockfile and pyproject affecting both tests; `.gitattributes` affecting every
+declared gate; a new root `new-test-config.ini` making required gates unknown,
+leaving the optional gate unaffected under invalidate-required and unknown under
+invalidate-all; a docs change classified irrelevant with its reason; an
+incomplete inventory making required gates unknown; contradictory coverage;
+eight invalid policies; undefined gate sets; and widening irrelevance changing
+every set's rule identity.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+Classification is pure; wiring it into candidate refresh so unknown paths mark
+the candidate's unknown inputs is part of 06.05-06.06. Only one platform was
+executed. No acceptance criterion was weakened.
+<!-- /task-completion: 06.04 cycle=1fe1eadae55842ae880aa97d4bc5e5be 7a1313e36ef4132efed803917850e349569f0af32d6ba2a71435ebc0ee027dd5 -->
+

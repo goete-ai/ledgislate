@@ -707,7 +707,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-06-04"></a>
 
-- [ ] **06.04 — Enforce global inputs, explicit coverage and unknown-change fallback**
+- [x] **06.04 — Enforce global inputs, explicit coverage and unknown-change fallback**
 
 <!-- task: {"requires": ["06.03"], "after": [], "priority": 70, "unit": null} -->
 

@@ -379,6 +379,12 @@ projections for unselected edits, empty-glob additions and absent literals,
 mode changes, context, consumed results, contract and completeness, the
 candidate and artifact modes, and exact-identity caching.
 
+Task 06.04 adds `test_invalidation_coverage` against `examples/ledgislate.toml`:
+integration-only changes, shared source, runner scripts and lockfiles, global
+`.gitattributes`, unknown root configuration under both fallbacks, explicit
+irrelevant docs, incomplete inventories, contradictory coverage, eight invalid
+policies and irrelevance changes altering every rule identity.
+
 ## Evidence capture checks
 
 Task 04.01 adds `test_evidence_capture`: exact UTF-8 storage without

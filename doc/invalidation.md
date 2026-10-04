@@ -38,6 +38,22 @@ candidate identity changes. Modification times are never inputs. A missing
 context value or an incomplete inventory makes the projection incomplete.
 `ProjectionCache` reuses a projection only for exactly identical inputs.
 
+Task 06.04 adds `domain.coverage`. `parse_input_policy` admits the `[inputs]`,
+`[input_sets.*]` and `[[coverage.irrelevant]]` sections of a parsed
+`ledgislate.toml` strictly: unknown tables and keys, undefined global sets,
+invalid selectors and irrelevant entries without a written reason are refused.
+`classify(diff, policy, gates)` labels every changed path as known (with the
+sets that declare it), irrelevant (with its reason) or unknown, and reports each
+gate as `affected`, `unaffected` or `unknown`. Global sets affect every
+declared-input gate regardless of local exclusions. Unknown paths, or an
+incomplete diff, make every required gate unknown under the default
+`invalidate-required` fallback, or every gate under `invalidate-all`; they are
+never silently unaffected. A path both declared and irrelevant is refused as
+contradictory. `rule_identities()` gives each set a rule identity that also
+covers the globals, fallback and irrelevant classifications, so passing them as
+input-rule facts to [policy capture](policy-revisions.md) makes any change a
+policy revision.
+
 ## Input sets and coverage
 
 A profile declares named sets such as source, shared harness/configuration, unit
