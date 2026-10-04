@@ -675,7 +675,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-06-02"></a>
 
-- [ ] **06.02 — Compute complete typed changes from captured inventories**
+- [x] **06.02 — Compute complete typed changes from captured inventories**
 
 <!-- task: {"requires": ["06.01", "03.04"], "after": [], "priority": 70, "unit": null} -->
 

@@ -9,26 +9,26 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 95.
+**Remaining required tasks:** 94.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 136 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 95.
+**Planned pending tasks:** 94.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [06.02](TASKS.md#todo-06-02) — Compute complete typed changes from captured inventories (ready now).
-2. [06.03](TASKS.md#todo-06-03) — Fingerprint complete gate input projections (after earlier forecast work).
-3. [06.04](TASKS.md#todo-06-04) — Enforce global inputs, explicit coverage and unknown-change fallback (after earlier forecast work).
-4. [06.05](TASKS.md#todo-06-05) — Carry applicable selections across candidate refresh without relabeling evidence (after earlier forecast work).
-5. [06.06](TASKS.md#todo-06-06) — Explain, preview and test impact rules through public services (after earlier forecast work).
-6. [06.07](TASKS.md#todo-06-07) — Optimize impact computation without pruning valid work (after earlier forecast work).
-7. [G06.1](TASKS.md#todo-g06-1) — Accept selective invalidation and conservative unknown handling (after earlier forecast work).
-8. [07.01](TASKS.md#todo-07-01) — Implement exact targeted and all-gate reset proposals (after earlier forecast work).
-9. [07.02](TASKS.md#todo-07-02) — Advance gate epochs and reject pre-reset completions (after earlier forecast work).
-10. [07.03](TASKS.md#todo-07-03) — Derive downstream staleness without inventing unrelated resets (after earlier forecast work).
+1. [06.03](TASKS.md#todo-06-03) — Fingerprint complete gate input projections (ready now).
+2. [06.04](TASKS.md#todo-06-04) — Enforce global inputs, explicit coverage and unknown-change fallback (after earlier forecast work).
+3. [06.05](TASKS.md#todo-06-05) — Carry applicable selections across candidate refresh without relabeling evidence (after earlier forecast work).
+4. [06.06](TASKS.md#todo-06-06) — Explain, preview and test impact rules through public services (after earlier forecast work).
+5. [06.07](TASKS.md#todo-06-07) — Optimize impact computation without pruning valid work (after earlier forecast work).
+6. [G06.1](TASKS.md#todo-g06-1) — Accept selective invalidation and conservative unknown handling (after earlier forecast work).
+7. [07.01](TASKS.md#todo-07-01) — Implement exact targeted and all-gate reset proposals (after earlier forecast work).
+8. [07.02](TASKS.md#todo-07-02) — Advance gate epochs and reject pre-reset completions (after earlier forecast work).
+9. [07.03](TASKS.md#todo-07-03) — Derive downstream staleness without inventing unrelated resets (after earlier forecast work).
+10. [08.01](TASKS.md#todo-08-01) — Implement explicit initialization and scoped context discovery (ready now).
 
 ## Deferrals
 
@@ -76,9 +76,8 @@ No remaining items.
 
 ### invalidation — Declared inputs and selective automatic invalidation
 
-1/8 complete.
+2/8 complete.
 
-- [06.02](TASKS.md#todo-06-02) — Compute complete typed changes from captured inventories
 - [06.03](TASKS.md#todo-06-03) — Fingerprint complete gate input projections
 - [06.04](TASKS.md#todo-06-04) — Enforce global inputs, explicit coverage and unknown-change fallback
 - [06.05](TASKS.md#todo-06-05) — Carry applicable selections across candidate refresh without relabeling evidence

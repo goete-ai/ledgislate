@@ -2929,3 +2929,53 @@ from `ledgislate.toml` and computing changes from inventories are 06.02-06.04.
 No acceptance criterion was weakened.
 <!-- /task-completion: 06.01 cycle=e234d5d562b042d29f9cc679a6892854 f3ae56cb97344da1efde9c21ccc3207cc975c7b5068f00ea9ff4fc13563ab7b6 -->
 
+<a id="todo-06-02"></a>
+## 06.02 — Compute complete typed changes from captured inventories
+
+### Completion recorded 2026-10-04T05:04:01+00:00
+
+Canonical task: [06.02](TASKS.md#todo-06-02). Recorded at HEAD `14ff83184d2cb509bf7d2f8d5e91b279d2a11a92`.
+
+<!-- task-completion: 06.02 cycle=b35758b08a024921875f9b7136f233c9 1427570a2ea447de080b9de3d18c789ba2116e3d697fa5fa1b1d0aa977a8cebc -->
+Implemented 06.02 — Compute complete typed changes from captured inventories.
+
+Implementation
+
+Added `domain/changes.py`: `diff(before, after)` compares every path in either
+inventory by presence, type, mode and identity (content or symlink target) and
+reports added, deleted, modified, type_changed and mode_changed changes. Renames
+are deletion plus addition so both paths invalidate; a byte-equal rename is only
+annotated with `rename_of` for explanations, and copies are additions. An
+incomplete inventory on either side yields an incomplete diff carrying the
+reasons rather than an empty one. Documented in doc/invalidation.md.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5, Git 2.54.0. The exact harness command is retained in
+verification/06.02/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_invalidation_changes, test_invalidation_selectors,
+test_candidate_staged and the public architecture command: exit 0; all 28
+expected, discovered and executed methods passed (6 new), none missing or
+unexpected; inputs and tracker files unchanged. Report SHA-256:
+fbba13ff4db2300141dc1ae972a7a2317a185f352412a9b417d172a17cee6683.
+
+Rows: modified, deleted, added (including a formerly absent optional literal),
+mode-only and file-to-symlink changes; a byte-equal rename from test/unit to
+test/integration reported as deletion plus annotated addition and selected by
+both the unit and integration sets; a copy and a new file under a formerly
+empty glob as additions; incomplete inventories on either side producing an
+incomplete diff with reasons and no changes; a binary file change between two
+real staged captures; a deleted Git object making the diff incomplete with the
+object named; and a depth-1 clone's branch inventory equal to the full
+repository's by tree identity.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+Diffs operate on captured inventories; fingerprinting gate projections and
+coverage classification are 06.03-06.04. Only one Git version on one platform
+was executed. No acceptance criterion was weakened.
+<!-- /task-completion: 06.02 cycle=b35758b08a024921875f9b7136f233c9 1427570a2ea447de080b9de3d18c789ba2116e3d697fa5fa1b1d0aa977a8cebc -->
+

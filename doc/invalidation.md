@@ -15,6 +15,16 @@ unit tests import integration fixtures, that dependency must appear in the unit
 input set. The tool exposes the declaration and can test it, but does not prove
 semantic independence from names alone.
 
+Task 06.01 provides the [selector grammar](rule-language.md) and task 06.02
+provides typed changes: `domain.changes.diff(before, after)` compares two
+inventories by presence, type, mode and identity and reports `added`,
+`deleted`, `modified`, `type_changed` and `mode_changed` paths. A rename is a
+deletion plus an addition, so both paths count for invalidation; a byte-equal
+rename is only annotated (`rename_of`) for explanations, and a copy is an
+addition. If either inventory is incomplete, the diff is incomplete and names
+the reasons instead of reporting no changes. Compare each result's own baseline
+inventory with the current one.
+
 ## Input sets and coverage
 
 A profile declares named sets such as source, shared harness/configuration, unit

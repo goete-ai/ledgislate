@@ -368,6 +368,11 @@ backslashes, Unicode without normalization or case folding, non-UTF-8 names,
 directory/file boundaries, rejected syntax, inert shell-like text, a
 pathological pattern, set unions and exclusions with globals, and renames.
 
+Task 06.02 adds `test_invalidation_changes`: every change kind, a byte-equal
+rename across the unit/integration boundary seen by both sets, copies and new
+files under a formerly empty glob, incomplete inventories, binary changes, a
+missing Git object and a shallow clone compared by tree identity.
+
 ## Evidence capture checks
 
 Task 04.01 adds `test_evidence_capture`: exact UTF-8 storage without
