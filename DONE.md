@@ -3571,3 +3571,66 @@ refresh commands are 08.02. Only one platform was executed. No acceptance
 criterion was weakened.
 <!-- /task-completion: 08.01 cycle=b306d5dd55bf4479806699cc98dbe978 d6ef39328bc832c63e5fe986b627ec633d70310274e28d778b0187c43d95a93b -->
 
+<a id="todo-08-02"></a>
+## 08.02 — Expose recording, gate checking and candidate refresh
+
+### Completion recorded 2026-10-04T09:00:54+00:00
+
+Canonical task: [08.02](TASKS.md#todo-08-02). Recorded at HEAD `a09bda755d1c3fa25c0b948ac2c321a8d776eb37`.
+
+<!-- task-completion: 08.02 cycle=48d5bd1a3f814fd5a41f6c3ffedb79fc 825043f8121416682ee38b28d574e02644ad73172bc14c8fa3c28e4330a1bc40 -->
+Implemented 08.02 — Expose recording, gate checking and candidate refresh.
+
+Implementation
+
+Extended `cli/commands.py` with `attempt start`/`attempt finish`, `record`,
+`done`, `check` and `refresh`, naming a case by `--qualification` or by the
+current case of an explicit `--repository`/`--context`. `attempt start` issues
+an epoch-bound ticket; `finish` and `record` record outcomes through the shared
+result validator, and `done` is `record --outcome passed` on the same path.
+Message, file and directory evidence is captured as owned evidence; provenance
+is a manual assertion unless import options are given, and nothing on the
+command line can claim captured execution. `check` prints the readiness
+assessment with current evidence availability and exits 0 when ready, 1 when
+not; malformed input is exit 2. `refresh` captures the current candidate and
+reevaluates through declared inputs without recording results. All mutations
+go through idempotent case transactions. The Ledger port gained
+`evidence_status`; the executables' capability lists and the bootstrap and
+foundations expectations include the new commands. Documented in doc/cli.md.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5, Git 2.54.0. The exact harness command is retained in
+verification/08.02/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_cli_recording, test_cli_workspace,
+test_bootstrap, test_foundations_integration, test_qualification_results,
+test_invalidation_refresh and the public architecture command: exit 0; all 51
+expected, discovered and executed methods passed (6 new), none missing or
+unexpected; inputs and tracker files unchanged. Report SHA-256:
+cd2227d00cde0ab3a3c00ba6b7463acc6d4f78cd54e56334ed5c90c213121fca.
+
+Rows on a real repository and state root: `check` exit 1 with every gate
+missing; `done` with a file, `attempt start` with an environment fact and
+`attempt finish` with a directory, and `done` with a message, after which
+`check` exits 0 with all gates passed and current; a recorded failure keeping
+the case not ready with the `outcome:failed` reason, and six malformed requests
+(bad outcome, unknown gate, relative file, no case, unknown attempt verb,
+unknown case) exiting 2 as invalid requests; an integration-only edit refreshed
+so unit stays current and integration goes stale with no new results, then an
+unclassified file reported as an unknown input making unit unknown; an import
+for another candidate refused with the gate still missing; a waiver reported
+as `waived`; and an exact `done` retry returning the original result with one
+result stored.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+There is no CLI command yet for waivers, resets or impact explanations (08.03)
+or for status and history (08.04). Re-running a request captures its evidence
+again before the replay is detected; the extra captures are unreferenced and
+reclaimable. Only one platform was executed. No acceptance criterion was
+weakened.
+<!-- /task-completion: 08.02 cycle=48d5bd1a3f814fd5a41f6c3ffedb79fc 825043f8121416682ee38b28d574e02644ad73172bc14c8fa3c28e4330a1bc40 -->
+

@@ -88,6 +88,19 @@ class FileLedger:
         return evidence_ref(root, capture)
 
 
+    def evidence_status(self, root, captures):
+        from ledgislate.domain.errors import LedgislateError
+        from ledgislate.domain.identity import parse_id
+        from ledgislate.storage.inspection import inspect
+        statuses = {}
+        for capture in captures:
+            try:
+                statuses[capture] = inspect(root, parse_id(capture, "capture")).availability
+            except LedgislateError:
+                statuses[capture] = "missing"
+        return statuses
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     return cli_main(sys.argv[1:] if argv is None else list(argv), ledger=FileLedger())
 

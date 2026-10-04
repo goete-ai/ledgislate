@@ -55,6 +55,28 @@ conflicts. Nothing creates commits, fetches, or writes into the source tree.
 storage or integrity failures exit 3, each with a typed error. A command name
 combined with bootstrap flags (`--help init`) is invalid rather than ignored.
 
+Task 08.02 adds recording, checking and refresh. Each names a case with
+`--qualification ID`, or uses the current case of an explicit `--repository` or
+`--context`.
+
+- `attempt start --gate G [--environment K=V]...` issues a ticket bound to the
+  gate's current epoch and inputs; `attempt finish --ticket T --outcome O`
+  records that attempt's outcome.
+- `record --gate G --outcome passed|failed|interrupted|not_run` issues a ticket
+  and records in one transaction; `done --gate G` is the same with `passed`,
+  through the same validator.
+- Evidence: `--message TEXT`, `--file ABS`, `--directory ABS` (repeatable) are
+  captured as owned evidence. Provenance is a manual assertion by `--actor`
+  unless `--import-run R [--import-candidate C --import-epoch E]` records an
+  import; nothing on the command line can claim a captured execution.
+- `check` prints the readiness assessment for every gate and exits 0 when
+  ready, 1 when not ready; malformed input stays exit 2. Current evidence
+  availability is inspected for each result.
+- `refresh` captures the current candidate (staged for repository cases, the
+  file set for non-Git cases) and reevaluates applicability through declared
+  inputs; it never reruns checks. Unclassified changes are reported as unknown
+  inputs.
+
 ## Proposed core command families
 
 | Command | Responsibility |

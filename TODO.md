@@ -9,26 +9,26 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 84.
+**Remaining required tasks:** 83.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 136 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 84.
+**Planned pending tasks:** 83.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [08.02](TASKS.md#todo-08-02) — Expose recording, gate checking and candidate refresh (ready now).
-2. [21.01](TASKS.md#todo-21-01) — Track Ledgislate's own qualification evidence in Ledgislate (after earlier forecast work).
-3. [21.02](TASKS.md#todo-21-02) — Rewrite Git history to remove in-tree Ledgislate evidence (after earlier forecast work).
-4. [08.03](TASKS.md#todo-08-03) — Expose reset, impact and rule-test with coherent previews (after earlier forecast work).
-5. [08.04](TASKS.md#todo-08-04) — Provide focused status, history and evidence inspection (after earlier forecast work).
-6. [08.05](TASKS.md#todo-08-05) — Stabilize JSON envelopes, errors and process exit behavior (after earlier forecast work).
-7. [08.06](TASKS.md#todo-08-06) — Support safe stdin, explicit editors and offline completion (after earlier forecast work).
-8. [G08.1](TASKS.md#todo-g08-1) — Accept ordinary CLI workflows and machine contracts (after earlier forecast work).
-9. [09.01](TASKS.md#todo-09-01) — Publish detached versioned Python API types and services (ready now).
-10. [09.02](TASKS.md#todo-09-02) — Define strict declarative batch requests and result receipts (after earlier forecast work).
+1. [21.01](TASKS.md#todo-21-01) — Track Ledgislate's own qualification evidence in Ledgislate (ready now).
+2. [21.02](TASKS.md#todo-21-02) — Rewrite Git history to remove in-tree Ledgislate evidence (after earlier forecast work).
+3. [08.03](TASKS.md#todo-08-03) — Expose reset, impact and rule-test with coherent previews (ready now).
+4. [08.04](TASKS.md#todo-08-04) — Provide focused status, history and evidence inspection (after earlier forecast work).
+5. [08.05](TASKS.md#todo-08-05) — Stabilize JSON envelopes, errors and process exit behavior (after earlier forecast work).
+6. [08.06](TASKS.md#todo-08-06) — Support safe stdin, explicit editors and offline completion (after earlier forecast work).
+7. [G08.1](TASKS.md#todo-g08-1) — Accept ordinary CLI workflows and machine contracts (after earlier forecast work).
+8. [09.01](TASKS.md#todo-09-01) — Publish detached versioned Python API types and services (ready now).
+9. [09.02](TASKS.md#todo-09-02) — Define strict declarative batch requests and result receipts (after earlier forecast work).
+10. [09.03](TASKS.md#todo-09-03) — Validate complete proposals and stage evidence without long locks (after earlier forecast work).
 
 ## Deferrals
 
@@ -90,9 +90,8 @@ No remaining items.
 
 ### cli — Small agent-friendly CLI and explanations
 
-1/7 complete.
+2/7 complete.
 
-- [08.02](TASKS.md#todo-08-02) — Expose recording, gate checking and candidate refresh
 - [08.03](TASKS.md#todo-08-03) — Expose reset, impact and rule-test with coherent previews
 - [08.04](TASKS.md#todo-08-04) — Provide focused status, history and evidence inspection
 - [08.05](TASKS.md#todo-08-05) — Stabilize JSON envelopes, errors and process exit behavior

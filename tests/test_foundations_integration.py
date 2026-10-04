@@ -191,7 +191,8 @@ class FoundationsIntegration(unittest.TestCase):
                     "schema": 1, "command": "capabilities", "ok": True,
                     # Executables add the ledger commands wired by the composition root.
                     "result": {"version": info.version, "capabilities": list(info.capabilities)
-                               + ["init", "begin", "select", "cases"]},
+                               + ["init", "begin", "select", "cases", "attempt",
+                                  "record", "done", "check", "refresh"]},
                     "error": None})
                 for command, error in (("status", api.UnsupportedCapability),
                                        ("--unknown", api.InvalidRequest)):

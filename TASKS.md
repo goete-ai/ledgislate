@@ -805,7 +805,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-08-02"></a>
 
-- [ ] **08.02 — Expose recording, gate checking and candidate refresh**
+- [x] **08.02 — Expose recording, gate checking and candidate refresh**
 
 <!-- task: {"requires": ["08.01", "05.05", "06.06"], "after": [], "priority": 90, "unit": null} -->
 

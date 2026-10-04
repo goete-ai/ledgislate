@@ -390,6 +390,12 @@ roots and repositories, read-only and missing roots, and a script running from
 outside any checkout. Bootstrap tests now expect the entry points to list the
 ledger commands.
 
+Task 08.02 adds `test_cli_recording`: a complete workflow with file, directory
+and message evidence through `done`, `attempt start/finish` and `check`;
+failures reported as not ready (exit 1) distinctly from malformed input (exit
+2); refresh staling or making unknown without new results; incompatible
+imports refused; waivers reported as waived; and exact retries.
+
 ## Selector checks
 
 Task 06.01 adds `test_invalidation_selectors`: literal, prefix and glob fixtures

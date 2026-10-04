@@ -32,6 +32,10 @@ ledger commands (state root: --state-root or LEDGISLATE_STATE_ROOT):
   begin         open a case for a profile and a captured candidate
   select        make a case current in its repository or context
   cases         list cases, or the cases of one context
+  attempt       start a ticketed attempt, or finish one with an outcome
+  record, done  record an outcome (done records a pass) with evidence
+  check         report readiness; exit 1 when not ready
+  refresh       capture the current candidate and reevaluate applicability
 """
 
 

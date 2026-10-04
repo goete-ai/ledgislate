@@ -44,3 +44,6 @@ class Ledger(Protocol):
 
     def capture_evidence(self, root: object, kind: str, value: str) -> object:
         """Capture message, file or directory evidence and return an EvidenceRef."""
+
+    def evidence_status(self, root: object, captures: tuple[str, ...]) -> dict[str, str]:
+        """Current availability of each named capture or reference."""

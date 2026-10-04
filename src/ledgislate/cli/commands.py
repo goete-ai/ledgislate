@@ -94,6 +94,8 @@ def context_of(args, ledger, root) -> str:
 
 def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     """Run one ledger command; returns (result, exit status)."""
+    if command in RECORDING:
+        return run_recording(command, argv, ledger)
     parser = _parser(command)
     if command == "init":
         parser.add_argument("--state-root")
@@ -195,5 +197,187 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
             "gates": [g.id for g in case.qualification.gates],
             "selected": not args.no_select, "request_id": request}, 0
 
+
+
+
+# --- 08.02: attempts, recording, checks and refresh --------------------------
+
+from ledgislate.domain.provenance import Origin, origin_from_request  # noqa: E402
+from ledgislate.domain.readiness import assess  # noqa: E402
+from ledgislate.domain.results import record_result  # noqa: E402
+from ledgislate.domain.tickets import issue_ticket  # noqa: E402
+from ledgislate.services.invalidation import refresh_with_policy  # noqa: E402
+
+RECORDING = ("attempt", "record", "done", "check", "refresh")
+COMMANDS = COMMANDS + RECORDING
+OUTCOMES = ("passed", "failed", "interrupted", "not_run")
+
+
+def _case_options(parser) -> None:
+    parser.add_argument("--qualification")
+    parser.add_argument("--repository")
+    parser.add_argument("--index")
+    parser.add_argument("--context")
+
+
+def _case_id(args, ledger, root, book) -> TypedID:
+    """The named case, or the current case of an explicitly named context."""
+    if args.qualification is not None:
+        case_id = parse_id(args.qualification, "qualification")
+        book.get(case_id)
+        return case_id
+    if args.repository is None and args.context is None:
+        raise InvalidRequest("name --qualification, or a --repository/--context with a current case")
+    chosen = book.current(context_of(args, ledger, root))
+    if chosen is None:
+        raise InvalidRequest("that context has no current case; name --qualification")
+    return chosen.id
+
+
+def _evidence_options(parser) -> None:
+    parser.add_argument("--message", action="append", default=[])
+    parser.add_argument("--file", action="append", default=[])
+    parser.add_argument("--directory", action="append", default=[])
+    parser.add_argument("--actor", default="cli")
+    parser.add_argument("--import-run")
+    parser.add_argument("--import-candidate")
+    parser.add_argument("--import-epoch", type=int)
+
+
+def _evidence(args, ledger, root) -> tuple:
+    refs = []
+    for kind, values in (("message", args.message), ("file", args.file),
+                         ("directory", args.directory)):
+        for value in values:
+            if kind != "message" and not os.path.isabs(value):
+                raise InvalidRequest(f"--{kind} takes an absolute path")
+            refs.append(ledger.capture_evidence(root, kind, value))
+    return tuple(refs)
+
+
+def _origin(args) -> Origin:
+    if args.import_run is None:
+        if args.import_candidate is not None or args.import_epoch is not None:
+            raise InvalidRequest("--import-candidate and --import-epoch need --import-run")
+        return origin_from_request({"kind": "manual_assertion", "actor": args.actor})
+    request = {"kind": "imported_report", "actor": args.actor, "run": args.import_run}
+    if args.import_candidate is not None:
+        request["candidate"] = args.import_candidate
+    if args.import_epoch is not None:
+        request["epoch"] = args.import_epoch
+    return origin_from_request(request)
+
+
+def _ticket_for(case_id: TypedID, request: str) -> TypedID:
+    return TypedID("ticket", operation_for(f"ticket:{case_id}:{request}").value)
+
+
+def run_recording(command: str, argv: list[str], ledger) -> tuple[dict, int]:
+    if command == "attempt":
+        if not argv or argv[0] not in ("start", "finish"):
+            raise InvalidRequest("use 'attempt start' or 'attempt finish'")
+        command, argv = f"attempt {argv[0]}", argv[1:]
+    parser = _parser(command)
+    _case_options(parser)
+    if command in ("attempt start", "record", "done"):
+        parser.add_argument("--gate", required=True)
+        parser.add_argument("--environment", action="append", default=[])
+    if command == "attempt finish":
+        parser.add_argument("--ticket", required=True)
+    if command in ("attempt finish", "record"):
+        parser.add_argument("--outcome", required=True, choices=OUTCOMES)
+    if command in ("attempt finish", "record", "done"):
+        _evidence_options(parser)
+        parser.add_argument("--result-id")
+    if command in ("attempt start", "attempt finish", "record", "done", "refresh"):
+        parser.add_argument("--request-id")
+    if command == "refresh":
+        parser.add_argument("--path")
+        parser.add_argument("--include", action="append", default=[])
+    args = parser.parse_args(argv)
+    root = ledger.admit_root(state_root(args.state_root))
+    book = ledger.load_cases(root)
+    case_id = _case_id(args, ledger, root, book)
+
+    if command == "check":
+        case = book.get(case_id)
+        captures = tuple(sorted({e.capture for row in case.evidence for e in row.evidence}))
+        result = assess(book, case_id, now=0, evidence=ledger.evidence_status(root, captures))
+        return {"qualification": str(case_id), "ready": result.ready,
+                "missing_runtime": list(result.missing_runtime),
+                "gates": [{"gate": g.gate, "required": g.required, "outcome": g.outcome,
+                           "applicability": g.applicability, "satisfied_by": g.satisfied_by,
+                           "ready": g.ready, "reasons": list(g.reasons)} for g in result.gates]
+                }, (0 if result.ready else 1)
+
+    request = _request(args, ledger)
+    operation = operation_for(request)
+    if command == "refresh":
+        case = book.get(case_id)
+        kind = case.candidates[-1].kind if case.candidates else "git.commit"
+        candidate_id = TypedID("candidate", operation_for("candidate:" + request).value)
+        if kind == "fileset":
+            if not args.path or not args.include:
+                raise InvalidRequest("refreshing a file-set case needs --path and --include")
+            candidate = ledger.capture(root, "fileset", candidate_id, args.path,
+                                       include=tuple(args.include))
+        else:
+            if args.repository is None:
+                raise InvalidRequest("refreshing a repository case needs --repository")
+            candidate = ledger.capture(root, kind, candidate_id, args.repository,
+                                       index=args.index)
+        policy = input_policy(ledger, root)
+        book = ledger.transact(root, operation, canonical_json(
+            {"refresh": str(case_id), "candidate": str(candidate.content_id)}),
+            lambda current: refresh_with_policy(
+                current, case_id, candidate, policy,
+                expected_revision=current.get(case_id).qualification.revision))
+        q = book.get(case_id).qualification
+        return {"qualification": str(case_id), "candidate": str(book.get(case_id).candidates[-1].id),
+                "unknown_inputs": list(q.candidate.unknown_inputs), "request_id": request}, 0
+
+    if command == "attempt start":
+        ticket_id = _ticket_for(case_id, request)
+        environment = tuple(tuple(item.split("=", 1)) for item in args.environment)
+        if any(len(pair) != 2 or not pair[0] for pair in environment):
+            raise InvalidRequest("--environment takes KEY=VALUE")
+        book = ledger.transact(root, operation, canonical_json(
+            {"start": str(case_id), "gate": args.gate, "environment": list(map(list, environment))}),
+            lambda current: issue_ticket(current, case_id, args.gate, ticket_id=ticket_id,
+                                         request=request, environment=environment)[0])
+        ticket = next(t for t in book.get(case_id).tickets if t.id == ticket_id)
+        return {"qualification": str(case_id), "ticket": str(ticket_id), "gate": ticket.gate,
+                "epoch": ticket.epoch, "request_id": request}, 0
+
+    outcome = "passed" if command == "done" else args.outcome
+    evidence = _evidence(args, ledger, root)
+    origin = _origin(args)
+    result_id = args.result_id or f"result:{operation.value}"
+    body = canonical_json({"record": str(case_id), "outcome": outcome, "result": result_id,
+                           "evidence": [[e.kind, e.availability] for e in evidence],
+                           "ticket": getattr(args, "ticket", None),
+                           "gate": getattr(args, "gate", None)})
+    if command == "attempt finish":
+        ticket_id = parse_id(args.ticket, "ticket")
+
+        def change(current):
+            return record_result(current, case_id, ticket_id, result_id=result_id,
+                                 outcome=outcome, evidence=evidence, origin=origin)
+    else:
+        ticket_id = _ticket_for(case_id, request)
+        environment = tuple(tuple(item.split("=", 1)) for item in args.environment)
+
+        def change(current):
+            current = issue_ticket(current, case_id, args.gate, ticket_id=ticket_id,
+                                   request=request, environment=environment)[0]
+            return record_result(current, case_id, ticket_id, result_id=result_id,
+                                 outcome=outcome, evidence=evidence, origin=origin)
+    book = ledger.transact(root, operation, body, change)
+    q = book.get(case_id).qualification
+    result = next(r for r in q.results if r.id == result_id)
+    gate = next(g for g in q.gates if g.id == result.gate_id)
+    return {"qualification": str(case_id), "result": result_id, "gate": result.gate_id,
+            "outcome": result.outcome, "epoch": result.epoch, "selected": gate.selected == result_id,
+            "evidence": [e.capture for e in evidence], "request_id": request}, 0
 
 __all__ = ["COMMANDS", "run"]
