@@ -463,7 +463,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-04-03"></a>
 
-- [ ] **04.03 — Bind capture handles, manifests and staged-object lifetimes**
+- [x] **04.03 — Bind capture handles, manifests and staged-object lifetimes**
 
 <!-- task: {"requires": ["04.02"], "after": [], "priority": 50, "unit": null} -->
 

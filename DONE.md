@@ -1889,3 +1889,65 @@ sort-order expectation and the size check for directory records, now fixed in
 read_capture). No acceptance criterion was weakened.
 <!-- /task-completion: 04.02 cycle=4271af59d23c4ae1bcee50fa52eb81e6 e3c09df34b96371432c0e17a49d2dc6754c458e0dbb9926ae01ab4d86920ad6c -->
 
+<a id="todo-04-03"></a>
+## 04.03 — Bind capture handles, manifests and staged-object lifetimes
+
+### Completion recorded 2026-10-04T04:28:14+00:00
+
+Canonical task: [04.03](TASKS.md#todo-04-03). Recorded at HEAD `089fda8ab492362abcb1e640f5159a63aa4dc2fe`.
+
+<!-- task-completion: 04.03 cycle=0ce8631031a14063bcb1e8193080efa9 ec4a7639174f9931a97684b0989fdc326a36bd983dba85c3c4db3084d34d3a89 -->
+Implemented 04.03 — Bind capture handles, manifests and staged-object lifetimes.
+
+Implementation
+
+Added `storage/lifetimes.py`. `handle` returns an immutable verified `Handle`
+with the capture record, attachment identity (capture ID), blob identity
+(stored object) and every needed object, including a directory's file objects.
+`bind` builds a `Binding` of exact attachments and objects with a digest, and
+`verify_binding` confirms at application time that the same captures still name
+the same verified objects, reserving and completing nothing. `hold`/`release`
+keep a binding's content alive until an expiry time; a hold on missing content
+is refused. `reclaim` runs under the writer lock, refuses while a publication
+is pending, treats as live everything referenced by any published transaction
+(expanding directory manifests), by an unexpired hold, by a capture record
+younger than the grace period, or written to the object store within it, and
+deletes expired holds, abandoned capture records and unreferenced objects, with
+a dry-run report. Documented in doc/evidence-capture.md.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5. The exact harness command is retained in
+verification/04.03/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_evidence_lifetimes, test_evidence_directories,
+test_evidence_capture, test_storage_snapshots, test_storage_publication and the
+public architecture command: exit 0; all 70 expected, discovered and executed
+methods passed (12 new), none missing or unexpected; inputs and tracker files
+unchanged. Report SHA-256:
+d7dfd8215c295a5e1e207baa02d095704283de44d5aeb66820aa10f5c9c05a03.
+
+Rows: two captures of identical bytes with one blob and two attachments;
+directory handles listing file objects; a binding still valid after the source
+file was overwritten and failing once the object was deleted; previews leaving
+no hold or publication; recent staging kept and aged staging reclaimed after a
+dry run; shared content kept while a published transaction references it;
+published directory file objects kept; a hold keeping content until expiry and
+release ending it; a hold on missing content refused; an object whose record
+was not yet written kept within the grace period; reclamation refused under a
+held lock and with a pending intent; and eight threads capturing identical
+bytes concurrently into one object with eight distinct attachments.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+Expired staging tokens are holds with an expiry; the grace period, not a lock,
+protects captures racing reclamation, so a capture that takes longer than the
+grace period between storing bytes and writing its record could lose its
+object (it then fails verification rather than succeeding with missing bytes).
+Retention classes and payload policies are sequence 16. One development run
+failed because a test used a fixed future clock where it meant the real clock.
+No acceptance criterion was weakened.
+<!-- /task-completion: 04.03 cycle=0ce8631031a14063bcb1e8193080efa9 ec4a7639174f9931a97684b0989fdc326a36bd983dba85c3c4db3084d34d3a89 -->
+

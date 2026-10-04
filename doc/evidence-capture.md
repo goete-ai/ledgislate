@@ -62,3 +62,31 @@ capture rather than producing a manifest of mixed state.
 
 `directory_manifest(root, record)` returns the manifest after verifying it and
 every file object it names.
+
+## Handles, bindings and lifetimes
+
+Task 04.03 adds `storage.lifetimes`. `handle(root, capture)` returns an
+immutable, verified `Handle`: the capture record, its attachment identity (the
+capture ID), its blob identity (the stored object) and every object it needs,
+including all file objects of a directory. Two captures of identical bytes
+share a blob but remain distinct attachments.
+
+`bind(handles)` produces a `Binding` of exact attachments and objects with a
+digest. A preview can compute it and an application can `verify_binding` it
+later: the check passes only if the same captures still name the same verified
+objects. Binding reserves and completes nothing; changes to the original source
+files after capture do not matter, because the bytes are owned.
+
+`hold(root, token, binding, expires=...)` keeps a binding's records and objects
+alive until the expiry time; `release` ends it early. A hold on missing content
+is refused.
+
+`reclaim(root, now=..., grace=3600, dry_run=False)` runs under the writer lock
+and refuses while a publication is pending. Live content is everything
+referenced by any published transaction (including the files of a referenced
+directory manifest), by an unexpired hold, or by a capture record younger than
+`grace`. Any object file written within `grace` is also kept, which protects a
+capture that has stored its bytes but not yet written its record. Everything
+else is deleted: expired holds, abandoned capture records and unreferenced
+objects. `dry_run` reports what would be removed. Retention classes and
+payload-level policy are sequence 16.

@@ -319,6 +319,13 @@ directory; a 60-level tree; escaping links and FIFOs refused; hard-link groups;
 case and normalization collisions; population changes, edits and deletions
 during capture; and a real concurrent writer.
 
+Task 04.03 adds `test_evidence_lifetimes`: attachment versus blob identity,
+directory handles, bindings unaffected by source edits but detecting missing
+objects, recent versus abandoned staging, shared content kept while any
+published reference remains, holds expiring and released, recently written
+unrecorded objects, lock and pending-publication refusals, and eight concurrent
+captures of identical bytes. Time is injected through `now` and file ages.
+
 ## Identity and envelope checks
 
 Task 02.01 adds `test_storage_identity`. Literal byte and digest fixtures cover
