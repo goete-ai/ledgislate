@@ -1,0 +1,89 @@
+"""Persist qualification cases as per-case projections of ledger generations.
+
+Each case is one projection keyed by its qualification ID, holding the case
+state and its complete encoded qualification. Changes publish through the
+ordinary generation publisher with request idempotency, so readers see a whole
+case book from one generation.
+"""
+
+from ledgislate.domain.cases import Case, CaseBook
+from ledgislate.domain.codec import decode, encode
+from ledgislate.domain.errors import IntegrityFailure, InvalidRequest
+from ledgislate.domain.identity import TypedID, canonical_json, digest_bytes, parse_id
+from ledgislate.domain.records import Envelope, Record
+
+from .files import StateRoot
+from .publication import Batch, RootPointer
+from .recovery import Receipt, submit
+from .snapshots import snapshot
+
+
+def _encode_case(case: Case, selected_in: tuple[str, ...]) -> bytes:
+    return canonical_json({"schema": 1, "id": str(case.id), "context": case.context,
+                           "state": case.state, "archived": case.archived,
+                           "origin": None if case.origin is None else str(case.origin),
+                           "closing": [list(pair) for pair in case.closing],
+                           "selected_in": list(selected_in),
+                           "qualification": encode(case.qualification)})
+
+
+def load_cases(root: StateRoot) -> CaseBook:
+    """Read every case of the current generation; damage is an error, not absence."""
+    view = snapshot(root, history=False, verify_objects=False)
+    if view.problems:
+        raise IntegrityFailure(f"cannot read cases: {view.problems[0].kind} "
+                               f"{view.problems[0].subject} {view.problems[0].name}")
+    cases, selected = [], []
+    for projection in view.projections:
+        value = projection.value()
+        if type(value) is not dict or value.get("schema") != 1:
+            raise InvalidRequest(f"case {projection.qualification} has an unknown schema")
+        case = Case(parse_id(value["id"], "qualification"), value["context"],
+                    decode(value["qualification"]), value["state"], value["archived"],
+                    None if value["origin"] is None else parse_id(value["origin"], "qualification"),
+                    tuple(tuple(pair) for pair in value["closing"]))
+        if str(case.id) != projection.qualification:
+            raise IntegrityFailure("a case projection is stored under another case's ID")
+        cases.append(case)
+        selected += [(context, case.id) for context in value["selected_in"]]
+    return CaseBook(tuple(cases), tuple(selected))
+
+
+def save_cases(root: StateRoot, before: CaseBook, after: CaseBook, *, operation: TypedID,
+               generation: TypedID, request: bytes) -> Receipt:
+    """Publish the cases that differ between two books as one generation.
+
+    `before` must be the book the change was computed from; the request is
+    idempotent by operation ID and body digest.
+    """
+    if not isinstance(before, CaseBook) or not isinstance(after, CaseBook):
+        raise InvalidRequest("saving cases needs the book before and after the change")
+
+    def selections(book: CaseBook) -> dict:
+        found: dict = {}
+        for context, case_id in book.selected:
+            found.setdefault(case_id, []).append(context)
+        return found
+
+    old, new = selections(before), selections(after)
+    earlier = {case.id: _encode_case(case, tuple(old.get(case.id, ()))) for case in before.cases}
+    changed = []
+    for case in after.cases:
+        data = _encode_case(case, tuple(new.get(case.id, ())))
+        if earlier.get(case.id) != data:
+            changed.append((str(case.id), data))
+
+    def build(head: RootPointer | None) -> Batch:
+        if load_cases(root) != before:
+            raise InvalidRequest("cases changed since this request was computed; recompute it")
+        # One record per changed case and generation; record IDs never repeat.
+        records = tuple(Record("qualification", f"{name}/{generation}",
+                               {"case": name, "projection": str(digest_bytes(data))})
+                        for name, data in changed)
+        envelope = Envelope(1 if head is None else head.sequence + 1, operation,
+                            digest_bytes(request), generation,
+                            None if head is None else head.generation,
+                            None if head is None else head.transaction, records)
+        return Batch(envelope, tuple(changed))
+
+    return submit(root, operation, request, build)

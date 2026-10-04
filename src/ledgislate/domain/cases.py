@@ -1,0 +1,206 @@
+"""Qualification cases: stable identities, lifecycle states and current selection.
+
+A case wraps one frozen qualification for one profile and candidate history.
+Its state is `open`, `closed_finalized` (a verified action consumed it),
+`abandoned` (closed without an action), or `unresolved` (an action's outcome is
+not yet known). Only open cases change; a closed case's qualification is closed,
+so reset and recording refuse it, and further work happens in a successor case
+linked to it. Each context - a worktree and index, or an explicit non-Git
+context - selects at most one open case as current. Archiving hides a closed
+case from ordinary listings and never deletes evidence or history.
+"""
+
+from dataclasses import dataclass, replace
+
+from .contracts import Qualification
+from .errors import Conflict, InvalidRequest
+from .identity import TypedID, parse_id
+from .repositories import ContextKey
+
+STATES = ("open", "closed_finalized", "abandoned", "unresolved")
+NO_GIT = "none"
+
+
+def context_name(context: ContextKey | str) -> str:
+    """A stable text form: `repo/worktree/index`, or an explicit non-Git name."""
+    if isinstance(context, ContextKey):
+        return f"{context.repository}/{context.worktree}/{context.index}"
+    if isinstance(context, str) and context.startswith(f"{NO_GIT}:") and len(context) > 5:
+        return context
+    raise InvalidRequest("a context is a ContextKey or an explicit 'none:<name>' context")
+
+
+def _stored_context(value: object) -> None:
+    """Accept the text form `context_name` produces, and nothing else."""
+    if isinstance(value, str) and value.startswith(f"{NO_GIT}:") and len(value) > 5:
+        return
+    if isinstance(value, str) and value.count("/") >= 2:
+        repository, worktree, index = value.split("/", 2)
+        try:
+            parse_id(repository, "repository")
+            parse_id(worktree, "worktree")
+        except InvalidRequest:
+            pass
+        else:
+            if index.startswith("/"):
+                return
+    raise InvalidRequest(f"malformed case context: {value!r}")
+
+
+@dataclass(frozen=True, slots=True)
+class Case:
+    id: TypedID
+    context: str
+    qualification: Qualification
+    state: str = "open"
+    archived: bool = False
+    origin: TypedID | None = None
+    closing: tuple[tuple[str, str], ...] = ()
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.id, TypedID) or self.id.kind != "qualification":
+            raise InvalidRequest("a case is identified by a qualification ID")
+        if not isinstance(self.qualification, Qualification):
+            raise InvalidRequest("a case wraps a Qualification")
+        if self.qualification.id != str(self.id):
+            raise InvalidRequest("the case ID and its qualification ID differ")
+        if self.qualification.policy is None:
+            raise InvalidRequest("a case is created from a frozen policy revision")
+        _stored_context(self.context)
+        if self.state not in STATES:
+            raise InvalidRequest(f"unknown case state: {self.state!r}")
+        if self.qualification.closed != (self.state != "open"):
+            raise InvalidRequest("only an open case has an open qualification")
+        if self.archived and self.state == "open":
+            raise InvalidRequest("an open case cannot be archived")
+        if self.origin is not None and (not isinstance(self.origin, TypedID)
+                                        or self.origin.kind != "qualification"):
+            raise InvalidRequest("a successor names its origin case")
+
+
+@dataclass(frozen=True, slots=True)
+class CaseBook:
+    """All cases of one state root and the current selection per context."""
+
+    cases: tuple[Case, ...] = ()
+    selected: tuple[tuple[str, TypedID], ...] = ()
+
+    def __post_init__(self) -> None:
+        if (not isinstance(self.cases, tuple) or any(not isinstance(c, Case) for c in self.cases)
+                or len({c.id for c in self.cases}) != len(self.cases)):
+            raise InvalidRequest("a case book holds distinct Case values")
+        by_id = {case.id: case for case in self.cases}
+        if len({context for context, _ in self.selected}) != len(self.selected):
+            raise InvalidRequest("a context selects at most one case")
+        for context, case_id in self.selected:
+            case = by_id.get(case_id)
+            if case is None or case.state != "open" or case.context != context:
+                raise InvalidRequest("a selection names an open case of that context")
+        object.__setattr__(self, "selected", tuple(sorted(self.selected, key=lambda s: s[0])))
+
+    def get(self, case_id: TypedID) -> Case:
+        case = next((c for c in self.cases if c.id == case_id), None)
+        if case is None:
+            raise InvalidRequest(f"unknown case: {case_id}")
+        return case
+
+    def current(self, context: ContextKey | str) -> Case | None:
+        name = context_name(context)
+        chosen = dict(self.selected).get(name)
+        return None if chosen is None else self.get(chosen)
+
+    def history(self, context: ContextKey | str, *, archived: bool = False) -> tuple[Case, ...]:
+        name = context_name(context)
+        return tuple(c for c in self.cases if c.context == name and (archived or not c.archived))
+
+
+def _with(book: CaseBook, case: Case, *, select: str | None = None,
+          unselect: TypedID | None = None) -> CaseBook:
+    cases = tuple(case if c.id == case.id else c for c in book.cases)
+    if case.id not in {c.id for c in book.cases}:
+        cases += (case,)
+    selected = [(ctx, cid) for ctx, cid in book.selected if cid != unselect]
+    if select is not None:
+        selected = [(ctx, cid) for ctx, cid in selected if ctx != select] + [(select, case.id)]
+    return CaseBook(cases, tuple(selected))
+
+
+def open_case(book: CaseBook, qualification: Qualification, context: ContextKey | str, *,
+              case_id: TypedID, select: bool = True, origin: TypedID | None = None) -> CaseBook:
+    """Add a new open case; an existing ID is a conflict, never a reopen."""
+    if not isinstance(book, CaseBook):
+        raise InvalidRequest("cases are opened in a CaseBook")
+    if any(c.id == case_id for c in book.cases):
+        raise Conflict(f"case {case_id} already exists")
+    if qualification.results or qualification.closed:
+        raise InvalidRequest("a new case starts from a fresh, open qualification")
+    name = context_name(context)
+    case = Case(case_id, name, qualification, origin=origin)
+    return _with(book, case, select=name if select else None)
+
+
+def select_case(book: CaseBook, context: ContextKey | str, case_id: TypedID) -> CaseBook:
+    """Make an open case of this context its current case."""
+    case = book.get(case_id)
+    name = context_name(context)
+    if case.context != name:
+        raise Conflict("a case can be selected only in the context it belongs to")
+    if case.state != "open":
+        raise Conflict(f"case {case_id} is {case.state}; open a successor instead")
+    return _with(book, case, select=name)
+
+
+def _closed(case: Case, state: str, facts: tuple[tuple[str, str], ...]) -> Case:
+    return replace(case, qualification=replace(case.qualification, closed=True),
+                   state=state, closing=facts)
+
+
+def close_case(book: CaseBook, case_id: TypedID, *, action_id: str | None = None,
+               reason: str | None = None, expected_revision: int) -> CaseBook:
+    """Close for a finalized action, or abandon with a reason; never both.
+
+    Closing without an action is abandonment: it records no successful
+    qualification consumption.
+    """
+    case = book.get(case_id)
+    if case.state != "open":
+        raise Conflict(f"case {case_id} is already {case.state}")
+    if expected_revision != case.qualification.revision:
+        raise Conflict("qualification revision changed")
+    if (action_id is None) == (reason is None):
+        raise InvalidRequest("close names a finalized action or an abandonment reason")
+    for value in (action_id, reason):
+        if value is not None and (not isinstance(value, str) or not value.strip()):
+            raise InvalidRequest("action IDs and reasons are nonblank strings")
+    closed = (_closed(case, "closed_finalized", (("action", action_id),)) if action_id
+              else _closed(case, "abandoned", (("reason", reason),)))
+    return _with(book, closed, unselect=case_id)
+
+
+def mark_unresolved(book: CaseBook, case_id: TypedID, *, action_id: str) -> CaseBook:
+    """An action was attempted and its outcome is not yet known."""
+    case = book.get(case_id)
+    if case.state != "open":
+        raise Conflict(f"case {case_id} is already {case.state}")
+    if not isinstance(action_id, str) or not action_id.strip():
+        raise InvalidRequest("an unresolved case names its action")
+    return _with(book, _closed(case, "unresolved", (("action", action_id),)), unselect=case_id)
+
+
+def resolve_case(book: CaseBook, case_id: TypedID, *, finalized: bool, reason: str) -> CaseBook:
+    """Settle an unresolved case once the action's outcome is known."""
+    case = book.get(case_id)
+    if case.state != "unresolved":
+        raise Conflict(f"case {case_id} is not unresolved")
+    if not isinstance(reason, str) or not reason.strip():
+        raise InvalidRequest("resolution needs a reason")
+    state = "closed_finalized" if finalized else "abandoned"
+    return _with(book, replace(case, state=state, closing=case.closing + (("resolution", reason),)))
+
+
+def archive_case(book: CaseBook, case_id: TypedID) -> CaseBook:
+    """Hide a closed case from ordinary listings; nothing is deleted."""
+    case = book.get(case_id)
+    if case.state in ("open", "unresolved"):
+        raise Conflict(f"case {case_id} is {case.state}; only settled cases are archived")
+    return _with(book, replace(case, archived=True))

@@ -1,0 +1,74 @@
+"""Canonical encoding of qualification values for storage.
+
+Only the dataclasses listed here can be encoded or decoded. Every decoded value
+is rebuilt through its constructor, so the same validation that guards values
+in memory guards values read from disk. Private capture fields (those whose
+names start with an underscore) are never stored; constructors re-derive them.
+"""
+
+from dataclasses import fields, is_dataclass
+
+from .candidates import CapturedCandidate, Inventory, InventoryEntry, Provenance
+from .catalogue import EvidencePolicy, InputContract
+from .contracts import Candidate, Gate, Projection, Qualification, ResetEvent, Result, Selection
+from .errors import InvalidRequest
+from .graphs import Edge, Graph
+from .identity import TypedID, parse_id
+from .policy import (GateChange, GateRevision, Narrowing, PolicyChange, PolicyRefresh,
+                     PolicySnapshot, ScopeDecision)
+from .population import ProfileInstance, ProfilePopulation
+
+_TYPES = {cls.__name__: cls for cls in (
+    Candidate, Gate, Projection, Qualification, ResetEvent, Result, Selection, Edge, Graph,
+    ProfileInstance, ProfilePopulation, GateRevision, PolicySnapshot, PolicyChange, GateChange,
+    Narrowing, PolicyRefresh, ScopeDecision, InputContract, EvidencePolicy, CapturedCandidate,
+    Inventory, InventoryEntry, Provenance)}
+
+
+def encode(value: object) -> object:
+    """Turn an allowlisted value into JSON data with explicit type tags."""
+    if value is None or type(value) in (bool, int, str):
+        return value
+    if isinstance(value, TypedID):
+        return {"$id": str(value)}
+    if type(value) is bytes:
+        return {"$bytes": value.hex()}
+    if type(value) is tuple:
+        return [encode(item) for item in value]
+    if is_dataclass(value) and type(value).__name__ in _TYPES and \
+            _TYPES[type(value).__name__] is type(value):
+        data = {"$type": type(value).__name__}
+        for field in fields(value):
+            if not field.name.startswith("_"):
+                data[field.name] = encode(getattr(value, field.name))
+        return data
+    raise InvalidRequest(f"{type(value).__name__} is not a storable qualification value")
+
+
+def decode(data: object) -> object:
+    """Rebuild a value from `encode` output, validating it through constructors."""
+    if data is None or type(data) in (bool, int, str):
+        return data
+    if type(data) is list:
+        return tuple(decode(item) for item in data)
+    if type(data) is dict:
+        if data.keys() == {"$id"}:
+            return parse_id(data["$id"])
+        if data.keys() == {"$bytes"}:
+            try:
+                return bytes.fromhex(data["$bytes"])
+            except (TypeError, ValueError):
+                raise InvalidRequest("malformed stored bytes") from None
+        name = data.get("$type")
+        if name not in _TYPES:
+            raise InvalidRequest(f"unknown stored value type: {name!r}")
+        cls = _TYPES[name]
+        allowed = {field.name for field in fields(cls) if not field.name.startswith("_")}
+        given = set(data) - {"$type"}
+        if not given <= allowed:
+            raise InvalidRequest(f"stored {name} has unknown fields: {sorted(given - allowed)}")
+        try:
+            return cls(**{key: decode(value) for key, value in data.items() if key != "$type"})
+        except TypeError as error:
+            raise InvalidRequest(f"stored {name} is malformed: {error}") from None
+    raise InvalidRequest(f"cannot decode stored {type(data).__name__}")

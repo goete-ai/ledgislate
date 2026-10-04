@@ -545,7 +545,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-05-01"></a>
 
-- [ ] **05.01 — Create, select, close and archive stable qualification cases**
+- [x] **05.01 — Create, select, close and archive stable qualification cases**
 
 <!-- task: {"requires": ["01.02", "02.05", "03.03"], "after": [], "priority": 60, "unit": null} -->
 

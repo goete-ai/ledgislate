@@ -310,6 +310,15 @@ snapshot file sets restored from the store; and refusals for observed or
 incomplete candidates, filter, `eol` and `text` attributes, LFS pointers,
 submodules, collisions, forged content and invalid destinations.
 
+## Qualification case checks
+
+Task 05.01 adds `test_qualification_cases`: per-context selection across two
+worktrees, repeated creation, abandonment versus finalized closure, closed cases
+refusing reset, recording and refresh, successors, unresolved and archived
+cases, explicit non-Git contexts, empty-profile policies, case books stored and
+reloaded across generations (including refreshed and reset qualifications),
+stale books, retries and codec refusals. See [cases](cases.md).
+
 ## Evidence capture checks
 
 Task 04.01 adds `test_evidence_capture`: exact UTF-8 storage without

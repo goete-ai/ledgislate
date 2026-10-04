@@ -2263,3 +2263,69 @@ interpreter were executed; no installed-wheel row was run. No later sequence is
 completed by this gate.
 <!-- /task-completion: G04.1 cycle=86831871804c41cba662cad81f8e9831 9510b7cf621584a3a009103728e2da64b50e443ff3ee99a2254e11aa949e003e -->
 
+<a id="todo-05-01"></a>
+## 05.01 — Create, select, close and archive stable qualification cases
+
+### Completion recorded 2026-10-04T04:41:19+00:00
+
+Canonical task: [05.01](TASKS.md#todo-05-01). Recorded at HEAD `53b60c72ec1ba340362cbd8f4c5b5d2849944f91`.
+
+<!-- task-completion: 05.01 cycle=02178a14f6984fcdaac484040bb8d031 bc70d6803854d7cd2fe3343c31688ae42068da96f12d2e8e88dcf4d1855568b3 -->
+Implemented 05.01 — Create, select, close and archive stable qualification cases.
+
+Implementation
+
+Added `domain/cases.py`: `Case` (stable qualification ID, worktree-and-index or
+explicit `none:<name>` context, frozen qualification, state open /
+closed_finalized / abandoned / unresolved, archived flag, origin, closing
+facts) and `CaseBook` with at most one selected open case per context.
+`open_case` refuses existing IDs and requires a fresh frozen qualification;
+`select_case` stays within the case's own context; `close_case` requires
+exactly one of a finalized action or an abandonment reason and the expected
+revision, and closes the qualification so reset, recording and refresh refuse
+it; `mark_unresolved`/`resolve_case` cover unknown action outcomes;
+`archive_case` hides settled cases without deleting anything; successors name
+their origin. Added `domain/codec.py`, an allowlisted encoder that never stores
+private capture fields and rebuilds every value through its constructor, and
+`storage/cases.py`, which publishes changed cases as per-case projections of
+one generation through the idempotent publisher and reloads the book.
+Documented in doc/cases.md.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5. The exact harness command is retained in
+verification/05.01/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_qualification_cases, test_policy_revisions,
+test_domain_contracts, test_storage_recovery, test_storage_snapshots and the
+public architecture command: exit 0; all 94 expected, discovered and executed
+methods passed (9 new), none missing or unexpected; inputs and tracker files
+unchanged. Report SHA-256:
+13c8e495cbb45ca36211be6e6ef01066925e1548fe7d5431987e148ef65d8b63.
+
+`tools/run_domain_checks.py --output-dir verification/05.01/domain-regression-001`:
+exit 0 with all 12 invariant mutations detected. Report SHA-256:
+840e9f34e66834c67e50d2a5c41c52489f32aca647e299281cb2c9239c65f34c.
+
+Rows: three cases across two worktrees of one repository with independent
+current selections and cross-context selection refused; repeated IDs, recorded,
+unfrozen and mismatched qualifications refused; abandonment recorded with its
+reason and no selection, separately from finalized closure, and malformed or
+stale closes refused; a closed case refusing reset, recording, refresh and
+selection, with a successor linked to it; unresolved, resolved and archived
+cases with archived history still retrievable; explicit non-Git contexts with
+empty profiles that forbid and allow emptiness; a five-step case book stored
+and reloaded identically after each generation, including a refreshed, recorded
+and reset qualification evaluated identically; a replayed save and a stale book
+refused; and codec refusals of unknown types, extra fields, bad bytes and a
+tampered policy ID.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+Candidate refresh within a case is 03.06; tickets and results are 05.02-05.03.
+Each save rewrites the changed cases' complete projections; scaling is sequence
+18. Only one platform was executed. No acceptance criterion was weakened.
+<!-- /task-completion: 05.01 cycle=02178a14f6984fcdaac484040bb8d031 bc70d6803854d7cd2fe3343c31688ae42068da96f12d2e8e88dcf4d1855568b3 -->
+

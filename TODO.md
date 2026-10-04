@@ -9,26 +9,26 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 106.
+**Remaining required tasks:** 105.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 136 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 106.
+**Planned pending tasks:** 105.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [05.01](TASKS.md#todo-05-01) — Create, select, close and archive stable qualification cases (ready now).
-2. [03.06](TASKS.md#todo-03-06) — Publish candidate refresh with immutable history and exact comparison bases (after earlier forecast work).
-3. [03.07](TASKS.md#todo-03-07) — Represent branch, integration and artifact candidates explicitly (after earlier forecast work).
-4. [G03.1](TASKS.md#todo-g03-1) — Accept immutable candidate and input-domain capture (after earlier forecast work).
-5. [05.02](TASKS.md#todo-05-02) — Issue run tickets bound to gate epochs and exact inputs (after earlier forecast work).
-6. [05.03](TASKS.md#todo-05-03) — Record immutable results and explicit qualifying selections (after earlier forecast work).
-7. [05.04](TASKS.md#todo-05-04) — Implement waivers and not-applicable decisions as distinct satisfaction types (after earlier forecast work).
-8. [05.05](TASKS.md#todo-05-05) — Evaluate readiness, result dependencies and aggregate gates (after earlier forecast work).
-9. [05.06](TASKS.md#todo-05-06) — Expose case and result history with immutable action-use links (after earlier forecast work).
-10. [G05.1](TASKS.md#todo-g05-1) — Accept qualification lifecycle and honest gate readiness (after earlier forecast work).
+1. [03.06](TASKS.md#todo-03-06) — Publish candidate refresh with immutable history and exact comparison bases (ready now).
+2. [03.07](TASKS.md#todo-03-07) — Represent branch, integration and artifact candidates explicitly (after earlier forecast work).
+3. [G03.1](TASKS.md#todo-g03-1) — Accept immutable candidate and input-domain capture (after earlier forecast work).
+4. [05.02](TASKS.md#todo-05-02) — Issue run tickets bound to gate epochs and exact inputs (ready now).
+5. [05.03](TASKS.md#todo-05-03) — Record immutable results and explicit qualifying selections (after earlier forecast work).
+6. [05.04](TASKS.md#todo-05-04) — Implement waivers and not-applicable decisions as distinct satisfaction types (after earlier forecast work).
+7. [05.05](TASKS.md#todo-05-05) — Evaluate readiness, result dependencies and aggregate gates (after earlier forecast work).
+8. [05.06](TASKS.md#todo-05-06) — Expose case and result history with immutable action-use links (after earlier forecast work).
+9. [G05.1](TASKS.md#todo-g05-1) — Accept qualification lifecycle and honest gate readiness (after earlier forecast work).
+10. [06.01](TASKS.md#todo-06-01) — Implement a deterministic path-selector grammar (ready now).
 
 ## Deferrals
 
@@ -72,9 +72,8 @@ No remaining items.
 
 ### qualifications — Qualification cases, attempts and clearance selection
 
-0/7 complete.
+1/7 complete.
 
-- [05.01](TASKS.md#todo-05-01) — Create, select, close and archive stable qualification cases
 - [05.02](TASKS.md#todo-05-02) — Issue run tickets bound to gate epochs and exact inputs
 - [05.03](TASKS.md#todo-05-03) — Record immutable results and explicit qualifying selections
 - [05.04](TASKS.md#todo-05-04) — Implement waivers and not-applicable decisions as distinct satisfaction types
