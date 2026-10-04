@@ -2303,7 +2303,7 @@ Qualify claimed platforms and distributions from frozen inputs. Release acceptan
 
 <a id="todo-21-02"></a>
 
-- [ ] **21.02 — Rewrite Git history to remove in-tree Ledgislate evidence**
+- [x] **21.02 — Rewrite Git history to remove in-tree Ledgislate evidence**
 
 <!-- task: {"requires": ["21.01"], "after": [], "priority": 5, "unit": null, "labels": ["dogfood"]} -->
 

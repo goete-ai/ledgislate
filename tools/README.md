@@ -19,7 +19,7 @@ Ledgislate's runtime contract remains Python 3.11+ with the standard library.
 
 The former embedded launcher, dependency archive and Queuetie reference snapshots
 have been removed from repository history. Historical scaffold reports still
-describe the original inputs and commands; see [verification](../verification/README.md).
+describe the original inputs and commands; see [where evidence lives](../doc/evidence-history.md).
 
 ## Self-hosted evidence
 
@@ -30,14 +30,16 @@ names another absolute path outside the checkout. `tools/evidence_store.py`:
 ```sh
 python3 -B tools/evidence_store.py record 08.02 /path/to/run-directory  # new work
 python3 -B tools/evidence_store.py show 08.02       # records for a task
-python3 -B tools/evidence_store.py verify           # tracked verification/ vs imports
+python3 -B tools/evidence_store.py verify --source CHECKOUT/verification  # pre-21.02 tree
 python3 -B tools/evidence_store.py check            # store structure and records
 python3 -B tools/evidence_store.py backup /path/to/new-copy
 ```
 
 Run the harness with `--output-dir` in a scratch directory outside the
 checkout, record that directory, and put the completion text in the Queuetie
-`done` message. `import` recorded the historical `verification/` tree once as
+`done` message. Task 21.02 removed `verification/` from the tree and history; `verify`
+compares the store with a checkout of the pre-rewrite backup. `import` recorded
+the historical `verification/` tree once as
 `imported_report` evidence; new runs are `development_evidence`. Records are
 published transactions, so they are never reclaimed, and repeating a command
 replays its original record. The same store holds self-qualification cases

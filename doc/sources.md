@@ -35,7 +35,7 @@ checkout. Retained verification reports may name these former paths and hashes:
 - `tools/queuetie-0.20.1.zip` — 3737424 bytes; SHA-256 `3320e03c5b8ddcfb7ea4c851535e0579e69675ac037220bd64efbd49a12a7d99`.
 
 The former machine-readable input inventory and embedded-source metadata were
-removed with those inputs. [Verification notes](../verification/README.md) distinguish
+removed with those inputs. The [verification evidence](evidence-history.md) distinguishes
 the original scaffold evidence from current-checkout validation.
 
 ## External verification
@@ -73,7 +73,7 @@ Used for raw machine output, NUL-safe path framing and rename-detection semantic
 
 ## Verification scope
 
-Actual scaffold results are in [verification](../verification/README.md). They
+Actual scaffold results are in the [evidence store](evidence-history.md). They
 establish native tracker validity, contract/example consistency and packaging of
 this scaffold only. They do not establish a runtime implementation, Git hook
 qualification, durability guarantees or full supported-platform execution.

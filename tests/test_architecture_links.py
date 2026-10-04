@@ -68,7 +68,7 @@ class ArchitectureLinkChecks(unittest.TestCase):
         (self.artifacts / "result.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
     def test_actual_document_copy_rejects_broken_target(self):
-        for name in ("README.md", "TASKS.md", "TODO.md", "DONE.md", "verification/README.md"):
+        for name in ("README.md", "TASKS.md", "TODO.md", "DONE.md"):
             destination = self.root / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, destination)

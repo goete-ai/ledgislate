@@ -93,7 +93,7 @@ CLI or public API capabilities. See [the delivered domain contracts](doc/domain-
 for the boundary and verification scope.
 
 ```sh
-python3 tools/run_domain_checks.py --output-dir verification/00.02/attempt-001
+python3 tools/run_domain_checks.py --output-dir /tmp/ledgislate-domain-checks
 ```
 
 The evidence runner requires a new output directory for each attempt. Completion
@@ -142,8 +142,9 @@ and explicit authored-catalogue services/adapters.
 reference oracle; it is not the production engine. `tests/` separates bootstrap and
 production-domain checks from specification/scaffold checks.
 `tools/` supplies the frozen creation seed and a read-only bundle validator.
-`verification/` records the actual checks, retained inputs and their limits. Nothing in
-these reports qualifies a real patch for commit.
+Retained verification evidence lives in a Ledgislate store outside the repository;
+see [where evidence lives](doc/evidence-history.md). Nothing in those reports
+qualifies a real patch for commit.
 
 ## Implementation discipline
 

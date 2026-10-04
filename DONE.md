@@ -3720,3 +3720,76 @@ imported directories. The store has one owner-local location; backups are the
 owner's responsibility. No product sequence is accepted by self-hosting.
 <!-- /task-completion: 21.01 cycle=91a9f4a8f60c4d5fbc5b7b7b77189967 50805881c0c7f122ce54c63417a902125b995f5345984715dda75d8d8d51c447 -->
 
+<a id="todo-21-02"></a>
+## 21.02 — Rewrite Git history to remove in-tree Ledgislate evidence
+
+### Completion recorded 2026-10-04T22:04:32+00:00
+
+Canonical task: [21.02](TASKS.md#todo-21-02). Recorded at HEAD `e25f3299a95c50558a299ede7d78bbeaa5dde222`.
+
+<!-- task-completion: 21.02 cycle=e4e0601a2190442dbf14778a07049aa4 30b57a9109ae3d52646b61b7e9e54eea50a3ca21e0e058219e3857cc07f56d2f -->
+Implemented 21.02 — Rewrite Git history to remove in-tree Ledgislate evidence.
+
+Confirmation and backups
+
+No push or force-push was made; updating `origin` needs separate confirmation.
+Before rewriting: a mirror clone and a verified bundle of all refs were written
+to ~/.local/state/ledgislate/backups/pre-21.02 (old head 3be89ddd).
+
+Rewrite
+
+`git filter-branch --index-filter 'git rm -r --cached --ignore-unmatch
+verification' -- main` (git filter-repo is not installed) rewrote all 59 commits
+without `--prune-empty`, so the mapping is one-to-one; the old-to-new map is
+recorded in the store. Author, committer, dates and messages are identical for
+all 59 pairs. The rewritten tip e25f329 differs from 3be89dd in exactly the
+34,992 `verification/` files and nothing else. refs/original and the reflogs
+were then expired and `git gc --prune=now` run: no object reachable from any
+ref has a `verification/` path, and the packed size fell from 7.99 MiB to
+1.22 MiB. The working-tree directory was removed (only 8 ignored test-fixture
+`.pyc`/`.pyo` files remained, already in the store).
+
+Store check against the backup
+
+Before rewriting, `evidence_store.py verify` matched 34,991 of 34,992 tracked
+files; the one difference was verification/README.md, which 21.01 deliberately
+edited after the import. Its final content (sha256 2dfad178…) was recorded in
+the store under `README`. After rewriting, `verify --source` on a checkout of
+the backup bundle gave the same result. `verify` now uses each record's stored
+capture ID, so any checkout can be compared (it previously re-derived IDs from
+the original absolute path).
+
+Follow-up commit on the rewritten history
+
+doc/evidence-history.md explains where evidence lives and how to resolve the
+`verification/…` paths still cited by historical TASKS/DONE/task-state records
+(they are not rewritten). Live links in README.md, doc/index.md,
+doc/sources.md and tools/README.md point to it; tools/validate_bundle.py no
+longer requires verification/README.md; tools/foundations/runner.py and
+tests/test_architecture_links.py stopped copying it. MANIFEST.json, the
+original delivery inventory, still lists the removed scaffold reports as
+history.
+
+Outcomes
+
+Full `unittest discover` on the final content: 1,162 tests, 2 failures, both
+long-standing (the stale R01 row in test_architecture_requirements and the
+path-prefix assertion in test_foundations_runner). The 6 test_bundle errors
+that predated this work are gone: they came from a link inside the removed
+verification/G00.1/README.md. Focused harness attempt-001 failed on the link
+test that copied verification/README.md; attempt-002 failed because
+test_bundle needs root tracker files the helper does not stage; attempt-003
+over test_self_hosting, test_architecture_links, test_cli_recording,
+test_bootstrap and the architecture command: exit 0, all 44 expected methods
+passed (report SHA-256
+bef4ff42af5a96315f375466cb2275426d63e70e839a9d19081e3ab83267c117), and
+test_bundle passes when run directly. All runs, the full-suite log, the commit
+map, sizes and verification reports are recorded in the store under 21.02.
+
+Limits
+
+The backups in ~/.local/state/ledgislate/backups/pre-21.02 should be kept until
+the owner accepts the result. `origin` still has the old history; pushing the
+rewrite requires a force-push and the owner's confirmation.
+<!-- /task-completion: 21.02 cycle=e4e0601a2190442dbf14778a07049aa4 30b57a9109ae3d52646b61b7e9e54eea50a3ca21e0e058219e3857cc07f56d2f -->
+

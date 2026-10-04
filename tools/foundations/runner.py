@@ -28,7 +28,7 @@ from tools.run_domain_checks import MUTANTS
 
 # Generated src/*.egg-info is build output, not a runtime/build source input.
 INPUTS = ("src/ledgislate", "tests", "tools", "spec", "doc", "examples", "README.md", "MANIFEST.in",
-          "pyproject.toml", "TASKS.md", "TODO.md", "DONE.md", "verification/README.md")
+          "pyproject.toml", "TASKS.md", "TODO.md", "DONE.md")
 
 
 def run_row(root: Path, runtime_root: Path, python: Path, output: Path, *, mode: str,

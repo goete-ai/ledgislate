@@ -111,7 +111,7 @@ def check_graph(tasks: dict, sequences: dict) -> int:
 def validate(root: Path=ROOT, *, initial_scaffold: bool=False) -> dict:
     root=root.resolve()
     required=['README.md','TASKS.md','TODO.md','DONE.md','task-state.json',
-              'task-policy.json','queuetie.toml','verification/README.md',
+              'task-policy.json','queuetie.toml','doc/evidence-history.md',
               'doc/pitch.md','doc/vision.md','doc/glossary.md','doc/architecture.md']
     for name in required:
         if not (root/name).is_file():raise ValueError(f'Missing file: {name}')
@@ -151,7 +151,7 @@ def validate(root: Path=ROOT, *, initial_scaffold: bool=False) -> dict:
             if not (root/'doc'/name).is_file():raise ValueError('Missing requirement document: '+name)
     links=0
     markdown=[root/'README.md',root/'TASKS.md',root/'TODO.md']
-    for folder in ('doc','spec','examples','tools','verification'):
+    for folder in ('doc','spec','examples','tools'):
         markdown.extend((root/folder).rglob('*.md'))
     for path in markdown:
         text=unfenced(path.read_text(encoding='utf-8'))

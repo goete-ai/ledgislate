@@ -30,7 +30,8 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from ledgislate.domain.identity import TypedID, canonical_json, digest_bytes, parse_canonical
+from ledgislate.domain.identity import (TypedID, canonical_json, digest_bytes, parse_canonical,
+                                        parse_id)
 from ledgislate.domain.records import Envelope, Record, RecordRef
 from ledgislate.storage.evidence import (capture_directory, capture_file, directory_manifest,
                                          read_capture)
@@ -168,8 +169,8 @@ def do_verify(args) -> int:
     for row in records(root):
         if row["origin"] != "imported_report":
             continue
-        capture = read_capture(root, _ident("capture", row["task"],
-                                            str(repository / row["source"]), "imported_report"))
+        # The record names its capture, so any checkout of the tree can be compared.
+        capture = read_capture(root, parse_id(row["capture"], "capture"))
         base = row["source"]
         if capture.kind == "directory":
             for path, kind, _, identity, _ in directory_manifest(root, capture)["entries"]:
