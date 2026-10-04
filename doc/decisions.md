@@ -48,6 +48,16 @@ Global inputs and unknown-change policy prevent permissive exclusions from creat
 false confidence. Declared independence is still a project assertion, not semantic
 proof.
 
+## D06 — A composition layer wires the CLI to storage and adapters
+
+Command handlers in `cli` depend only on domain values, services and the
+`ports.ledger.Ledger` protocol. The `wiring` layer is the only runtime layer
+allowed to import `storage`, `adapters` and `cli` together: it builds the real
+`Ledger` implementation and is what the console script and `python -m
+ledgislate` call. `cli.main` without a ledger still serves only the bootstrap
+commands, so importing the CLI performs no storage or Git work. Decided on
+2026-10-04 when the CLI sequence began.
+
 ## Deferred expansions
 
 No remote enforcement service, hosted UI, CI replacement, notification scheduler,

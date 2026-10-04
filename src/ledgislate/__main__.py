@@ -1,6 +1,6 @@
-"""Module entry point, using the same dispatcher as the installed console script."""
+"""Module entry point, using the same composition root as the installed console script."""
 
-from .cli import main
+from .wiring import main
 
 if __name__ == "__main__":
     raise SystemExit(main())

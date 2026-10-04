@@ -380,6 +380,16 @@ current while package, sign, publish and both e2e instances go stale and smoke
 is only blocked; a diamond branch reset; an explicit downstream reset; stepwise
 requalification; and `after` edges carrying no validity.
 
+## CLI checks
+
+Task 08.01 adds `test_cli_workspace`: source-tree roots refused and nothing
+written into Git, `begin` with exact retries and conflicting retries, two
+worktrees and multiple cases with independent selection, explicit non-Git
+contexts, state-root precedence and the environment override, relocated state
+roots and repositories, read-only and missing roots, and a script running from
+outside any checkout. Bootstrap tests now expect the entry points to list the
+ledger commands.
+
 ## Selector checks
 
 Task 06.01 adds `test_invalidation_selectors`: literal, prefix and glob fixtures

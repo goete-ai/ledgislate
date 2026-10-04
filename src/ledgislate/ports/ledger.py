@@ -1,0 +1,46 @@
+"""What command handlers need from the outside world, as one explicit protocol.
+
+The composition layer supplies the real implementation backed by the state
+root store, Git and filesystem adapters. Tests may supply their own. Handlers
+never import storage or adapters directly.
+"""
+
+from typing import Protocol
+
+from ledgislate.domain.candidates import CapturedCandidate
+from ledgislate.domain.cases import CaseBook
+from ledgislate.domain.identity import TypedID
+
+
+class Ledger(Protocol):
+    def new_id(self, kind: str) -> TypedID:
+        """A fresh random identity of the given kind."""
+
+    def create_root(self, path: str, *, source_roots: tuple[str, ...],
+                    allow_inside_source: bool, excludes: tuple[str, ...]) -> dict:
+        """Create a state root and return facts about it."""
+
+    def admit_root(self, path: str) -> object:
+        """Admit an existing state root; returns an opaque handle."""
+
+    def read_file(self, root: object, name: str) -> bytes | None:
+        """Bytes of a configuration file in the state root, or None."""
+
+    def read_path(self, path: str) -> bytes:
+        """Bytes of an explicitly named file."""
+
+    def load_cases(self, root: object) -> CaseBook:
+        """The current case book."""
+
+    def transact(self, root: object, operation: TypedID, request: bytes, change) -> CaseBook:
+        """Apply a case-book change idempotently and return the resulting book."""
+
+    def capture(self, root: object, kind: str, candidate: TypedID, path: str, *,
+                index: str | None = None, include: tuple[str, ...] = ()) -> CapturedCandidate:
+        """Capture a candidate: staged commit, workspace or file set."""
+
+    def context(self, root: object, path: str, *, index: str | None = None) -> str:
+        """Register the repository and worktree at `path` and return its case context."""
+
+    def capture_evidence(self, root: object, kind: str, value: str) -> object:
+        """Capture message, file or directory evidence and return an EvidenceRef."""

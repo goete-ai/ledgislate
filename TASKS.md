@@ -789,7 +789,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-08-01"></a>
 
-- [ ] **08.01 — Implement explicit initialization and scoped context discovery**
+- [x] **08.01 — Implement explicit initialization and scoped context discovery**
 
 <!-- task: {"requires": ["02.05", "05.01"], "after": [], "priority": 90, "unit": null} -->
 

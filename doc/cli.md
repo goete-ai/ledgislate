@@ -23,6 +23,38 @@ accesses the network. Ordinary interpreter imports are still necessary; use Pyth
 Requesting `init`, `status`, `check`, `apply`, `run`, or another future command
 fails explicitly, including when combined with `--help`.
 
+## Implemented ledger commands
+
+Task 08.01 adds the first ledger commands, wired through the `ledgislate.wiring`
+composition root ([D06](decisions.md)); `cli.main` without a ledger still serves
+only the bootstrap commands. The console script and `python -m ledgislate`
+advertise them in `capabilities` and help.
+
+- `init --state-root PATH [--source-root DIR]... [--allow-inside-source --exclude REL]`
+  creates a private state root; a root inside a source root is refused unless
+  explicitly allowed and excluded.
+- `begin --profile NAME (--repository PATH [--index FILE] | --context none:NAME
+  --path DIR --include REL...) [--catalogue FILE] [--qualification ID]
+  [--no-select] [--request-id ID]` captures the staged candidate (or a file-set
+  snapshot for a non-Git context), registers the repository and worktree,
+  freezes the profile's policy from `--catalogue` or the state root's
+  `GATES.md`, computes gate projections with the state root's
+  `ledgislate.toml`, and opens (and by default selects) a case.
+- `select --qualification ID (--repository PATH | --context none:NAME)` makes an
+  open case current in its own context.
+- `cases [--repository PATH | --context none:NAME] [--archived]` lists cases.
+
+The state root comes from `--state-root`, otherwise `LEDGISLATE_STATE_ROOT`;
+there is no discovery or default, and relative paths are refused. A context
+comes from an explicit `--repository` or `--context`, never the current
+directory, so scripts can run from anywhere with explicit IDs. Mutations take
+`--request-id` or report a generated one; repeating a request returns the same
+result, and repeating it with different content (for example a changed index)
+conflicts. Nothing creates commits, fetches, or writes into the source tree.
+`--json` emits the schema-1 envelope; invalid input and conflicts exit 2 and
+storage or integrity failures exit 3, each with a typed error. A command name
+combined with bootstrap flags (`--help init`) is invalid rather than ignored.
+
 ## Proposed core command families
 
 | Command | Responsibility |

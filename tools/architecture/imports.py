@@ -25,7 +25,7 @@ PURE_STDLIB = frozenset({
 
 ALLOWED_LAYERS = {
     "metadata": frozenset({"metadata"}),
-    "entrypoint": frozenset({"cli", "metadata"}),
+    "entrypoint": frozenset({"cli", "wiring", "metadata"}),
     "domain": frozenset({"domain", "ports"}),
     "ports": frozenset({"domain", "ports"}),
     "services": frozenset({"domain", "ports", "services", "metadata"}),
@@ -34,6 +34,9 @@ ALLOWED_LAYERS = {
     "execution": frozenset({"domain", "ports", "services", "execution", "storage"}),
     "api": frozenset({"domain", "ports", "services", "api", "metadata"}),
     "cli": frozenset({"domain", "ports", "services", "cli", "metadata"}),
+    # D06: the composition root builds real port implementations for the CLI.
+    "wiring": frozenset({"domain", "ports", "services", "storage", "adapters", "cli",
+                         "wiring", "metadata"}),
 }
 
 _DYNAMIC_MODULES = frozenset({"builtins", "importlib", "runpy", "pkgutil"})

@@ -26,8 +26,13 @@ def context_name(context: ContextKey | str) -> str:
     """A stable text form: `repo/worktree/index`, or an explicit non-Git name."""
     if isinstance(context, ContextKey):
         return f"{context.repository}/{context.worktree}/{context.index}"
-    if isinstance(context, str) and context.startswith(f"{NO_GIT}:") and len(context) > 5:
-        return context
+    if isinstance(context, str):
+        try:
+            _stored_context(context)  # Already in text form: a registered context or none:NAME.
+        except InvalidRequest:
+            pass
+        else:
+            return context
     raise InvalidRequest("a context is a ContextKey or an explicit 'none:<name>' context")
 
 

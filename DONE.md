@@ -3498,3 +3498,76 @@ Scope and limitations
 Only one platform was executed. No acceptance criterion was weakened.
 <!-- /task-completion: 07.03 cycle=9d6e35c7480f43f087d26ac0c9192a34 f2fd085113e0700e73212336f7373e765246568aee3d34575ce6946d08c0c475 -->
 
+<a id="todo-08-01"></a>
+## 08.01 — Implement explicit initialization and scoped context discovery
+
+### Completion recorded 2026-10-04T08:58:17+00:00
+
+Canonical task: [08.01](TASKS.md#todo-08-01). Recorded at HEAD `deff1d686dfebed75f9b89d090acad77a31cca24`.
+
+<!-- task-completion: 08.01 cycle=b306d5dd55bf4479806699cc98dbe978 d6ef39328bc832c63e5fe986b627ec633d70310274e28d778b0187c43d95a93b -->
+Implemented 08.01 — Implement explicit initialization and scoped context discovery.
+
+Implementation
+
+Architecture decision D06 (chosen on 2026-10-04): a new
+`ledgislate.wiring` composition layer is the only runtime layer allowed to
+import storage, adapters and cli together. It builds `FileLedger`, the real
+implementation of the new `ports.ledger.Ledger` protocol, and the console
+script and `python -m ledgislate` now call `wiring.main`. `cli.main` without a
+ledger is unchanged and serves only the bootstrap commands. The import policy,
+doc/decisions.md and the entry point were updated accordingly.
+
+Added `cli/commands.py` with `init`, `begin`, `select` and `cases`. The state
+root comes from `--state-root`, else `LEDGISLATE_STATE_ROOT`, with no discovery
+or default; contexts come from an explicit `--repository` (registered as
+repository and worktree) or `--context none:NAME`, never the current directory.
+`begin` captures the staged candidate (or a file-set snapshot for non-Git
+contexts), freezes the profile policy from `--catalogue` or the root's
+GATES.md, computes projections with the root's ledgislate.toml and opens a case
+through an idempotent case transaction keyed by `--request-id` (or a reported
+generated ID). Argument errors are typed invalid requests; conflicts exit 2 and
+storage/integrity failures exit 3. A ledger command mixed with bootstrap flags
+is refused. `domain.cases.context_name` now accepts already-registered context
+strings. Bootstrap and foundations tests were updated: the executables now list
+the four ledger commands, and `init` without arguments is an invalid request
+rather than unsupported. Documented in doc/cli.md.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5, Git 2.54.0. The exact harness command is retained in
+verification/08.01/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_cli_workspace, test_bootstrap,
+test_foundations_integration, test_architecture_imports, test_qualification_cases
+and the public architecture command: exit 0; all 70 expected, discovered and
+executed methods passed (8 new CLI methods and 1 new bootstrap method), none
+missing or unexpected; inputs and tracker files unchanged. Report SHA-256:
+90b69c79d5281d1d1648b7b75b095f17bd3fb618a8db8c3969750888c7028926.
+
+Rows: `init` refusing a root inside the repository; `begin` leaving the
+repository listing and commit count unchanged, retrying exactly and
+conflicting after the index changed; a linked worktree and two cases in the
+main worktree with independent current selections and cross-context selection
+refused; an explicit `none:` context for an ordinary directory and three
+malformed context requests refused; missing, environment-supplied, explicit
+and relative state roots; a renamed state root still working and a renamed
+repository refused with a relocation message; a read-only root allowing
+`cases` but failing `begin` with storage_failure, a missing root and an
+unwritable parent; and `python -m ledgislate cases` run as a separate process
+from an unrelated directory, writing nothing there, plus help listing the
+ledger commands. Bootstrap rows check that `init`, `begin` and `cases` without
+arguments exit 2 with invalid_request and create no files.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+No installed-wheel run was made for the new entry point; installation rows
+belong to 20.02. While running related suites, stale `__pycache__` directories
+in `src/` (from earlier runs without `-B`) made foundations tests fail at the
+baseline as well; removing them restored those tests. Recording, checking and
+refresh commands are 08.02. Only one platform was executed. No acceptance
+criterion was weakened.
+<!-- /task-completion: 08.01 cycle=b306d5dd55bf4479806699cc98dbe978 d6ef39328bc832c63e5fe986b627ec633d70310274e28d778b0187c43d95a93b -->
+

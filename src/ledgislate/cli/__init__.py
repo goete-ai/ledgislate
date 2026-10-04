@@ -26,6 +26,13 @@ options:
 
 Ledger, workspace and Git operations are not implemented yet.
 """
+_LEDGER_HELP = """
+ledger commands (state root: --state-root or LEDGISLATE_STATE_ROOT):
+  init          create a state root outside the source tree
+  begin         open a case for a profile and a captured candidate
+  select        make a case current in its repository or context
+  cases         list cases, or the cases of one context
+"""
 
 
 def _parse(args: list[str]) -> tuple[str | None, set[str]]:
@@ -59,16 +66,45 @@ def _envelope(command: str | None, *, result: dict | None = None,
     }, ensure_ascii=True, sort_keys=True)
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    """Return an exit status; importing this module never dispatches a command."""
+def _ledger_command(args: list[str], ledger, json_output: bool) -> int:
+    from .commands import run
+
+    command = args[0]
+    try:
+        result, status = run(command, args[1:], ledger)
+    except LedgislateError as exc:
+        if json_output:
+            print(_envelope(command, error=exc), file=sys.stderr)
+        else:
+            print(f"ledgislate: {exc.code}: {exc.message}", file=sys.stderr)
+        return 3 if exc.code in ("storage_failure", "integrity_failure", "internal_error") else 2
+    if json_output:
+        print(_envelope(command, result=result))
+    else:
+        for key, value in result.items():
+            print(f"{key}: {json.dumps(value, ensure_ascii=False)}")
+    return status
+
+
+def main(argv: Sequence[str] | None = None, *, ledger=None) -> int:
+    """Return an exit status; importing this module never dispatches a command.
+
+    Without a `ledger` only the bootstrap commands exist. The composition root
+    (`ledgislate.wiring`) supplies one for the ledger commands.
+    """
     args = list(sys.argv[1:] if argv is None else argv)
     option_args = args[:args.index("--")] if "--" in args else args
     json_output = "--json" in option_args
+    if ledger is not None and args and args[0] in _ledger_commands():
+        return _ledger_command(args, ledger, json_output)
     command = None
     try:
         command, flags = _parse(args)
         info = runtime_info()
-        if command is not None and command not in info.capabilities:
+        capabilities = info.capabilities + (_ledger_commands() if ledger is not None else ())
+        if command in _ledger_commands() and ledger is not None:
+            raise InvalidRequest(f"put {command!r} first; it takes its own options")
+        if command is not None and command not in capabilities:
             raise UnsupportedCapability(f"Command {command!r} is not implemented.")
         if "--version" in flags and (command is not None or "--help" in flags):
             raise InvalidRequest("Use --version alone or with --json.")
@@ -79,17 +115,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         if command == "help":
             if json_output:
                 raise InvalidRequest("--json requires version or capabilities.")
-            print(_HELP, end="")
+            print(_HELP + (_LEDGER_HELP if ledger is not None else ""), end="")
         else:
             result: dict = {"version": info.version}
             if command == "capabilities":
-                result["capabilities"] = list(info.capabilities)
+                result["capabilities"] = list(capabilities)
             if json_output:
                 print(_envelope(command, result=result))
             elif command == "version":
                 print(f"ledgislate {info.version}")
             else:
-                print(f"ledgislate {info.version}\nCapabilities: {', '.join(info.capabilities)}")
+                print(f"ledgislate {info.version}\nCapabilities: {', '.join(capabilities)}")
         return 0
     except LedgislateError as exc:
         if json_output:
@@ -97,6 +133,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         else:
             print(f"ledgislate: {exc.code}: {exc.message}", file=sys.stderr)
         return 2 if isinstance(exc, (InvalidRequest, UnsupportedCapability)) else 3
+
+
+def _ledger_commands() -> tuple[str, ...]:
+    from .commands import COMMANDS
+    return COMMANDS
 
 
 __all__ = ["main"]

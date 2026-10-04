@@ -21,6 +21,9 @@ PROBE = Path(__file__).with_name("bootstrap_probe.py")
 PYTHON = os.environ.get("LEDGISLATE_TEST_PYTHON", sys.executable)
 SOURCE = os.environ.get("LEDGISLATE_TEST_SOURCE", str(ROOT / "src"))
 CAPABILITIES = ["help", "version", "capabilities"]
+# The installed entry points add the ledger commands through the composition root.
+LEDGER_COMMANDS = ["init", "begin", "select", "cases"]
+ENTRY_CAPABILITIES = CAPABILITIES + LEDGER_COMMANDS
 
 
 class Bootstrap(unittest.TestCase):
@@ -127,12 +130,13 @@ class Bootstrap(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stderr, "")
                 self.assertEqual(result.stdout,
-                                 "ledgislate 0.1.0\nCapabilities: help, version, capabilities\n")
+                                 "ledgislate 0.1.0\nCapabilities: "
+                                 + ", ".join(ENTRY_CAPABILITIES) + "\n")
 
     def test_machine_outputs_match_the_public_api(self):
         expected = {
             "version": {"version": "0.1.0"},
-            "capabilities": {"version": "0.1.0", "capabilities": CAPABILITIES},
+            "capabilities": {"version": "0.1.0", "capabilities": ENTRY_CAPABILITIES},
         }
         for kind, entry in self.entry_points():
             for command, value in expected.items():
@@ -148,7 +152,7 @@ class Bootstrap(unittest.TestCase):
 
     def test_unsupported_commands_do_not_report_success(self):
         for kind, entry in self.entry_points():
-            for command in ("unknown", "status", "init", "apply", "run", "git"):
+            for command in ("unknown", "status", "apply", "run", "git"):
                 cases = ([command], [command, "--help"], ["--help", command],
                          [command, "--version"], ["--version", command])
                 for argv in cases:
@@ -168,6 +172,20 @@ class Bootstrap(unittest.TestCase):
             self.assertIsNone(envelope["result"])
             self.assertEqual(envelope["error"]["code"], "unsupported_capability")
             self.assertTrue(envelope["error"]["message"])
+
+    def test_ledger_commands_need_explicit_arguments_and_write_nothing(self):
+        for kind, entry in self.entry_points():
+            for argv in (["init"], ["init", "--help"], ["--help", "init"], ["init", "--version"],
+                         ["--version", "init"], ["begin"], ["cases"]):
+                with self.subTest(entry=kind, argv=argv):
+                    environment = {k: v for k, v in self.env.items()
+                                   if k != "LEDGISLATE_STATE_ROOT"}
+                    result = subprocess.run([*entry, *argv], cwd=self.cwd, env=environment,
+                                            capture_output=True, text=True, timeout=30)
+                    self.assertEqual(result.returncode, 2, result)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn("invalid_request", result.stderr)
+        self.assertEqual(list(self.cwd.iterdir()), [])
 
     def test_invalid_arguments_do_not_hide_behind_help_or_version(self):
         cases = (["--unknown"], ["version", "extra"], ["capabilities", "extra"],
