@@ -1238,3 +1238,62 @@ the ledger remain with 08.x and 09.x. Only this interpreter and platform were
 executed. No acceptance criterion was deferred or weakened.
 <!-- /task-completion: 01.05 cycle=6eaa2cdb79714dbaa606bf73842d5b21 9aa1804003e1d5597b75bd926941251aa4f7918120fef701e1a08ca1cce396e8 -->
 
+<a id="todo-02-05"></a>
+## 02.05 — Provide coherent read-only snapshots and projection verification
+
+### Completion recorded 2026-10-04T03:54:23+00:00
+
+Canonical task: [02.05](TASKS.md#todo-02-05). Recorded at HEAD `365d6ce890b10fe64bea4ce6714496425907faeb`.
+
+<!-- task-completion: 02.05 cycle=bc69769cabbf4d0498cd6ca092dae93a 29d4243a9d252c54c13fe2ce2681ff7d3c6a15db7e0ce954146fe6c16bdb06b1 -->
+Implemented 02.05 — Provide coherent read-only snapshots and projection verification.
+
+Implementation
+
+Added `storage/snapshots.py`. `snapshot` reads the root once and then only the
+immutable files it names, returning a frozen detached `Snapshot` with the root
+pointer, head transaction, per-qualification projections, policy snapshots,
+receipts for every generation, pending intent names and diagnosed problems. It
+takes no lock and writes nothing. Missing, unreadable and corrupt projections,
+policies, transactions, manifests and evidence payloads are reported as
+`Problem` values; a damaged projection has no data rather than empty state.
+`transactions` returns the verified history or raises. `rebuild` recomputes
+projections from that history and publishes them as a new generation through
+the same publisher under the writer lock, replacing files proven corrupt, with
+an idempotent operation ID. `write_view` and `view_status` render and label a
+nonauthoritative LEDGER.md that no reader takes state from. The storage test
+worker gained barrier pause points. Documented in doc/snapshots.md.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5. The exact harness command is retained in
+verification/02.05/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_storage_snapshots, test_storage_recovery,
+test_storage_publication, test_storage_files, test_storage_identity and the
+public architecture command: exit 0; all 117 expected, discovered and executed
+methods passed (15 new), none missing or unexpected, inputs and tracker files
+unchanged. Report SHA-256:
+bc020f4f45b3f2c6fe28566481094dcd9a2d270787e6f62512800daf57dd4beb.
+
+A real writer process was held by a process barrier after its intent, after its
+manifest, immediately before and after root replacement and before cleanup; at
+each point a snapshot equalled the literal old generation (before the root
+replacement) or the literal new one (after), was coherent, and listed the
+writer's pending intent. Other rows: snapshots unaffected by later publication
+and by overwriting every projection file; inspection of a tree with every
+directory mode 0500 with identical listings before and after; missing, corrupt
+and chmod-000 projections and evidence payloads; a corrupt policy; a removed
+transaction; rebuild after missing and corrupt projections, its retry, and its
+refusals; and a LEDGER.md edited to claim a pass, left stale by a later
+generation, and given a forged header, none of which changed any snapshot.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+History walking and payload verification are linear; the derive function is
+supplied by the caller until qualification services exist. Only APFS on this
+macOS host was executed. No acceptance criterion was deferred or weakened.
+<!-- /task-completion: 02.05 cycle=bc69769cabbf4d0498cd6ca092dae93a 29d4243a9d252c54c13fe2ce2681ff7d3c6a15db7e0ce954146fe6c16bdb06b1 -->
+

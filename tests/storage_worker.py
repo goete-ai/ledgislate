@@ -1,10 +1,10 @@
 """Child process for storage recovery tests: submit or recover, optionally dying.
 
-usage: storage_worker.py ROOT submit NUMBER KILL_INDEX
+usage: storage_worker.py ROOT submit NUMBER KILL_INDEX [PAUSE_POINT...]
        storage_worker.py ROOT recover [pause]
 
 `submit` publishes the deterministic request NUMBER and sends itself SIGKILL at
-checkpoint KILL_INDEX (-1 never). `recover pause` stops at its first recovery
+checkpoint KILL_INDEX (-1 never), and waits at each named PAUSE_POINT. `recover pause` stops at its first recovery
 checkpoint until the controlling test releases it. Results are printed as JSON.
 """
 
@@ -57,11 +57,18 @@ def main(arguments):
         if arguments[1] == "submit":
             number, kill_at = int(arguments[2]), int(arguments[3])
             seen = []
+            pauses = arguments[4:]
+            client = None
+            if pauses:
+                from tools.checks.process import CheckpointClient
+                client = CheckpointClient.from_environment()
 
             def checkpoint(point):
                 seen.append(point)
                 if len(seen) - 1 == kill_at:
                     os.kill(os.getpid(), signal.SIGKILL)
+                if point in pauses:
+                    client.checkpoint(point.replace(":", "-"))
 
             receipt = submit(root, ident("operation", number), request_body(number),
                              builder(number), checkpoint=checkpoint)

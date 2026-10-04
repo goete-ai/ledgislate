@@ -251,7 +251,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-02-05"></a>
 
-- [ ] **02.05 — Provide coherent read-only snapshots and projection verification**
+- [x] **02.05 — Provide coherent read-only snapshots and projection verification**
 
 <!-- task: {"requires": ["02.04"], "after": [], "priority": 30, "unit": null} -->
 

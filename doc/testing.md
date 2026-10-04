@@ -309,3 +309,12 @@ event and the original receipt. Other rows cover duplicate and mismatched
 submissions, altered and ambiguous intents, edited staged files, a contradictory
 root, and recovery workers competing for the lock through a process barrier.
 See [recovery](recovery.md).
+
+## Snapshot checks
+
+Task 02.05 adds `test_storage_snapshots`. A real writer process is stopped by a
+process barrier at five publication points while the test takes snapshots, which
+must be the whole old or whole new generation. Other rows cover detached
+immutable results, read-only directory trees, missing, corrupt and unreadable
+projections, policies, history and evidence payloads, explicit rebuild through
+the publisher, and edited or stale `LEDGER.md` views. See [snapshots](snapshots.md).
