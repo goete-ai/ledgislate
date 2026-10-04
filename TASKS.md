@@ -641,7 +641,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-g05-1"></a>
 
-- [ ] **G05.1 — Accept qualification lifecycle and honest gate readiness**
+- [x] **G05.1 — Accept qualification lifecycle and honest gate readiness**
 
 <!-- task: {"requires": [], "after": [], "priority": 69, "unit": null} -->
 

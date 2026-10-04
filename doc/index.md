@@ -13,6 +13,7 @@ Start with pitch, vision, glossary and architecture. Read reset, invalidation an
 - [Lossless authored catalogue parsing](catalogue-parser.md)
 - [Catalogue authoring proposals](catalogue-authoring.md)
 - [Qualification cases](cases.md)
+- [Qualification sequence gate](qualification-gate.md)
 - [Catalogue sequence gate](catalogue-gate.md)
 - [Frozen profile membership and gate instances](profile-resolution.md)
 - [Evidence provenance](provenance.md)

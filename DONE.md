@@ -2817,3 +2817,60 @@ and are not repeated in case history. Only one platform was executed.
 No acceptance criterion was weakened.
 <!-- /task-completion: 05.06 cycle=752ae2c09ffd44c987e155257acab74f af8fe29a52fd16789ad892cdc9a70da178ac0967d39a7ac8214d243dd8521039 -->
 
+<a id="todo-g05-1"></a>
+## G05.1 — Accept qualification lifecycle and honest gate readiness
+
+### Completion recorded 2026-10-04T05:00:29+00:00
+
+Canonical task: [G05.1](TASKS.md#todo-g05-1). Recorded at HEAD `07d76cb1295a23d92cb63a7b18859e02668ec151`.
+
+<!-- task-completion: G05.1 cycle=7e02a5c3a9f7468e8f2f02bb8e1c3ea9 0108c78b3800ceaab7e44bf0912fc324f0e008f7cf959cbc5749b15c25d91458 -->
+Complete only G05.1: Accept qualification lifecycle and honest gate readiness.
+
+Members 05.01 through 05.06 are complete in Queuetie with their own retained
+evidence. This gate adds tests/test_qualification_gate.py and
+doc/qualification-gate.md; it changes no runtime code.
+
+Integrated scenario
+
+One qualification in a real state root with build and unit (execution-only,
+unit consuming build), a waivable docs gate and review requiring unit: an
+interrupted build attempt, a build failure that blocks readiness, a later pass
+selected explicitly after a stale-revision selection is refused; a manual
+message refused for unit and a captured execution accepted; a replacement
+build result staling unit and blocking review with a typed reason while action
+preparation is refused; unit re-run and docs waived explicitly, making the case
+ready with gates reported as passed or waived, and not ready again when the
+build evidence is reported withdrawn; closure for an action; storage across two
+generations with identical reload, no audit disagreements, history listing all
+three build results, the interruption and the action's exact results; and a
+closed case refusing a new ticket.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5. The exact harness command is retained in
+verification/G05.1/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_qualification_gate, all qualification modules,
+test_evidence_inspection, test_policy_revisions, test_domain_contracts,
+test_domain_actions and the public architecture command: exit 0; all 125
+expected, discovered and executed methods passed, none missing or unexpected;
+inputs and tracker files unchanged. Report SHA-256:
+05eb891abd607829a5476e793696aab8e1ec5d8f11f19f1a4ac87ce9b3b49f86.
+
+`tools/run_domain_checks.py --output-dir verification/G05.1/domain-regression-001`:
+exit 0 with all 12 invariant mutations detected. Report SHA-256:
+bee1a6ab2bdab3beb7ff8da60bebf7be680f52ac0bf92b01ef047dc13585a1a8.
+
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+The qualification services are internal Python boundaries; no CLI or public API
+exposes them yet (08.x, 09.x), and input projections are supplied rather than
+computed from declared inputs (06.x). Only one platform and interpreter were
+executed; no installed-wheel row was run. No later sequence is completed by
+this gate.
+<!-- /task-completion: G05.1 cycle=7e02a5c3a9f7468e8f2f02bb8e1c3ea9 0108c78b3800ceaab7e44bf0912fc324f0e008f7cf959cbc5749b15c25d91458 -->
+

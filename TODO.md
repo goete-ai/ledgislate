@@ -9,26 +9,26 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 97.
+**Remaining required tasks:** 96.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 136 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 97.
+**Planned pending tasks:** 96.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [G05.1](TASKS.md#todo-g05-1) — Accept qualification lifecycle and honest gate readiness (ready now).
-2. [06.01](TASKS.md#todo-06-01) — Implement a deterministic path-selector grammar (ready now).
-3. [06.02](TASKS.md#todo-06-02) — Compute complete typed changes from captured inventories (after earlier forecast work).
-4. [06.03](TASKS.md#todo-06-03) — Fingerprint complete gate input projections (after earlier forecast work).
-5. [06.04](TASKS.md#todo-06-04) — Enforce global inputs, explicit coverage and unknown-change fallback (after earlier forecast work).
-6. [06.05](TASKS.md#todo-06-05) — Carry applicable selections across candidate refresh without relabeling evidence (after earlier forecast work).
-7. [06.06](TASKS.md#todo-06-06) — Explain, preview and test impact rules through public services (after earlier forecast work).
-8. [06.07](TASKS.md#todo-06-07) — Optimize impact computation without pruning valid work (after earlier forecast work).
-9. [G06.1](TASKS.md#todo-g06-1) — Accept selective invalidation and conservative unknown handling (after earlier forecast work).
-10. [07.01](TASKS.md#todo-07-01) — Implement exact targeted and all-gate reset proposals (after earlier forecast work).
+1. [06.01](TASKS.md#todo-06-01) — Implement a deterministic path-selector grammar (ready now).
+2. [06.02](TASKS.md#todo-06-02) — Compute complete typed changes from captured inventories (after earlier forecast work).
+3. [06.03](TASKS.md#todo-06-03) — Fingerprint complete gate input projections (after earlier forecast work).
+4. [06.04](TASKS.md#todo-06-04) — Enforce global inputs, explicit coverage and unknown-change fallback (after earlier forecast work).
+5. [06.05](TASKS.md#todo-06-05) — Carry applicable selections across candidate refresh without relabeling evidence (after earlier forecast work).
+6. [06.06](TASKS.md#todo-06-06) — Explain, preview and test impact rules through public services (after earlier forecast work).
+7. [06.07](TASKS.md#todo-06-07) — Optimize impact computation without pruning valid work (after earlier forecast work).
+8. [G06.1](TASKS.md#todo-g06-1) — Accept selective invalidation and conservative unknown handling (after earlier forecast work).
+9. [07.01](TASKS.md#todo-07-01) — Implement exact targeted and all-gate reset proposals (after earlier forecast work).
+10. [07.02](TASKS.md#todo-07-02) — Advance gate epochs and reject pre-reset completions (after earlier forecast work).
 
 ## Deferrals
 
@@ -70,9 +70,9 @@ No remaining items.
 
 ### qualifications — Qualification cases, attempts and clearance selection
 
-6/7 complete.
+7/7 complete.
 
-- [G05.1](TASKS.md#todo-g05-1) — Accept qualification lifecycle and honest gate readiness
+No remaining items.
 
 ### invalidation — Declared inputs and selective automatic invalidation
 
