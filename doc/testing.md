@@ -313,6 +313,12 @@ limits, a 64 MiB file read in bounded chunks, a file appended to while read,
 overwritten and deleted sources, refused special files and tampered objects.
 See [evidence capture](evidence-capture.md).
 
+Task 04.02 adds `test_evidence_directories`: a literal manifest with nested,
+zero-byte, executable, symlinked and newline-named entries and an empty
+directory; a 60-level tree; escaping links and FIFOs refused; hard-link groups;
+case and normalization collisions; population changes, edits and deletions
+during capture; and a real concurrent writer.
+
 ## Identity and envelope checks
 
 Task 02.01 adds `test_storage_identity`. Literal byte and digest fixtures cover

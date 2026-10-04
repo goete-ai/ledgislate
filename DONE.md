@@ -1829,3 +1829,63 @@ restores its size and timestamps within the read cannot be detected. Only one
 platform was executed. No acceptance criterion was weakened.
 <!-- /task-completion: 04.01 cycle=d317b56da5ce4555901a727b195a67f1 43acac8a99d52b6ee79ce833e1cb5b839a9320c97649120fbc6be35ba9d7856f -->
 
+<a id="todo-04-02"></a>
+## 04.02 — Capture directories with complete manifests and safe entry semantics
+
+### Completion recorded 2026-10-04T04:26:06+00:00
+
+Canonical task: [04.02](TASKS.md#todo-04-02). Recorded at HEAD `3c921d55c3f3f38f11d5f513b48cf39f821bbc13`.
+
+<!-- task-completion: 04.02 cycle=4271af59d23c4ae1bcee50fa52eb81e6 e3c09df34b96371432c0e17a49d2dc6754c458e0dbb9926ae01ab4d86920ad6c -->
+Implemented 04.02 — Capture directories with complete manifests and safe entry semantics.
+
+Implementation
+
+Split `storage/evidence.py` ingestion into object storage and record writing,
+and added `capture_directory`, `directory_manifest` and `colliding`. Every
+regular file is stored as an owned object and a canonical manifest (exact path
+bytes, type, mode, identity, size, empty directories, hard-link groups) is
+stored as an object named by the capture record. Symbolic links are recorded by
+target and never followed; absolute or escaping targets are refused, as are
+FIFOs, sockets and devices and paths colliding under case folding or Unicode
+normalization. The population (paths, types, inodes, sizes, timestamps) is
+listed before and after and each file must be unchanged while read; any
+difference discards the capture. Empty directories are recorded unless the
+caller declares them irrelevant. `read_capture` now checks size only for
+non-directory kinds, whose object is the payload itself. Documented in
+doc/evidence-capture.md.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5. The exact harness command is retained in
+verification/04.02/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_evidence_directories, test_evidence_capture,
+test_storage_publication and the public architecture command: exit 0; all 43
+expected, discovered and executed methods passed (9 new), none missing or
+unexpected; inputs and tracker files unchanged. Report SHA-256:
+dcb1bfc7ed2909589ffc09fd4da83c4bd63b2ff9557e2ec11194222f0b3fe7e7.
+
+Rows: a literal manifest with a nested file, a zero-byte file, an executable, an
+internal symlink, a newline in a name and an empty directory, plus the variant
+without empty directories; a 60-level tree; three escaping symlink shapes and a
+FIFO refused with no record left; a hard-link group; case and NFC/NFD collisions
+detected and refused; a file added mid-capture, a file edited and a file
+deleted while read, each discarding the capture; twenty captures under a real
+concurrent writer with at least one refused and every accepted manifest's
+object matching its digest; a size limit; a tampered object; and invalid paths.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+APFS is case- and normalization-insensitive, so colliding names cannot be
+created here; collision detection was exercised directly and through the
+capture path with an injected collision. Non-UTF-8 names likewise cannot be
+created on APFS; names are handled as bytes and that row remains for a Linux
+run (20.01). Objects stored before a discarded capture remain until 04.03's
+reclamation. One earlier development run failed on two test-side mistakes (a
+sort-order expectation and the size check for directory records, now fixed in
+read_capture). No acceptance criterion was weakened.
+<!-- /task-completion: 04.02 cycle=4271af59d23c4ae1bcee50fa52eb81e6 e3c09df34b96371432c0e17a49d2dc6754c458e0dbb9926ae01ab4d86920ad6c -->
+

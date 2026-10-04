@@ -16,6 +16,7 @@ import hashlib
 import os
 from pathlib import Path
 import stat
+import unicodedata
 
 from ledgislate.domain.errors import Conflict, IntegrityFailure, InvalidRequest, StorageFailure
 from ledgislate.domain.identity import (ObjectID, TypedID, canonical_json, digest_bytes,
@@ -27,7 +28,7 @@ from .publication import _ensure_directories, _exists, _object_path
 
 CHUNK = 1 << 20
 DEFAULT_LIMIT = 1 << 30
-KINDS = ("message", "stdin", "file")
+KINDS = ("message", "stdin", "file", "directory")
 Reader = Callable[[int], bytes]
 
 
@@ -70,6 +71,14 @@ def _staging(root: StateRoot, ops: FileOps) -> None:
 def _ingest(root: StateRoot, capture: TypedID, kind: str, read: Reader, *, limit: int,
             allow_empty: bool, text: bool,
             facts: tuple[tuple[str, str], ...], ops: FileOps) -> Captured:
+    _check(root, capture, limit, allow_empty, ops)
+    identity, size = _store(root, f"{capture}", kind, read, limit=limit,
+                            allow_empty=allow_empty, text=text, ops=ops)
+    return _record(root, Captured(capture, kind, identity, size, tuple(sorted(facts))), ops)
+
+
+def _check(root: StateRoot, capture: TypedID, limit: int, allow_empty: bool,
+           ops: FileOps) -> None:
     if not isinstance(root, StateRoot):
         raise InvalidRequest("evidence is captured into an admitted state root")
     if not isinstance(capture, TypedID) or capture.kind != "capture":
@@ -81,7 +90,18 @@ def _ingest(root: StateRoot, capture: TypedID, kind: str, read: Reader, *, limit
     _staging(root, ops)
     if _exists(_record_path(root, capture), ops):
         raise Conflict(f"capture {capture} already exists")
-    temporary = root.path / "objects" / "sha256" / f".tmp-{capture}"
+
+
+def _record(root: StateRoot, record: Captured, ops: FileOps) -> Captured:
+    write_durable(root.path / "staging", f"{record.id}.json", canonical_json(record.encoded()),
+                  token="capture", ops=ops)
+    return record
+
+
+def _store(root: StateRoot, token: str, kind: str, read: Reader, *, limit: int,
+           allow_empty: bool, text: bool, ops: FileOps) -> tuple[ObjectID, int]:
+    """Stream one input into the object store; return its identity and size."""
+    temporary = root.path / "objects" / "sha256" / f".tmp-{token}"
     try:
         descriptor = ops.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
                               | os.O_CLOEXEC, 0o600)
@@ -137,10 +157,7 @@ def _ingest(root: StateRoot, capture: TypedID, kind: str, read: Reader, *, limit
         except OSError as error:
             if kept:
                 raise StorageFailure(f"cannot remove staging file: {error.strerror}") from None
-    record = Captured(capture, kind, identity, size, tuple(sorted(facts)))
-    write_durable(root.path / "staging", f"{capture}.json", canonical_json(record.encoded()),
-                  token="capture", ops=ops)
-    return record
+    return identity, size
 
 
 def _decode(decoder, chunk: bytes, kind: str, final: bool = False) -> None:
@@ -245,7 +262,9 @@ def read_capture(root: StateRoot, capture: TypedID, *, ops: FileOps = _OS) -> Ca
         raise IntegrityFailure("capture record names a different capture")
     path = _object_path(root, record.object)
     data = read_regular(path, ops=ops) if _exists(path, ops) else None
-    if data is None or len(data) != record.size or digest_bytes(data) != record.object:
+    # A directory record's size is its files' total; its object is the manifest.
+    if (data is None or digest_bytes(data) != record.object
+            or (record.kind != "directory" and len(data) != record.size)):
         raise IntegrityFailure(f"evidence object {record.object} is missing or altered")
     return record
 
@@ -259,3 +278,127 @@ def discard(root: StateRoot, capture: TypedID, *, ops: FileOps = _OS) -> None:
     except OSError as error:
         raise StorageFailure(f"cannot remove capture record: {error.strerror}") from None
     sync_directory(root.path / "staging", ops=ops)
+
+
+def _fold(name: bytes) -> str:
+    return unicodedata.normalize("NFC", name.decode("utf-8", "surrogateescape")).casefold()
+
+
+def colliding(paths: tuple[bytes, ...]) -> tuple[tuple[bytes, ...], ...]:
+    """Groups of distinct paths that are equal ignoring case and Unicode form.
+
+    Such paths cannot coexist on a case- or normalization-insensitive
+    filesystem, so a manifest containing them could not be restored faithfully.
+    """
+    groups: dict[str, list[bytes]] = {}
+    for path in paths:
+        groups.setdefault(_fold(path), []).append(path)
+    return tuple(tuple(sorted(group)) for _, group in sorted(groups.items()) if len(group) > 1)
+
+
+def _listing(base: bytes) -> tuple[tuple, ...]:
+    """Every entry below base with its type and change identity; no links followed."""
+    rows = []
+    for folder, names, files in os.walk(base):
+        for name in names + files:
+            path = os.path.join(folder, name)
+            info = os.lstat(path)
+            rows.append((os.path.relpath(path, base), stat.S_IFMT(info.st_mode), info.st_ino,
+                         info.st_size, info.st_mtime_ns, info.st_ctime_ns))
+        names[:] = [name for name in names
+                    if not os.path.islink(os.path.join(folder, name))]
+    return tuple(sorted(rows))
+
+
+def capture_directory(root: StateRoot, capture: TypedID, path: object, *,
+                      empty_directories: bool = True, limit: int = DEFAULT_LIMIT,
+                      ops: FileOps = _OS) -> Captured:
+    """Capture a whole directory as a complete manifest of owned objects.
+
+    Every regular file is stored as an object; symbolic links are recorded by
+    target and never followed, and a link that is absolute or leaves the
+    directory is refused. FIFOs, sockets and devices are refused. Empty
+    directories are part of the manifest unless `empty_directories=False`.
+    The population is listed before and after; any difference, or a file that
+    changes while read, discards the capture.
+    """
+    _check(root, capture, limit, False, ops)
+    if not isinstance(path, (str, Path)) or not Path(path).is_absolute():
+        raise InvalidRequest("directory evidence is named by an absolute path")
+    base = os.fsencode(path)
+    if not os.path.isdir(base) or os.path.islink(base):
+        raise InvalidRequest(f"{path} is not a directory")
+    before = _listing(base)
+    entries, empty, total, inodes = [], [], 0, {}
+    for relative, kind, inode, *_ in before:
+        full = os.path.join(base, relative)
+        if kind == stat.S_IFDIR:
+            if empty_directories and not os.listdir(full):
+                empty.append(relative)
+        elif kind == stat.S_IFLNK:
+            target = os.readlink(full)
+            resolved = os.path.normpath(os.path.join(os.path.dirname(relative), target))
+            if target.startswith(b"/") or resolved == b".." or resolved.startswith(b"../"):
+                raise InvalidRequest(
+                    f"symbolic link {os.fsdecode(relative)} points outside the directory")
+            entries.append([relative.hex(), "symlink", "120000",
+                            str(digest_bytes(target)), len(target)])
+        elif kind == stat.S_IFREG:
+            info = os.lstat(full)
+            descriptor = ops.open(full, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+            try:
+                identity, size = _store(root, f"{capture}-{len(entries)}", "file",
+                                        lambda n: ops.read(descriptor, n), limit=limit - total,
+                                        allow_empty=True, text=False, ops=ops)
+                after = os.fstat(descriptor)
+            finally:
+                ops.close(descriptor)
+            if (after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns) != (
+                    info.st_ino, size, info.st_mtime_ns, info.st_ctime_ns):
+                raise Conflict(f"{os.fsdecode(relative)} changed while it was being read; "
+                               "nothing was captured")
+            total += size
+            mode = "100755" if info.st_mode & 0o111 else "100644"
+            entries.append([relative.hex(), "file", mode, str(identity), size])
+            if info.st_nlink > 1:
+                inodes.setdefault(inode, []).append(relative.hex())
+        else:
+            raise InvalidRequest(f"{os.fsdecode(relative)} is a special file")
+    if _listing(base) != before:
+        raise Conflict(f"{path} changed while it was being captured; nothing was captured")
+    clashes = colliding(tuple(bytes.fromhex(row[0]) for row in entries) + tuple(empty))
+    if clashes:
+        raise InvalidRequest("entries collide ignoring case or Unicode form: " + "; ".join(
+            ", ".join(os.fsdecode(p) for p in group) for group in clashes))
+    manifest = canonical_json({
+        "schema": 1, "entries": entries, "empty_directories": sorted(p.hex() for p in empty),
+        "hard_links": sorted(sorted(group) for group in inodes.values() if len(group) > 1)})
+    position = [0]
+
+    def read(size: int) -> bytes:
+        chunk = manifest[position[0]:position[0] + size]
+        position[0] += len(chunk)
+        return chunk
+
+    identity, _ = _store(root, f"{capture}-manifest", "directory", read, limit=len(manifest),
+                         allow_empty=False, text=True, ops=ops)
+    return _record(root, Captured(capture, "directory", identity, total, (
+        ("source", os.fsdecode(base)), ("entries", str(len(entries))),
+        ("empty_directories", str(len(empty))))), ops)
+
+
+def directory_manifest(root: StateRoot, record: Captured, *, ops: FileOps = _OS) -> dict:
+    """Load and verify a directory capture's manifest and every object it names."""
+    if record.kind != "directory":
+        raise InvalidRequest("only a directory capture has a manifest")
+    data = read_regular(_object_path(root, record.object), ops=ops)
+    if digest_bytes(data) != record.object:
+        raise IntegrityFailure("directory manifest differs from its digest")
+    manifest = parse_canonical(data)
+    for path, kind, _, identity, size in manifest["entries"]:
+        if kind == "file":
+            stored = _object_path(root, parse_digest(identity))
+            if not _exists(stored, ops) or digest_bytes(read_regular(stored, ops=ops)) != \
+                    parse_digest(identity):
+                raise IntegrityFailure(f"object for {bytes.fromhex(path)!r} is missing or altered")
+    return manifest

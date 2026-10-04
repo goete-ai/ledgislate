@@ -1,7 +1,7 @@
 # Message, stream and file evidence capture
 
 Task 04.01 adds `storage.evidence`: owned capture of message text, standard
-input or another byte stream, and regular files. Directories are 04.02; handles,
+input or another byte stream, regular files and (task 04.02) directories; handles,
 pins and reclamation are 04.03.
 
 ## Capture
@@ -41,3 +41,24 @@ Later changes to that path do not affect the captured bytes.
 `read_capture` loads a record and verifies its object; a missing or altered
 object is an integrity failure. `discard` removes a record from staging; shared
 objects are reclaimed by the lifetime rules of 04.03.
+
+## Directories
+
+Task 04.02 adds `capture_directory(root, capture, path, empty_directories=True)`.
+Every regular file below the directory is stored as an object, and a canonical
+manifest listing each relative path (exact bytes), type, mode, identity and
+size is itself stored as an object; the capture record names the manifest, and
+its size is the total of the file bytes. Empty directories are listed unless
+`empty_directories=False`. Hard-linked paths are recorded as groups.
+
+Symbolic links are recorded by target and never followed; an absolute target or
+one that leaves the directory is refused. FIFOs, sockets and devices are
+refused. Paths that differ only by case or Unicode normalization are refused,
+because they could not be restored faithfully on an insensitive filesystem.
+The population is listed (paths, types, inodes, sizes and timestamps) before
+and after the capture, and each file must be unchanged while it is read; any
+difference, including a file deleted or edited mid-capture, discards the
+capture rather than producing a manifest of mixed state.
+
+`directory_manifest(root, record)` returns the manifest after verifying it and
+every file object it names.

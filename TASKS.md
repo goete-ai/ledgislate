@@ -447,7 +447,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-04-02"></a>
 
-- [ ] **04.02 — Capture directories with complete manifests and safe entry semantics**
+- [x] **04.02 — Capture directories with complete manifests and safe entry semantics**
 
 <!-- task: {"requires": ["04.01"], "after": [], "priority": 50, "unit": null} -->
 
