@@ -54,6 +54,18 @@ covers the globals, fallback and irrelevant classifications, so passing them as
 input-rule facts to [policy capture](policy-revisions.md) makes any change a
 policy revision.
 
+Task 06.05 adds `services.invalidation.refresh_with_policy`. It computes every
+runtime gate's projection of the new candidate from its frozen input contract,
+the input policy and its currently selected consumed results, classifies the
+changes since the case's previous candidate, records unknown paths as unknown
+inputs of the new candidate, and advances the case. Selected results are
+carried unchanged with their original candidate IDs; each stays current exactly
+when its own captured inputs still match. In the required witness an
+integration-only edit stales integration and keeps unit current, a shared
+source or fixture edit stales both, an unclassified root file makes the
+required gates unknown, an irrelevant docs edit changes neither test gate, and
+an exact revert restores applicability.
+
 ## Input sets and coverage
 
 A profile declares named sets such as source, shared harness/configuration, unit

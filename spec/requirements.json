@@ -294,6 +294,10 @@
         {
           "id": "tests/test_domain_fixtures.py::FixtureVocabulary.test_current_clearance_keeps_original_candidate_provenance",
           "scope": "Admitted equal projections only; real capture and Git independence remain planned"
+        },
+        {
+          "id": "tests/test_invalidation_refresh.py::SelectiveInvalidation.test_integration_only_edit_keeps_unit_current",
+          "scope": "Real staged captures with declared inputs and computed projections; integration-only edits keep unit current"
         }
       ]
     },
@@ -338,6 +342,10 @@
         {
           "id": "tests/test_domain_contracts.py::DomainContracts.test_unknown_required_input_cannot_qualify",
           "scope": "Pure unknown-input refusal; coverage compiler remains planned"
+        },
+        {
+          "id": "tests/test_invalidation_refresh.py::SelectiveInvalidation.test_unclassified_root_file_leaves_neither_silently_current",
+          "scope": "Unclassified root file classified unknown and applied to required gates through the shared evaluator"
         }
       ]
     },

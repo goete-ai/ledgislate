@@ -3086,3 +3086,60 @@ the candidate's unknown inputs is part of 06.05-06.06. Only one platform was
 executed. No acceptance criterion was weakened.
 <!-- /task-completion: 06.04 cycle=1fe1eadae55842ae880aa97d4bc5e5be 7a1313e36ef4132efed803917850e349569f0af32d6ba2a71435ebc0ee027dd5 -->
 
+<a id="todo-06-05"></a>
+## 06.05 — Carry applicable selections across candidate refresh without relabeling evidence
+
+### Completion recorded 2026-10-04T05:09:27+00:00
+
+Canonical task: [06.05](TASKS.md#todo-06-05). Recorded at HEAD `48077ef6f571b59c3d9c07b8b236e41c6b5801ca`.
+
+<!-- task-completion: 06.05 cycle=59bdcda863d84ea0a6e5fe49a772f9dc 8eb25d4f9362f9d71166e13afcc08570a30ad7a3b963d95bb39058f06d7b6bc4 -->
+Implemented 06.05 — Carry applicable selections across candidate refresh without relabeling evidence.
+
+Implementation
+
+Added `services/invalidation.py`: `gate_projections` computes each runtime
+gate's projection of a candidate from its frozen input contract, the input
+policy's sets and globals, context values and currently selected consumed
+results; `refresh_with_policy` classifies the changes since the case's previous
+candidate, records unknown paths as the new candidate's unknown inputs and
+advances the case through `refresh_candidate`, which now accepts those extra
+unknown inputs (the case invariant allows coverage-derived unknowns beyond the
+capture's own). Selected results and their candidate IDs are unchanged; the
+shared evaluator compares each with its own captured projection. Documented in
+doc/invalidation.md; R12 and R14 crosswalk entries updated.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5, Git 2.54.0. The exact harness command is retained in
+verification/06.05/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_invalidation_refresh, test_invalidation_coverage,
+test_invalidation_projections, test_candidate_refresh, test_qualification_cases,
+test_qualification_results, test_domain_contracts and the public architecture
+command: exit 0; all 67 expected, discovered and executed methods passed (4
+new), none missing or unexpected; inputs and tracker files unchanged. Report
+SHA-256: 48d2fa564f83bc194e1afa8310ac5619f81b6e1e4614d797ea544faac889c3e3.
+
+`tools/run_domain_checks.py --output-dir verification/06.05/domain-regression-001`:
+exit 0 with all 12 invariant mutations detected. Report SHA-256:
+e71ea2b524c977f0106a9f74d29ddab0ed105c70b951d375538a15106379ee4a.
+
+The new rows use real staged captures, `examples/ledgislate.toml` and three
+gates (declared unit and integration, whole-candidate review): an edit to
+test/integration/test_sync.py stales integration and review while unit stays
+current and all results keep candidate 1's ID; edits to src/app.py and to
+test/support/fixtures.py each stale both test gates; a new root
+`new-test-config.ini` makes all three required gates unknown with the path
+recorded as an unknown input; a docs edit leaves both test gates current; and a
+unit test edit followed by an exact revert restores unit to current.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+Context values are supplied by the caller. Explanations and rule tests are
+06.06; performance is 06.07. Only one Git version on one platform was executed.
+No acceptance criterion was weakened.
+<!-- /task-completion: 06.05 cycle=59bdcda863d84ea0a6e5fe49a772f9dc 8eb25d4f9362f9d71166e13afcc08570a30ad7a3b963d95bb39058f06d7b6bc4 -->
+

@@ -102,8 +102,14 @@ class Case:
         if not isinstance(self.attempts, tuple) or any(
                 not isinstance(row, tuple) or len(row) != 3 for row in self.attempts):
             raise InvalidRequest("attempt events are (ticket, event, detail) rows")
-        if self.candidates and self.candidates[-1].admitted() != self.qualification.candidate:
-            raise InvalidRequest("the qualification's candidate is the latest captured candidate")
+        if self.candidates:
+            latest, current = self.candidates[-1].admitted(), self.qualification.candidate
+            # Coverage classification may add unknown inputs beyond the capture's own.
+            if ((latest.id, latest.content_id, latest.complete) != (
+                    current.id, current.content_id, current.complete)
+                    or not set(latest.unknown_inputs) <= set(current.unknown_inputs)):
+                raise InvalidRequest(
+                    "the qualification's candidate is the latest captured candidate")
         if self.origin is not None and (not isinstance(self.origin, TypedID)
                                         or self.origin.kind != "qualification"):
             raise InvalidRequest("a successor names its origin case")
@@ -243,7 +249,7 @@ def archive_case(book: CaseBook, case_id: TypedID) -> CaseBook:
 
 def refresh_candidate(book: CaseBook, case_id: TypedID, candidate: CapturedCandidate,
                       projections: tuple[tuple[str, Projection], ...], *,
-                      expected_revision: int) -> CaseBook:
+                      expected_revision: int, unknown_inputs: tuple[str, ...] = ()) -> CaseBook:
     """Advance an open case to a newly captured candidate.
 
     Every earlier candidate stays in the case's history and every result keeps
@@ -268,12 +274,19 @@ def refresh_candidate(book: CaseBook, case_id: TypedID, candidate: CapturedCandi
     gates = {gate.id for gate in case.qualification.gates}
     if set(supplied) != gates:
         raise InvalidRequest("refresh supplies a projection for exactly every runtime gate")
+    if not isinstance(unknown_inputs, tuple) or any(
+            not isinstance(item, str) or not item for item in unknown_inputs):
+        raise InvalidRequest("unknown inputs are nonblank names")
     admitted = candidate.admitted()
+    if unknown_inputs:
+        admitted = replace(admitted, unknown_inputs=tuple(sorted(
+            set(admitted.unknown_inputs) | set(unknown_inputs))))
     current = case.qualification
     latest = case.candidates[-1] if case.candidates else None
     # Same captured content and action context under a new capture ID is no change.
     if (latest is not None and (latest.content_id, latest.context, latest.inventory.complete)
             == (candidate.content_id, candidate.context, candidate.inventory.complete)
+            and admitted.unknown_inputs == current.candidate.unknown_inputs
             and all(gate.projection == supplied[gate.id] for gate in current.gates)):
         return book
     if any(item.id == candidate.id for item in case.candidates):

@@ -723,7 +723,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-06-05"></a>
 
-- [ ] **06.05 — Carry applicable selections across candidate refresh without relabeling evidence**
+- [x] **06.05 — Carry applicable selections across candidate refresh without relabeling evidence**
 
 <!-- task: {"requires": ["06.04", "03.06", "05.05"], "after": [], "priority": 70, "unit": null} -->
 

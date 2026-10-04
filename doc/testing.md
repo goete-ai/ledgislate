@@ -385,6 +385,11 @@ integration-only changes, shared source, runner scripts and lockfiles, global
 irrelevant docs, incomplete inventories, contradictory coverage, eight invalid
 policies and irrelevance changes altering every rule identity.
 
+Task 06.05 adds `test_invalidation_refresh`, the required witness on real
+staged captures with the example policy: integration-only, shared source,
+shared fixture, unclassified root file, irrelevant docs and exact-revert
+refreshes.
+
 ## Evidence capture checks
 
 Task 04.01 adds `test_evidence_capture`: exact UTF-8 storage without

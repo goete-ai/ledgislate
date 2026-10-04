@@ -1,0 +1,59 @@
+"""Refresh a case's candidate with projections and coverage computed from policy.
+
+Each runtime gate's projection for the new candidate is computed from its
+frozen input contract, the input policy's sets and globals, named context
+values and its currently selected consumed results. Changes since the previous
+candidate are classified; unknown paths become unknown inputs of the new
+candidate, which the shared evaluator applies to required gates. Selected
+results are carried unchanged with their original candidate identities, so a
+result stays current exactly when its own captured inputs still match.
+"""
+
+from ledgislate.domain.candidates import CapturedCandidate
+from ledgislate.domain.cases import CaseBook, refresh_candidate
+from ledgislate.domain.changes import diff
+from ledgislate.domain.contracts import Projection, Selection
+from ledgislate.domain.coverage import InputPolicy, classify
+from ledgislate.domain.errors import InvalidRequest
+from ledgislate.domain.fingerprints import project
+from ledgislate.domain.identity import TypedID
+
+Facts = tuple[tuple[str, str], ...]
+
+
+def gate_projections(case, candidate: CapturedCandidate, policy: InputPolicy,
+                     context: Facts = ()) -> tuple[tuple[str, Projection], ...]:
+    """Every runtime gate's projection of `candidate` under its frozen contract."""
+    q = case.qualification
+    contracts = {g.instance_id: g for g in q.policy.gates}
+    gates = {g.id: g for g in q.gates}
+    rows = []
+    for gate in q.gates:
+        revision = contracts[gate.id]
+        consumed = tuple(Selection(p, gates[p].selected, gates[p].epoch)
+                         for p in gate.consumes if gates[p].selected is not None)
+        rows.append((gate.id, project(
+            candidate.inventory, gate.contract, revision.inputs, sets=policy.by_name,
+            global_sets=policy.global_sets, context=context, consumed=consumed,
+            candidate_content=str(candidate.content_id))))
+    return tuple(rows)
+
+
+def refresh_with_policy(book: CaseBook, case_id: TypedID, candidate: CapturedCandidate,
+                        policy: InputPolicy, *, expected_revision: int,
+                        context: Facts = ()) -> CaseBook:
+    """Advance a case to `candidate` with computed projections and coverage."""
+    if not isinstance(policy, InputPolicy):
+        raise InvalidRequest("refresh needs the input policy")
+    case = book.get(case_id)
+    if not case.candidates:
+        raise InvalidRequest("a case without a captured candidate history cannot be compared")
+    previous = case.candidates[-1]
+    q = case.qualification
+    contracts = {g.instance_id: g for g in q.policy.gates}
+    exposure = classify(diff(previous.inventory, candidate.inventory), policy,
+                        {g.id: (contracts[g.id].inputs, g.required) for g in q.gates})
+    unknown = tuple(path.decode("utf-8", "backslashreplace") for path in exposure.unknown)
+    return refresh_candidate(book, case_id, candidate,
+                             gate_projections(case, candidate, policy, context),
+                             expected_revision=expected_revision, unknown_inputs=unknown)
