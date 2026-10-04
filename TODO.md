@@ -9,26 +9,26 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 80.
+**Remaining required tasks:** 79.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 136 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 80.
+**Planned pending tasks:** 79.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [08.04](TASKS.md#todo-08-04) — Provide focused status, history and evidence inspection (ready now).
-2. [08.05](TASKS.md#todo-08-05) — Stabilize JSON envelopes, errors and process exit behavior (after earlier forecast work).
-3. [08.06](TASKS.md#todo-08-06) — Support safe stdin, explicit editors and offline completion (after earlier forecast work).
-4. [G08.1](TASKS.md#todo-g08-1) — Accept ordinary CLI workflows and machine contracts (after earlier forecast work).
-5. [09.01](TASKS.md#todo-09-01) — Publish detached versioned Python API types and services (ready now).
-6. [09.02](TASKS.md#todo-09-02) — Define strict declarative batch requests and result receipts (after earlier forecast work).
-7. [09.03](TASKS.md#todo-09-03) — Validate complete proposals and stage evidence without long locks (after earlier forecast work).
-8. [07.04](TASKS.md#todo-07-04) — Compose resets with batches and enforce anti-laundering semantics (after earlier forecast work).
-9. [09.04](TASKS.md#todo-09-04) — Implement granular revision checks and retry receipts for bulk changes (after earlier forecast work).
-10. [09.05](TASKS.md#todo-09-05) — Ship temporary Python and language-neutral bulk workflow examples (after earlier forecast work).
+1. [08.05](TASKS.md#todo-08-05) — Stabilize JSON envelopes, errors and process exit behavior (ready now).
+2. [08.06](TASKS.md#todo-08-06) — Support safe stdin, explicit editors and offline completion (after earlier forecast work).
+3. [G08.1](TASKS.md#todo-g08-1) — Accept ordinary CLI workflows and machine contracts (after earlier forecast work).
+4. [09.01](TASKS.md#todo-09-01) — Publish detached versioned Python API types and services (ready now).
+5. [09.02](TASKS.md#todo-09-02) — Define strict declarative batch requests and result receipts (after earlier forecast work).
+6. [09.03](TASKS.md#todo-09-03) — Validate complete proposals and stage evidence without long locks (after earlier forecast work).
+7. [07.04](TASKS.md#todo-07-04) — Compose resets with batches and enforce anti-laundering semantics (after earlier forecast work).
+8. [09.04](TASKS.md#todo-09-04) — Implement granular revision checks and retry receipts for bulk changes (after earlier forecast work).
+9. [09.05](TASKS.md#todo-09-05) — Ship temporary Python and language-neutral bulk workflow examples (after earlier forecast work).
+10. [09.06](TASKS.md#todo-09-06) — Qualify API and CLI semantic equivalence (after earlier forecast work).
 
 ## Deferrals
 
@@ -90,9 +90,8 @@ No remaining items.
 
 ### cli — Small agent-friendly CLI and explanations
 
-3/7 complete.
+4/7 complete.
 
-- [08.04](TASKS.md#todo-08-04) — Provide focused status, history and evidence inspection
 - [08.05](TASKS.md#todo-08-05) — Stabilize JSON envelopes, errors and process exit behavior
 - [08.06](TASKS.md#todo-08-06) — Support safe stdin, explicit editors and offline completion
 - [G08.1](TASKS.md#todo-g08-1) — Accept ordinary CLI workflows and machine contracts

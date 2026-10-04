@@ -402,6 +402,15 @@ resets with expected revisions and an exact retry, a stale `--all` preview
 refused, a pending-gate reset and invalid requests, agreement with the domain
 reset, and rule-test fixtures.
 
+Task 08.04 adds `test_cli_inspection`: why-not-ready reasons and filters; an
+old pass shown as historical after a reset in history and evidence views; 60
+results paged with counts, empty filters and offsets past the end, invalid
+paging, and readiness unaffected by paging; withdrawn, corrupt, deleted and
+damaged-record evidence states; directory entries with control characters in
+names and undecodable bytes; hostile control and bidirectional content kept
+off the terminal in output and errors; exact action-use lookup; and damaged
+case records reported as integrity failures.
+
 ## Where evidence lives
 
 Since task 21.01, focused harness runs are written outside the checkout and

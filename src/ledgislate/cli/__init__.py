@@ -39,6 +39,10 @@ ledger commands (state root: --state-root or LEDGISLATE_STATE_ROOT):
   reset         preview (--dry-run) or apply a reset of named gates or --all
   impact        explain which gates the current sources retain or stale
   rules test    check input rules against before/after fixtures
+  status        explain why each gate is or is not ready
+  history       page through a case's recorded events, old passes included
+  evidence      page through a case's evidence with its current availability
+  action uses   find the cases and results one action used, by exact ID
 """
 
 
@@ -62,6 +66,17 @@ def _parse(args: list[str]) -> tuple[str | None, set[str]]:
     return (commands[0] if commands else None), flags
 
 
+def escape(text: str) -> str:
+    """Make text inert on a terminal: every nonprintable character becomes \\u{XXXX}.
+
+    That covers C0 and C1 controls (including ESC and CSI), bidirectional and
+    other format characters, line and paragraph separators, and the surrogates
+    that stand for undecodable bytes.
+    """
+    return "".join(ch if ch.isprintable() or ch == " " else f"\\u{{{ord(ch):04x}}}"
+                   for ch in text)
+
+
 def _envelope(command: str | None, *, result: dict | None = None,
               error: LedgislateError | None = None) -> str:
     return json.dumps({
@@ -83,13 +98,13 @@ def _ledger_command(args: list[str], ledger, json_output: bool) -> int:
         if json_output:
             print(_envelope(command, error=exc), file=sys.stderr)
         else:
-            print(f"ledgislate: {exc.code}: {exc.message}", file=sys.stderr)
+            print(f"ledgislate: {exc.code}: {escape(exc.message)}", file=sys.stderr)
         return 3 if exc.code in ("storage_failure", "integrity_failure", "internal_error") else 2
     if json_output:
         print(_envelope(command, result=result))
     else:
         for key, value in result.items():
-            print(f"{key}: {json.dumps(value, ensure_ascii=False)}")
+            print(f"{key}: {escape(json.dumps(value, ensure_ascii=False))}")
     return status
 
 
@@ -138,7 +153,7 @@ def main(argv: Sequence[str] | None = None, *, ledger=None) -> int:
         if json_output:
             print(_envelope(command, error=exc), file=sys.stderr)
         else:
-            print(f"ledgislate: {exc.code}: {exc.message}", file=sys.stderr)
+            print(f"ledgislate: {exc.code}: {escape(exc.message)}", file=sys.stderr)
         return 2 if isinstance(exc, (InvalidRequest, UnsupportedCapability)) else 3
 
 
@@ -147,4 +162,4 @@ def _ledger_commands() -> tuple[str, ...]:
     return COMMANDS
 
 
-__all__ = ["main"]
+__all__ = ["escape", "main"]

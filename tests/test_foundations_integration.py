@@ -193,9 +193,10 @@ class FoundationsIntegration(unittest.TestCase):
                     "result": {"version": info.version, "capabilities": list(info.capabilities)
                                + ["init", "begin", "select", "cases", "attempt",
                                   "record", "done", "check", "refresh", "reset",
-                                  "impact", "rules"]},
+                                  "impact", "rules", "status", "history",
+                                  "evidence", "action"]},
                     "error": None})
-                for command, error in (("status", api.UnsupportedCapability),
+                for command, error in (("diagnose", api.UnsupportedCapability),
                                        ("--unknown", api.InvalidRequest)):
                     result = self.process([*entry, "--json", command])
                     self.assertEqual(result.returncode, 2)

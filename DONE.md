@@ -3848,3 +3848,67 @@ Limits
 Only one platform was executed. No acceptance criterion was weakened.
 <!-- /task-completion: 08.03 cycle=bf998f824718439299d6d0816fcc3f30 4ad9efb5e559eea962c83c5464ff6f911e4f766e1dd762711e03a281fffba232 -->
 
+<a id="todo-08-04"></a>
+## 08.04 — Provide focused status, history and evidence inspection
+
+### Completion recorded 2026-10-04T22:34:11+00:00
+
+Canonical task: [08.04](TASKS.md#todo-08-04). Recorded at HEAD `c12f5301ccd8000404fc955fbc82e3b0c0cddf6b`.
+
+<!-- task-completion: 08.04 cycle=e08d05fa9062433cb8777c2eab45029e 8fce0f4406a4cdfaf004f9f62511f1d48da0419c5f01197893e86cbbb04cbbe2 -->
+Implemented 08.04 — Provide focused status, history and evidence inspection.
+
+Implementation
+
+Added read-only `status`, `history`, `evidence` and `action uses` commands
+(cli/commands.py). Each assesses readiness over the whole case (domain
+readiness with current evidence availability) before any filter or page, and
+reports total/matched/displayed counts. `status` gives every gate's reasons
+with a `why` sentence and the result currently clearing it; `history` pages
+the domain history (default 50, at most 1000) and labels each result `current`
+only while it clears its gate, so a pass from before a reset or with withdrawn
+evidence stays visible as `historical`; `evidence` reports recorded and
+current availability (withdrawn with reason, deleted_by_policy, missing,
+corrupt) and, with `--capture`, pages a directory's entries as escaped text
+plus exact hex; `action uses` matches whole action IDs only. The Ledger port
+and wiring gained `inspect_evidence` (damaged records report `corrupt`, not an
+exception) and `evidence_entries`. Human output and stderr messages pass
+through `cli.escape`, which makes every nonprintable character (C0/C1
+controls, bidi and format characters, separators, surrogates) a visible
+`\u{XXXX}`. Bootstrap tests now use `diagnose` as the unimplemented example,
+since `status` exists under the composition root. Documented in doc/cli.md and
+doc/testing.md.
+
+Evidence (recorded in the self-hosted store under task 08.04)
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5, Git 2.54.0. attempt-001: `tools/run_checks.py` over
+test_cli_inspection, test_cli_analysis, test_cli_recording,
+test_cli_workspace, test_bootstrap, test_foundations_integration and the
+architecture command: exit 0; all 51 expected methods passed (8 new), none
+missing or unexpected; inputs and tracker files unchanged. Report SHA-256:
+5eb8e2e795b9551e8e77805002f74b7a5d9f8969bbc09a920130406c95e4b2a7.
+
+Rows, on a real repository and state root: why-not-ready sentences and gate
+filters; an old pass labelled historical after a reset in history and evidence
+views while status shows the gate missing with no clearing result; 60 results
+paged with counts, offsets past the end, empty filters and invalid paging
+rejected, with readiness identical under every page; withdrawn, corrupt,
+deleted-by-policy and damaged-staging-record evidence reported without
+failing the view and with readiness withdrawn; directory entries named with
+escape sequences, and undecodable path bytes rendered as backslash escapes;
+escape, OSC, BEL, CSI, RLO and line-separator content in messages, reasons and
+error arguments absent from human output; exact action-use lookup refusing
+prefix, case and pattern near-matches; damaged case projections reported as
+integrity_failure (exit 3). `tools/check_architecture.py`,
+`tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Limits
+
+There is no CLI to withdraw evidence or close a case with an action yet; the
+tests use the storage and domain operations for those. APFS refuses
+non-UTF-8 file names, so undecodable directory paths are exercised through the
+path renderer rather than a real file. Only one platform was executed. No
+acceptance criterion was weakened.
+<!-- /task-completion: 08.04 cycle=e08d05fa9062433cb8777c2eab45029e 8fce0f4406a4cdfaf004f9f62511f1d48da0419c5f01197893e86cbbb04cbbe2 -->
+

@@ -47,3 +47,12 @@ class Ledger(Protocol):
 
     def evidence_status(self, root: object, captures: tuple[str, ...]) -> dict[str, str]:
         """Current availability of each named capture or reference."""
+
+    def inspect_evidence(self, root: object, captures: tuple[str, ...]) -> dict[str, dict]:
+        """Ownership, availability, detail, withdrawal reason and origin of each capture.
+
+        A damaged record reports `corrupt` and an unknown one `missing`; neither raises.
+        """
+
+    def evidence_entries(self, root: object, capture: str) -> dict:
+        """Kind, size and (path bytes, kind, size) entries of one owned capture."""

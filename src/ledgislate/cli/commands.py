@@ -17,7 +17,7 @@ import os
 from ledgislate.domain.cases import CaseBook, open_case, select_case
 from ledgislate.domain.contracts import Gate, Projection, Qualification
 from ledgislate.domain.coverage import InputPolicy, parse_input_policy
-from ledgislate.domain.errors import InvalidRequest
+from ledgislate.domain.errors import IntegrityFailure, InvalidRequest, StorageFailure
 from ledgislate.domain.identity import TypedID, canonical_json, parse_id
 from ledgislate.services.invalidation import gate_projections
 from ledgislate.services.policy import capture_policy, create_qualification
@@ -98,6 +98,8 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         return run_recording(command, argv, ledger)
     if command in ANALYSIS:
         return run_analysis(command, argv, ledger)
+    if command in INSPECTION:
+        return run_inspection(command, argv, ledger)
     parser = _parser(command)
     if command == "init":
         parser.add_argument("--state-root")
@@ -508,5 +510,197 @@ def run_analysis(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         {"reset": str(case_id), "targets": [t for t, _, _ in preview.targets],
          "reason": args.reason, "expected": list(expected)}), change)
     return _preview_result(preview, True, request), 0
+
+
+
+# --- 08.04: status, history, evidence and action-use inspection ---------------
+
+from ledgislate.domain.history import history, page  # noqa: E402
+
+INSPECTION = ("status", "history", "evidence", "action")
+COMMANDS = COMMANDS + INSPECTION
+LIMIT = 50
+MAX_LIMIT = 1000
+_WHY = {
+    "missing": "no result is recorded for the current epoch",
+    "stale": "its declared inputs changed since the selected result",
+    "unknown": "unclassified changes may affect it",
+    "consumed_result_changed": "a result it consumed was replaced or reset",
+    "unavailable": "the selected result's evidence is unavailable",
+    "withdrawn": "the selected result's evidence was withdrawn",
+}
+
+
+def why(reason: str) -> str:
+    """A sentence for one readiness reason code; unknown codes are shown as is."""
+    kind, _, subject = reason.partition(":")
+    if kind == "outcome":
+        return f"the selected result's outcome is {subject}"
+    if kind == "requires":
+        return f"it requires {subject}, which is not ready"
+    if kind == "consumes":
+        return f"it consumes {subject}, which has no current passing result"
+    if kind == "satisfied_by":
+        return f"satisfied by a {subject.replace('_', '-')} decision, not a result"
+    return _WHY.get(reason, reason)
+
+
+def _paging(parser) -> None:
+    parser.add_argument("--offset", type=int, default=0)
+    parser.add_argument("--limit", type=int, default=LIMIT)
+
+
+def _window(rows: list, args) -> tuple[list, dict]:
+    if args.offset < 0 or not 1 <= args.limit <= MAX_LIMIT:
+        raise InvalidRequest(f"--offset is nonnegative and --limit is 1 to {MAX_LIMIT}")
+    shown = rows[args.offset:args.offset + args.limit]
+    return shown, {"offset": args.offset, "limit": args.limit, "displayed": len(shown)}
+
+
+def _assessment(ledger, root, book, case_id):
+    case = book.get(case_id)
+    captures = tuple(sorted({e.capture for row in case.evidence for e in row.evidence}))
+    details = ledger.inspect_evidence(root, captures)
+    statuses = {capture: row["availability"] for capture, row in details.items()}
+    return assess(book, case_id, now=0, evidence=statuses), details
+
+
+def _clearance(book, case_id, assessment) -> dict[str, str]:
+    """The result that currently clears each gate; every other result is historical."""
+    gates = {g.id: g for g in book.get(case_id).qualification.gates}
+    return {row.gate: gates[row.gate].selected for row in assessment.gates
+            if row.satisfied_by == "passed" and gates[row.gate].selected is not None}
+
+
+def _path_text(path: bytes) -> str:
+    return path.decode("utf-8", "backslashreplace")
+
+
+def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
+    if command == "action":
+        if not argv or argv[0] != "uses":
+            raise InvalidRequest("use 'action uses --action ID'")
+        parser = _parser("action uses")
+        parser.add_argument("--action", required=True)
+        args = parser.parse_args(argv[1:])
+        if not args.action.strip():
+            raise InvalidRequest("--action is nonblank")
+        root = ledger.admit_root(state_root(args.state_root))
+        book = ledger.load_cases(root)
+        uses = []
+        for case in book.cases:
+            results = {r.id: r for r in case.qualification.results}
+            evidence = {row.result_id: row for row in case.evidence}
+            for action, used in case.action_uses:
+                if action != args.action:  # Exact identity; no prefix or pattern match.
+                    continue
+                uses.append({"qualification": str(case.id), "context": case.context,
+                             "state": case.state, "results": [{
+                                 "result": rid, "gate": results[rid].gate_id if rid in results
+                                 else None, "outcome": results[rid].outcome if rid in results
+                                 else None, "epoch": results[rid].epoch if rid in results
+                                 else None, "recorded": rid in results,
+                                 "evidence": [e.capture for e in evidence[rid].evidence]
+                                 if rid in evidence else []} for rid in used]})
+        return {"action": args.action, "matched": len(uses), "uses": uses}, 0
+
+    parser = _parser(command)
+    _case_options(parser)
+    parser.add_argument("--gate", action="append", default=[])
+    if command == "status":
+        parser.add_argument("--not-ready", action="store_true")
+    else:
+        _paging(parser)
+    if command == "history":
+        parser.add_argument("--kind", action="append", default=[])
+    if command == "evidence":
+        parser.add_argument("--availability", action="append", default=[])
+        parser.add_argument("--capture")
+    args = parser.parse_args(argv)
+    root = ledger.admit_root(state_root(args.state_root))
+    book = ledger.load_cases(root)
+    case_id = _case_id(args, ledger, root, book)
+    case = book.get(case_id)
+    q = case.qualification
+    names = {g.id for g in q.gates}
+    unknown = sorted(set(args.gate) - names)
+    if unknown:
+        raise InvalidRequest(f"no gate {unknown[0]!r} in this case")
+    assessment, details = _assessment(ledger, root, book, case_id)
+    clearing = _clearance(book, case_id, assessment)
+    header = {"qualification": str(case_id), "context": case.context, "state": case.state,
+              "ready": assessment.ready, "revision": q.revision, "policy": q.policy_id}
+
+    if command == "status":
+        gates = {g.id: g for g in q.gates}
+        rows = [{"gate": a.gate, "required": a.required, "ready": a.ready,
+                 "applicability": a.applicability, "outcome": a.outcome,
+                 "satisfied_by": a.satisfied_by, "epoch": gates[a.gate].epoch,
+                 "selected": gates[a.gate].selected, "clearing": clearing.get(a.gate),
+                 "reasons": list(a.reasons), "why": [why(r) for r in a.reasons]
+                 if not a.ready or a.satisfied_by != "passed" else []}
+                for a in assessment.gates]
+        matched = [r for r in rows if (not args.gate or r["gate"] in args.gate)
+                   and (not args.not_ready or not r["ready"])]
+        return {**header, "missing_runtime": list(assessment.missing_runtime),
+                "total": len(rows), "matched": len(matched), "displayed": len(matched),
+                "gates": matched}, 0
+
+    if command == "history":
+        events = history(case)
+        rows = []
+        for event in events:
+            facts = dict(event.facts)
+            if args.kind and event.kind not in args.kind:
+                continue
+            if args.gate and facts.get("gate", event.subject if event.kind == "selection"
+                                       else None) not in args.gate:
+                continue
+            row = {"kind": event.kind, "subject": event.subject, "basis": event.basis,
+                   "revision": event.revision, "facts": [list(pair) for pair in event.facts]}
+            if event.kind == "result":
+                row["clearance"] = ("current" if clearing.get(facts["gate"]) == event.subject
+                                    else "historical")
+            rows.append(row)
+        shown, window = _window(rows, args)
+        return {**header, "total": len(events), "matched": len(rows), **window,
+                "events": shown}, 0
+
+    # evidence
+    results = {r.id: r for r in q.results}
+    rows = []
+    for row in case.evidence:
+        gate = results[row.result_id].gate_id if row.result_id in results else None
+        for item in row.evidence:
+            detail = details.get(item.capture, {"availability": "missing", "detail": "",
+                                                "ownership": "unknown", "withdrawal": None,
+                                                "derived_from": None})
+            rows.append({"capture": item.capture, "kind": item.kind, "result": row.result_id,
+                         "gate": gate, "provenance": row.origin.kind,
+                         "recorded_availability": item.availability, **detail,
+                         "clearance": "current" if gate and clearing.get(gate) == row.result_id
+                         else "historical"})
+    total = len(rows)
+    rows = [r for r in rows if (not args.gate or r["gate"] in args.gate)
+            and (not args.availability or r["availability"] in args.availability)
+            and (args.capture is None or r["capture"] == args.capture)]
+    shown, window = _window(rows, args)
+    result = {**header, "total": total, "matched": len(rows), **window, "evidence": shown}
+    if args.capture is not None:
+        if not rows:
+            raise InvalidRequest(f"this case records no evidence {args.capture}")
+        try:
+            content = ledger.evidence_entries(root, args.capture)
+        except (InvalidRequest, IntegrityFailure, StorageFailure) as error:
+            result["content"] = {"available": False, "detail": error.message}
+        else:
+            entries = [{"path": _path_text(path), "path_hex": path.hex(), "kind": kind,
+                        "size": size} for path, kind, size in content["entries"]]
+            listed, window = _window(entries, args)
+            result["content"] = {"available": True, "kind": content["kind"],
+                                 "size": content["size"], "total": len(entries), **window,
+                                 "entries": listed}
+    return result, 0
+
 
 __all__ = ["COMMANDS", "run"]

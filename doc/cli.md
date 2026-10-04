@@ -20,8 +20,9 @@ No bootstrap command reads project configuration, discovers workspaces, loads
 project/plugin code, invokes Git or other processes, writes application files, or
 accesses the network. Ordinary interpreter imports are still necessary; use Python
 `-B` or `PYTHONDONTWRITEBYTECODE=1` to suppress interpreter bytecode-cache writes.
-Requesting `init`, `status`, `check`, `apply`, `run`, or another future command
-fails explicitly, including when combined with `--help`.
+Without the composition root, requesting `init`, `status`, `check`, `apply`,
+`run`, or another ledger or future command fails explicitly, including when
+combined with `--help`.
 
 ## Implemented ledger commands
 
@@ -93,6 +94,33 @@ Task 08.03 adds analysis commands:
   inputs changed is `stale`.
 - `rules test --cases FILE` runs JSON before/after inventory fixtures against
   the state root's input policy and exits 1 listing every mismatch.
+
+Task 08.04 adds read-only inspection. Each view assesses readiness over the
+whole case before any filter or page is applied, so paging never changes it,
+and each reports `total`, `matched` and `displayed` counts.
+
+- `status [--gate G]... [--not-ready]` lists every gate with its applicability,
+  outcome, what satisfies it, its selected result, the result currently
+  `clearing` it (if any), its reason codes and a `why` sentence for each.
+- `history [--kind K]... [--gate G]... [--offset N] [--limit N]` pages
+  through recorded events (default 50, at most 1000). A result shows
+  `clearance: current` only while it clears its gate now; a pass from before a
+  reset, or one whose evidence was withdrawn, stays visible as `historical`.
+- `evidence [--gate G]... [--availability A]... [--capture C]` lists each
+  capture with the result and gate it supports, its recorded and current
+  availability (`owned_original`, `withdrawn` with the reason,
+  `deleted_by_policy`, `missing`, `corrupt`, ...) and detail; a damaged record
+  is reported as such rather than failing the view. With `--capture` it also
+  pages through a directory's entries, giving each path as escaped text and as
+  exact `path_hex`.
+- `action uses --action ID` finds the cases and exact results one action used.
+  It matches the whole identity only: no prefix, case folding or pattern.
+
+Human output replaces every nonprintable character, including escape and CSI
+controls, bidirectional and other format characters, line separators and the
+surrogates that stand for undecodable bytes, with a visible `\u{XXXX}` form;
+error messages on stderr are escaped the same way. JSON output is ASCII. A
+damaged case record makes these views fail with `integrity_failure` (exit 3).
 
 ## Proposed core command families
 

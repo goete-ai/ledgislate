@@ -837,7 +837,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-08-04"></a>
 
-- [ ] **08.04 — Provide focused status, history and evidence inspection**
+- [x] **08.04 — Provide focused status, history and evidence inspection**
 
 <!-- task: {"requires": ["08.03", "05.06", "04.06"], "after": [], "priority": 90, "unit": null} -->
 

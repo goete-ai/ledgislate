@@ -89,16 +89,41 @@ class FileLedger:
 
 
     def evidence_status(self, root, captures):
-        from ledgislate.domain.errors import LedgislateError
+        return {capture: row["availability"]
+                for capture, row in self.inspect_evidence(root, captures).items()}
+
+    def inspect_evidence(self, root, captures):
+        from ledgislate.domain.errors import IntegrityFailure, LedgislateError
         from ledgislate.domain.identity import parse_id
         from ledgislate.storage.inspection import inspect
-        statuses = {}
+        rows = {}
         for capture in captures:
             try:
-                statuses[capture] = inspect(root, parse_id(capture, "capture")).availability
-            except LedgislateError:
-                statuses[capture] = "missing"
-        return statuses
+                found = inspect(root, parse_id(capture, "capture"))
+            except IntegrityFailure as error:  # A damaged record, not merely absent.
+                rows[capture] = {"ownership": "unknown", "availability": "corrupt",
+                                 "detail": error.message, "withdrawal": None,
+                                 "derived_from": None}
+            except LedgislateError as error:
+                rows[capture] = {"ownership": "unknown", "availability": "missing",
+                                 "detail": error.message, "withdrawal": None,
+                                 "derived_from": None}
+            else:
+                rows[capture] = {"ownership": found.ownership, "availability": found.availability,
+                                 "detail": found.detail, "withdrawal": found.withdrawal,
+                                 "derived_from": found.derived_from}
+        return rows
+
+    def evidence_entries(self, root, capture):
+        from ledgislate.domain.identity import parse_id
+        from ledgislate.storage.evidence import directory_manifest, read_capture
+        record = read_capture(root, parse_id(capture, "capture"))
+        if record.kind != "directory":
+            return {"kind": record.kind, "size": record.size, "entries": ()}
+        manifest = directory_manifest(root, record)
+        return {"kind": "directory", "size": record.size, "entries": tuple(
+            (bytes.fromhex(path), kind, size) for path, kind, _mode, _identity, size
+            in manifest["entries"])}
 
 
 def main(argv: Sequence[str] | None = None) -> int:
