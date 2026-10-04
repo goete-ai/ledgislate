@@ -154,18 +154,42 @@ No omitted argument launches an editor or interactive prompt unexpectedly.
 
 ## Machine streams and exits
 
-Proposed envelope fields are `schema`, `command`, `ok`, `result` and `error`, with
-one trailing newline. Successful results go to stdout. Expected error envelopes
-go to stderr with empty stdout; runner/Git chatter is separately captured or routed
-outside JSON channels. A readiness check that executes normally but is not ready
-returns a structured result on stdout with exit 1. Usage/invalid-data/conflict
-errors return exit 2; internal/storage/pending-recovery failures use exit 3, with
-structured publication state. Interruptions use a documented signal-derived exit.
+Task 08.05 freezes the schema-1 envelope. With `--json` every invocation writes
+exactly one line: successes to stdout, failures to stderr with empty stdout.
 
-These mappings must be frozen and tested together before public release. A broken
-output pipe does not undo a successful mutation and must not cause automatic
-replay. Exact retry returns its prior receipt. An action with external success and
-pending ledger accounting exposes both outcomes even with a nonzero exit.
+| Field | Meaning |
+|---|---|
+| `schema` | `1`. A change to any field or exit below needs a new schema. |
+| `command` | The command identifier: `init`, `begin`, `select`, `cases`, `attempt.start`, `attempt.finish`, `record`, `done`, `check`, `refresh`, `reset`, `impact`, `rules.test`, `status`, `history`, `evidence`, `action.uses`, or a bootstrap command. |
+| `ok` | `true` when the command produced its result, including a negative one. |
+| `outcome` | `succeeded`, `not_ready` (`check`), `mismatch` (`rules.test`) or `failed`. |
+| `result` | The command's result object, or `null` on failure. After an output failure it holds the result that could not be written. |
+| `error` | `null`, or `{code, message}`; scripts branch on `code` only. |
+| `publication` | `null` for reads. For a mutation: `state` (`published`, or `replayed` for an already-applied request ID), `request_id`, `generation` and `sequence`. `unknown` means a write was in flight when the command stopped. |
+
+| Exit | Meaning | Error codes |
+|---|---|---|
+| 0 | succeeded | |
+| 1 | negative answer: not ready, rule mismatches | |
+| 2 | the request cannot be applied as given | `invalid_request`, `conflict`, `unsupported_capability` |
+| 3 | the state or the program failed | `storage_failure`, `integrity_failure`, `pending_recovery`, `internal_error` |
+| 4 | standard output failed after the command completed | `output_failed` |
+| 128+N | interrupted by signal N (130 for SIGINT, 143 for SIGTERM) | `interrupted` |
+
+Arguments are parsed before the state root, Git or any file is touched, so
+usage errors never depend on discovery. Git output is captured by the adapter
+and never reaches either stream. An unexpected defect is reported as
+`internal_error` rather than a traceback.
+
+A mutation is published before its output is written, so a closed pipe or a
+failed flush cannot undo it, and nothing is retried automatically. The error
+envelope (or, in human mode, the stderr line `(request ID: published)`) names
+the request ID, including a generated one; repeating that request ID returns
+the stored receipt with `publication.state` `replayed` and records nothing
+new. A request ID is bound to the request's content, including the digests of
+its evidence, so repeating it with a different message or report is a
+`conflict`. When another operation's publication was left pending, mutations
+fail with `pending_recovery` until explicit recovery runs.
 
 ## Text, files and safety
 

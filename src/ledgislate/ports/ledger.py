@@ -13,6 +13,10 @@ from ledgislate.domain.identity import TypedID
 
 
 class Ledger(Protocol):
+    publications: list[dict]
+    """One entry per completed `transact`: state (`published` or `replayed`),
+    generation and sequence. The CLI reports the last in its envelope."""
+
     def new_id(self, kind: str) -> TypedID:
         """A fresh random identity of the given kind."""
 
@@ -53,6 +57,9 @@ class Ledger(Protocol):
 
         A damaged record reports `corrupt` and an unknown one `missing`; neither raises.
         """
+
+    def evidence_object(self, root: object, capture: str) -> str:
+        """The content digest of one owned capture (a directory's is its manifest's)."""
 
     def evidence_entries(self, root: object, capture: str) -> dict:
         """Kind, size and (path bytes, kind, size) entries of one owned capture."""

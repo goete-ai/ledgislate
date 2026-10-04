@@ -106,7 +106,7 @@ def save_cases(root: StateRoot, before: CaseBook, after: CaseBook, *, operation:
 
 
 def transact(root: StateRoot, operation: TypedID, request: bytes,
-             change) -> tuple[Receipt, CaseBook]:
+             change, *, checkpoint=None) -> tuple[Receipt, CaseBook]:
     """Apply `change(book) -> book` to the current cases as one idempotent publication.
 
     The change runs under the writer lock against the current generation, so
@@ -140,5 +140,5 @@ def transact(root: StateRoot, operation: TypedID, request: bytes,
                             None if head is None else head.transaction, records)
         return Batch(envelope, tuple(changed))
 
-    receipt = submit(root, operation, request, build)
+    receipt = submit(root, operation, request, build, checkpoint=checkpoint)
     return receipt, result.get("book") or load_cases(root)

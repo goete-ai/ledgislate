@@ -508,6 +508,10 @@
         {
           "id": "tests/test_domain_contracts.py::DomainContracts.test_inspection_is_read_only",
           "scope": "Pure supplied-fact inspection; filesystem sentinels remain planned"
+        },
+        {
+          "id": "tests/test_cli_inspection.py::Inspection.test_pagination_counts_and_independence_from_readiness",
+          "scope": "CLI status, history and evidence views over a real state root; paging never changes readiness; hook-free live invalidation and no-write sentinels remain planned"
         }
       ]
     },
@@ -847,7 +851,12 @@
         "08.06",
         "G08.1"
       ],
-      "test_references": []
+      "test_references": [
+        {
+          "id": "tests/test_cli_envelopes.py::Envelopes.test_every_public_command_envelope",
+          "scope": "Frozen schema-1 envelopes, typed codes and exits, signals and failed output for every current command; shell conveniences and editors remain planned (08.06)"
+        }
+      ]
     },
     {
       "id": "R35",

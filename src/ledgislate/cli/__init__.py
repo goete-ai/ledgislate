@@ -77,34 +77,181 @@ def escape(text: str) -> str:
                    for ch in text)
 
 
+# Exit statuses, frozen with the envelope schema. Scripts branch on these and
+# on `error.code`, never on message text.
+EXIT_OK, EXIT_NEGATIVE, EXIT_USAGE, EXIT_FAILURE, EXIT_OUTPUT = 0, 1, 2, 3, 4
+_FAILURE_CODES = frozenset({"storage_failure", "integrity_failure", "internal_error",
+                            "pending_recovery"})
+# Commands with a negative but well-formed answer (exit 1) and its outcome name.
+_NEGATIVE = {"check": "not_ready", "rules.test": "mismatch"}
+_SUBCOMMANDS = {"attempt": ("start", "finish"), "rules": ("test",), "action": ("uses",)}
+
+
+class _Interrupted(LedgislateError):
+    code = "interrupted"
+
+
+class _Internal(LedgislateError):
+    code = "internal_error"
+
+
+class _OutputFailed(LedgislateError):
+    code = "output_failed"
+
+
+def command_id(args: Sequence[str]) -> str | None:
+    """The stable identifier of a ledger command, such as `attempt.start`."""
+    if not args:
+        return None
+    sub = _SUBCOMMANDS.get(args[0], ())
+    return f"{args[0]}.{args[1]}" if len(args) > 1 and args[1] in sub else args[0]
+
+
 def _envelope(command: str | None, *, result: dict | None = None,
-              error: LedgislateError | None = None) -> str:
+              error: LedgislateError | None = None, outcome: str | None = None,
+              publication: dict | None = None) -> str:
     return json.dumps({
         "schema": 1,
         "command": command,
         "ok": error is None,
+        "outcome": outcome or ("succeeded" if error is None else "failed"),
         "result": result,
         "error": None if error is None else {"code": error.code, "message": error.message},
+        "publication": publication,
     }, ensure_ascii=True, sort_keys=True)
 
 
+def _exit_for(error: LedgislateError) -> int:
+    if isinstance(error, _Interrupted):
+        return 128 + error.signal
+    return EXIT_FAILURE if error.code in _FAILURE_CODES else EXIT_USAGE
+
+
+class _Observed:
+    """The ledger as seen by one command: which requests it named and published."""
+
+    def __init__(self, ledger):
+        self._ledger = ledger
+        self.generated: list[str] = []
+        self.started = 0
+        self.published: list[dict] = []
+
+    def __getattr__(self, name):
+        return getattr(self._ledger, name)
+
+    def new_id(self, kind):
+        value = self._ledger.new_id(kind)
+        if kind == "operation":
+            self.generated.append(str(value))
+        return value
+
+    def transact(self, root, operation, request, change):
+        self.started += 1
+        before = len(getattr(self._ledger, "publications", ()))
+        book = self._ledger.transact(root, operation, request, change)
+        after = getattr(self._ledger, "publications", ())
+        self.published.extend(after[before:] or [{"state": "published"}])
+        return book
+
+    def publication(self, result: dict | None) -> dict | None:
+        """Publication facts for the envelope; `unknown` while a write was in flight."""
+        request = (result or {}).get("request_id") or (self.generated[-1] if self.generated
+                                                       else None)
+        if self.started > len(self.published):
+            return {"state": "unknown", "request_id": request}
+        if not self.published:
+            return None
+        return {**self.published[-1], "request_id": request}
+
+
+def _emit(text: str, stream) -> None:
+    stream.write(text + "\n")
+    stream.flush()
+
+
+def _report(stream, text: str) -> None:
+    """Best-effort diagnostics; a closed stderr must not turn into a traceback."""
+    try:
+        _emit(text, stream)
+    except (OSError, ValueError):
+        pass
+
+
+def _quiet_stdout() -> None:
+    # The interpreter flushes stdout at exit; after a failed write that flush
+    # would fail again and print a traceback, so point it somewhere harmless.
+    try:
+        import os
+        descriptor = os.open(os.devnull, os.O_WRONLY)
+        os.dup2(descriptor, sys.stdout.fileno())
+        os.close(descriptor)
+    except (OSError, ValueError, AttributeError):
+        pass
+
+
 def _ledger_command(args: list[str], ledger, json_output: bool) -> int:
+    import signal
+    import threading
+
     from .commands import run
 
-    command = args[0]
+    command = command_id(args)
+    observed = _Observed(ledger)
+    restore = None
+
+    def interrupted(signum, frame):
+        raise KeyboardInterrupt(signum)
+
+    if threading.current_thread() is threading.main_thread():
+        restore = signal.signal(signal.SIGTERM, interrupted)
     try:
-        result, status = run(command, args[1:], ledger)
-    except LedgislateError as exc:
-        if json_output:
-            print(_envelope(command, error=exc), file=sys.stderr)
+        try:
+            result, status = run(args[0], args[1:], observed)
+        except LedgislateError as exc:
+            error = exc
+        except KeyboardInterrupt as exc:
+            signum = exc.args[0] if exc.args and type(exc.args[0]) is int else signal.SIGINT
+            error = _Interrupted("interrupted; repeat the same request ID to learn whether "
+                                 "it was published")
+            error.signal = int(signum)
+        except Exception as exc:  # A defect must still yield a typed envelope, not a trace.
+            error = _Internal(f"unexpected {type(exc).__name__}: {exc}")
         else:
-            print(f"ledgislate: {exc.code}: {escape(exc.message)}", file=sys.stderr)
-        return 3 if exc.code in ("storage_failure", "integrity_failure", "internal_error") else 2
-    if json_output:
-        print(_envelope(command, result=result))
-    else:
-        for key, value in result.items():
-            print(f"{key}: {escape(json.dumps(value, ensure_ascii=False))}")
+            error = None
+    finally:
+        if restore is not None:
+            signal.signal(signal.SIGTERM, restore)
+    publication = observed.publication(None if error else result)
+    if error is not None:
+        if json_output:
+            _report(sys.stderr, _envelope(command, error=error, publication=publication))
+        else:
+            note = "" if publication is None else (
+                f" (request {publication['request_id']}: {publication['state']})")
+            _report(sys.stderr, f"ledgislate: {error.code}: {escape(error.message)}{note}")
+        return _exit_for(error)
+    outcome = _NEGATIVE.get(command, "succeeded") if status == EXIT_NEGATIVE else "succeeded"
+    try:
+        if json_output:
+            _emit(_envelope(command, result=result, outcome=outcome, publication=publication),
+                  sys.stdout)
+        else:
+            _emit("\n".join(f"{key}: {escape(json.dumps(value, ensure_ascii=False))}"
+                            for key, value in result.items()), sys.stdout)
+    except (OSError, ValueError) as exc:
+        _quiet_stdout()
+        failure = _OutputFailed(
+            f"standard output failed ({exc.__class__.__name__}) after the command completed"
+            + ("; it was published and must not be repeated blindly: repeat the same request "
+               "ID to read its receipt" if publication else ""))
+        if json_output:
+            _report(sys.stderr, _envelope(command, result=result, error=failure,
+                                          publication=publication))
+        else:
+            note = "" if publication is None else (
+                f" (request {publication['request_id']}: {publication['state']})")
+            _report(sys.stderr, f"ledgislate: {failure.code}: {escape(failure.message)}{note}")
+        return EXIT_OUTPUT
     return status
 
 
@@ -137,24 +284,33 @@ def main(argv: Sequence[str] | None = None, *, ledger=None) -> int:
         if command == "help":
             if json_output:
                 raise InvalidRequest("--json requires version or capabilities.")
-            print(_HELP + (_LEDGER_HELP if ledger is not None else ""), end="")
+            text = (_HELP + (_LEDGER_HELP if ledger is not None else "")).rstrip("\n")
         else:
             result: dict = {"version": info.version}
             if command == "capabilities":
                 result["capabilities"] = list(capabilities)
             if json_output:
-                print(_envelope(command, result=result))
+                text = _envelope(command, result=result)
             elif command == "version":
-                print(f"ledgislate {info.version}")
+                text = f"ledgislate {info.version}"
             else:
-                print(f"ledgislate {info.version}\nCapabilities: {', '.join(capabilities)}")
-        return 0
+                text = f"ledgislate {info.version}\nCapabilities: {', '.join(capabilities)}"
     except LedgislateError as exc:
         if json_output:
-            print(_envelope(command, error=exc), file=sys.stderr)
+            _report(sys.stderr, _envelope(command, error=exc))
         else:
-            print(f"ledgislate: {exc.code}: {escape(exc.message)}", file=sys.stderr)
-        return 2 if isinstance(exc, (InvalidRequest, UnsupportedCapability)) else 3
+            _report(sys.stderr, f"ledgislate: {exc.code}: {escape(exc.message)}")
+        return EXIT_USAGE if isinstance(exc, (InvalidRequest, UnsupportedCapability)) \
+            else EXIT_FAILURE
+    try:
+        _emit(text, sys.stdout)
+    except (OSError, ValueError):
+        _quiet_stdout()
+        failure = _OutputFailed("standard output failed")
+        _report(sys.stderr, _envelope(command, error=failure) if json_output
+                else f"ledgislate: {failure.code}: {failure.message}")
+        return EXIT_OUTPUT
+    return EXIT_OK
 
 
 def _ledger_commands() -> tuple[str, ...]:
@@ -162,4 +318,5 @@ def _ledger_commands() -> tuple[str, ...]:
     return COMMANDS
 
 
-__all__ = ["escape", "main"]
+__all__ = ["EXIT_FAILURE", "EXIT_NEGATIVE", "EXIT_OK", "EXIT_OUTPUT", "EXIT_USAGE",
+           "command_id", "escape", "main"]

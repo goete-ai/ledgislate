@@ -189,6 +189,7 @@ class FoundationsIntegration(unittest.TestCase):
                 self.assertEqual(Path(result.stderr).read_bytes(), b"")
                 self.assertEqual(json.loads(Path(result.stdout).read_text()), {
                     "schema": 1, "command": "capabilities", "ok": True,
+                    "outcome": "succeeded", "publication": None,
                     # Executables add the ledger commands wired by the composition root.
                     "result": {"version": info.version, "capabilities": list(info.capabilities)
                                + ["init", "begin", "select", "cases", "attempt",

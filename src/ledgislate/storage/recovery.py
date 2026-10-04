@@ -12,7 +12,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 import os
 
-from ledgislate.domain.errors import (Conflict, IntegrityFailure, InvalidRequest,
+from ledgislate.domain.errors import (Conflict, IntegrityFailure, InvalidRequest, PendingRecovery,
                                       LedgislateError, StorageFailure)
 from ledgislate.domain.identity import (ObjectID, TypedID, canonical_json, digest_bytes,
                                         parse_canonical, parse_digest, parse_id)
@@ -248,7 +248,7 @@ def submit(root: StateRoot, operation: TypedID, request: bytes,
         names = pending_intents(root)
         if names:
             if names != (f"{operation}.json",):
-                raise Conflict("another operation's publication is pending; run explicit "
+                raise PendingRecovery("another operation's publication is pending; run explicit "
                                f"recovery first: {', '.join(names)}")
             diagnosis, intent = _diagnose(root, ops)
             if intent is not None and intent.request != body:

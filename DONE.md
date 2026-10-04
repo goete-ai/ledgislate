@@ -3912,3 +3912,77 @@ path renderer rather than a real file. Only one platform was executed. No
 acceptance criterion was weakened.
 <!-- /task-completion: 08.04 cycle=e08d05fa9062433cb8777c2eab45029e 8fce0f4406a4cdfaf004f9f62511f1d48da0419c5f01197893e86cbbb04cbbe2 -->
 
+<a id="todo-08-05"></a>
+## 08.05 — Stabilize JSON envelopes, errors and process exit behavior
+
+### Completion recorded 2026-10-04T22:48:42+00:00
+
+Canonical task: [08.05](TASKS.md#todo-08-05). Recorded at HEAD `a99cd4e6cbd3cba53f4faad17be69cd19734be96`.
+
+<!-- task-completion: 08.05 cycle=3a0f8cb692c54e47a5b090ef0642b5a5 ca5a05041a4714ff660ed02c6263066d8d16ad69ef7dfb92a9f54629d57addbe -->
+Implemented 08.05 — Stabilize JSON envelopes, errors and process exit behavior.
+
+Implementation
+
+Froze the schema-1 envelope (cli/__init__.py): `schema`, `command` (stable
+identifiers including `attempt.start`, `rules.test`, `action.uses`), `ok`,
+`outcome` (`succeeded`, `not_ready`, `mismatch`, `failed`), `result`, typed
+`error` and `publication` (`published`/`replayed` with request ID, generation
+and sequence; `unknown` while a write was in flight; null for reads). Exits:
+0 success, 1 negative answer, 2 invalid/conflict/unsupported, 3
+storage/integrity/pending-recovery/internal, 4 output failed after completion,
+128+N interrupted by signal N. The composition root reports each receipt
+through `FileLedger.publications`; the CLI observes generated request IDs so an
+interrupted or unprintable mutation still names its request. Unexpected
+exceptions become `internal_error`; SIGINT/SIGTERM become `interrupted`.
+Output is written and flushed inside a guard: an EPIPE or flush failure after
+publication reports `output_failed` with the receipt on stderr, quiets stdout
+so interpreter shutdown cannot print a traceback, and never retries. Added
+`PendingRecovery` (a `Conflict` with code `pending_recovery`) for publications
+blocked by another operation's pending intent; the storage gate test now
+expects that more specific code. Bootstrap output uses the same guard.
+
+Defect found and fixed by these tests: a `record`/`done` request body bound
+only the evidence kind and availability, so repeating a request ID with a
+different message silently replayed the old result. The body now binds each
+evidence object's digest (new port method `evidence_object`), and that
+repetition is a `conflict`. Case transactions accept a test checkpoint.
+Documented in doc/cli.md (field and exit tables), doc/api.md and
+doc/testing.md; R34 (and R20, for 08.04) gained delivered test references.
+
+Evidence (recorded in the self-hosted store under task 08.05)
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5, Git 2.54.0. attempt-001: `tools/run_checks.py` over
+test_cli_envelopes, test_cli_inspection, test_cli_analysis,
+test_cli_recording, test_cli_workspace, test_bootstrap,
+test_foundations_integration, test_storage_gate, test_storage_recovery,
+test_storage_publication and the architecture command: exit 0; all 99
+expected methods passed (9 new), none missing or unexpected; inputs and
+tracker files unchanged. Report SHA-256:
+eb4af84934702dbd3db425bf87ed583600217029c5367fb780f01234c2e69cf7.
+
+Rows: the envelope of all 17 command identifiers, with publication facts
+exactly for the 8 mutations; published versus replayed (same generation, one
+result), conflict, not-ready, invalid-subcommand and mismatch told apart by
+fields; `pending_recovery`, exit 3, after a case publication stopped at a
+real transaction checkpoint; usage errors for seven malformed invocations
+against a missing state root, which stays uncreated; ENOSPC and EPIPE flush
+failures after `record`, exit 4 with receipt, and a replaying retry; a human-
+mode broken pipe naming the generated request; an injected defect and
+KeyboardInterrupt as typed envelopes; SIGINT (130) and SIGTERM (143)
+delivered to a real process; and `python -m ledgislate record` with its
+stdout pipe's reader closed, in JSON and human modes, exiting 4 without a
+traceback, then a retry replaying with no extra result. Full suite: 1186
+tests, with only the two pre-existing failures (stale R01 row; foundations
+runner journal) remaining after the storage gate expectation was updated.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check`
+exited 0.
+
+Limits
+
+Shell conveniences, stdin and editor behavior remain 08.06. Signals other
+than SIGINT and SIGTERM keep their default dispositions. Only one platform
+was executed. No acceptance criterion was weakened.
+<!-- /task-completion: 08.05 cycle=3a0f8cb692c54e47a5b090ef0642b5a5 ca5a05041a4714ff660ed02c6263066d8d16ad69ef7dfb92a9f54629d57addbe -->
+

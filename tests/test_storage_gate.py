@@ -112,7 +112,7 @@ class StorageSequence(unittest.TestCase):
 
         # Another request cannot publish over, or silently finish, that attempt.
         result, report = self.run_worker(root, "submit", 8, -1)
-        self.assertEqual((result.returncode, report["error"]), (3, "conflict"))
+        self.assertEqual((result.returncode, report["error"]), (3, "pending_recovery"))
         self.assertIn("run explicit recovery first", report["message"])
         self.assertEqual(diagnose(root).state, "roll_forward")
         with self.assertRaisesRegex(Conflict, "requires recovery first"):

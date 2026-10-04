@@ -15,6 +15,9 @@ from ledgislate.cli import main as cli_main
 class FileLedger:
     """Ledger operations backed by a state root on the local filesystem."""
 
+    def __init__(self):
+        self.publications: list[dict] = []
+
     def new_id(self, kind):
         from ledgislate.storage.ids import random_id
         return random_id(kind)
@@ -48,7 +51,11 @@ class FileLedger:
 
     def transact(self, root, operation, request, change):
         from ledgislate.storage.cases import transact
-        return transact(root, operation, request, change)[1]
+        receipt, book = transact(root, operation, request, change)
+        self.publications.append({"state": "replayed" if receipt.replayed else "published",
+                                  "generation": str(receipt.pointer.generation),
+                                  "sequence": receipt.pointer.sequence})
+        return book
 
     def capture(self, root, kind, candidate, path, *, index=None, include=()):
         if kind == "git.commit":
@@ -113,6 +120,11 @@ class FileLedger:
                                  "detail": found.detail, "withdrawal": found.withdrawal,
                                  "derived_from": found.derived_from}
         return rows
+
+    def evidence_object(self, root, capture):
+        from ledgislate.domain.identity import parse_id
+        from ledgislate.storage.evidence import read_capture
+        return str(read_capture(root, parse_id(capture, "capture")).object)
 
     def evidence_entries(self, root, capture):
         from ledgislate.domain.identity import parse_id

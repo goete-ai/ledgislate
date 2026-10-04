@@ -26,6 +26,7 @@ LEDGER_COMMANDS = ["init", "begin", "select", "cases", "attempt", "record", "don
                    "refresh", "reset", "impact", "rules", "status", "history",
                    "evidence", "action"]
 ENTRY_CAPABILITIES = CAPABILITIES + LEDGER_COMMANDS
+ENVELOPE = {"schema", "command", "ok", "outcome", "result", "error", "publication"}
 
 
 class Bootstrap(unittest.TestCase):
@@ -64,10 +65,11 @@ class Bootstrap(unittest.TestCase):
 
     def assert_success_envelope(self, text, command, result):
         envelope = json.loads(text)
-        self.assertEqual(set(envelope), {"schema", "command", "ok", "result", "error"})
+        self.assertEqual(set(envelope), ENVELOPE)
         self.assertEqual(envelope["schema"], 1)
         self.assertEqual(envelope["command"], command)
         self.assertIs(envelope["ok"], True)
+        self.assertEqual((envelope["outcome"], envelope["publication"]), ("succeeded", None))
         self.assertEqual(envelope["result"], result)
         self.assertIsNone(envelope["error"])
 
@@ -167,7 +169,8 @@ class Bootstrap(unittest.TestCase):
             self.assertEqual(result.returncode, 2, result)
             self.assertEqual(result.stdout, "")
             envelope = json.loads(result.stderr)
-            self.assertEqual(set(envelope), {"schema", "command", "ok", "result", "error"})
+            self.assertEqual(set(envelope), ENVELOPE)
+            self.assertEqual(envelope["outcome"], "failed")
             self.assertEqual(envelope["schema"], 1)
             self.assertEqual(envelope["command"], "diagnose")
             self.assertIs(envelope["ok"], False)

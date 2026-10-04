@@ -31,6 +31,12 @@ class Conflict(LedgislateError):
     code = "conflict"
 
 
+class PendingRecovery(Conflict):
+    """Another operation's publication is pending and needs explicit recovery."""
+
+    code = "pending_recovery"
+
+
 class NotReady(LedgislateError):
     """The complete required population does not qualify an action."""
 

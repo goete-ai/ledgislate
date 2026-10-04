@@ -853,7 +853,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-08-05"></a>
 
-- [ ] **08.05 — Stabilize JSON envelopes, errors and process exit behavior**
+- [x] **08.05 — Stabilize JSON envelopes, errors and process exit behavior**
 
 <!-- task: {"requires": ["08.04"], "after": [], "priority": 90, "unit": null} -->
 

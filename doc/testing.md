@@ -411,6 +411,15 @@ names and undecodable bytes; hostile control and bidirectional content kept
 off the terminal in output and errors; exact action-use lookup; and damaged
 case records reported as integrity failures.
 
+Task 08.05 adds `test_cli_envelopes`: the envelope of every public command
+identifier with publication facts for mutations; published, replayed,
+conflicting, not-ready, invalid and mismatch outcomes told apart by fields;
+`pending_recovery` after a publication interrupted at a real checkpoint; usage
+errors before any state root or Git access; flush failures (ENOSPC, EPIPE)
+after a mutation in JSON and human modes; defects and interrupts as typed
+envelopes; delivered SIGINT and SIGTERM in a real process; and a real closed
+stdout after a mutation, followed by a replayed retry and no extra result.
+
 ## Where evidence lives
 
 Since task 21.01, focused harness runs are written outside the checkout and

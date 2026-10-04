@@ -357,8 +357,12 @@ def run_recording(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     evidence = _evidence(args, ledger, root)
     origin = _origin(args)
     result_id = args.result_id or f"result:{operation.value}"
+    # Bind evidence content, not just its shape: the same request ID with a
+    # different message or report must conflict rather than replay.
     body = canonical_json({"record": str(case_id), "outcome": outcome, "result": result_id,
-                           "evidence": [[e.kind, e.availability] for e in evidence],
+                           "evidence": [[e.kind, e.availability,
+                                         ledger.evidence_object(root, e.capture)]
+                                        for e in evidence],
                            "ticket": getattr(args, "ticket", None),
                            "gate": getattr(args, "gate", None)})
     if command == "attempt finish":

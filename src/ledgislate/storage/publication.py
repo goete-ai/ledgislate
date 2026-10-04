@@ -14,7 +14,8 @@ import os
 from pathlib import Path
 import stat
 
-from ledgislate.domain.errors import Conflict, IntegrityFailure, InvalidRequest, StorageFailure
+from ledgislate.domain.errors import (Conflict, IntegrityFailure, InvalidRequest,
+                                     PendingRecovery, StorageFailure)
 from ledgislate.domain.identity import (ObjectID, TypedID, canonical_json, digest_bytes,
                                         parse_canonical, parse_digest, parse_id, verify_bytes)
 from ledgislate.domain.records import Envelope, UnknownSchema, decode_envelope, encode_envelope
@@ -306,7 +307,7 @@ def publish_locked(root: StateRoot, batch: Batch, *, ops: FileOps = _OS,
     sweep_temporaries(root, ops)
     pending = pending_intents(root)
     if pending:
-        raise Conflict(f"pending publication requires recovery first: {pending[0]}")
+        raise PendingRecovery(f"pending publication requires recovery first: {pending[0]}")
     head = read_root(root, ops=ops)
     expected = ((1, None, None) if head is None
                 else (head.sequence + 1, head.generation, head.transaction))

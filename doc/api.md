@@ -6,7 +6,8 @@
 value (`version: str`, `capabilities: tuple[str, ...]`), and `LedgislateError`,
 `InvalidRequest`, and `UnsupportedCapability`. Errors expose a stable `code` and
 human-readable `message`; the base code is `internal_error`. Internal domain errors also include
-`conflict`, `not_ready`, `integrity_failure` and `storage_failure`. Introspection uses
+`conflict`, `pending_recovery` (a `Conflict` that needs explicit recovery),
+`not_ready`, `integrity_failure` and `storage_failure`. Introspection uses
 the same application service as the CLI and returns only implemented operations.
 `ledgislate.__version__` matches the distribution and CLI version.
 
