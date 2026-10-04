@@ -3143,3 +3143,63 @@ Context values are supplied by the caller. Explanations and rule tests are
 No acceptance criterion was weakened.
 <!-- /task-completion: 06.05 cycle=59bdcda863d84ea0a6e5fe49a772f9dc 8eb25d4f9362f9d71166e13afcc08570a30ad7a3b963d95bb39058f06d7b6bc4 -->
 
+<a id="todo-06-06"></a>
+## 06.06 — Explain, preview and test impact rules through public services
+
+### Completion recorded 2026-10-04T05:11:44+00:00
+
+Canonical task: [06.06](TASKS.md#todo-06-06). Recorded at HEAD `e571f344abb7b7c73a6f4752fb8a3ac1e6bf08f2`.
+
+<!-- task-completion: 06.06 cycle=e0a90dc7e285467b986f43bd82d19bdd 7f742aa64b05d944269299dafde6d07f0ae241a6ce5accb316e9e20a827ca539 -->
+Implemented 06.06 — Explain, preview and test impact rules through public services.
+
+Implementation
+
+Added `services/impact.py`. `explain` compares each selected result's own
+captured inputs with the gate's inputs for an observed candidate and reports
+the decision (retained, stale, unknown, missing), changed input keys with paths
+decoded, changed paths matched by the gate's sets, unclassified paths and
+changed consumed prerequisites, with a human `text()`; `preview` returns the
+decisions only. Neither records a refresh or reset, so any command can evaluate
+the current disk state without a watcher or hook; `refresh_with_policy` remains
+the explicit durable transition. `rule_test` runs before/after inventory
+fixtures against independently written per-gate expectations and reports each
+mismatch. The selective-invalidation witness fixture was separated from its
+tests so other modules can reuse it without re-running them. Documented in
+doc/invalidation.md, doc/rule-language.md and doc/testing.md.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5, Git 2.54.0. Exact harness commands are retained beside each attempt.
+
+verification/06.06/attempt-001 passed (40 of 40) but ran before a final
+testing-document note was added; attempt-002 reran over the final inputs.
+Report SHA-256 of attempt-001:
+9c9cf2f1d33592f184001a1c6d1faf82810f29b155a0141f149d76196e25eda8.
+
+verification/06.06/attempt-002: `tools/run_checks.py` over
+test_invalidation_impact and the other invalidation modules with the public
+architecture command: exit 0; all 40 expected, discovered and executed methods
+passed (5 new), none missing or unexpected; inputs and tracker files unchanged.
+Report SHA-256: 282d9cd34d6564c2c3f4b6d06db5777ed76a062e60fe6141a9ea944e1b7c9ca4.
+
+Rows on real staged captures: an integration-only edit explained as unit
+retained ("none of its declared inputs changed") and integration stale with the
+changed path and matching `integration` set, review stale on the candidate
+input; an unclassified root file explained as unknown with the path; a preview
+after a source edit reporting all three gates stale while the case book object,
+its candidate history, the repository listing, index bytes and index timestamp
+are unchanged, followed by an explicit refresh that does record a candidate;
+successive disk observations (edit, then revert) previewed without refreshing;
+and rule-test fixtures for an integration edit and a cross-directory rename
+passing and a deliberately wrong expectation reporting both mismatches.
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Scope and limitations
+
+These are internal services; CLI `impact`/`rule-test` commands are 08.03.
+Only one Git version on one platform was executed. No acceptance criterion
+was weakened.
+<!-- /task-completion: 06.06 cycle=e0a90dc7e285467b986f43bd82d19bdd 7f742aa64b05d944269299dafde6d07f0ae241a6ce5accb316e9e20a827ca539 -->
+

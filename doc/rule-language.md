@@ -95,6 +95,8 @@ may add conservative dependencies; narrowing requires a new explicit contract.
 
 ## Authoring and tests
 
+Task 06.06 implements rule tests as `services.impact.rule_test`.
+
 `rules test` accepts before/after inventories and independently expected per-gate
 results. Explanations report selector matches, unknown coverage and global inputs.
 Test additions/deletions, cross-directory renames, shared fixtures, absent literals,

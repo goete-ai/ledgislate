@@ -739,7 +739,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-06-06"></a>
 
-- [ ] **06.06 — Explain, preview and test impact rules through public services**
+- [x] **06.06 — Explain, preview and test impact rules through public services**
 
 <!-- task: {"requires": ["06.05"], "after": [], "priority": 70, "unit": null} -->
 

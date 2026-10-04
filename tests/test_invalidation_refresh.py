@@ -36,7 +36,9 @@ CASE = ident("qualification", 1)
 GATES = ("review/diff", "test/integration", "test/unit")
 
 
-class SelectiveInvalidation(GitFixture):
+class WitnessFixture(GitFixture):
+    """A real repository, three gates and passing results, with no tests of its own."""
+
     def setUp(self):
         super().setUp()
         self.path = self.repo()
@@ -78,6 +80,8 @@ class SelectiveInvalidation(GitFixture):
     def states(self):
         return {g.gate_id: g.applicability for g in evaluate(self.book.get(CASE).qualification).gates}
 
+
+class SelectiveInvalidation(WitnessFixture):
     def test_integration_only_edit_keeps_unit_current(self):
         self.assertEqual(set(self.states().values()), {"current"})
         self.edit("test/integration/test_sync.py")

@@ -66,6 +66,19 @@ source or fixture edit stales both, an unclassified root file makes the
 required gates unknown, an irrelevant docs edit changes neither test gate, and
 an exact revert restores applicability.
 
+Task 06.06 adds `services.impact`. `explain(book, case_id, observed, policy)`
+compares each selected result's own captured inputs with the gate's inputs for
+an observed candidate and reports the decision (`retained`, `stale`, `unknown`
+or `missing`), the changed input keys (paths decoded for display), the changed
+paths matched by the gate's sets, unclassified paths and changed consumed
+prerequisites, with a one-line `text()` such as "test/unit: retained; none of
+its declared inputs changed". `preview` returns the decisions only. Neither
+records a refresh or reset, so any command can evaluate the current disk state
+with no watcher or hook; `refresh_with_policy` is the explicit durable
+transition. `rule_test(policy, gates, cases)` runs before/after inventory
+fixtures against independently written per-gate expectations and reports every
+mismatch.
+
 ## Input sets and coverage
 
 A profile declares named sets such as source, shared harness/configuration, unit

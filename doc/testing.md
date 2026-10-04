@@ -390,6 +390,12 @@ staged captures with the example policy: integration-only, shared source,
 shared fixture, unclassified root file, irrelevant docs and exact-revert
 refreshes.
 
+Task 06.06 adds `test_invalidation_impact`: explanations of why unit was
+retained and integration went stale, unknown changes, a preview that writes
+nothing and leaves the case unrefreshed with index bytes and timestamp
+unchanged, successive disk observations without a refresh, and rule-test
+fixtures including a deliberately wrong expectation.
+
 ## Evidence capture checks
 
 Task 04.01 adds `test_evidence_capture`: exact UTF-8 storage without
