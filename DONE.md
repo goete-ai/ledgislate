@@ -1297,3 +1297,74 @@ supplied by the caller until qualification services exist. Only APFS on this
 macOS host was executed. No acceptance criterion was deferred or weakened.
 <!-- /task-completion: 02.05 cycle=bc69769cabbf4d0498cd6ca092dae93a 29d4243a9d252c54c13fe2ce2681ff7d3c6a15db7e0ce954146fe6c16bdb06b1 -->
 
+<a id="todo-g01-1"></a>
+## G01.1 — Accept readable catalogue and frozen policy semantics
+
+### Completion recorded 2026-10-04T03:55:45+00:00
+
+Canonical task: [G01.1](TASKS.md#todo-g01-1). Recorded at HEAD `88649cc7301c3c3a19acc373c0793f176b8e89d8`.
+
+<!-- task-completion: G01.1 cycle=d618ceef0c354ae89c54ca12c27b343a 8152720bed09f0091c8210075cb1a8ac0f31248751ca42e9517be4c6936391a8 -->
+Complete only G01.1: Accept readable catalogue and frozen policy semantics.
+
+Members 01.01, 01.02, 01.03, 01.04 and 01.05 are complete in Queuetie with
+their own retained evidence. This gate adds tests/test_catalogue_gate.py and
+doc/catalogue-gate.md; it changes no runtime code.
+
+Integrated scenario
+
+One scenario reads an authored catalogue file through the file adapter with two
+profiles (commit, release) sharing definitions, a two-cell matrix and requires,
+after and consumes edges, and drives the catalogue services end to end:
+
+- Multi-profile lifecycle: literal instance populations and edges per profile;
+  one contract for a definition shared by both profiles; a requires edge
+  blocking readiness without staling evidence; an optional member tightened to
+  required by one profile only; an action kind refused for the wrong profile;
+  a consumed result going stale when its upstream result is replaced while the
+  after edge only orders execution.
+- Changed-policy refusal: a dangling retirement is rejected; a valid batch edit
+  is previewed for both profiles and published to the file; neither existing
+  qualification nor an already prepared action changes; a stale-revision
+  refresh and an unneeded scope decision conflict; after explicit refresh the
+  old build report is stale, the case is not ready, action preparation is
+  refused, the earlier preparation conflicts, a late old-contract report stays
+  stale, and only a result under the new contract restores readiness with all
+  history retained. A refresh that would remove a required gate is refused
+  without its exact scope decision.
+
+Acceptance commands and outcomes
+
+Run from the repository root on macos-host-a, CPython 3.14.5.
+The exact harness command is retained in verification/G01.1/attempt-001.command.txt.
+
+`tools/run_checks.py` over test_catalogue_gate, test_catalogue_authoring,
+test_catalogue_parser, test_catalogue_editing, test_catalogue_files,
+test_catalogue_literals, test_profile_schema, test_profile_resolution,
+test_profile_contracts, test_graph_analysis, test_graph_profiles,
+test_graph_contracts, test_policy_revisions and the public architecture
+command: exit 0; all 300 expected, discovered and executed methods passed, none
+missing, unexpected or skipped; inputs and tracker files unchanged. Report
+SHA-256: 931ffbb7c889c1e30bfc17d17e481f09262349a5d7d694e7a7a209dad3c0837e.
+
+`python3 -B tools/run_domain_checks.py --output-dir verification/G01.1/domain-regression-001`:
+exit 0; domain and bootstrap rows passed and all 12 invariant mutations were
+detected. Report SHA-256:
+6e65ba87fb7531873be9754241cc33f59f5a2c0c00b6b717a01278467f39bb0a.
+
+`tools/check_architecture.py`, `tools/validate_bundle.py` and `git diff --check` exited 0.
+There was one earlier developer run of the new scenario that failed on an
+incorrect expected edge order in the test itself (the product order was
+correct); it ran outside the harness and its output was not retained.
+
+Scope and limitations
+
+Executed from source on one interpreter and platform. No installed-wheel row
+was run for this gate, unlike G00.1; installed and platform acceptance remain
+20.x obligations and are not claimed here. The catalogue services are internal
+Python boundaries: no CLI command or public API version exposes them yet (08.x,
+09.x), and policy snapshots are not yet stored in the ledger. The full-suite
+failures that predate this work (recorded under 01.04) are unchanged. No later
+sequence is completed by this gate.
+<!-- /task-completion: G01.1 cycle=d618ceef0c354ae89c54ca12c27b343a 8152720bed09f0091c8210075cb1a8ac0f31248751ca42e9517be4c6936391a8 -->
+

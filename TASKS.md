@@ -169,7 +169,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-g01-1"></a>
 
-- [ ] **G01.1 — Accept readable catalogue and frozen policy semantics**
+- [x] **G01.1 — Accept readable catalogue and frozen policy semantics**
 
 <!-- task: {"requires": ["02.05"], "after": [], "priority": 29, "unit": null} -->
 

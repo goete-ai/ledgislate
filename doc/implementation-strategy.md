@@ -75,7 +75,7 @@ explicit instance mapping and separate readiness and certification validity.
 Task 01.04 adds [frozen policy revisions](policy-revisions.md) with explicit
 refresh, scope decisions and permanent receipts. Task 01.05 adds
 [whole-catalogue authoring proposals](catalogue-authoring.md), explicit import
-and settings precedence. G01.1 still requires integrated acceptance. See
+and settings precedence. [G01.1](catalogue-gate.md) accepts their integration. See
 [profile resolution](profile-resolution.md).
 
 ## Delivery increments

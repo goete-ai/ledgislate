@@ -9,6 +9,7 @@ Start with pitch, vision, glossary and architecture. Read reset, invalidation an
 - [Candidates and execution input domains](candidates.md)
 - [Lossless authored catalogue parsing](catalogue-parser.md)
 - [Catalogue authoring proposals](catalogue-authoring.md)
+- [Catalogue sequence gate](catalogue-gate.md)
 - [Frozen profile membership and gate instances](profile-resolution.md)
 - [Proposed CLI](cli.md)
 - [Configuration and precedence](configuration.md)
