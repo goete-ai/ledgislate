@@ -71,6 +71,7 @@ class Case:
     predicates: tuple = ()
     action_uses: tuple[tuple[str, tuple[str, ...]], ...] = ()
     reset_requests: tuple[tuple[str, str, str], ...] = ()  # request ID, body digest, revision
+    preparations: tuple = ()  # domain.preparations.Preparation values, in order
 
     def __post_init__(self) -> None:
         if not isinstance(self.id, TypedID) or self.id.kind != "qualification":

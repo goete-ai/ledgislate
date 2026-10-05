@@ -444,6 +444,21 @@ observations; result descriptors required for success and distinct for
 commit, fast-forward and artifact publication; frozen intents distinct from
 readiness; and version checks.
 
+Task 11.02 adds `test_action_preparation`, using real repositories and state
+roots:
+- a preparation freezing selections, epochs, HEAD and ref, and pinning
+  exactly the selected evidence, without closing the case or touching HEAD;
+- not-ready and stale-input refusals that leave no pin;
+- staged edits invalidating a preparation;
+- missing evidence refusing to pin;
+- expiry;
+- exact and conflicting duplicate requests;
+- ref drift from a new commit;
+- a reset after preparation, and a reset landing between pinning and
+  recording;
+- cancellation that releases pins and is replay-safe;
+- a real policy revision.
+
 ## Where evidence lives
 
 Since task 21.01, focused harness runs are written outside the checkout and

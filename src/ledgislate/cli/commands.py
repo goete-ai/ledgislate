@@ -650,9 +650,11 @@ def _path_text(path: bytes) -> str:
 
 
 def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
+    if command == "action" and argv and argv[0] in ("prepare", "verify", "cancel"):
+        return run_preparation(argv[0], argv[1:], ledger)
     if command == "action":
         if not argv or argv[0] != "uses":
-            raise InvalidRequest("use 'action uses --action ID'")
+            raise InvalidRequest("use 'action prepare|verify|cancel|uses'")
         parser = _parser("action uses")
         parser.add_argument("--action", required=True)
         args = parser.parse_args(argv[1:])
@@ -774,6 +776,131 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
                                  "size": content["size"], "total": len(entries), **window,
                                  "entries": listed}
     return result, 0
+
+
+# --- 11.02: action preparation ------------------------------------------------
+
+from ledgislate.domain.actions import ActionDescriptor  # noqa: E402
+from ledgislate.domain.preparations import (cancel as cancel_preparation, find,  # noqa: E402
+                                            prepare_case, problems, required_pins)
+
+DEFAULT_TTL = 600
+
+
+def _pin_token(request: str) -> str:
+    return str(TypedID("capture", hashlib.sha256(f"pin:{request}".encode()).hexdigest()[:32]))
+
+
+def _observe(args, ledger, root, case, request: str):
+    """Capture the current candidate and, for a repository, its HEAD."""
+    kind = case.candidates[-1].kind if case.candidates else "git.commit"
+    candidate_id = TypedID("candidate", operation_for("candidate:" + request).value)
+    if kind == "fileset":
+        if not args.path or not args.include:
+            raise InvalidRequest("a file-set case is observed with --path and --include")
+        return ledger.capture(root, "fileset", candidate_id, args.path,
+                              include=tuple(args.include)), ()
+    if args.repository is None:
+        raise InvalidRequest("a repository case is observed with --repository")
+    head = ledger.head(args.repository)
+    external = (("head", head["commit"] or "none"), ("ref", head["ref"] or "detached"))
+    return ledger.capture(root, kind, candidate_id, args.repository, index=args.index), external
+
+
+def _preparation_result(case_id, preparation, request=None) -> dict:
+    return {"qualification": str(case_id), "action": preparation.action_id,
+            "kind": preparation.intent.kind, "state": preparation.state,
+            "prepared_at": preparation.prepared_at, "expires": preparation.expires,
+            "revision": preparation.revision,
+            "epochs": [{"gate": g, "epoch": e} for g, e in preparation.epochs],
+            "selected": [{"gate": g, "result": r} for g, r in preparation.intent.selected],
+            "expected_external_state": [list(p) for p in
+                                        preparation.intent.expected_external_state],
+            "pins": list(preparation.pins), "pin": _pin_token(preparation.request),
+            "request_id": request}
+
+
+def run_preparation(sub: str, argv: list[str], ledger) -> tuple[dict, int]:
+    parser = _parser(f"action {sub}")
+    _case_options(parser)
+    parser.add_argument("--action", required=True)
+    if sub in ("prepare", "verify"):
+        parser.add_argument("--path")
+        parser.add_argument("--include", action="append", default=[])
+    if sub == "prepare":
+        parser.add_argument("--kind")
+        parser.add_argument("--ttl", type=int, default=DEFAULT_TTL)
+    if sub == "cancel":
+        parser.add_argument("--reason", required=True)
+    if sub in ("prepare", "cancel"):
+        parser.add_argument("--request-id")
+    args = parser.parse_args(argv)
+    if not args.action.strip():
+        raise InvalidRequest("--action is nonblank")
+    root = ledger.admit_root(state_root(args.state_root))
+    book = ledger.load_cases(root)
+    case_id = _case_id(args, ledger, root, book)
+    case = book.get(case_id)
+
+    if sub == "verify":
+        preparation = find(case, args.action)
+        observed, external = _observe(args, ledger, root, case, ledger.new_id("operation").value)
+        found = problems(case, preparation, now=ledger.now(),
+                         observed_content=str(observed.content_id),
+                         external=external if external else None)
+        return {**_preparation_result(case_id, preparation), "valid": not found,
+                "problems": list(found)}, (1 if found else 0)
+
+    request = _request(args, ledger)
+    if sub == "cancel":
+        preparation = find(case, args.action)
+        ledger.transact(root, operation_for(request), canonical_json(
+            {"cancel": str(case_id), "action": args.action, "reason": args.reason}),
+            lambda current: cancel_preparation(current, case_id, args.action, args.reason))
+        ledger.unpin(root, _pin_token(preparation.request))
+        cancelled = find(ledger.load_cases(root).get(case_id), args.action)
+        return {**_preparation_result(case_id, cancelled, request), "reason": cancelled.reason}, 0
+
+    # prepare: refresh, assess, pin, then record; no lock is held across these steps.
+    if args.ttl <= 0:
+        raise InvalidRequest("--ttl is a positive number of seconds")
+    if case.qualification.population is None and args.kind is None:
+        raise InvalidRequest("name the action with --kind")
+    kind = args.kind or case.qualification.population.action
+    observed, external = _observe(args, ledger, root, case, request)
+    policy = input_policy(ledger, root)
+    captures = tuple(sorted({e.capture for row in case.evidence for e in row.evidence}))
+    statuses = ledger.evidence_status(root, captures)
+    now = ledger.now()
+    pins = required_pins(case)
+    retry = any(p.request == request for p in case.preparations)
+    token = None if retry else ledger.pin(root, request, pins, now + args.ttl)
+
+    def change(current):
+        c = current.get(case_id)
+        if str(observed.content_id) != c.qualification.candidate.content_id:
+            current = refresh_with_policy(current, case_id, observed, policy,
+                                          expected_revision=c.qualification.revision)
+            c = current.get(case_id)
+        descriptor = ActionDescriptor(kind, c.qualification.candidate.id,
+                                      expected_external_state=external,
+                                      context=(("context", c.context),))
+        ready = assess(current, case_id, now=now, evidence=statuses).ready
+        return prepare_case(current, case_id, action_id=args.action, descriptor=descriptor,
+                            repository=c.context, worktree=None, request=request, now=now,
+                            ttl=args.ttl, ready=ready, pins=pins)[0]
+
+    try:
+        book = ledger.transact(root, operation_for(request), canonical_json(
+            {"prepare": str(case_id), "action": args.action, "kind": kind, "ttl": args.ttl,
+             "candidate": str(observed.content_id), "external": [list(p) for p in external]}),
+            change)
+    except LedgislateError:
+        if token is not None:
+            ledger.unpin(root, token)
+        raise
+    preparation = find(book.get(case_id), args.action)
+    return _preparation_result(case_id, preparation, request), 0
 
 
 __all__ = ["COMMANDS", "run"]

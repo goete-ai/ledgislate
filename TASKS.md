@@ -919,7 +919,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-11-02"></a>
 
-- [ ] **11.02 — Prepare exact actions and pin required evidence**
+- [x] **11.02 — Prepare exact actions and pin required evidence**
 
 <!-- task: {"requires": ["11.01"], "after": [], "priority": 120, "unit": null} -->
 

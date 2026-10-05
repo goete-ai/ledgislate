@@ -121,6 +121,35 @@ class FileLedger:
                                  "derived_from": found.derived_from}
         return rows
 
+    def now(self):
+        import time
+        return int(time.time())
+
+    def head(self, path):
+        from ledgislate.adapters.git.discovery import discover
+        head = discover(path).head
+        return {"kind": head.state, "ref": head.ref, "commit": head.commit}
+
+    def pin(self, root, request, captures, expires):
+        import hashlib
+        from ledgislate.domain.errors import IntegrityFailure, InvalidRequest, NotReady
+        from ledgislate.domain.identity import TypedID, parse_id
+        from ledgislate.storage.lifetimes import bind, handle, hold
+        handles = []
+        for capture in captures:
+            try:
+                handles.append(handle(root, parse_id(capture, "capture")))
+            except (IntegrityFailure, InvalidRequest) as error:
+                raise NotReady(f"evidence {capture} cannot be pinned: {error.message}") from None
+        token = TypedID("capture", hashlib.sha256(f"pin:{request}".encode()).hexdigest()[:32])
+        hold(root, token, bind(tuple(handles)), expires=expires)
+        return str(token)
+
+    def unpin(self, root, token):
+        from ledgislate.domain.identity import parse_id
+        from ledgislate.storage.lifetimes import release
+        release(root, parse_id(token, "capture"))
+
     def edit_message(self, root, editor, request, header):
         from ledgislate.adapters.files.editor import edit
         return edit(editor, root.path / "drafts", request, header)

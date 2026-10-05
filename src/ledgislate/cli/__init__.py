@@ -42,6 +42,9 @@ ledger commands (state root: --state-root or LEDGISLATE_STATE_ROOT):
   status        explain why each gate is or is not ready
   history       page through a case's recorded events, old passes included
   evidence      page through a case's evidence with its current availability
+  action prepare  freeze an exact, short-lived action preparation and pin evidence
+  action verify   report whether a preparation is still usable; exit 1 if not
+  action cancel   cancel a preparation with a reason and release its pins
   action uses   find the cases and results one action used, by exact ID
   completion    print a bash, zsh or fish completion script (reads no state)
 
@@ -89,8 +92,10 @@ EXIT_OK, EXIT_NEGATIVE, EXIT_USAGE, EXIT_FAILURE, EXIT_OUTPUT = 0, 1, 2, 3, 4
 _FAILURE_CODES = frozenset({"storage_failure", "integrity_failure", "internal_error",
                             "pending_recovery"})
 # Commands with a negative but well-formed answer (exit 1) and its outcome name.
-_NEGATIVE = {"check": "not_ready", "rules.test": "mismatch"}
-_SUBCOMMANDS = {"attempt": ("start", "finish"), "rules": ("test",), "action": ("uses",)}
+_NEGATIVE = {"check": "not_ready", "rules.test": "mismatch",
+             "action.verify": "invalid"}
+_SUBCOMMANDS = {"attempt": ("start", "finish"), "rules": ("test",),
+                "action": ("prepare", "verify", "cancel", "uses")}
 
 
 class _Interrupted(LedgislateError):

@@ -182,9 +182,9 @@ exactly one line: successes to stdout, failures to stderr with empty stdout.
 | Field | Meaning |
 |---|---|
 | `schema` | `1`. A change to any field or exit below needs a new schema. |
-| `command` | The command identifier: `init`, `begin`, `select`, `cases`, `attempt.start`, `attempt.finish`, `record`, `done`, `check`, `refresh`, `reset`, `impact`, `rules.test`, `status`, `history`, `evidence`, `action.uses`, or a bootstrap command. |
+| `command` | The command identifier: `init`, `begin`, `select`, `cases`, `attempt.start`, `attempt.finish`, `record`, `done`, `check`, `refresh`, `reset`, `impact`, `rules.test`, `status`, `history`, `evidence`, `action.prepare`, `action.verify`, `action.cancel`, `action.uses`, `completion`, or a bootstrap command. |
 | `ok` | `true` when the command produced its result, including a negative one. |
-| `outcome` | `succeeded`, `not_ready` (`check`), `mismatch` (`rules.test`) or `failed`. |
+| `outcome` | `succeeded`, `not_ready` (`check`), `mismatch` (`rules.test`), `invalid` (`action.verify`) or `failed`. |
 | `result` | The command's result object, or `null` on failure. After an output failure it holds the result that could not be written. |
 | `error` | `null`, or `{code, message}`; scripts branch on `code` only. |
 | `publication` | `null` for reads. For a mutation: `state` (`published`, or `replayed` for an already-applied request ID), `request_id`, `generation` and `sequence`. `unknown` means a write was in flight when the command stopped. |
@@ -192,8 +192,8 @@ exactly one line: successes to stdout, failures to stderr with empty stdout.
 | Exit | Meaning | Error codes |
 |---|---|---|
 | 0 | succeeded | |
-| 1 | negative answer: not ready, rule mismatches | |
-| 2 | the request cannot be applied as given | `invalid_request`, `conflict`, `unsupported_capability` |
+| 1 | negative answer: not ready, rule mismatches, an unusable preparation | |
+| 2 | the request cannot be applied as given | `invalid_request`, `conflict`, `not_ready` (preparing an action), `unsupported_capability` |
 | 3 | the state or the program failed | `storage_failure`, `integrity_failure`, `pending_recovery`, `internal_error` |
 | 4 | standard output failed after the command completed | `output_failed` |
 | 128+N | interrupted by signal N (130 for SIGINT, 143 for SIGTERM) | `interrupted` |

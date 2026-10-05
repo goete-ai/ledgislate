@@ -4212,3 +4212,91 @@ observations, and CLI commands remain 11.02 onward. Only one platform was
 executed. No acceptance criterion was weakened.
 <!-- /task-completion: 11.01 cycle=8654d9da8db542c39d633187c8763655 67aae1d83d32de92e0c547043c7f373f99771ecef2546369aeb765a9c6a8ef0c -->
 
+<a id="todo-11-02"></a>
+## 11.02 — Prepare exact actions and pin required evidence
+
+### Completion recorded 2026-10-05T00:25:22+00:00
+
+Canonical task: [11.02](TASKS.md#todo-11-02). Recorded at HEAD `584bed22533e6ea820dda6de5be27ceacc55c7b8`.
+
+<!-- task-completion: 11.02 cycle=d74144e1e164482ba35c0856643b8994 d4f856f1a79f8d24301d0c8aaff9ea4edab6ec2e0904936fde1d1533bd337fb1 -->
+Implemented 11.02 — Prepare exact actions and pin required evidence.
+
+Implementation
+
+domain/preparations.py adds:
+- `Preparation`: the intent from 11.01, the case revision, every gate's epoch,
+  the candidate content, prepared/expiry times, the pinned captures, and a
+  state of active, cancelled or consumed, with a cancellation reason.
+- `prepare_case`, `problems`, `cancel` and `required_pins`.
+
+Preparations are stored with their case: a Case field, codec registration of
+`ActionIntent` and `Preparation`, and case encoding.
+
+New CLI commands:
+- `action prepare --action ID [--kind K] [--ttl S]` runs without holding a lock
+  across its steps:
+  1. capture the candidate and HEAD commit/ref (the expected external state);
+  2. pin the selected results' evidence with a storage hold expiring with the
+     preparation (Ledger `pin`/`unpin`; missing evidence is `not_ready`);
+  3. in one transaction, refresh if the candidate changed, reassess readiness
+     with current evidence and record the preparation.
+  A failure releases the pin. An exact retry replays without pinning again,
+  and another request for the same action is a conflict.
+- `action verify` re-captures the candidate and HEAD and reports problem
+  codes, exiting 1 (outcome `invalid`) when the preparation is unusable. The
+  codes are: cancelled, consumed, expired, case_<state>, reset,
+  selection_changed, policy_changed, candidate_changed, external_state_changed
+  and revision_changed.
+- `action cancel` records a reason and releases the pins.
+
+Preparation never executes anything, closes the case or records an action
+use. The Ledger port gained `now` and `head`. Completion metadata, help, the
+envelope documentation and the subcommand tests were updated. Documented in
+doc/actions.md, doc/cli.md and doc/testing.md.
+
+Evidence (recorded in the self-hosted store under task 11.02)
+
+macos-host-a, CPython 3.14.5, Git 2.54.0.
+- attempt-001 failed (104 of 105): test_expiry asserted validity of a
+  one-second preparation before sleeping, and the whole-second clock had already passed the expiry. That assertion was a test
+  race, not a product defect. It was removed, since validity is covered by
+  the other tests, and the expiry assertion is unchanged.
+- attempt-002: `tools/run_checks.py` over test_action_preparation,
+  test_action_states, test_domain_actions, test_cli_input, test_cli_envelopes,
+  test_cli_inspection, test_cli_recording, test_cli_analysis,
+  test_qualification_cases, test_qualification_gate, test_bootstrap and the
+  architecture command. It exited 0; all 105 expected methods passed (10 new),
+  none were missing or unexpected, and inputs and tracker files were
+  unchanged. Report SHA-256:
+  418962c5a7a4f3b3583743112b3e2b846914e9b36a495c49e09d58415ab0db46.
+
+Rows, on real repositories and state roots:
+- a preparation freezes the three selections, epochs and HEAD/ref, and pins
+  exactly the three selected captures (verified in the hold file); the case
+  stays open with no action use and HEAD unchanged;
+- not ready, and a staged integration edit refreshed into staleness, are
+  refused with no pin left;
+- a staged edit after preparation reports candidate_changed;
+- deleted evidence objects refuse pinning;
+- expiry is reported, and a zero lifetime is rejected;
+- an exact retry replays with one preparation and one pin; another request is
+  a conflict;
+- a new commit reports external_state_changed;
+- a reset after preparation reports reset and selection_changed;
+- a reset landing between pinning and recording, from a racing ledger, makes
+  the preparation not_ready, records nothing and releases its pin;
+- cancellation releases pins, replays exactly and blocks re-preparation of the
+  action; an unknown action is refused;
+- a real policy revision (removing the review waiver) reports policy_changed.
+
+`tools/check_architecture.py`, `tools/validate_bundle.py` and
+`git diff --check` exited 0.
+
+Limits
+
+Consumption by observation and finalization is 11.03 onward. Expiry uses
+whole seconds. Only one platform was executed. No acceptance criterion was
+weakened.
+<!-- /task-completion: 11.02 cycle=d74144e1e164482ba35c0856643b8994 d4f856f1a79f8d24301d0c8aaff9ea4edab6ec2e0904936fde1d1533bd337fb1 -->
+

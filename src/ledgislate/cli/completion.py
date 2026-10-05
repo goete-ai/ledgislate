@@ -36,10 +36,15 @@ OPTIONS: dict[str, tuple[str, ...]] = {
     "status": _CASE + ("--gate", "--not-ready"),
     "history": _CASE + ("--gate",) + _PAGE + ("--kind",),
     "evidence": _CASE + ("--gate",) + _PAGE + ("--availability", "--capture"),
+    "action.prepare": _CASE + ("--action", "--path", "--include", "--kind", "--ttl",
+                               "--request-id"),
+    "action.verify": _CASE + ("--action", "--path", "--include"),
+    "action.cancel": _CASE + ("--action", "--reason", "--request-id"),
     "action.uses": ("--action",),
     "completion": (),
 }
-SUBCOMMANDS = {"attempt": ("start", "finish"), "rules": ("test",), "action": ("uses",)}
+SUBCOMMANDS = {"attempt": ("start", "finish"), "rules": ("test",),
+               "action": ("prepare", "verify", "cancel", "uses")}
 FLAGS = frozenset({"--json", "--allow-inside-source", "--no-select", "--archived", "--edit",
                    "--all", "--dry-run", "--not-ready"})
 PATHS = frozenset({"--state-root", "--source-root", "--repository", "--index", "--catalogue",

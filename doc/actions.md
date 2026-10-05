@@ -124,3 +124,46 @@ kind:
 
 A result of the wrong kind is refused. Durable storage of action records and
 the adapters that produce verified observations come later, in 11.02 onward.
+
+## Implemented preparation
+
+Task 11.02 adds `ledgislate.domain.preparations` and three CLI commands.
+
+`action prepare --action ID [--kind K] [--ttl SECONDS]` works through these
+steps, without holding a lock across them:
+
+1. Capture the current candidate, and the repository's HEAD commit and ref as
+   the expected external state.
+2. Pin the evidence behind every selected result with a storage hold that
+   expires with the preparation (600 seconds by default). Evidence that cannot
+   be read is `not_ready`.
+3. In one transaction, refresh the case if the candidate changed, reassess
+   readiness with current evidence availability, and record a `Preparation`.
+   The preparation holds the intent (11.01), the case revision, every gate's
+   epoch, the candidate content, the pins and the expiry.
+
+A failed preparation releases its pin. An exact retry replays. Another request
+for the same action ID is a conflict. Preparation never executes the action,
+closes the case or records an action use.
+
+`action verify --action ID` captures the candidate and HEAD again. It exits 0
+when the preparation is still usable, and otherwise exits 1 with every
+problem code:
+
+| Code | Meaning |
+|---|---|
+| `cancelled`, `consumed` | the preparation is no longer active |
+| `expired` | its lifetime has passed |
+| `case_<state>` | the case is no longer open |
+| `reset` | a gate's epoch changed |
+| `selection_changed` | the selected results differ |
+| `policy_changed` | the frozen policy was revised |
+| `candidate_changed` | the captured or current candidate differs (stale input) |
+| `external_state_changed` | HEAD or its ref moved (ref drift) |
+| `revision_changed` | any other recorded change to the case |
+
+Expiry is checked against the clock rather than stored.
+
+`action cancel --action ID --reason TEXT` records the cancellation and
+releases the pins. Consuming a preparation by observing and finalizing an
+action comes later, in 11.03 onward.

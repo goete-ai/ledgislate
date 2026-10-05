@@ -58,6 +58,18 @@ class Ledger(Protocol):
         A damaged record reports `corrupt` and an unknown one `missing`; neither raises.
         """
 
+    def now(self) -> int:
+        """The current time in whole seconds since the epoch."""
+
+    def head(self, path: str) -> dict:
+        """The repository's HEAD: kind, ref and commit."""
+
+    def pin(self, root: object, request: str, captures: tuple[str, ...], expires: int) -> str:
+        """Keep the named evidence until `expires`; NotReady if any is missing. Returns a token."""
+
+    def unpin(self, root: object, token: str) -> None:
+        """Release a pin; releasing an absent pin is fine."""
+
     def edit_message(self, root: object, editor: str, request: str,
                      header: str) -> tuple[str, object]:
         """Run the named editor on the retained draft for `request`; (text, draft)."""
