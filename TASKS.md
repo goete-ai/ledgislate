@@ -983,7 +983,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-g11-1"></a>
 
-- [ ] **G11.1 — Accept recoverable action finalization**
+- [x] **G11.1 — Accept recoverable action finalization**
 
 <!-- task: {"requires": ["07.05"], "after": [], "priority": 129, "unit": null} -->
 

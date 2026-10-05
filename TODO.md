@@ -9,10 +9,10 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 66.
+**Remaining required tasks:** 65.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 136 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 66.
+**Planned pending tasks:** 65.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
@@ -114,9 +114,9 @@ No remaining items.
 
 ### actions — Recoverable action handoff and ledger finalization
 
-5/6 complete.
+6/6 complete.
 
-- [G11.1](TASKS.md#todo-g11-1) — Accept recoverable action finalization
+No remaining items.
 
 ### git-commit — Commit and amend qualification
 

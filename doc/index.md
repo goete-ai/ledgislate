@@ -21,6 +21,7 @@ Start with pitch, vision, glossary and architecture. Read reset, invalidation an
 - [Evidence sequence gate](evidence-gate.md)
 - [Proposed CLI](cli.md)
 - [CLI sequence gate](cli-gate.md)
+- [Actions sequence gate](actions-gate.md)
 - [Configuration and precedence](configuration.md)
 - [Starting architectural decisions](decisions.md)
 - [Dependency and certification graphs](dependency-graphs.md)

@@ -558,6 +558,11 @@ Task 07.05 adds `test_reset_actions`:
 - closed cases refusing in-place reset and refresh through the CLI and
   batches, with a successor case taking the challenge.
 
+G11.1 adds `test_actions_gate` ([actions gate](actions-gate.md)): real
+processes, killed or with a closed stdout, around a local artifact
+publication and a Git commit, with exactly-once consumption. Gate tests share
+`tests/gate_processes.py`.
+
 ## Where evidence lives
 
 Since task 21.01, focused harness runs are written outside the checkout and

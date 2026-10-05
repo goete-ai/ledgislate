@@ -4978,3 +4978,69 @@ Limits
 Only one platform was executed. No acceptance criterion was weakened.
 <!-- /task-completion: 07.05 cycle=0a15327db58d48249c8e0981426627a3 3266f8917cb442d19bec6e09b0c3664a5bc716758ba9a267e3e12ca02e2e044f -->
 
+<a id="todo-g11-1"></a>
+## G11.1 — Accept recoverable action finalization
+
+### Completion recorded 2026-10-05T05:12:02+00:00
+
+Canonical task: [G11.1](TASKS.md#todo-g11-1). Recorded at HEAD `2275f8ab9f67ab1e153dd8de5812b49d47ea6779`.
+
+<!-- task-completion: G11.1 cycle=e0b42c29a2df42ffa4e5e5f0af2a5a4b 437de15675bdde139693e2ffb205326ffdae8fb128f3727f3ab455222577f33d -->
+Accepted G11.1 — Accept recoverable action finalization.
+
+Members 11.01–11.05 and the required 07.05 are complete, each with its own
+recorded evidence. This gate adds tests/test_actions_gate.py and
+doc/actions-gate.md, with shared process helpers in tests/gate_processes.py.
+Every step runs as a real `python -m ledgislate` process outside the
+repository and the state root. Faults are real process deaths (os._exit)
+before or after a transaction, and a closed stdout pipe.
+
+Real local artifact action:
+- prepared against the qualified file; not_performed before the copy;
+  ambiguous after a partial copy;
+- after the copy is completed, the observing process dies before recording,
+  and the diagnosis becomes external_succeeded_ledger_pending with "do not
+  perform it again";
+- reconciliation finalizes once, linking exactly the prepared results and
+  releasing the pins; a second reconciliation changes nothing; `action uses`
+  finds one use.
+
+Git observation:
+- the observing process dies after recording, giving diagnosis observed;
+- finalize publishes with its stdout closed (exit 4, published), and the
+  retry replays the same links;
+- a late hook keeps the original judgment, and HEAD is untouched;
+- in a successor case, a commit that is not the qualified tree is ambiguous,
+  stays unresolved through reconciliation and cannot be finalized.
+
+Evidence (recorded in the self-hosted store under task G11.1)
+
+macos-host-a, CPython 3.14.5, Git 2.54.0.
+- attempt-001 reported two "missing" IDs: my scratch expected-ID generator
+  resolved the gate's `Processes` base to an unrelated class of that name.
+  All 86 executed tests passed. The generator now resolves bases through
+  each module's imports.
+- attempt-002: `tools/run_checks.py` over test_actions_gate,
+  test_action_states, test_action_preparation, test_action_observation,
+  test_action_reconcile, test_action_conformance, test_reset_actions,
+  test_domain_actions, test_cli_envelopes, test_qualification_gate and the
+  architecture command. It exited 0; all 86 expected methods passed (2 new
+  gate rows), none were missing or unexpected, and inputs and tracker files
+  were unchanged. Report SHA-256:
+  5dc740eddd09b8c4c6a724ea88fe8fc12f96a901e8356e5866104607430a63a8.
+
+Reused focused evidence that still applies, re-executed in this run:
+- the 11.01 transition model;
+- 11.02 expiry, drift and pins;
+- 11.03 verified observation and finalization;
+- 11.04 kills around each step and competing reconciliation;
+- the 11.05 conformance harness for both kinds, including adapter crashes;
+- 07.05 resets and policy revisions meeting actions.
+
+Unexecuted rows (not passes)
+
+Only macOS was executed; nothing is inferred for other platforms. The gate
+ran from source; the installed-package mode was exercised for the CLI in
+G08.1 and the API in 09.01, not repeated here. No later sequence is claimed.
+<!-- /task-completion: G11.1 cycle=e0b42c29a2df42ffa4e5e5f0af2a5a4b 437de15675bdde139693e2ffb205326ffdae8fb128f3727f3ab455222577f33d -->
+
