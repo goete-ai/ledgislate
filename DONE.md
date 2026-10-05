@@ -4823,3 +4823,78 @@ for reclamation. Only one platform was executed. No acceptance criterion was
 weakened.
 <!-- /task-completion: 09.03 cycle=e9a86192823241da9b268f0e57f309fe 48ebf5d44849db043e6ea9c4af92a8d7d1005e634fe197ac97f15f001fe66b2b -->
 
+<a id="todo-07-04"></a>
+## 07.04 — Compose resets with batches and enforce anti-laundering semantics
+
+### Completion recorded 2026-10-05T05:03:25+00:00
+
+Canonical task: [07.04](TASKS.md#todo-07-04). Recorded at HEAD `404ce9e4e613d11d51ed4ac8b8213627db9b5b66`.
+
+<!-- task-completion: 07.04 cycle=6ea87b4bcb4a43158bca957aff228eb5 66542528c3462d99ce4e92fb1ec348e07b3a363b1d06083d8b3b51723ef98343 -->
+Implemented 07.04 — Compose resets with batches and enforce anti-laundering semantics.
+
+Implementation
+
+The batch protocol (services/batches.py) applies resets and results in
+written order inside one publication. A reset raises the named gates' epochs
+for every later operation in the request, and previews list every epoch
+change. Additions:
+- a `finish` operation for existing tickets;
+- an optional `import` (run, epoch) on `record`.
+
+Three anti-laundering rules:
+- A ticket issued for an older epoch cannot finish, whether the reset came
+  earlier in the same request or was published concurrently; a fresh ticket
+  is required.
+- After a reset of a gate in the same request, no result may reuse evidence
+  captures that backed that gate's pre-reset results, so a reset cannot
+  relabel the old run as new.
+- An imported run must claim the gate's current epoch at that point.
+
+Replays rebuild finish effects like record effects. api.v1 gained
+`Batch.finish(...)` and `record(imported_run=, imported_epoch=)`. Documented
+in doc/reset.md (resets in batches), doc/scripting.md and doc/testing.md.
+R11 gained a delivered reference.
+
+Evidence (recorded in the self-hosted store under task 07.04)
+
+macos-host-a, CPython 3.14.5. My first harness invocation named a
+nonexistent module, so the harness never started; that empty run directory
+was removed. attempt-001: `tools/run_checks.py` over test_reset_batches,
+test_reset_epochs, test_reset_propagation, test_reset_proposals,
+test_batch_validation, test_batch_requests, test_api_v1,
+test_architecture_requirements, test_cli_envelopes, test_bootstrap and the
+architecture command. It exited 0; all 90 expected methods passed (5 new),
+none were missing or unexpected, and inputs and tracker files were
+unchanged. Report SHA-256:
+293029711301311c2a6bb24598067036f6b27771a097d2acb634a652dfb1ad0c.
+
+Rows:
+- a two-gate reset with fresh file evidence: the preview enumerates both
+  0->1 changes, both results at epoch 1, and a ready case; the apply's
+  receipt equals the preview;
+- reset-then-record reusing the pre-reset capture is refused ("cannot
+  relabel") in preview and apply with the revision unchanged; an import
+  claiming epoch 0 after the reset is refused; re-attaching the same capture
+  without a reset in the request is accepted;
+- a ticket started before a reset is refused in the same request and after a
+  concurrently published reset; a fresh ticket finishes at epoch 1 and the
+  case is ready;
+- a reset plus a record plus an unknown-ticket finish publishes nothing
+  (same revision and epochs);
+- a KeyboardInterrupt before publication leaves nothing; a crash at the
+  transaction checkpoint, after the intent was durable, leaves nothing
+  visible; retrying the identical request resumes once (epoch 1, ready, two
+  unit results) and then replays with identical effects.
+
+`tools/check_architecture.py`, `tools/validate_bundle.py` and
+`git diff --check` exited 0.
+
+Limits
+
+The relabelling rule applies within one request, as scoped. Across requests,
+re-attached evidence keeps its own manual-assertion provenance. Policy and
+action integration is 07.05. Only one platform was executed. No acceptance
+criterion was weakened.
+<!-- /task-completion: 07.04 cycle=6ea87b4bcb4a43158bca957aff228eb5 66542528c3462d99ce4e92fb1ec348e07b3a363b1d06083d8b3b51723ef98343 -->
+

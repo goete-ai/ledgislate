@@ -536,6 +536,16 @@ Task 09.03 adds `test_batch_validation`:
 - explicit pinned staging used by a JSON request;
 - a preview that is no reservation.
 
+Task 07.04 adds `test_reset_batches`:
+- a valid multi-gate reset with fresh results and a fully enumerated preview;
+- relabelling of pre-reset evidence and stale imported epochs refused;
+- pre-reset tickets refused, whether the reset was in the same request or
+  concurrent, while fresh tickets succeed;
+- a mixed invalid batch publishing nothing;
+- cancellation before publication;
+- a crash after the intent was durable, resumed exactly once by retrying the
+  identical request.
+
 ## Where evidence lives
 
 Since task 21.01, focused harness runs are written outside the checkout and

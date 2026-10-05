@@ -127,3 +127,23 @@ run/import; integration-only reset; consumed-result diamonds; reset plus stale
 completion in one batch; policy population races; exact content revert; rewrite
 mapping; prepared-action invalidation; overlap with Git success; and closed-case
 refusal. Preserve original results byte-for-byte in all cases.
+
+## Resets in batches
+
+Task 07.04 composes resets with results in the batch protocol
+([scripting](scripting.md)). Operations apply in the order written. A reset
+raises each named gate's epoch, and later operations in the same request see
+the new epoch. The preview lists every epoch change, and all effects publish
+together; an interrupted publication is resumed by retrying the identical
+request. Fresh results are not imported history, and three rules keep it
+that way:
+
+- A `finish` of a ticket issued before a reset is refused, whether the reset
+  came earlier in the same request or was published by someone else. A fresh
+  ticket and a new run are required.
+- A result recorded after a reset of that gate in the same request may not
+  reuse evidence that backed the gate's pre-reset results, so a reset cannot
+  relabel the old run as new. Outside such a request, re-attaching evidence
+  is an ordinary manual assertion with its own provenance.
+- A recorded result that imports a run (`"import": {"run", "epoch"}`) must
+  claim the gate's current epoch at that point in the request.

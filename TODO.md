@@ -9,26 +9,26 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 68.
+**Remaining required tasks:** 67.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 136 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 68.
+**Planned pending tasks:** 67.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [07.04](TASKS.md#todo-07-04) — Compose resets with batches and enforce anti-laundering semantics (ready now).
-2. [07.05](TASKS.md#todo-07-05) — Integrate reset with policy revisions and action preparation (after earlier forecast work).
-3. [G07.1](TASKS.md#todo-g07-1) — Accept manual reset and stale-result barriers (after earlier forecast work).
-4. [09.04](TASKS.md#todo-09-04) — Implement granular revision checks and retry receipts for bulk changes (ready now).
-5. [09.05](TASKS.md#todo-09-05) — Ship temporary Python and language-neutral bulk workflow examples (after earlier forecast work).
-6. [09.06](TASKS.md#todo-09-06) — Qualify API and CLI semantic equivalence (after earlier forecast work).
-7. [G09.1](TASKS.md#todo-g09-1) — Accept the first-class bulk scripting interface (after earlier forecast work).
-8. [10.01](TASKS.md#todo-10-01) — Run explicit argv commands against captured candidates (ready now).
-9. [10.02](TASKS.md#todo-10-02) — Capture processes, output, cancellation and incomplete runs honestly (after earlier forecast work).
-10. [22.01](TASKS.md#todo-22-01) — Record gate weights, preferably measured from Ledgislate-run executions (after earlier forecast work).
+1. [07.05](TASKS.md#todo-07-05) — Integrate reset with policy revisions and action preparation (ready now).
+2. [G07.1](TASKS.md#todo-g07-1) — Accept manual reset and stale-result barriers (after earlier forecast work).
+3. [09.04](TASKS.md#todo-09-04) — Implement granular revision checks and retry receipts for bulk changes (ready now).
+4. [09.05](TASKS.md#todo-09-05) — Ship temporary Python and language-neutral bulk workflow examples (after earlier forecast work).
+5. [09.06](TASKS.md#todo-09-06) — Qualify API and CLI semantic equivalence (after earlier forecast work).
+6. [G09.1](TASKS.md#todo-g09-1) — Accept the first-class bulk scripting interface (after earlier forecast work).
+7. [10.01](TASKS.md#todo-10-01) — Run explicit argv commands against captured candidates (ready now).
+8. [10.02](TASKS.md#todo-10-02) — Capture processes, output, cancellation and incomplete runs honestly (after earlier forecast work).
+9. [22.01](TASKS.md#todo-22-01) — Record gate weights, preferably measured from Ledgislate-run executions (after earlier forecast work).
+10. [22.02](TASKS.md#todo-22-02) — Support policies with a maximum gate weight (after earlier forecast work).
 
 ## Deferrals
 
@@ -82,9 +82,8 @@ No remaining items.
 
 ### reset — Explicit resets, epoch barriers and in-flight safety
 
-3/6 complete.
+4/6 complete.
 
-- [07.04](TASKS.md#todo-07-04) — Compose resets with batches and enforce anti-laundering semantics
 - [07.05](TASKS.md#todo-07-05) — Integrate reset with policy revisions and action preparation
 - [G07.1](TASKS.md#todo-g07-1) — Accept manual reset and stale-result barriers
 

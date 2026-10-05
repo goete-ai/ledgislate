@@ -57,7 +57,9 @@ its inspected revision) and an ordered, nonempty `operations` list.
 - `reset` takes `qualification`, `gates` and `reason`, plus optional
   `expected_epochs`.
 - `record` takes `qualification`, `gate` and `outcome`, plus optional
-  `evidence` (captures with their kind) and `actor`.
+  `evidence` (captures with their kind) and `actor`. Task 07.04 adds an
+  optional `import` and a `finish` operation for existing tickets; see
+  [reset](reset.md#resets-in-batches).
 
 Parsing rejects:
 - duplicate keys, unknown fields at any level, and missing fields;

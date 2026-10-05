@@ -272,6 +272,10 @@
         {
           "id": "tests/test_domain_contracts.py::DomainContracts.test_late_result_cannot_clear_reset_epoch",
           "scope": "Pure late-result barrier; process and batch integration remain planned"
+        },
+        {
+          "id": "tests/test_reset_batches.py::ResetBatches.test_pre_reset_ticket_cannot_clear_the_new_epoch",
+          "scope": "Batch composition: same-batch and concurrent resets refuse pre-reset tickets, relabelled evidence and stale imported epochs"
         }
       ]
     },

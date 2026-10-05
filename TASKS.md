@@ -1049,7 +1049,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-07-04"></a>
 
-- [ ] **07.04 — Compose resets with batches and enforce anti-laundering semantics**
+- [x] **07.04 — Compose resets with batches and enforce anti-laundering semantics**
 
 <!-- task: {"requires": ["07.03", "09.03"], "after": [], "priority": 80, "unit": null} -->
 

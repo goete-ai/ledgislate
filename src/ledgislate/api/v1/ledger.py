@@ -285,23 +285,38 @@ class Batch:
             row["expected_epochs"] = dict(expected_epochs)
         return self._add(row)
 
+    def finish(self, *, qualification: str, ticket: str, outcome: str, evidence=(),
+               files=(), messages=(), actor: str = "script") -> "Batch":
+        """Finish an existing ticket; refused if a reset moved its gate to a new epoch."""
+        return self._add({"op": "finish", "qualification": qualification, "ticket": ticket,
+                          "outcome": outcome, "actor": actor,
+                          "evidence": self._evidence(evidence, files, messages)})
+
+    @staticmethod
+    def _evidence(evidence, files, messages) -> list:
+        handles = tuple(evidence)
+        if any(not isinstance(h, EvidenceHandle) for h in handles):
+            raise InvalidRequest("evidence is given as EvidenceHandle values")
+        return ([{"capture": h.capture, "kind": h.kind, "availability": h.availability}
+                 for h in handles] + [{"file": os.fspath(path)} for path in files]
+                + [{"message": text} for text in messages])
+
     def record(self, *, qualification: str, gate: str, outcome: str,
-               evidence=(), files=(), messages=(), actor: str = "script") -> "Batch":
+               evidence=(), files=(), messages=(), actor: str = "script",
+               imported_run: str | None = None, imported_epoch: int | None = None
+               ) -> "Batch":
         """Record an outcome with staged handles, or files and messages captured at apply.
 
         Files and messages are read and hashed by `preview` and captured, outside
         the publication lock, by `apply`; changed bytes conflict with a reviewed
         preview's fingerprint.
         """
-        handles = tuple(evidence)
-        if any(not isinstance(h, EvidenceHandle) for h in handles):
-            raise InvalidRequest("evidence is given as EvidenceHandle values")
-        items = [{"capture": h.capture, "kind": h.kind, "availability": h.availability}
-                 for h in handles]
-        items += [{"file": os.fspath(path)} for path in files]
-        items += [{"message": text} for text in messages]
-        return self._add({"op": "record", "qualification": qualification, "gate": gate,
-                          "outcome": outcome, "actor": actor, "evidence": items})
+        row = {"op": "record", "qualification": qualification, "gate": gate,
+               "outcome": outcome, "actor": actor,
+               "evidence": self._evidence(evidence, files, messages)}
+        if imported_run is not None or imported_epoch is not None:
+            row["import"] = {"run": imported_run, "epoch": imported_epoch}
+        return self._add(row)
 
     def _add(self, row: dict) -> "Batch":
         """Validate the request so far through the protocol parser before keeping `row`."""

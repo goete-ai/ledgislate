@@ -42,7 +42,9 @@ EVIDENCE_KINDS = ("message", "file", "directory")
 _FIELDS = {
     "request": ({"schema", "request_id", "expected", "operations"}, set()),
     "reset": ({"op", "qualification", "gates", "reason"}, {"expected_epochs"}),
-    "record": ({"op", "qualification", "gate", "outcome"}, {"evidence", "actor"}),
+    "record": ({"op", "qualification", "gate", "outcome"}, {"evidence", "actor", "import"}),
+    "finish": ({"op", "qualification", "ticket", "outcome"}, {"evidence", "actor"}),
+    "import": ({"run", "epoch"}, set()),
     "evidence": ({"capture", "kind"}, {"availability"}),
     "file": ({"file"}, set()),
     "message": ({"message"}, set()),
@@ -148,8 +150,8 @@ def parse_request(raw: bytes) -> BatchRequest:
     touched = set()
     for index, raw_op in enumerate(data["operations"]):
         where = f"operations[{index}]"
-        if type(raw_op) is not dict or raw_op.get("op") not in ("reset", "record"):
-            raise InvalidRequest(f"{where}.op is 'reset' or 'record'")
+        if type(raw_op) is not dict or raw_op.get("op") not in ("reset", "record", "finish"):
+            raise InvalidRequest(f"{where}.op is 'reset', 'record' or 'finish'")
         op = _fields(raw_op, raw_op["op"], where)
         qualification = str(parse_id(_text(op["qualification"], f"{where}.qualification"),
                                      "qualification"))
@@ -194,9 +196,21 @@ def parse_request(raw: bytes) -> BatchRequest:
             named = [r[1] for r in refs if r[0] != "message"]
             if len(set(named)) != len(named):
                 raise InvalidRequest(f"{where}.evidence names a capture or file twice")
-            fields = (("gate", _gate(op["gate"], f"{where}.gate")), ("outcome", op["outcome"]),
+            common = (("outcome", op["outcome"]),
                       ("actor", _text(op.get("actor", "script"), f"{where}.actor")),
                       ("evidence", tuple(refs)))
+            if op["op"] == "finish":
+                ticket = str(parse_id(_text(op["ticket"], f"{where}.ticket"), "ticket"))
+                fields = (("ticket", ticket),) + common
+            else:
+                imported = None
+                if "import" in op:
+                    item = _fields(op["import"], "import", f"{where}.import")
+                    if type(item["epoch"]) is not int or item["epoch"] < 0:
+                        raise InvalidRequest(f"{where}.import.epoch is a nonnegative integer")
+                    imported = (_text(item["run"], f"{where}.import.run"), item["epoch"])
+                fields = (("gate", _gate(op["gate"], f"{where}.gate")),) + common + (
+                    ("import", imported),)
         operations.append(Operation(op["op"], qualification, fields))
     named = {name for name, _ in expected}
     if touched - named:
@@ -217,10 +231,16 @@ def to_json(request: BatchRequest) -> dict:
                    "reason": f["reason"]}
             if f["expected_epochs"]:
                 row["expected_epochs"] = dict(f["expected_epochs"])
+        elif op.kind == "finish":
+            row = {"op": "finish", "qualification": op.qualification, "ticket": f["ticket"],
+                   "outcome": f["outcome"], "actor": f["actor"],
+                   "evidence": [_evidence_json(item) for item in f["evidence"]]}
         else:
             row = {"op": "record", "qualification": op.qualification, "gate": f["gate"],
                    "outcome": f["outcome"], "actor": f["actor"],
                    "evidence": [_evidence_json(item) for item in f["evidence"]]}
+            if f["import"] is not None:
+                row["import"] = {"run": f["import"][0], "epoch": f["import"][1]}
         operations.append(row)
     return {"schema": SCHEMA, "request_id": request.request_id,
             "expected": dict(request.expected), "operations": operations}
@@ -257,6 +277,7 @@ def change_for(request: BatchRequest, effects: list, evidence: dict | None = Non
 
     def change(book):
         effects.clear()
+        reset_in_batch: dict[tuple[str, str], set[str]] = {}
         for name, revision in request.expected:
             actual = book.get(parse_id(name, "qualification")).qualification.revision
             if actual != revision:
@@ -270,28 +291,62 @@ def change_for(request: BatchRequest, effects: list, evidence: dict | None = Non
                     if current.get(gate) != epoch:
                         raise Conflict(f"gate {gate} is at epoch {current.get(gate)}, not {epoch}")
                 preview = preview_reset(book, case_id, fields["gates"], reason=fields["reason"])
+                case = book.get(case_id)
+                for gate in fields["gates"]:
+                    earlier = {r.id for r in case.qualification.results if r.gate_id == gate}
+                    reset_in_batch.setdefault((op.qualification, gate), set()).update(
+                        item.capture for row in case.evidence if row.result_id in earlier
+                        for item in row.evidence)
                 book = apply_reset(book, case_id, preview, reason=fields["reason"],
                                    request_id=f"{request.request_id}#{index}")
                 effects.append(Effect("reset", op.qualification, tuple(
                     (gate, f"{old}->{new}") for gate, old, new in preview.targets)))
             else:
                 digest = _derived(request, index)
-                ticket = TypedID("ticket", digest[:32])
-                book = issue_ticket(book, case_id, fields["gate"], ticket_id=ticket,
-                                    request=digest)[0]
+                case = book.get(case_id)
+                if op.kind == "finish":
+                    ticket = parse_id(fields["ticket"], "ticket")
+                    issued = next((t for t in case.tickets if t.id == ticket), None)
+                    if issued is None:
+                        raise InvalidRequest(f"unknown ticket {ticket} for this case")
+                    gate = issued.gate
+                    epoch_now = next(g.epoch for g in case.qualification.gates if g.id == gate)
+                    if issued.epoch != epoch_now:
+                        # Anti-laundering: a pre-reset attempt never clears the new epoch.
+                        raise Conflict(f"ticket {ticket} was issued for epoch {issued.epoch} of "
+                                       f"{gate}, which is now at epoch {epoch_now}; issue a "
+                                       "fresh ticket and run the check again")
+                else:
+                    gate = fields["gate"]
+                    ticket = TypedID("ticket", digest[:32])
+                    book = issue_ticket(book, case_id, gate, ticket_id=ticket,
+                                        request=digest)[0]
                 result_id = f"result:{digest[:32]}"
                 pairs = resolved.get(index)
                 if pairs is None:
                     pairs = tuple((EvidenceRef(item[1], item[2], item[3]), "")
                                   for item in fields["evidence"])
+                key = (op.qualification, gate)
+                stale = reset_in_batch.get(key, set()) & {ref.capture for ref, _ in pairs}
+                if stale:
+                    raise Conflict(f"evidence {sorted(stale)[0]} supported a result of {gate} "
+                                   "before this request reset it; a reset cannot relabel an "
+                                   "earlier run as new")
+                epoch = next(t.epoch for t in book.get(case_id).tickets if t.id == ticket)
+                imported = fields.get("import")
+                if imported is not None and imported[1] != epoch:
+                    raise Conflict(f"the imported run claims epoch {imported[1]} of {gate}, "
+                                   f"which is at epoch {epoch}")
+                origin = (origin_from_request({"kind": "imported_report", "actor": fields["actor"],
+                                               "run": imported[0], "epoch": imported[1]})
+                          if imported is not None else
+                          origin_from_request({"kind": "manual_assertion",
+                                               "actor": fields["actor"]}))
                 book = record_result(book, case_id, ticket, result_id=result_id,
                                      outcome=fields["outcome"],
-                                     evidence=tuple(ref for ref, _ in pairs),
-                                     origin=origin_from_request({"kind": "manual_assertion",
-                                                                 "actor": fields["actor"]}))
-                epoch = next(t.epoch for t in book.get(case_id).tickets if t.id == ticket)
-                effects.append(Effect("record", op.qualification, (
-                    ("gate", fields["gate"]), ("outcome", fields["outcome"]),
+                                     evidence=tuple(ref for ref, _ in pairs), origin=origin)
+                effects.append(Effect(op.kind, op.qualification, (
+                    ("gate", gate), ("outcome", fields["outcome"]),
                     ("result", result_id), ("epoch", str(epoch)),
                     ("evidence", ",".join(d for _, d in pairs)))))
         return book
@@ -322,14 +377,14 @@ def recorded_effects(request: BatchRequest, book, ledger, root) -> tuple[Effect,
             row = next((r for r in case.evidence if r.result_id == result_id), None)
             digests = [ledger.evidence_object(root, item.capture)
                        for item in (row.evidence if row else ())]
-            effects.append(Effect("record", op.qualification, (
+            effects.append(Effect(op.kind, op.qualification, (
                 ("gate", result.gate_id), ("outcome", result.outcome), ("result", result.id),
                 ("epoch", str(result.epoch)), ("evidence", ",".join(digests)))))
     return tuple(effects)
 
 
 def _captures(request: BatchRequest) -> tuple[str, ...]:
-    return tuple(item[1] for op in request.operations if op.kind == "record"
+    return tuple(item[1] for op in request.operations if op.kind in ("record", "finish")
                  for item in dict(op.fields)["evidence"] if item[0] == "capture")
 
 
@@ -351,7 +406,7 @@ def _resolve(ledger, root, request: BatchRequest, *, capture: bool) -> dict:
     """Resolve inline evidence: hash it (preview) or capture it (apply), outside any lock."""
     resolved = {}
     for index, op in enumerate(request.operations):
-        if op.kind != "record":
+        if op.kind not in ("record", "finish"):
             continue
         pairs = []
         for item in dict(op.fields)["evidence"]:
@@ -408,7 +463,7 @@ def apply(ledger, root, request: BatchRequest, *, expected_preview: str | None =
     """
     book = ledger.load_cases(root)
     replay = any(r.id == f"result:{_derived(request, i)[:32]}"
-                 for i, op in enumerate(request.operations) if op.kind == "record"
+                 for i, op in enumerate(request.operations) if op.kind in ("record", "finish")
                  for case in book.cases for r in case.qualification.results)
     _check_references(ledger, root, request)
     resolved = {} if replay else _resolve(ledger, root, request, capture=True)
