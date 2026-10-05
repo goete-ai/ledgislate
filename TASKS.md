@@ -1065,7 +1065,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-07-05"></a>
 
-- [ ] **07.05 — Integrate reset with policy revisions and action preparation**
+- [x] **07.05 — Integrate reset with policy revisions and action preparation**
 
 <!-- task: {"requires": ["07.04", "11.03"], "after": [], "priority": 80, "unit": null} -->
 

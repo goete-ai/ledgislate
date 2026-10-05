@@ -546,6 +546,18 @@ Task 07.04 adds `test_reset_batches`:
 - a crash after the intent was durable, resumed exactly once by retrying the
   identical request.
 
+Task 07.05 adds `test_reset_actions`:
+- resets before and after preparation;
+- a reset published while the adapter verifies, leaving the observation
+  unqualified;
+- a reset after observation keeping the ordered finalization and its exact
+  retries;
+- a policy narrowing needing its exact acceptance and invalidating the
+  preparation;
+- an acceptance change staling results;
+- closed cases refusing in-place reset and refresh through the CLI and
+  batches, with a successor case taking the challenge.
+
 ## Where evidence lives
 
 Since task 21.01, focused harness runs are written outside the checkout and

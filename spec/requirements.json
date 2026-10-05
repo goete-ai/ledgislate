@@ -418,6 +418,10 @@
         {
           "id": "tests/test_policy_revisions.py::PolicyRefreshes.test_removing_a_required_gate_needs_the_exact_scope_decision",
           "scope": "Pure frozen revisions, stale old-contract results and exact scope decisions; stored receipts and reset composition remain planned"
+        },
+        {
+          "id": "tests/test_reset_actions.py::ResetActions.test_policy_narrowing_needs_an_exact_decision",
+          "scope": "CLI policy refresh with dry run, expected revision/policy and exact narrowing acceptance; preparation invalidation"
         }
       ]
     },

@@ -4898,3 +4898,83 @@ action integration is 07.05. Only one platform was executed. No acceptance
 criterion was weakened.
 <!-- /task-completion: 07.04 cycle=6ea87b4bcb4a43158bca957aff228eb5 66542528c3462d99ce4e92fb1ec348e07b3a363b1d06083d8b3b51723ef98343 -->
 
+<a id="todo-07-05"></a>
+## 07.05 — Integrate reset with policy revisions and action preparation
+
+### Completion recorded 2026-10-05T05:07:47+00:00
+
+Canonical task: [07.05](TASKS.md#todo-07-05). Recorded at HEAD `6099ec0eef028704cae99fd13ac1e1f4a755aafe`.
+
+<!-- task-completion: 07.05 cycle=0a15327db58d48249c8e0981426627a3 3266f8917cb442d19bec6e09b0c3664a5bc716758ba9a267e3e12ca02e2e044f -->
+Implemented 07.05 — Integrate reset with policy revisions and action preparation.
+
+Implementation
+
+`ledgislate policy refresh` runs the domain refresh (01.04) and
+services.policy:
+- `--dry-run` lists the change kind, added, removed and recertified gates,
+  narrowings, and the expected revision and policy;
+- applying requires `--expect-revision` and `--expect-policy`, and every
+  narrowing named exactly with `--accept-narrowing KIND:SUBJECT`. A missing
+  or extra acceptance conflicts.
+
+The refreshed qualification is published through the case transaction.
+Results under a changed contract stay recorded but become stale, and an
+unconsumed preparation reports policy_changed.
+
+`begin --successor-of QUAL` opens a new case in the same context that records
+its origin. That is how a finalized qualification is challenged; a closed case
+keeps refusing in-place resets and refreshes through the CLI and batches, and
+its action uses are untouched.
+
+Earlier tasks already supplied the remaining integration, which these tests
+now exercise together:
+- resets invalidate unconsumed preparations (11.02 problems);
+- an observation after or overlapping a reset is observed-unqualified
+  (11.03);
+- finalization ordered before a later reset links the prepared results.
+
+Completion metadata, help, capability lists and the envelope test were
+updated. Documented in doc/reset.md, doc/cli.md and doc/testing.md. R16
+gained a delivered reference.
+
+Evidence (recorded in the self-hosted store under task 07.05)
+
+macos-host-a, CPython 3.14.5, Git 2.54.0. attempt-001:
+`tools/run_checks.py` over test_reset_actions, test_reset_batches,
+test_reset_proposals, test_policy_revisions, test_action_observation,
+test_action_preparation, test_action_reconcile, test_cli_envelopes,
+test_cli_input, test_bootstrap, test_foundations_integration,
+test_architecture_requirements and the architecture command. It exited 0;
+all 144 expected methods passed (6 new), none were missing or unexpected,
+and inputs and tracker files were unchanged. Report SHA-256:
+42b88c41a6178a157db3ecf9e23d3c940c4df05155ec48ae9d7273d5d0fff172.
+
+Rows, against a real repository:
+- reset before prepare: preparation is not_ready; reset after prepare:
+  verify reports reset, the later commit is observed-unqualified and
+  unfinalizable, and HEAD keeps the commit;
+- a reset published from inside the Git adapter's verification makes that
+  observation unqualified with reset;
+- reset after observation: finalization succeeds with the prepared links, an
+  exact retry replays, and another request reports the original receipt;
+- removing review/diff from the profile: the dry run names
+  gate_removed:review/diff; applying with no acceptance or with the wrong one
+  conflicts, applying without the expected values is invalid, and the exact
+  acceptance applies; verify then reports policy_changed and check covers
+  two gates;
+- changing test/unit's acceptance prose: semantic, recertify test/unit, no
+  narrowing, and test/unit becomes stale;
+- after finalization, reset, policy refresh and a batch reset are refused;
+  `begin --successor-of` records the origin and accepts a challenge reset,
+  the finalized case stays closed_finalized, HEAD is unchanged, and a
+  successor in another context is refused.
+
+`tools/check_architecture.py`, `tools/validate_bundle.py` and
+`git diff --check` exited 0.
+
+Limits
+
+Only one platform was executed. No acceptance criterion was weakened.
+<!-- /task-completion: 07.05 cycle=0a15327db58d48249c8e0981426627a3 3266f8917cb442d19bec6e09b0c3664a5bc716758ba9a267e3e12ca02e2e044f -->
+

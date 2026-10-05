@@ -53,6 +53,7 @@ ledger commands (state root: --state-root or LEDGISLATE_STATE_ROOT):
   apply         preview or apply one schema-1 JSON batch request (file or '-')
   request resolve  turn a selector into an exact request without applying it
   stage         capture and pin evidence now for later requests
+  policy refresh  preview (--dry-run) or apply a catalogue revision to an open case
   completion    print a bash, zsh or fish completion script (reads no state)
 
 Text from standard input: '--message -', 'rules test --cases -' or
@@ -103,6 +104,7 @@ _FAILURE_CODES = frozenset({"storage_failure", "integrity_failure", "internal_er
 _NEGATIVE = {"check": "not_ready", "rules.test": "mismatch",
              "action.verify": "invalid"}
 _SUBCOMMANDS = {"attempt": ("start", "finish"), "rules": ("test",), "request": ("resolve",),
+                "policy": ("refresh",),
                 "action": ("prepare", "verify", "cancel", "observe", "finalize",
                            "diagnose", "reconcile", "uses")}
 

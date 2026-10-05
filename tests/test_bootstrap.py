@@ -25,7 +25,7 @@ CAPABILITIES = ["help", "version", "capabilities"]
 LEDGER_COMMANDS = ["init", "begin", "select", "cases", "attempt", "record", "done", "check",
                    "refresh", "reset", "impact", "rules", "status", "history",
                    "evidence", "action", "completion", "apply", "request",
-                   "stage"]
+                   "stage", "policy"]
 ENTRY_CAPABILITIES = CAPABILITIES + LEDGER_COMMANDS
 ENVELOPE = {"schema", "command", "ok", "outcome", "result", "error", "publication"}
 

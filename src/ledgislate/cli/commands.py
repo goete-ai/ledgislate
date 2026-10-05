@@ -113,6 +113,8 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         return run_inspection(command, argv, ledger)
     if command in REQUESTS:
         return run_request(command, argv, ledger)
+    if command == "policy":
+        return run_policy(argv, ledger)
     parser = _parser(command)
     if command == "init":
         parser.add_argument("--state-root")
@@ -167,6 +169,7 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     parser.add_argument("--include", action="append", default=[])
     parser.add_argument("--qualification")
     parser.add_argument("--no-select", action="store_true")
+    parser.add_argument("--successor-of")
     args = parser.parse_args(argv)
     root = ledger.admit_root(state_root(args.state_root))
     context = context_of(args, ledger, root)
@@ -195,8 +198,14 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
 
     def change(book: CaseBook) -> CaseBook:
         from dataclasses import replace
+        origin = None
+        if args.successor_of is not None:
+            # A finalized case is never reset in place; its successor is a new case.
+            origin = parse_id(args.successor_of, "qualification")
+            if book.get(origin).context != context:
+                raise InvalidRequest("a successor case belongs to its predecessor's context")
         opened = open_case(book, qualification, context, case_id=case_id,
-                           select=not args.no_select)
+                           select=not args.no_select, origin=origin)
         case = replace(opened.get(case_id), candidates=(candidate,))
         rows = dict(gate_projections(case, candidate, policy))
         case = replace(case, qualification=replace(case.qualification, gates=tuple(
@@ -206,7 +215,7 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
 
     book = ledger.transact(root, operation_for(request), canonical_json(
         {"begin": str(case_id), "profile": args.profile, "context": context,
-         "candidate": str(candidate.content_id)}), change)
+         "candidate": str(candidate.content_id), "successor_of": args.successor_of}), change)
     case = book.get(case_id)
     return {"qualification": str(case_id), "context": context, "profile": args.profile,
             "policy": case.qualification.policy_id, "candidate": str(candidate.id),
@@ -1197,6 +1206,80 @@ def run_request(command: str, argv: list[str], ledger) -> tuple[dict, int]:
                                                       expected_preview=args.expected_preview)
     return {"request_id": request.request_id, "applied": True, "state": publication["state"],
             "fingerprint": fingerprint, "effects": batches.effects_json(effects)}, 0
+
+
+# --- 07.05: policy refresh -----------------------------------------------------
+
+from ledgislate.domain.policy import Narrowing, ScopeDecision  # noqa: E402
+from ledgislate.services.policy import preview_refresh, propose_refresh  # noqa: E402
+
+COMMANDS = COMMANDS + ("policy",)
+
+
+def _change_json(change) -> dict:
+    return {"kind": change.kind, "from": change.old_id, "to": change.new_id,
+            "added": [list(a) for a in change.added], "removed": [list(r) for r in change.removed],
+            "changed": [{"gate": c.gate_id, "aspects": list(c.aspects),
+                         "recertify": c.recertify} for c in change.changed],
+            "narrowings": [f"{n.kind}:{n.subject}" for n in change.narrowings]}
+
+
+def run_policy(argv: list[str], ledger) -> tuple[dict, int]:
+    if not argv or argv[0] != "refresh":
+        raise InvalidRequest("use 'policy refresh'")
+    parser = _parser("policy refresh")
+    _case_options(parser)
+    parser.add_argument("--catalogue")
+    parser.add_argument("--reason", required=True)
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--expect-revision", type=int)
+    parser.add_argument("--expect-policy")
+    parser.add_argument("--accept-narrowing", action="append", default=[])
+    parser.add_argument("--request-id")
+    args = parser.parse_args(argv[1:])
+    root = ledger.admit_root(state_root(args.state_root))
+    book = ledger.load_cases(root)
+    case_id = _case_id(args, ledger, root, book)
+    case = book.get(case_id)
+    source = ledger.read_path(args.catalogue) if args.catalogue else ledger.read_file(
+        root, "GATES.md")
+    if source is None:
+        raise InvalidRequest("no catalogue: pass --catalogue or add GATES.md to the state root")
+    q = case.qualification
+    change = preview_refresh(q, source)
+    result = {"qualification": str(case_id), "change": _change_json(change),
+              "expected_revision": q.revision, "expected_policy": q.policy_id}
+    if args.dry_run:
+        return {**result, "applied": False}, 0
+    if args.expect_revision is None or args.expect_policy is None:
+        raise InvalidRequest("applying a policy refresh needs --expect-revision and "
+                             "--expect-policy from its dry run")
+    narrowings = []
+    for item in args.accept_narrowing:
+        kind, _, subject = item.partition(":")
+        narrowings.append(Narrowing(kind, subject))
+    # Narrowed obligations are accepted only by naming each one exactly.
+    decision = ScopeDecision(args.reason, tuple(narrowings)) if narrowings else None
+    request = _request(args, ledger)
+
+    def change_book(current):
+        from dataclasses import replace
+        c = current.get(case_id)
+        refreshed = propose_refresh(c.qualification, source, reason=args.reason,
+                                    expected_revision=args.expect_revision,
+                                    expected_policy_id=args.expect_policy,
+                                    scope_decision=decision)
+        updated = replace(c, qualification=refreshed)
+        return CaseBook(tuple(updated if x.id == case_id else x for x in current.cases),
+                        current.selected)
+
+    book = ledger.transact(root, operation_for(request), canonical_json(
+        {"policy_refresh": str(case_id), "source": hashlib.sha256(source).hexdigest(),
+         "reason": args.reason, "expected": [args.expect_revision, args.expect_policy],
+         "narrowings": sorted(args.accept_narrowing)}), change_book)
+    q = book.get(case_id).qualification
+    return {**result, "applied": True, "policy": q.policy_id, "revision": q.revision,
+            "request_id": request}, 0
 
 
 __all__ = ["COMMANDS", "run"]

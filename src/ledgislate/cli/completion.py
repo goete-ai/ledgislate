@@ -20,7 +20,8 @@ _PAGE = ("--offset", "--limit")
 OPTIONS: dict[str, tuple[str, ...]] = {
     "init": ("--source-root", "--allow-inside-source", "--exclude"),
     "begin": ("--repository", "--index", "--context", "--request-id", "--profile",
-              "--catalogue", "--path", "--include", "--qualification", "--no-select"),
+              "--catalogue", "--path", "--include", "--qualification", "--no-select",
+              "--successor-of"),
     "select": ("--repository", "--index", "--context", "--request-id", "--qualification"),
     "cases": ("--repository", "--index", "--context", "--archived"),
     "attempt.start": _CASE + ("--gate", "--environment", "--request-id"),
@@ -48,9 +49,12 @@ OPTIONS: dict[str, tuple[str, ...]] = {
     "apply": ("--request", "--preview", "--expected-preview"),
     "request.resolve": _CASE + ("--select", "--reason", "--request-id"),
     "stage": ("--file", "--directory", "--message", "--ttl"),
+    "policy.refresh": _CASE + ("--catalogue", "--reason", "--dry-run", "--expect-revision",
+                               "--expect-policy", "--accept-narrowing", "--request-id"),
     "completion": (),
 }
 SUBCOMMANDS = {"attempt": ("start", "finish"), "rules": ("test",), "request": ("resolve",),
+               "policy": ("refresh",),
                "action": ("prepare", "verify", "cancel", "observe", "finalize",
                           "diagnose", "reconcile", "uses")}
 FLAGS = frozenset({"--json", "--allow-inside-source", "--no-select", "--archived", "--edit",

@@ -147,3 +147,26 @@ that way:
   is an ordinary manual assertion with its own provenance.
 - A recorded result that imports a run (`"import": {"run", "epoch"}`) must
   claim the gate's current epoch at that point in the request.
+
+## Resets, policy revisions and actions
+
+Task 07.05 connects resets and policy revisions to actions:
+
+- **Preparations.** A reset or policy revision after an action was prepared
+  makes `action verify` report `reset` or `policy_changed`. An observation
+  recorded afterwards, including one whose verification overlapped a reset,
+  is `observed-unqualified` and can never be finalized. An observation
+  ordered before a later reset can still be finalized, and its action uses
+  link the exact prepared results. A reset never claims to undo a commit.
+- **Policy refresh.**
+  `ledgislate policy refresh --dry-run [--catalogue FILE] --reason R` shows
+  exactly what changes: added, removed and recertified gates, plus any
+  narrowings. Applying it needs the dry run's `--expect-revision` and
+  `--expect-policy`. Every narrowing must be accepted by name with
+  `--accept-narrowing KIND:SUBJECT`; a missing or extra acceptance conflicts.
+  Results under a changed contract stay recorded but become stale.
+- **Closed cases.** A closed case refuses resets and policy refreshes,
+  whether through the CLI or a batch. A challenge to a finalized
+  qualification is a new case opened with `begin --successor-of QUAL` in the
+  same context; it records its origin and leaves the finalized case and its
+  action uses untouched.
