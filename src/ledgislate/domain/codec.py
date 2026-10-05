@@ -8,7 +8,7 @@ names start with an underscore) are never stored; constructors re-derive them.
 
 from dataclasses import fields, is_dataclass
 
-from .action_states import ActionIntent
+from .action_states import ActionIntent, ActionRecord, ResultDescriptor
 from .candidates import CapturedCandidate, Inventory, InventoryEntry, Provenance
 from .catalogue import EvidencePolicy, InputContract
 from .contracts import Candidate, Gate, Projection, Qualification, ResetEvent, Result, Selection
@@ -29,7 +29,8 @@ _TYPES = {cls.__name__: cls for cls in (
     ProfileInstance, ProfilePopulation, GateRevision, PolicySnapshot, PolicyChange, GateChange,
     Narrowing, PolicyRefresh, ScopeDecision, InputContract, EvidencePolicy, CapturedCandidate,
     Inventory, InventoryEntry, Provenance, Ticket, Origin, EvidenceRef, ResultEvidence,
-    ExecutionReceipt, Decision, PredicateFact, ActionIntent, Preparation)}
+    ExecutionReceipt, Decision, PredicateFact, ActionIntent, Preparation,
+    ActionRecord, ResultDescriptor)}
 
 
 def encode(value: object) -> object:

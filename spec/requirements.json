@@ -565,6 +565,14 @@
         {
           "id": "tests/test_domain_actions.py::ActionContracts.test_pass_current_and_finalized_are_distinct_facts",
           "scope": "Pure explicit verifier facts; real external-action observation remains planned"
+        },
+        {
+          "id": "tests/test_action_preparation.py::Preparations.test_prepare_freezes_facts_pins_evidence_and_changes_nothing_else",
+          "scope": "Stored, pinned, expiring preparations over real repositories; verify/cancel through the CLI"
+        },
+        {
+          "id": "tests/test_action_observation.py::Observation.test_correct_commit_is_observed_and_finalized",
+          "scope": "Verified git.commit observation and finalization once with exact action-use links; other action kinds remain planned"
         }
       ]
     },

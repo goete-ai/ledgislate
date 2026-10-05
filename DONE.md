@@ -4300,3 +4300,90 @@ whole seconds. Only one platform was executed. No acceptance criterion was
 weakened.
 <!-- /task-completion: 11.02 cycle=d74144e1e164482ba35c0856643b8994 d4f856f1a79f8d24301d0c8aaff9ea4edab6ec2e0904936fde1d1533bd337fb1 -->
 
+<a id="todo-11-03"></a>
+## 11.03 — Observe and finalize verified external outcomes
+
+### Completion recorded 2026-10-05T00:56:56+00:00
+
+Canonical task: [11.03](TASKS.md#todo-11-03). Recorded at HEAD `7424ab4aac21479bb4253fc447add0611476ffae`.
+
+<!-- task-completion: 11.03 cycle=3c1bd6d14d5a4c4e93ce382b5bdcaebd c1dbb2c86025c1400defdb12cc372d526d44d0c44ef5bfcee3bb8a9d427bd01b -->
+Implemented 11.03 — Observe and finalize verified external outcomes.
+
+Implementation
+
+`action observe --action ID --commit OID` verifies rather than trusts the
+claimed ID. The Git verifier (adapters/git/verify.py, Ledger `inspect_commit`)
+reads the commit's actual tree and parents and the prepared ref's value,
+outside any lock. Under the transaction, the preparation's validity is
+rechecked and domain/observations.py derives the state:
+- unresolved: object_missing, commit_is_prepared_head, ref_not_at_commit;
+- observed-unqualified: tree_differs, parents_differ, or any validity problem
+  such as reset, policy_changed or cancelled (HEAD moving is expected and
+  ignored);
+- observed: otherwise.
+
+The actual facts are kept as a git.commit result descriptor. Action records
+are stored with the case (a Case field, codec and encoding).
+
+`action finalize` accepts only `observed`. It writes a finalization receipt
+(request ID, time), consumes the preparation, closes the case with action uses
+linked to the exact prepared results (close_case gained `used`), and releases
+the pins. An exact retry replays. Another request returns already_finalized
+with the original receipt.
+
+With only `--repository`, observe and finalize use the context's single case
+holding that preparation, so late hooks work after finalization unselects it.
+
+State-machine refinement from 11.01, found by these tests: an outcome recorded
+as unresolved may now be resolved by a later observation, for example when
+the ref reaches that commit. A definite judgment is never revised, and the CLI
+returns it for repeats (`already_observed`) without re-deriving. Also, a claim
+naming the prepared HEAD itself is now unresolved rather than a terminal
+unqualified state. The 11.01 duplicate test was updated to the refined rule.
+
+Completion metadata, help, the subcommand tests and docs were updated
+(doc/actions.md, doc/cli.md, doc/testing.md). R22 gained delivered references
+for 11.02 and 11.03.
+
+Evidence (recorded in the self-hosted store under task 11.03)
+
+macos-host-a, CPython 3.14.5, Git 2.54.0.
+- attempt-001 passed (106/106) before the R22 crosswalk edit.
+- attempt-002 reran over the final inputs: `tools/run_checks.py` over
+  test_action_observation, test_action_preparation, test_action_states,
+  test_domain_actions, test_cli_input, test_cli_envelopes,
+  test_cli_inspection, test_cli_recording, test_qualification_cases,
+  test_qualification_gate, test_bootstrap, test_architecture_requirements and
+  the architecture command. It exited 0; all 130 expected methods passed (8
+  new), none were missing or unexpected, and inputs and tracker files were
+  unchanged. Report SHA-256:
+  1fe45ede02d7bfadcdb9b57a17642ebfed87e72b031c603a6e786c482b147c73.
+
+Rows, with real commits:
+- the correct commit is observed and finalized: the case is closed_finalized,
+  action uses equal the prepared selection, the preparation is consumed, holds
+  are empty, and `action uses` finds it;
+- a nonexistent ID, the prepared HEAD, and a real commit off the ref are each
+  unresolved and unfinalizable; an abbreviated ID of the real commit then
+  resolves to observed with its full ID; an option-like ID is refused;
+- an edited tree, and parents moved by an intervening commit, are
+  unqualified and unfinalizable, and the case stays open;
+- observation after a reset is unqualified with `reset`;
+- a reset after observation still finalizes with the prepared links;
+- a repeated observation is a no-op; a late hook after finalization returns
+  the original judgment; a different later commit is a conflict;
+- finalize with a broken stdout pipe (exit 4, published) then replays the
+  same receipt, and another request reports already_finalized with the
+  original receipt, with a single action use.
+
+`tools/check_architecture.py`, `tools/validate_bundle.py` and
+`git diff --check` exited 0.
+
+Limits
+
+Only git.commit has a verifier; fast-forward and artifact verifiers belong to
+later tasks. Only one platform was executed. No acceptance criterion was
+weakened.
+<!-- /task-completion: 11.03 cycle=3c1bd6d14d5a4c4e93ce382b5bdcaebd c1dbb2c86025c1400defdb12cc372d526d44d0c44ef5bfcee3bb8a9d427bd01b -->
+

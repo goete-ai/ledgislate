@@ -119,10 +119,13 @@ class States(unittest.TestCase):
         once = observe(record, first)
         self.assertEqual(observe(once, first), once)
         self.assertEqual(observe(once, self.observation("unresolved", "same")), once)
-        with self.assertRaisesRegex(Conflict, "already observed as unresolved"):
-            observe(once, self.observation("observed", "same"), ARTIFACT)
-        resolved = observe(once, self.observation("observed", "later"), ARTIFACT)
-        self.assertEqual(resolved.observations, (("same", "unresolved"), ("later", "observed")))
+        # An unresolved outcome may be resolved once its facts become conclusive.
+        resolved = observe(once, self.observation("observed", "same"), ARTIFACT)
+        self.assertEqual(resolved.observations, (("same", "unresolved"), ("same", "observed")))
+        with self.assertRaisesRegex(Conflict, "already observed as observed"):
+            observe(resolved, self.observation("observed-unqualified", "same"), ARTIFACT)
+        self.assertEqual(observe(resolved, self.observation("observed", "same"), ARTIFACT),
+                         resolved)
         done = finalize(resolved)
         self.assertEqual(finalize(done), done)
         other = prepare_action(self.qualification, "action-2", self.descriptor())

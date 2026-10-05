@@ -220,7 +220,8 @@ class Completion(unittest.TestCase):
         self.assertEqual({name.split(".")[0] for name in OPTIONS}, set(commands.COMMANDS))
         self.assertEqual({k: v for k, v in SUBCOMMANDS.items()},
                          {"attempt": ("start", "finish"), "rules": ("test",),
-                          "action": ("prepare", "verify", "cancel", "uses")})
+                          "action": ("prepare", "verify", "cancel", "observe",
+                                     "finalize", "uses")})
 
     def bash(self, words, shell="bash"):
         path = Path(self.tmp) / "complete.sh"
@@ -279,7 +280,8 @@ class Completion(unittest.TestCase):
             return [row.split("\t")[0] for row in result.stdout.split("\n") if row]
 
         self.assertEqual(complete("ledgislate hist"), ["history"])
-        self.assertEqual(complete("ledgislate action "), ["cancel", "prepare", "uses", "verify"])
+        self.assertEqual(complete("ledgislate action "),
+                         ["cancel", "finalize", "observe", "prepare", "uses", "verify"])
         self.assertIn("--outcome", complete("ledgislate record --out"))
         self.assertEqual(complete("ledgislate record --outcome "),
                          ["failed", "interrupted", "not_run", "passed"])

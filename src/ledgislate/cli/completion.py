@@ -40,11 +40,14 @@ OPTIONS: dict[str, tuple[str, ...]] = {
                                "--request-id"),
     "action.verify": _CASE + ("--action", "--path", "--include"),
     "action.cancel": _CASE + ("--action", "--reason", "--request-id"),
+    "action.observe": _CASE + ("--action", "--commit", "--request-id"),
+    "action.finalize": _CASE + ("--action", "--request-id"),
     "action.uses": ("--action",),
     "completion": (),
 }
 SUBCOMMANDS = {"attempt": ("start", "finish"), "rules": ("test",),
-               "action": ("prepare", "verify", "cancel", "uses")}
+               "action": ("prepare", "verify", "cancel", "observe", "finalize",
+                          "uses")}
 FLAGS = frozenset({"--json", "--allow-inside-source", "--no-select", "--archived", "--edit",
                    "--all", "--dry-run", "--not-ready"})
 PATHS = frozenset({"--state-root", "--source-root", "--repository", "--index", "--catalogue",

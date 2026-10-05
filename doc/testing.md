@@ -459,6 +459,19 @@ roots:
 - cancellation that releases pins and is replay-safe;
 - a real policy revision.
 
+Task 11.03 adds `test_action_observation`, against real commits:
+- a correct commit observed and finalized, linking the prepared results,
+  consuming the preparation and releasing pins;
+- claimed IDs verified rather than trusted: missing, the prepared HEAD, and
+  a real commit off the ref are unresolved, then resolved by an abbreviation
+  of the real commit;
+- a different tree and different parents left unqualified and unfinalizable;
+- observation after a reset left unqualified;
+- a reset after observation not changing the linked results;
+- repeated and late post-hook observations;
+- a conflicting later commit;
+- output loss on finalize, replaying the original receipt.
+
 ## Where evidence lives
 
 Since task 21.01, focused harness runs are written outside the checkout and

@@ -45,6 +45,8 @@ ledger commands (state root: --state-root or LEDGISLATE_STATE_ROOT):
   action prepare  freeze an exact, short-lived action preparation and pin evidence
   action verify   report whether a preparation is still usable; exit 1 if not
   action cancel   cancel a preparation with a reason and release its pins
+  action observe  verify a claimed commit against the preparation and record it
+  action finalize finalize an observed action, close the case and link its results
   action uses   find the cases and results one action used, by exact ID
   completion    print a bash, zsh or fish completion script (reads no state)
 
@@ -95,7 +97,8 @@ _FAILURE_CODES = frozenset({"storage_failure", "integrity_failure", "internal_er
 _NEGATIVE = {"check": "not_ready", "rules.test": "mismatch",
              "action.verify": "invalid"}
 _SUBCOMMANDS = {"attempt": ("start", "finish"), "rules": ("test",),
-                "action": ("prepare", "verify", "cancel", "uses")}
+                "action": ("prepare", "verify", "cancel", "observe", "finalize",
+                           "uses")}
 
 
 class _Interrupted(LedgislateError):

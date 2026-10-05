@@ -72,6 +72,7 @@ class Case:
     action_uses: tuple[tuple[str, tuple[str, ...]], ...] = ()
     reset_requests: tuple[tuple[str, str, str], ...] = ()  # request ID, body digest, revision
     preparations: tuple = ()  # domain.preparations.Preparation values, in order
+    actions: tuple = ()  # domain.action_states.ActionRecord values, in order
 
     def __post_init__(self) -> None:
         if not isinstance(self.id, TypedID) or self.id.kind != "qualification":
@@ -200,7 +201,8 @@ def _closed(case: Case, state: str, facts: tuple[tuple[str, str], ...]) -> Case:
 
 
 def close_case(book: CaseBook, case_id: TypedID, *, action_id: str | None = None,
-               reason: str | None = None, expected_revision: int) -> CaseBook:
+               reason: str | None = None, expected_revision: int,
+               used: tuple[str, ...] | None = None) -> CaseBook:
     """Close for a finalized action, or abandon with a reason; never both.
 
     Closing without an action is abandonment: it records no successful
@@ -220,7 +222,8 @@ def close_case(book: CaseBook, case_id: TypedID, *, action_id: str | None = None
               else _closed(case, "abandoned", (("reason", reason),)))
     if action_id:
         # The exact results the action relied on, linked permanently.
-        used = tuple(g.selected for g in case.qualification.gates if g.selected is not None)
+        if used is None:
+            used = tuple(g.selected for g in case.qualification.gates if g.selected is not None)
         closed = replace(closed, action_uses=case.action_uses + ((action_id, used),))
     return _with(book, closed, unselect=case_id)
 

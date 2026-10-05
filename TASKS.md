@@ -935,7 +935,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-11-03"></a>
 
-- [ ] **11.03 — Observe and finalize verified external outcomes**
+- [x] **11.03 — Observe and finalize verified external outcomes**
 
 <!-- task: {"requires": ["11.02"], "after": [], "priority": 120, "unit": null} -->
 

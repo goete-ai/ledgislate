@@ -107,8 +107,9 @@ nothing.
 
 `observe` applies one verified observation, moving the record to the state
 that observation derives. Repeating the same outcome with the same derived
-state changes nothing; the same outcome with a different state, or an
-observation of another action, is a conflict. Only `observed` can be
+state changes nothing. An outcome recorded as `unresolved` may later be
+resolved once its facts become conclusive. A definite judgment of an outcome
+is never revised, and an observation of another action is a conflict. Only `observed` can be
 `finalize`d, so an unknown, overlapping, unmatched or failed outcome never
 becomes a successful finalization. Repeating `finalize` on a finalized record
 changes nothing.
@@ -167,3 +168,37 @@ Expiry is checked against the clock rather than stored.
 `action cancel --action ID --reason TEXT` records the cancellation and
 releases the pins. Consuming a preparation by observing and finalizing an
 action comes later, in 11.03 onward.
+
+## Implemented observation and finalization
+
+Task 11.03 adds `action observe --action ID --commit OID` and
+`action finalize --action ID`.
+
+**Observation.** The claimed commit only says where to look. The Git verifier
+(`adapters/git/verify.py`) reads the object's actual tree and parents and the
+prepared ref's current value. Inside the transaction, the preparation's
+validity is rechecked (`problems`), and `domain.observations.derive` decides
+the state:
+
+| Facts | State | Reason codes |
+|---|---|---|
+| no such commit | `unresolved` | `object_missing` |
+| the claim names the prepared HEAD | `unresolved` | `commit_is_prepared_head` |
+| the ref does not point at the commit | `unresolved` | `ref_not_at_commit` |
+| tree or parents differ from the prepared candidate | `observed-unqualified` | `tree_differs`, `parents_differ` |
+| the preparation was invalidated first | `observed-unqualified` | its problem codes, e.g. `reset` |
+| otherwise | `observed` | none |
+
+The actual facts are kept as the result descriptor, even when unqualified. A
+repeated observation of a judged commit, such as a late post-commit hook,
+returns the original judgment. With only `--repository`, these commands find
+the context's case that holds the preparation, even after finalization
+unselected it.
+
+**Finalization.** `action finalize` accepts only an `observed` record. It
+marks the record finalized with a receipt (request ID and time), consumes the
+preparation, and closes the case. The case's action uses are linked to the
+exact prepared results, even if a later reset changed the current
+selections. It also releases the pins. A retry with the same request ID
+replays. Any other request reports `already_finalized` with the original
+receipt.

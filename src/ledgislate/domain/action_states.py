@@ -112,6 +112,7 @@ class ActionRecord:
     observations: tuple[tuple[str, str], ...] = ()  # (outcome ID, derived state)
     result: ResultDescriptor | None = None
     version: int = STATE_MACHINE_VERSION
+    receipt: tuple[tuple[str, str], ...] = ()  # facts of the finalization, once finalized
 
     def __post_init__(self) -> None:
         if not isinstance(self.intent, ActionIntent):
@@ -148,12 +149,21 @@ def observe(record: ActionRecord, observation: Observation,
         raise InvalidRequest("observe takes an action record and a verified observation")
     if observation.prepared.id != record.intent.action_id:
         raise Conflict("the observation belongs to a different action")
-    outcome, derived = observation.claim.outcome_id, observation.state
-    for seen, state in record.observations:
-        if seen == outcome:
-            if state != derived:
-                raise Conflict(f"outcome {outcome} was already observed as {state}")
+    return record_observation(record, observation.claim.outcome_id, observation.state, result)
+
+
+def record_observation(record: ActionRecord, outcome: str, derived: str,
+                       result: ResultDescriptor | None = None) -> ActionRecord:
+    """Apply a state derived by a trusted verifier for one outcome ID."""
+    if not isinstance(record, ActionRecord):
+        raise InvalidRequest("an observation is applied to an action record")
+    _text(outcome, "outcome ID")
+    latest = {seen: state for seen, state in record.observations}
+    if outcome in latest:
+        if latest[outcome] == derived:
             return record
+        if latest[outcome] != "unresolved":  # A definite judgment is never revised.
+            raise Conflict(f"outcome {outcome} was already observed as {latest[outcome]}")
     if derived == "observed" and result is None:
         raise InvalidRequest("a qualified success records its result descriptor")
     if derived != "observed" and result is not None and derived != "observed-unqualified":
@@ -163,7 +173,7 @@ def observe(record: ActionRecord, observation: Observation,
                    result=result if result is not None else record.result)
 
 
-def finalize(record: ActionRecord) -> ActionRecord:
+def finalize(record: ActionRecord, receipt: tuple[tuple[str, str], ...] = ()) -> ActionRecord:
     """Finalize an observed action; finalizing a finalized one changes nothing."""
     if not isinstance(record, ActionRecord):
         raise InvalidRequest("finalize takes an action record")
@@ -171,9 +181,11 @@ def finalize(record: ActionRecord) -> ActionRecord:
         return record
     if record.state != "observed":
         raise NotReady(f"an action in state {record.state} cannot be finalized")
-    return replace(record, state=transition(record.state, "finalized"))
+    _facts(receipt, "finalization receipt")
+    return replace(record, state=transition(record.state, "finalized"), receipt=receipt)
 
 
 __all__ = ["ActionIntent", "ActionRecord", "RESULT_FACTS", "ResultDescriptor", "STATES",
            "STATE_MACHINE_VERSION", "TERMINAL", "TRANSITIONS", "finalize", "intent_of",
-           "observe", "prepare_record", "result_descriptor", "transition"]
+           "observe", "prepare_record", "record_observation", "result_descriptor",
+           "transition"]

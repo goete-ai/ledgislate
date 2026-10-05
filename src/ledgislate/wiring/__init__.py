@@ -130,6 +130,10 @@ class FileLedger:
         head = discover(path).head
         return {"kind": head.state, "ref": head.ref, "commit": head.commit}
 
+    def inspect_commit(self, path, commit, ref):
+        from ledgislate.adapters.git.verify import inspect_commit
+        return inspect_commit(path, commit, ref)
+
     def pin(self, root, request, captures, expires):
         import hashlib
         from ledgislate.domain.errors import IntegrityFailure, InvalidRequest, NotReady
