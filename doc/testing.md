@@ -482,6 +482,21 @@ before output. It also covers:
 - three concurrent reconciliations finalizing exactly once;
 - the repository's refs, reflog and HEAD left untouched.
 
+Task 11.05 adds `test_action_conformance`, which runs the shared harness
+`tests/action_conformance.py` for `artifact.publish` and `git.commit`:
+- a correct outcome finalizing once;
+- a mismatched outcome refused;
+- a failed publication staying unresolved until a later success;
+- a disturbed destination never counting as proof;
+- reset and pin contracts;
+- an adapter that raises and an adapter whose process dies, recording
+  nothing;
+- adapters loading only once selected.
+
+Artifact-specific cases cover the qualified digest identity, a destination
+written early, a directory at the destination, and refused artifacts outside
+the captured content.
+
 ## Where evidence lives
 
 Since task 21.01, focused harness runs are written outside the checkout and

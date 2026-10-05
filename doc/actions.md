@@ -227,3 +227,41 @@ which it keeps rather than guesses about. It changes nothing when the action
 has not happened or is already settled. Competing reconciliations produce a
 single finalization: later ones report `already_finalized`, or fail with a
 retryable lock conflict.
+
+## Action adapters and artifact publication
+
+Task 11.05 makes verification pluggable through the public, trusted protocol
+`ledgislate.ports.actions.ActionAdapter`. The caller always performs the
+action; the ledger never does. An adapter only:
+
+- describes the expected external state at preparation (`expected_state`);
+- recomputes that state for `action verify` (`current_state`);
+- inspects an outcome, or the destination as it is now (`verify`), returning
+  a `Verification` whose status is `absent`, `not_performed`, `elsewhere` or
+  `present`, with result facts and mismatch codes.
+
+Observation, finalization, diagnosis and reconciliation apply the same domain
+rules to every kind. Readiness, resets, evidence pins and recovery are
+therefore identical for Git and non-Git actions. Adapters are selected
+explicitly by the action kind and imported only then; they run before any
+ledger lock is taken.
+
+`git.commit` is now one such adapter. `artifact.publish` is a second one, for
+a local destination file in a file-set case. It is prepared with
+`--destination ABS --artifact REL`. The artifact's expected digest is the
+captured candidate's own inventory identity for that path, rechecked against
+the bytes on disk. The preparation also records the artifact's size and what
+the destination held before.
+
+| Destination afterwards | Verification |
+|---|---|
+| unchanged since preparation | `not_performed` |
+| removed, when it existed before | `absent` |
+| exactly the qualified bytes | `present` |
+| other bytes | `present` with `digest_differs` |
+| not a regular file | `present` with `destination_not_regular_file` |
+
+Writing the destination before the action makes `action verify` report
+`external_state_changed`. No hosted release integration is included.
+`tests/action_conformance.py` is the conformance harness every adapter must
+pass; it runs for both adapters.

@@ -967,7 +967,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-11-05"></a>
 
-- [ ] **11.05 — Provide one non-Git action adapter and conformance harness**
+- [x] **11.05 — Provide one non-Git action adapter and conformance harness**
 
 <!-- task: {"requires": ["11.04"], "after": [], "priority": 120, "unit": null} -->
 

@@ -143,7 +143,12 @@
         "11.05",
         "G11.1"
       ],
-      "test_references": []
+      "test_references": [
+        {
+          "id": "tests/test_action_conformance.py::ArtifactConformance.test_digest_identity_is_the_qualified_content",
+          "scope": "Local artifact publication through the shared adapter protocol and conformance harness; hosted release integrations are not included"
+        }
+      ]
     },
     {
       "id": "R07",

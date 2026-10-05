@@ -134,6 +134,17 @@ class FileLedger:
         from ledgislate.adapters.git.verify import inspect_commit
         return inspect_commit(path, commit, ref)
 
+    def action_adapter(self, kind):
+        # Imported only once a kind is selected; never during reads or listings.
+        if kind == "git.commit":
+            from ledgislate.adapters.git.commit_action import GitCommitAction
+            return GitCommitAction()
+        if kind == "artifact.publish":
+            from ledgislate.adapters.files.artifact import ArtifactPublication
+            return ArtifactPublication()
+        from ledgislate.domain.errors import UnsupportedCapability
+        raise UnsupportedCapability(f"no action adapter for {kind!r}")
+
     def ref_value(self, path, ref):
         from ledgislate.adapters.git.verify import ref_value
         return ref_value(path, ref)

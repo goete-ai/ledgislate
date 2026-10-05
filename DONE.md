@@ -4466,3 +4466,96 @@ Reset-order ambiguity for Git adapters is 12.05. Only one platform was
 executed. No acceptance criterion was weakened.
 <!-- /task-completion: 11.04 cycle=1fb5ab22bdcc4eea99c6dd6a6cedbc6f 552467f36d1c415eb599400ea459b1154997aaeeb08bb8fc6345d975a0d1c947 -->
 
+<a id="todo-11-05"></a>
+## 11.05 — Provide one non-Git action adapter and conformance harness
+
+### Completion recorded 2026-10-05T01:17:55+00:00
+
+Canonical task: [11.05](TASKS.md#todo-11-05). Recorded at HEAD `7490d915381c05b31fc99ae9aad77dae7f40022b`.
+
+<!-- task-completion: 11.05 cycle=8e40e637d37e457f9b26e11891c72ec3 5dad096c04d0fa47bb27fe7a3059cf5876fde90a688099bf9861f00d2f9f9005 -->
+Implemented 11.05 — Provide one non-Git action adapter and conformance harness.
+
+Implementation
+
+ledgislate.ports.actions defines the public, trusted `ActionAdapter` protocol:
+`expected_state` at preparation, `current_state` for `action verify`, and
+`verify` for a claimed outcome or the destination as it is now. `verify`
+returns a domain `Verification` (absent, not_performed, elsewhere or present,
+with result facts, mismatches, reason and notes). domain/observations.py now
+derives observations and diagnoses from a Verification for every kind.
+
+The Git logic moved into `adapters/git/commit_action.py`, keeping the 11.03
+and 11.04 reason codes. The new `adapters/files/artifact.py` implements
+`artifact.publish`, prepared with `--destination ABS --artifact REL` on a
+file-set case:
+- the expected digest is the captured candidate's own inventory identity for
+  that path, rechecked against the bytes;
+- the preparation also records the size and the destination's prior state;
+- afterwards the destination is read without following links: unchanged
+  means not_performed, removed means absent, the qualified bytes mean
+  present, other bytes mean digest_differs, and a non-regular file means
+  destination_not_regular_file.
+
+The caller always performs the action. Adapters are selected explicitly by
+kind through the composition root (Ledger `action_adapter`), imported only
+then, and called before any lock. Prepare, verify, observe, diagnose and
+reconcile all go through the selected adapter, so readiness, reset, pin and
+recovery contracts are shared.
+
+tests/action_conformance.py is the reusable conformance harness, run for both
+adapters. MANIFEST.in now includes tests/test_action_*.py, which had been
+missing since 11.01, and the harness module. R06 gained a delivered
+reference. Documented in doc/actions.md and doc/testing.md.
+
+Evidence (recorded in the self-hosted store under task 11.05)
+
+macos-host-a, CPython 3.14.5, Git 2.54.0.
+- attempt-001 failed: my scratch expected-ID generator read only each class's
+  own body, so the 14 inherited conformance tests were "unexpected". In the
+  same run, the R06 reference named an inherited method the crosswalk cannot
+  resolve; it now names a method defined in the class.
+- attempt-002 failed on four "missing" IDs, from a class-name collision
+  (`Processes`) in the improved generator, which now resolves bases in their
+  own module first. All executed tests passed in both runs.
+- attempt-003: `tools/run_checks.py` over test_action_conformance,
+  test_action_reconcile, test_action_observation, test_action_preparation,
+  test_action_states, test_domain_actions, test_cli_input, test_cli_envelopes,
+  test_cli_inspection, test_cli_recording, test_cli_workspace,
+  test_qualification_cases, test_bootstrap, test_architecture_requirements and
+  the architecture command. It exited 0; all 160 expected methods passed (16
+  new), none were missing or unexpected, and inputs and tracker files were
+  unchanged. Report SHA-256:
+  d76e1ae0a49021c5c3616a5993666007973d3e80d06766878501f318b72f4b2e.
+
+Conformance rows, for both artifact.publish and git.commit:
+- a correct outcome is diagnosed as ledger-pending, observed, finalized with
+  the prepared links, and replayed;
+- a mismatched outcome (wrong bytes or tree) is unqualified and
+  unfinalizable;
+- a failed publication is not_performed and unresolved, then resolved by a
+  later success;
+- a destination disturbed after success is ambiguous, with no "perform"
+  advice, and is kept unresolved with the case open;
+- a reset is reported by verify, and an observation after it is unqualified
+  with reset;
+- an adapter that raises (internal_error) and an adapter whose process dies
+  (os._exit) both record nothing, and reconcile then finalizes;
+- the adapter module is not loaded by `status`.
+
+Artifact rows:
+- the digest equals sha256 of the qualified file, with destination_before
+  absent and the size;
+- an early write makes verify report external_state_changed;
+- a directory at the destination is unqualified;
+- missing, escaping and relative-destination artifacts are refused.
+
+`tools/check_architecture.py`, `tools/validate_bundle.py` and
+`git diff --check` exited 0.
+
+Limits
+
+No hosted release integration, as scoped. Destinations are local files. Only
+one platform was executed. No acceptance criterion was weakened.
+<!-- /task-completion: 11.05 cycle=8e40e637d37e457f9b26e11891c72ec3 5dad096c04d0fa47bb27fe7a3059cf5876fde90a688099bf9861f00d2f9f9005 -->
+

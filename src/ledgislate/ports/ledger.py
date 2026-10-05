@@ -67,6 +67,9 @@ class Ledger(Protocol):
     def inspect_commit(self, path: str, commit: str, ref: str | None) -> dict | None:
         """Actual commit, tree, parents and current ref value; None if no such commit."""
 
+    def action_adapter(self, kind: str) -> object:
+        """The trusted adapter (ledgislate.ports.actions.ActionAdapter) for one kind."""
+
     def ref_value(self, path: str, ref: str) -> str | None:
         """The commit `ref` names now, or None."""
 

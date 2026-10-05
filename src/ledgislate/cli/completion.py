@@ -37,13 +37,13 @@ OPTIONS: dict[str, tuple[str, ...]] = {
     "history": _CASE + ("--gate",) + _PAGE + ("--kind",),
     "evidence": _CASE + ("--gate",) + _PAGE + ("--availability", "--capture"),
     "action.prepare": _CASE + ("--action", "--path", "--include", "--kind", "--ttl",
-                               "--request-id"),
+                               "--destination", "--artifact", "--request-id"),
     "action.verify": _CASE + ("--action", "--path", "--include"),
     "action.cancel": _CASE + ("--action", "--reason", "--request-id"),
-    "action.observe": _CASE + ("--action", "--commit", "--request-id"),
+    "action.observe": _CASE + ("--action", "--commit", "--path", "--request-id"),
     "action.finalize": _CASE + ("--action", "--request-id"),
-    "action.diagnose": _CASE + ("--action",),
-    "action.reconcile": _CASE + ("--action", "--commit", "--request-id"),
+    "action.diagnose": _CASE + ("--action", "--path"),
+    "action.reconcile": _CASE + ("--action", "--commit", "--path", "--request-id"),
     "action.uses": ("--action",),
     "completion": (),
 }
@@ -53,7 +53,7 @@ SUBCOMMANDS = {"attempt": ("start", "finish"), "rules": ("test",),
 FLAGS = frozenset({"--json", "--allow-inside-source", "--no-select", "--archived", "--edit",
                    "--all", "--dry-run", "--not-ready"})
 PATHS = frozenset({"--state-root", "--source-root", "--repository", "--index", "--catalogue",
-                   "--path", "--file", "--directory", "--cases"})
+                   "--path", "--file", "--directory", "--cases", "--destination"})
 CHOICES = {"--outcome": ("passed", "failed", "interrupted", "not_run")}
 SHELLS = ("bash", "zsh", "fish")
 

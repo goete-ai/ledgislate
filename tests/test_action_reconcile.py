@@ -82,7 +82,7 @@ class Reconcile(RecordingFixture):
         commit = self.commit()
         repository = self.repository()
         found = self.action("diagnose")
-        self.assertEqual((found["diagnosis"], found["ref_value"]),
+        self.assertEqual((found["diagnosis"], found["current"]["outcome"]),
                          ("external_succeeded_ledger_pending", commit))
         self.assertIn("do not perform it again", found["advice"])
         result = self.action("reconcile", "--request-id", "rec")
