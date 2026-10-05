@@ -5044,3 +5044,66 @@ ran from source; the installed-package mode was exercised for the CLI in
 G08.1 and the API in 09.01, not repeated here. No later sequence is claimed.
 <!-- /task-completion: G11.1 cycle=e0b42c29a2df42ffa4e5e5f0af2a5a4b 437de15675bdde139693e2ffb205326ffdae8fb128f3727f3ab455222577f33d -->
 
+<a id="todo-g07-1"></a>
+## G07.1 — Accept manual reset and stale-result barriers
+
+### Completion recorded 2026-10-05T05:14:13+00:00
+
+Canonical task: [G07.1](TASKS.md#todo-g07-1). Recorded at HEAD `52fe31bd95df1fd13500d7f9114e1cc245a07a97`.
+
+<!-- task-completion: G07.1 cycle=065b36d2a7204544bbd125e0e84e356c 8004cdea907c8436a72c3639f2a8932635e07bee96072fac73d949736525d950 -->
+Accepted G07.1 — Accept manual reset and stale-result barriers.
+
+Members 07.01–07.05 are complete, each with its own recorded evidence. This
+gate adds tests/test_reset_gate.py and doc/reset-gate.md. Every step runs as
+a real `python -m ledgislate` process against a real repository.
+
+Rows:
+- A unit reset is previewed (0->1) and applied against the preview's
+  revision and policy. Its old pass stays in history as historical, and the
+  other gates keep epoch 0.
+- An all-gate reset is previewed with each gate's own change (unit 1->2,
+  others 0->1) and applied atomically.
+- A ticket started before that reset finishes with its pass recorded at
+  epoch 0 and selected=false. Integration stays missing at epoch 1, and both
+  of its results are historical.
+- One JSON request resets the diff review (1->2) and records passes for all
+  three gates with staged evidence. Its preview reports the epoch change and
+  a ready case; it applies against the reviewed fingerprint, all gates end
+  current at their new epochs, and a retry replays.
+- An integration-only edit is explained by impact (unit retained,
+  integration stale) and recorded by refresh. No epoch changes and no reset
+  event appears: staleness is a separate operation.
+- A reset published between a commit and its observation leaves the
+  observation unqualified with reset. It cannot be finalized, and HEAD keeps
+  the commit.
+
+Evidence (recorded in the self-hosted store under task G07.1)
+
+macos-host-a, CPython 3.14.5, Git 2.54.0. attempt-001:
+`tools/run_checks.py` over test_reset_gate, test_reset_proposals,
+test_reset_epochs, test_reset_propagation, test_reset_batches,
+test_reset_actions, test_cli_analysis, test_batch_validation,
+test_invalidation_refresh and the architecture command. It exited 0; all 53
+expected methods passed (3 new gate rows), none were missing or unexpected,
+and inputs and tracker files were unchanged. Report SHA-256:
+af2d754e770f4c97cfd69fb0edbb5f961efeee88bb9cbdcd9d0baa1308815eeb.
+
+While writing the gate I had first allowed the late-result row to accept
+either a refusal or an unselected result. I checked the actual behavior
+(recorded, unselected) and pinned the assertion to it before this run.
+
+Focused evidence re-executed here, still applicable:
+- reset proposals (07.01);
+- epochs and late barriers (07.02);
+- propagation (07.03);
+- batch composition and anti-laundering (07.04);
+- policy refresh, preparations and successors (07.05);
+- CLI reset previews (08.03).
+
+Unexecuted rows (not passes)
+
+Only macOS, run from source; nothing is inferred for other platforms or the
+installed mode. No later sequence is claimed.
+<!-- /task-completion: G07.1 cycle=065b36d2a7204544bbd125e0e84e356c 8004cdea907c8436a72c3639f2a8932635e07bee96072fac73d949736525d950 -->
+

@@ -1081,7 +1081,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-g07-1"></a>
 
-- [ ] **G07.1 — Accept manual reset and stale-result barriers**
+- [x] **G07.1 — Accept manual reset and stale-result barriers**
 
 <!-- task: {"requires": [], "after": [], "priority": 89, "unit": null} -->
 

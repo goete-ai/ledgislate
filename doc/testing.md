@@ -563,6 +563,10 @@ processes, killed or with a closed stdout, around a local artifact
 publication and a Git commit, with exactly-once consumption. Gate tests share
 `tests/gate_processes.py`.
 
+G07.1 adds `test_reset_gate` ([reset gate](reset-gate.md)): CLI and bulk
+resets with a late result, staleness kept distinct from reset, and a competing
+action observation, all as real processes.
+
 ## Where evidence lives
 
 Since task 21.01, focused harness runs are written outside the checkout and
