@@ -4139,3 +4139,76 @@ Linux and Windows were not executed, and nothing is inferred for them.
 Interactive completion menus were not driven. No later sequence is claimed.
 <!-- /task-completion: G08.1 cycle=dee194f60f444043ad72e462c6c04b68 a03fb722c4cc94a0ab340c508d1c6b88be1cf93ebc3c4a24aee818c7e41c0fe7 -->
 
+<a id="todo-11-01"></a>
+## 11.01 — Define action descriptors and a versioned state machine
+
+### Completion recorded 2026-10-05T00:16:25+00:00
+
+Canonical task: [11.01](TASKS.md#todo-11-01). Recorded at HEAD `f880f8829f1cc2cafb2b7d48bf46eb9373a876f1`.
+
+<!-- task-completion: 11.01 cycle=8654d9da8db542c39d633187c8763655 67aae1d83d32de92e0c547043c7f373f99771ecef2546369aeb765a9c6a8ef0c -->
+Implemented 11.01 — Define action descriptors and a versioned state machine.
+
+Implementation
+
+Added domain/action_states.py, state machine version 1:
+- `ActionIntent` / `intent_of` freeze the action ID and kind, the repository
+  and worktree scope, the candidate, the expected external state, the frozen
+  policy and the selected result vector. An intent comes only from a prepared
+  action, and a required gate with no selection refuses it. Readiness itself
+  produces no intent.
+- `ActionRecord` holds the intent, its state (prepared, observed, finalized,
+  aborted, unresolved, observed-unqualified), the observations that moved it
+  and its result.
+- `TRANSITIONS` lists every permitted move. Only `unresolved` may be resolved
+  by a later observation; finalized, aborted and observed-unqualified are
+  terminal.
+- `observe` applies one verified Observation (from domain/actions.py) under
+  the following rules:
+  - an exact duplicate is a no-op;
+  - the same outcome with a different derived state is a conflict;
+  - an observation of another action is a conflict;
+  - a qualified success must carry a result descriptor.
+- `finalize` accepts only `observed`, and is idempotent once finalized.
+- `ResultDescriptor` fixes each kind's facts: git.commit (commit, parents,
+  tree, ref), git.fast_forward (ref, old, new) and artifact.publish
+  (destination, digest, size). A result of the wrong kind for its intent is
+  refused.
+
+Documented in doc/actions.md and doc/testing.md.
+
+Evidence (recorded in the self-hosted store under task 11.01)
+
+macos-host-a, CPython 3.14.5. attempt-001: `tools/run_checks.py` over
+test_action_states, test_domain_actions, test_qualification_gate and the
+architecture command: exit 0; all 28 expected methods passed (7 new), none
+missing or unexpected; inputs and tracker files unchanged. Report SHA-256:
+e4d134ee42c7b945f9e0149adc098137376a22cfcf46604f342c6172f806eb5f.
+
+Rows:
+- All 30 (state, event) pairs checked against an independent hand-written
+  transition model, covering 9 permitted moves and every refusal.
+- Every three-observation path: none finalizes without finalize, and
+  finalize succeeds only right after an observed success.
+- Duplicate unresolved observations are no-ops; the same outcome contradicted
+  is a conflict; resolution follows a later observed outcome; a stray
+  observation from another action is refused.
+- Success without a result, a result on an abort, and a result of the wrong
+  kind are refused.
+- The three kinds' descriptors are distinct; facts that are missing, extra or
+  swapped between kinds, and an unknown kind, are rejected.
+- A frozen intent (scope, policy and selected vector) is distinct from
+  readiness and survives a later unselection, which also blocks a new
+  preparation.
+- Unknown versions and states are refused.
+
+`tools/check_architecture.py`, `tools/validate_bundle.py` and
+`git diff --check` exited 0.
+
+Limits
+
+Records are pure values: durable action storage, adapters producing verified
+observations, and CLI commands remain 11.02 onward. Only one platform was
+executed. No acceptance criterion was weakened.
+<!-- /task-completion: 11.01 cycle=8654d9da8db542c39d633187c8763655 67aae1d83d32de92e0c547043c7f373f99771ecef2546369aeb765a9c6a8ef0c -->
+

@@ -903,7 +903,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-11-01"></a>
 
-- [ ] **11.01 — Define action descriptors and a versioned state machine**
+- [x] **11.01 — Define action descriptors and a versioned state machine**
 
 <!-- task: {"requires": ["05.05", "03.07", "02.04"], "after": [], "priority": 120, "unit": null} -->
 

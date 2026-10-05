@@ -88,3 +88,39 @@ enforcement and automatic external action retries are not in scope.
 
 See [hooks](hooks.md), [Git integration](git-integration.md),
 [reset](reset.md) and [storage/recovery](storage-and-recovery.md).
+
+## Implemented action states
+
+Task 11.01 adds `ledgislate.domain.action_states` (state machine version 1).
+`intent_of` freezes what a preparation means: the action ID and kind, the
+repository and worktree scope, the candidate, the expected external state,
+the frozen policy, and the selected result of every gate. Readiness alone
+produces no intent; a qualification that is ready but not prepared authorizes
+nothing.
+
+| From | Permitted next states |
+|---|---|
+| `prepared` | `observed`, `aborted`, `unresolved`, `observed-unqualified` |
+| `unresolved` | `observed`, `aborted`, `unresolved`, `observed-unqualified` |
+| `observed` | `finalized` |
+| `finalized`, `aborted`, `observed-unqualified` | none (terminal) |
+
+`observe` applies one verified observation, moving the record to the state
+that observation derives. Repeating the same outcome with the same derived
+state changes nothing; the same outcome with a different state, or an
+observation of another action, is a conflict. Only `observed` can be
+`finalize`d, so an unknown, overlapping, unmatched or failed outcome never
+becomes a successful finalization. Repeating `finalize` on a finalized record
+changes nothing.
+
+A qualified success records a `ResultDescriptor` whose facts are fixed per
+kind:
+
+| Kind | Facts |
+|---|---|
+| `git.commit` | `commit`, `parents`, `tree`, `ref` |
+| `git.fast_forward` | `ref`, `old`, `new` |
+| `artifact.publish` | `destination`, `digest`, `size` |
+
+A result of the wrong kind is refused. Durable storage of action records and
+the adapters that produce verified observations come later, in 11.02 onward.

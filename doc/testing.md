@@ -437,6 +437,13 @@ human and JSON workflow and every reachable typed failure family through the
 source tree and, with `LEDGISLATE_INSTALLED_PYTHON` set, the installed module
 and console script.
 
+Task 11.01 adds `test_action_states`: every (state, event) pair checked
+against an independent hand-written transition model; no three-observation
+path finalizing without an observed success; duplicate and contradictory
+observations; result descriptors required for success and distinct for
+commit, fast-forward and artifact publication; frozen intents distinct from
+readiness; and version checks.
+
 ## Where evidence lives
 
 Since task 21.01, focused harness runs are written outside the checkout and
