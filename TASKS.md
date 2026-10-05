@@ -951,7 +951,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-11-04"></a>
 
-- [ ] **11.04 — Reconcile crashes and distinguish external success from ledger failure**
+- [x] **11.04 — Reconcile crashes and distinguish external success from ledger failure**
 
 <!-- task: {"requires": ["11.03"], "after": [], "priority": 120, "unit": null} -->
 

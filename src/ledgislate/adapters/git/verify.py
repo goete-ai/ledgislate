@@ -1,8 +1,10 @@
 """Inspect a claimed commit and a ref without trusting the claim.
 
 The caller supplies a commit ID; this adapter reads the object's actual tree
-and parents from the repository and the ref's current value. Nothing is
-fetched or written. A missing or non-commit object yields `None`.
+and parents from the repository, the ref's current value, and whether the
+commit is reachable from it. Nothing is fetched or written, and no history is
+searched for a commit that was not named. A missing or non-commit object
+yields `None`.
 """
 
 from __future__ import annotations
@@ -39,5 +41,22 @@ def inspect_commit(path: str, commit: str, ref: str | None) -> dict | None:
                         check=False)
         if value.returncode == 0:
             current = f"{algorithm}:{value.stdout.decode().strip()}"
-    return {"commit": f"{algorithm}:{full.stdout.decode().strip()}", "tree": tree,
-            "parents": " ".join(parents), "ref": ref, "ref_value": current}
+    oid = full.stdout.decode().strip()
+    reachable = False
+    if current is not None:
+        ancestry = run_git(("merge-base", "--is-ancestor", oid, current.split(":", 1)[1]), cwd,
+                           check=False)
+        reachable = ancestry.returncode == 0
+    return {"commit": f"{algorithm}:{oid}", "tree": tree, "parents": " ".join(parents),
+            "ref": ref, "ref_value": current, "reachable": reachable}
+
+
+def ref_value(path: str, ref: str) -> str | None:
+    """The commit a ref names now, algorithm-tagged, or None if it does not exist."""
+    context = discover(path)
+    cwd = Path(context.observed.worktree or context.observed.git_dir)
+    value = run_git(("rev-parse", "--verify", "--quiet", "--end-of-options", ref + "^{commit}"),
+                    cwd, check=False)
+    if value.returncode != 0:
+        return None
+    return f"{context.observed.object_format}:{value.stdout.decode().strip()}"

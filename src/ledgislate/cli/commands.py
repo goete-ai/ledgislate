@@ -650,13 +650,15 @@ def _path_text(path: bytes) -> str:
 
 
 def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
-    if command == "action" and argv and argv[0] in ("observe", "finalize"):
+    if command == "action" and argv and argv[0] in ("observe", "finalize", "diagnose",
+                                                    "reconcile"):
         return run_observation(argv[0], argv[1:], ledger)
     if command == "action" and argv and argv[0] in ("prepare", "verify", "cancel"):
         return run_preparation(argv[0], argv[1:], ledger)
     if command == "action":
         if not argv or argv[0] != "uses":
-            raise InvalidRequest("use 'action prepare|verify|cancel|observe|finalize|uses'")
+            raise InvalidRequest("use 'action prepare|verify|cancel|observe|finalize|"
+                                 "diagnose|reconcile|uses'")
         parser = _parser("action uses")
         parser.add_argument("--action", required=True)
         args = parser.parse_args(argv[1:])
@@ -910,7 +912,7 @@ def run_preparation(sub: str, argv: list[str], ledger) -> tuple[dict, int]:
 from ledgislate.domain.action_states import ActionRecord, record_observation  # noqa: E402
 from ledgislate.domain.action_states import finalize as finalize_record  # noqa: E402
 from ledgislate.domain.cases import close_case  # noqa: E402
-from ledgislate.domain.observations import derive  # noqa: E402
+from ledgislate.domain.observations import ADVICE, derive, diagnose  # noqa: E402
 
 
 def _record_of(case, action_id: str):
@@ -928,14 +930,72 @@ def _action_result(case_id, record, **extra) -> dict:
             "receipt": dict(record.receipt), **extra}
 
 
-def run_observation(sub: str, argv: list[str], ledger) -> tuple[dict, int]:
+def _apply_observation(current, case_id, action_id, intent, context, inspected, outcome, now,
+                       derived, reasons=()):
+    """Record one verified observation under the lock; repeats keep their judgment."""
     from dataclasses import replace
+    case = current.get(case_id)
+    known = _record_of(case, action_id)
+    judged = dict(known.observations) if known else {}
+    if judged.get(outcome, "unresolved") != "unresolved":
+        derived.update(state=judged[outcome], reasons=("already_observed",))
+        return current
+    preparation = find(case, action_id)
+    if inspected is None and reasons:
+        state, result, found = "unresolved", None, tuple(reasons)
+    else:
+        valid = problems(case, preparation, now=now)  # Checked under the lock.
+        state, result, found = derive(preparation, context, inspected, valid)
+        found = tuple(reasons) + found
+    derived.update(state=state, reasons=found)
+    record = known or ActionRecord(intent)
+    updated = record_observation(record, outcome, state, result)
+    actions = tuple(updated if r.intent.action_id == action_id else r for r in case.actions)
+    if known is None:
+        actions += (updated,)
+    return _with_case(current, replace(case, actions=actions))
+
+
+def _apply_finalize(current, case_id, action_id, request, now, flags):
+    from dataclasses import replace
+    case = current.get(case_id)
+    record = _record_of(case, action_id)
+    if record is None:
+        raise NotReady(f"action {action_id} has no observation to finalize")
+    if record.state == "finalized":
+        flags["already"] = True
+        return current
+    finalized = finalize_record(record, (("request_id", request), ("finalized_at", str(now))))
+    case = replace(case, actions=tuple(finalized if r is record else r for r in case.actions),
+                   preparations=tuple(replace(p, state="consumed")
+                                      if p.action_id == action_id else p
+                                      for p in case.preparations))
+    used = tuple(result for _, result in finalized.intent.selected)
+    return close_case(_with_case(current, case), case_id, action_id=action_id,
+                      expected_revision=case.qualification.revision, used=used)
+
+
+def _finalized_result(ledger, root, book, case_id, action_id, preparation, flags, **extra):
+    case = book.get(case_id)
+    record = _record_of(case, action_id)
+    uses = [list(r) for a, r in case.action_uses if a == action_id]
+    if record is not None and record.state == "finalized":
+        ledger.unpin(root, _pin_token(preparation.request))
+    return _action_result(case_id, record, case_state=case.state,
+                          action_uses=uses[0] if uses else [],
+                          already_finalized=bool(flags.get("already")), **extra)
+
+
+def run_observation(sub: str, argv: list[str], ledger) -> tuple[dict, int]:
     parser = _parser(f"action {sub}")
     _case_options(parser)
     parser.add_argument("--action", required=True)
-    parser.add_argument("--request-id")
+    if sub != "diagnose":
+        parser.add_argument("--request-id")
     if sub == "observe":
         parser.add_argument("--commit", required=True)
+    if sub == "reconcile":
+        parser.add_argument("--commit")
     args = parser.parse_args(argv)
     root = ledger.admit_root(state_root(args.state_root))
     book = ledger.load_cases(root)
@@ -951,79 +1011,99 @@ def run_observation(sub: str, argv: list[str], ledger) -> tuple[dict, int]:
         case_id = holders[0].id
     else:
         case_id = _case_id(args, ledger, root, book)
-    preparation = find(book.get(case_id), args.action)
-    request = _request(args, ledger)
+    case = book.get(case_id)
+    preparation = find(case, args.action)
     now = ledger.now()
+    ref = dict(preparation.intent.expected_external_state).get("ref")
+    ref = None if ref == "detached" else ref
+    prepared = [c for c in case.candidates if str(c.content_id) == preparation.candidate_content]
+    context = prepared[-1].context if prepared else ()
+
+    def need_repository():
+        if args.repository is None:
+            raise InvalidRequest("commits are verified in the repository named by --repository")
+
+    if sub in ("diagnose", "reconcile"):
+        need_repository()
+        record = _record_of(case, args.action)
+        current = ledger.ref_value(args.repository, ref) if ref else None
+        newest = ledger.inspect_commit(args.repository, current, ref) if current else None
+        diagnosis, proven = diagnose(preparation, record, context, current, newest, now=now)
+        facts = {"diagnosis": diagnosis, "advice": ADVICE[diagnosis], "ref": ref,
+                 "ref_value": current, "prepared_head":
+                     dict(preparation.intent.expected_external_state).get("head")}
+        if sub == "diagnose":
+            return {**(_action_result(case_id, record) if record else
+                       {"qualification": str(case_id), "action": args.action,
+                        "state": "prepared"}), **facts}, 0
+
+    request = _request(args, ledger)
+    operation = operation_for(request)
+    derived, flags = {}, {}
 
     if sub == "observe":
-        if args.repository is None:
-            raise InvalidRequest("a commit is verified in the repository named by --repository")
-        ref = dict(preparation.intent.expected_external_state).get("ref")
+        need_repository()
         # Inspect outside any lock; the claimed ID only says where to look.
-        inspected = ledger.inspect_commit(args.repository, args.commit,
-                                          None if ref == "detached" else ref)
-        prepared = [c for c in book.get(case_id).candidates
-                    if str(c.content_id) == preparation.candidate_content]
-        context = prepared[-1].context if prepared else ()
+        inspected = ledger.inspect_commit(args.repository, args.commit, ref)
         outcome = inspected["commit"] if inspected else args.commit
-        derived = {}
-
-        def change(current):
-            case = current.get(case_id)
-            known = _record_of(case, args.action)
-            judged = dict(known.observations) if known else {}
-            if judged.get(outcome, "unresolved") != "unresolved":
-                # A repeat (say, a late post-commit hook) keeps the original judgment.
-                derived.update(state=judged[outcome], reasons=("already_observed",))
-                return current
-            valid = problems(case, find(case, args.action), now=now)  # Checked under the lock.
-            state, result, reasons = derive(find(case, args.action), context, inspected, valid)
-            derived.update(state=state, reasons=reasons)
-            record = _record_of(case, args.action) or ActionRecord(preparation.intent)
-            updated = record_observation(record, outcome, state, result)
-            actions = tuple(updated if r.intent.action_id == args.action else r
-                            for r in case.actions)
-            if _record_of(case, args.action) is None:
-                actions += (updated,)
-            return _with_case(current, replace(case, actions=actions))
-
-        book = ledger.transact(root, operation_for(request), canonical_json(
+        book = ledger.transact(root, operation, canonical_json(
             {"observe": str(case_id), "action": args.action, "claimed": args.commit,
-             "inspected": inspected}), change)
+             "inspected": inspected}),
+            lambda current: _apply_observation(current, case_id, args.action,
+                                               preparation.intent, context, inspected,
+                                               outcome, now, derived))
         record = _record_of(book.get(case_id), args.action)
         return _action_result(case_id, record, observed=derived.get("state"),
                               reasons=list(derived.get("reasons", ())),
                               request_id=request), 0
 
-    # finalize
-    flags = {}
+    if sub == "finalize":
+        book = ledger.transact(root, operation, canonical_json(
+            {"finalize": str(case_id), "action": args.action}),
+            lambda current: _apply_finalize(current, case_id, args.action, request, now,
+                                            flags))
+        return _finalized_result(ledger, root, book, case_id, args.action, preparation, flags,
+                                 request_id=request), 0
 
-    def change(current):
-        case = current.get(case_id)
-        record = _record_of(case, args.action)
-        if record is None:
-            raise NotReady(f"action {args.action} has no observation to finalize")
-        if record.state == "finalized":
-            flags["already"] = True
-            return current
-        finalized = finalize_record(record, (("request_id", request), ("finalized_at", str(now))))
-        case = replace(case, actions=tuple(finalized if r is record else r for r in case.actions),
-                       preparations=tuple(replace(p, state="consumed")
-                                          if p.action_id == args.action else p
-                                          for p in case.preparations))
-        used = tuple(result for _, result in finalized.intent.selected)
-        return close_case(_with_case(current, case), case_id, action_id=args.action,
-                          expected_revision=case.qualification.revision, used=used)
+    # reconcile: record what is proven, keep ambiguity, never act on the repository.
+    commit = args.commit or proven
+    if diagnosis in ("finalized", "observed-unqualified", "aborted") and args.commit is None:
+        return {**_action_result(case_id, record), **facts, "reconciled": False,
+                "request_id": None}, 0
+    if diagnosis.startswith("not_performed") and args.commit is None:
+        return {"qualification": str(case_id), "action": args.action, "state": "prepared",
+                **facts, "reconciled": False, "request_id": None}, 0
+    inspected, reasons = None, ()
+    if commit is not None:
+        inspected = ledger.inspect_commit(args.repository, commit, ref)
+        if (inspected is not None and args.commit is not None and inspected["reachable"]
+                and inspected["ref_value"] != inspected["commit"]):
+            # Named explicitly and reachable from the ref: proof by ancestry.
+            inspected = {**inspected, "ref_value": inspected["commit"]}
+            reasons = ("reachable_from_ref",)
+        outcome = inspected["commit"] if inspected else commit
+    elif diagnosis == "observed":
+        outcome = None
+    else:
+        outcome, reasons = (current or "ref:missing"), ("ambiguous",)
 
-    book = ledger.transact(root, operation_for(request), canonical_json(
-        {"finalize": str(case_id), "action": args.action}), change)
-    case = book.get(case_id)
-    record = _record_of(case, args.action)
-    uses = [list(r) for a, r in case.action_uses if a == args.action]
-    ledger.unpin(root, _pin_token(preparation.request))
-    return _action_result(case_id, record, case_state=case.state,
-                          action_uses=uses[0] if uses else [],
-                          already_finalized=bool(flags.get("already")), request_id=request), 0
+    def change(current_book):
+        if outcome is not None:
+            current_book = _apply_observation(current_book, case_id, args.action,
+                                              preparation.intent, context, inspected, outcome,
+                                              now, derived, reasons)
+        record_now = _record_of(current_book.get(case_id), args.action)
+        if record_now is not None and record_now.state in ("observed", "finalized"):
+            current_book = _apply_finalize(current_book, case_id, args.action, request, now,
+                                           flags)
+        return current_book
+
+    book = ledger.transact(root, operation, canonical_json(
+        {"reconcile": str(case_id), "action": args.action, "commit": commit,
+         "inspected": inspected, "diagnosis": diagnosis}), change)
+    return _finalized_result(ledger, root, book, case_id, args.action, preparation, flags,
+                             **facts, reconciled=True, observed=derived.get("state"),
+                             reasons=list(derived.get("reasons", ())), request_id=request), 0
 
 
 __all__ = ["COMMANDS", "run"]

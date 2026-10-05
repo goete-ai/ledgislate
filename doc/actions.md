@@ -202,3 +202,28 @@ exact prepared results, even if a later reset changed the current
 selections. It also releases the pins. A retry with the same request ID
 replays. Any other request reports `already_finalized` with the original
 receipt.
+
+## Implemented diagnosis and reconciliation
+
+Task 11.04 adds `action diagnose` (read-only) and `action reconcile`. Both
+start from the durable preparation and action record. They read the prepared
+ref's current value and inspect that one commit. No history is searched, and
+nothing is fetched or written to the repository.
+
+| Diagnosis | When | Advice |
+|---|---|---|
+| `not_performed` / `not_performed_expired` | the ref is still at the prepared HEAD | perform the action or cancel, or prepare again |
+| `external_succeeded_ledger_pending` | the ref names a commit with exactly the prepared tree and parents | reconcile; do not perform the action again |
+| `ambiguous` | the ref moved elsewhere, for example past the action or to a partial commit | do not perform it again; reconcile with `--commit` |
+| `observed`, `finalized`, `observed-unqualified`, `aborted` | the record's own state | finalize, nothing, or investigate |
+
+No diagnosis after the ref has moved advises performing the action again. The
+newest HEAD counts as proof only when it matches exactly. An older commit must
+be named with `--commit` and be reachable from the ref.
+
+`reconcile` records what is proven and finalizes it in one transaction. It
+records an unproven move as an `unresolved` observation (reason `ambiguous`),
+which it keeps rather than guesses about. It changes nothing when the action
+has not happened or is already settled. Competing reconciliations produce a
+single finalization: later ones report `already_finalized`, or fail with a
+retryable lock conflict.

@@ -134,6 +134,10 @@ class FileLedger:
         from ledgislate.adapters.git.verify import inspect_commit
         return inspect_commit(path, commit, ref)
 
+    def ref_value(self, path, ref):
+        from ledgislate.adapters.git.verify import ref_value
+        return ref_value(path, ref)
+
     def pin(self, root, request, captures, expires):
         import hashlib
         from ledgislate.domain.errors import IntegrityFailure, InvalidRequest, NotReady

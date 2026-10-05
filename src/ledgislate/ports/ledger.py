@@ -67,6 +67,9 @@ class Ledger(Protocol):
     def inspect_commit(self, path: str, commit: str, ref: str | None) -> dict | None:
         """Actual commit, tree, parents and current ref value; None if no such commit."""
 
+    def ref_value(self, path: str, ref: str) -> str | None:
+        """The commit `ref` names now, or None."""
+
     def pin(self, root: object, request: str, captures: tuple[str, ...], expires: int) -> str:
         """Keep the named evidence until `expires`; NotReady if any is missing. Returns a token."""
 

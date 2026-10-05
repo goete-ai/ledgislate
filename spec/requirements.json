@@ -596,7 +596,12 @@
         "G12.1",
         "19.04"
       ],
-      "test_references": []
+      "test_references": [
+        {
+          "id": "tests/test_action_reconcile.py::Reconcile.test_external_success_with_missing_ledger_write",
+          "scope": "Read-only diagnosis and explicit reconciliation of git.commit after real process deaths; reset-order ambiguity in 12.05 remains planned"
+        }
+      ]
     },
     {
       "id": "R24",

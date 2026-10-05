@@ -42,12 +42,14 @@ OPTIONS: dict[str, tuple[str, ...]] = {
     "action.cancel": _CASE + ("--action", "--reason", "--request-id"),
     "action.observe": _CASE + ("--action", "--commit", "--request-id"),
     "action.finalize": _CASE + ("--action", "--request-id"),
+    "action.diagnose": _CASE + ("--action",),
+    "action.reconcile": _CASE + ("--action", "--commit", "--request-id"),
     "action.uses": ("--action",),
     "completion": (),
 }
 SUBCOMMANDS = {"attempt": ("start", "finish"), "rules": ("test",),
                "action": ("prepare", "verify", "cancel", "observe", "finalize",
-                          "uses")}
+                          "diagnose", "reconcile", "uses")}
 FLAGS = frozenset({"--json", "--allow-inside-source", "--no-select", "--archived", "--edit",
                    "--all", "--dry-run", "--not-ready"})
 PATHS = frozenset({"--state-root", "--source-root", "--repository", "--index", "--catalogue",

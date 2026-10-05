@@ -53,4 +53,43 @@ def derive(preparation: Preparation, prepared_context: tuple[tuple[str, str], ..
     return ("observed-unqualified" if reasons else "observed"), result, tuple(reasons)
 
 
-__all__ = ["derive"]
+# Advice never tells anyone to perform an action again once it may have happened.
+ADVICE = {
+    "finalized": "nothing to do: the action is finalized and its receipt is stored",
+    "observed": "finalize the action; it was observed and verified",
+    "observed-unqualified": "do not repeat the action; its outcome cannot be qualified by "
+                            "this preparation",
+    "aborted": "the action failed; prepare again before retrying",
+    "not_performed": "the action has not happened; perform it, or cancel the preparation",
+    "not_performed_expired": "the action has not happened and the preparation expired; "
+                             "prepare again",
+    "external_succeeded_ledger_pending": "the action already succeeded; reconcile to record "
+                                         "it, and do not perform it again",
+    "ambiguous": "do not perform the action again; reconcile with --commit naming the "
+                 "action's commit, or investigate",
+}
+
+
+def diagnose(preparation: Preparation, record, prepared_context: tuple[tuple[str, str], ...],
+             current: str | None, newest: dict | None, *, now: int
+             ) -> tuple[str, str | None]:
+    """Return (diagnosis, commit to reconcile) from durable and verified facts.
+
+    `current` is the prepared ref's value now and `newest` the inspection of
+    that commit. Only an exact match of the newest commit counts as proof;
+    an older commit must be named explicitly.
+    """
+    if record is not None and record.state != "unresolved":
+        return record.state, None
+    external = dict(preparation.intent.expected_external_state)
+    if current == external.get("head"):
+        return ("not_performed_expired" if now >= preparation.expires else "not_performed"), None
+    expected = dict(prepared_context)
+    if (newest is not None and current is not None and newest["commit"] == current
+            and newest["tree"] == expected.get("tree")
+            and newest["parents"] == expected.get("parents")):
+        return "external_succeeded_ledger_pending", current
+    return "ambiguous", None
+
+
+__all__ = ["ADVICE", "derive", "diagnose"]

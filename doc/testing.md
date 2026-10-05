@@ -472,6 +472,16 @@ Task 11.03 adds `test_action_observation`, against real commits:
 - a conflicting later commit;
 - output loss on finalize, replaying the original receipt.
 
+Task 11.04 adds `test_action_reconcile`. Real processes are killed with
+`os._exit` before the commit, after an external success with no ledger write,
+before and after the observation transaction, and after finalization but
+before output. It also covers:
+- the ref moving past the action, kept unresolved until the commit is named
+  and proven reachable;
+- a partial commit recognized as unqualified;
+- three concurrent reconciliations finalizing exactly once;
+- the repository's refs, reflog and HEAD left untouched.
+
 ## Where evidence lives
 
 Since task 21.01, focused harness runs are written outside the checkout and

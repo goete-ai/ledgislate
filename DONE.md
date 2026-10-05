@@ -4387,3 +4387,82 @@ later tasks. Only one platform was executed. No acceptance criterion was
 weakened.
 <!-- /task-completion: 11.03 cycle=3c1bd6d14d5a4c4e93ce382b5bdcaebd c1dbb2c86025c1400defdb12cc372d526d44d0c44ef5bfcee3bb8a9d427bd01b -->
 
+<a id="todo-11-04"></a>
+## 11.04 — Reconcile crashes and distinguish external success from ledger failure
+
+### Completion recorded 2026-10-05T01:04:06+00:00
+
+Canonical task: [11.04](TASKS.md#todo-11-04). Recorded at HEAD `2fb85de127b2bbafee6951ec92e8b7db926090d8`.
+
+<!-- task-completion: 11.04 cycle=1fb5ab22bdcc4eea99c6dd6a6cedbc6f 552467f36d1c415eb599400ea459b1154997aaeeb08bb8fc6345d975a0d1c947 -->
+Implemented 11.04 — Reconcile crashes and distinguish external success from ledger failure.
+
+Implementation
+
+`action diagnose` (read-only) starts from the durable preparation and action
+record. It reads the prepared ref's value (Ledger `ref_value`) and inspects
+that single commit; it searches no history, fetches nothing and writes
+nothing. domain/observations.py `diagnose` reports one of:
+- not_performed / not_performed_expired: the ref is still at the prepared HEAD;
+- external_succeeded_ledger_pending: the ref names a commit with exactly the
+  prepared tree and parents;
+- ambiguous: the ref moved elsewhere;
+- the record's own state.
+
+Each diagnosis carries fixed advice (`ADVICE`). None issued after the ref
+moved says to perform the action again.
+
+`action reconcile` records what is proven and finalizes it in one
+transaction: the exactly matching newest commit, an observed record, or an
+explicitly named `--commit` reachable from the ref (reason
+reachable_from_ref; the verifier now reports reachability). An unproven move
+is recorded as an `unresolved` observation (reason ambiguous) and kept. A
+not-performed or already-settled action changes nothing. The observe and
+finalize logic was factored into shared helpers, used by observe, finalize
+and reconcile.
+
+Completion metadata, help, the subcommand tests and docs were updated
+(doc/actions.md, doc/cli.md, doc/testing.md). R23 gained a delivered test
+reference.
+
+Evidence (recorded in the self-hosted store under task 11.04)
+
+macos-host-a, CPython 3.14.5, Git 2.54.0.
+- attempt-001 passed (136/136) before the R23 crosswalk edit.
+- attempt-002 reran over the final inputs: `tools/run_checks.py` over
+  test_action_reconcile, test_action_observation, test_action_preparation,
+  test_action_states, test_domain_actions, test_cli_input, test_cli_envelopes,
+  test_cli_inspection, test_cli_recording, test_qualification_cases,
+  test_bootstrap, test_architecture_requirements and the architecture
+  command. It exited 0; all 136 expected methods passed (7 new), none were
+  missing or unexpected, and inputs and tracker files were unchanged. Report
+  SHA-256: df9940a7f89777b002618144b39f54df5489b856cb941c79ff50d7991da34e77.
+
+Rows (process deaths are real `os._exit(137)` in subprocesses):
+- before invocation: not_performed, and reconcile changes nothing;
+- after an external commit with no ledger write: ledger pending with "do not
+  perform it again"; reconcile finalizes; refs, reflog and HEAD are unchanged;
+- killed before the observe transaction: nothing recorded, still pending;
+- killed after it: diagnosis observed with finalize advice; reconcile
+  finalizes;
+- killed after finalization before output: diagnosis finalized; reconcile is
+  a no-op showing the original receipt; finalize replays it; one action use;
+- a commit on top of the action: ambiguous; reconcile keeps it unresolved and
+  the case open; naming the action commit proves it by reachability and
+  finalizes;
+- a partial commit: ambiguous, then unqualified with tree_differs when named;
+- three concurrent reconciliations: exactly one finalization and one action
+  use, the rest already_finalized or lock conflicts only.
+
+`tools/check_architecture.py`, `tools/validate_bundle.py` and
+`git diff --check` exited 0.
+
+Limits
+
+A crash in the middle of a publication leaves a pending intent that must go
+through storage recovery (02.x) before reconciliation; that path is covered
+by the storage gate, not repeated here. Only git.commit is verified.
+Reset-order ambiguity for Git adapters is 12.05. Only one platform was
+executed. No acceptance criterion was weakened.
+<!-- /task-completion: 11.04 cycle=1fb5ab22bdcc4eea99c6dd6a6cedbc6f 552467f36d1c415eb599400ea459b1154997aaeeb08bb8fc6345d975a0d1c947 -->
+

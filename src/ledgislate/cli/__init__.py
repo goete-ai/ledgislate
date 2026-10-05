@@ -47,6 +47,8 @@ ledger commands (state root: --state-root or LEDGISLATE_STATE_ROOT):
   action cancel   cancel a preparation with a reason and release its pins
   action observe  verify a claimed commit against the preparation and record it
   action finalize finalize an observed action, close the case and link its results
+  action diagnose explain an action's state after a crash, with safe advice
+  action reconcile record a proven outcome and finalize it, or keep it unresolved
   action uses   find the cases and results one action used, by exact ID
   completion    print a bash, zsh or fish completion script (reads no state)
 
@@ -98,7 +100,7 @@ _NEGATIVE = {"check": "not_ready", "rules.test": "mismatch",
              "action.verify": "invalid"}
 _SUBCOMMANDS = {"attempt": ("start", "finish"), "rules": ("test",),
                 "action": ("prepare", "verify", "cancel", "observe", "finalize",
-                           "uses")}
+                           "diagnose", "reconcile", "uses")}
 
 
 class _Interrupted(LedgislateError):
