@@ -123,9 +123,9 @@ class RequirementOwnership(unittest.TestCase):
         def mutate(data):
             path = self.root / "doc/requirements.md"
             text = path.read_text(encoding="utf-8")
-            old = "| R01 | Readable catalogue and native implementation tracker | 01.01, 01.05 |"
+            old = "| R01 | Readable catalogue and native implementation tracker | 01.01, 01.02, 01.05 |"
             self.assertIn(old, text)
-            path.write_text(text.replace(old, old.replace("01.01, 01.05", "None"), 1), encoding="utf-8")
+            path.write_text(text.replace(old, old.replace("01.01, 01.02, 01.05", "None"), 1), encoding="utf-8")
         self.reject(mutate, "Requirement document drift at row 1: expected R01", changed="doc/requirements.md")
 
     def test_markdown_verification_drift_is_rejected(self):

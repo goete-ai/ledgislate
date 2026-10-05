@@ -13,11 +13,13 @@ from __future__ import annotations
 import argparse
 import hashlib
 import os
+import sys
 
 from ledgislate.domain.cases import CaseBook, open_case, select_case
 from ledgislate.domain.contracts import Gate, Projection, Qualification
 from ledgislate.domain.coverage import InputPolicy, parse_input_policy
-from ledgislate.domain.errors import IntegrityFailure, InvalidRequest, StorageFailure
+from ledgislate.domain.errors import (IntegrityFailure, InvalidRequest, LedgislateError,
+                                      StorageFailure)
 from ledgislate.domain.identity import TypedID, canonical_json, parse_id
 from ledgislate.services.invalidation import gate_projections
 from ledgislate.services.policy import capture_policy, create_qualification
@@ -94,6 +96,15 @@ def context_of(args, ledger, root) -> str:
 
 def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     """Run one ledger command; returns (result, exit status)."""
+    if command == "completion":  # Metadata only: no state root, ledger or repository.
+        from .completion import script
+        parser = _Parser(prog="ledgislate completion", add_help=False, allow_abbrev=False,
+                         exit_on_error=False)
+        parser.add_argument("--json", action="store_true")
+        parser.add_argument("--state-root")  # Accepted for uniform scripts; never read.
+        parser.add_argument("shell")
+        args = parser.parse_args(argv)
+        return {"shell": args.shell, "script": script(args.shell)}, 0
     if command in RECORDING:
         return run_recording(command, argv, ledger)
     if command in ANALYSIS:
@@ -240,6 +251,8 @@ def _case_id(args, ledger, root, book) -> TypedID:
 
 def _evidence_options(parser) -> None:
     parser.add_argument("--message", action="append", default=[])
+    parser.add_argument("--edit", action="store_true")
+    parser.add_argument("--editor")
     parser.add_argument("--file", action="append", default=[])
     parser.add_argument("--directory", action="append", default=[])
     parser.add_argument("--actor", default="cli")
@@ -248,15 +261,61 @@ def _evidence_options(parser) -> None:
     parser.add_argument("--import-epoch", type=int)
 
 
-def _evidence(args, ledger, root) -> tuple:
-    refs = []
-    for kind, values in (("message", args.message), ("file", args.file),
-                         ("directory", args.directory)):
+STDIN_LIMIT = 64 << 20
+
+
+def _read_stdin() -> bytes:
+    """All of standard input, which must be a pipe or file, never a terminal."""
+    stream = getattr(sys.stdin, "buffer", None)
+    if stream is None:
+        raise InvalidRequest("standard input is not available")
+    try:
+        if stream.isatty():
+            raise InvalidRequest("standard input is a terminal; pipe the text in or use --edit")
+        data = stream.read(STDIN_LIMIT + 1)
+    except (OSError, ValueError) as error:
+        raise InvalidRequest(f"cannot read standard input: {error}") from None
+    if len(data) > STDIN_LIMIT:
+        raise InvalidRequest(f"standard input exceeds {STDIN_LIMIT} bytes")
+    return data
+
+
+def _one_stdin(*values) -> None:
+    """A literal '-' means standard input in documented positions; only one may use it."""
+    if sum(value == "-" for group in values for value in group) > 1:
+        raise InvalidRequest("only one argument may read standard input ('-')")
+
+
+def _evidence(args, ledger, root, request: str, header: str) -> tuple[tuple, object]:
+    """Capture evidence before any lock; returns the references and an editor draft."""
+    _one_stdin(args.message)
+    if args.editor is not None and not args.edit:
+        raise InvalidRequest("--editor needs --edit")
+    for kind, values in (("file", args.file), ("directory", args.directory)):
         for value in values:
-            if kind != "message" and not os.path.isabs(value):
-                raise InvalidRequest(f"--{kind} takes an absolute path")
-            refs.append(ledger.capture_evidence(root, kind, value))
-    return tuple(refs)
+            if not os.path.isabs(value):
+                raise InvalidRequest(f"--{kind} takes an absolute path; '-' is not read "
+                                     "here (use --message - for text)")
+    messages = []
+    for value in args.message:
+        if value == "-":
+            try:
+                value = _read_stdin().decode("utf-8")
+            except UnicodeDecodeError:
+                raise InvalidRequest("standard input is not valid UTF-8") from None
+        messages.append(value)
+    draft = None
+    if args.edit:
+        editor = args.editor or os.environ.get("VISUAL") or os.environ.get("EDITOR")
+        if not editor:
+            raise InvalidRequest("--edit needs --editor CMD, VISUAL or EDITOR")
+        text, draft = ledger.edit_message(root, editor, request, header)
+        messages.append(text)
+    refs = [ledger.capture_evidence(root, "message", value) for value in messages]
+    refs += [ledger.capture_evidence(root, kind, value)
+             for kind, values in (("file", args.file), ("directory", args.directory))
+             for value in values]
+    return tuple(refs), draft
 
 
 def _origin(args) -> Origin:
@@ -354,7 +413,9 @@ def run_recording(command: str, argv: list[str], ledger) -> tuple[dict, int]:
                 "epoch": ticket.epoch, "request_id": request}, 0
 
     outcome = "passed" if command == "done" else args.outcome
-    evidence = _evidence(args, ledger, root)
+    target = getattr(args, "gate", None) or getattr(args, "ticket", None)
+    evidence, draft = _evidence(args, ledger, root, request,
+                                f"{command} {outcome} for {target} in case {case_id}")
     origin = _origin(args)
     result_id = args.result_id or f"result:{operation.value}"
     # Bind evidence content, not just its shape: the same request ID with a
@@ -380,7 +441,14 @@ def run_recording(command: str, argv: list[str], ledger) -> tuple[dict, int]:
                                    request=request, environment=environment)[0]
             return record_result(current, case_id, ticket_id, result_id=result_id,
                                  outcome=outcome, evidence=evidence, origin=origin)
-    book = ledger.transact(root, operation, body, change)
+    try:
+        book = ledger.transact(root, operation, body, change)
+    except LedgislateError as error:
+        if draft is None:
+            raise
+        raise type(error)(f"{error.message}; draft kept at {draft}") from None
+    if draft is not None:
+        ledger.discard_draft(draft)
     q = book.get(case_id).qualification
     result = next(r for r in q.results if r.id == result_id)
     gate = next(g for g in q.gates if g.id == result.gate_id)
@@ -434,8 +502,9 @@ def run_analysis(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         root = ledger.admit_root(state_root(args.state_root))
         policy = input_policy(ledger, root)
         import json
+        raw = _read_stdin() if args.cases == "-" else ledger.read_path(args.cases)
         try:
-            document = json.loads(ledger.read_path(args.cases).decode("utf-8"))
+            document = json.loads(raw.decode("utf-8"))
         except (UnicodeDecodeError, ValueError) as error:
             raise InvalidRequest(f"rule cases are not valid JSON: {error}") from None
         if type(document) is not dict or set(document) != {"gates", "cases"}:
@@ -522,7 +591,7 @@ def run_analysis(command: str, argv: list[str], ledger) -> tuple[dict, int]:
 from ledgislate.domain.history import history, page  # noqa: E402
 
 INSPECTION = ("status", "history", "evidence", "action")
-COMMANDS = COMMANDS + INSPECTION
+COMMANDS = COMMANDS + INSPECTION + ("completion",)
 LIMIT = 50
 MAX_LIMIT = 1000
 _WHY = {

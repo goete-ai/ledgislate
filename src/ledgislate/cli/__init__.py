@@ -43,6 +43,12 @@ ledger commands (state root: --state-root or LEDGISLATE_STATE_ROOT):
   history       page through a case's recorded events, old passes included
   evidence      page through a case's evidence with its current availability
   action uses   find the cases and results one action used, by exact ID
+  completion    print a bash, zsh or fish completion script (reads no state)
+
+Text from standard input: '--message -' or 'rules test --cases -' (one '-' per
+command; never a terminal). '--edit' opens --editor, VISUAL or EDITOR on a
+draft kept under the state root until the message is published. Nothing
+prompts when an argument is omitted.
 """
 
 
@@ -235,6 +241,8 @@ def _ledger_command(args: list[str], ledger, json_output: bool) -> int:
         if json_output:
             _emit(_envelope(command, result=result, outcome=outcome, publication=publication),
                   sys.stdout)
+        elif command == "completion":  # The script itself, ready to source.
+            _emit(result["script"].rstrip("\n"), sys.stdout)
         else:
             _emit("\n".join(f"{key}: {escape(json.dumps(value, ensure_ascii=False))}"
                             for key, value in result.items()), sys.stdout)

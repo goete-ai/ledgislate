@@ -121,6 +121,14 @@ class FileLedger:
                                  "derived_from": found.derived_from}
         return rows
 
+    def edit_message(self, root, editor, request, header):
+        from ledgislate.adapters.files.editor import edit
+        return edit(editor, root.path / "drafts", request, header)
+
+    def discard_draft(self, draft):
+        from ledgislate.adapters.files.editor import discard
+        discard(draft)
+
     def evidence_object(self, root, capture):
         from ledgislate.domain.identity import parse_id
         from ledgislate.storage.evidence import read_capture

@@ -3986,3 +3986,76 @@ than SIGINT and SIGTERM keep their default dispositions. Only one platform
 was executed. No acceptance criterion was weakened.
 <!-- /task-completion: 08.05 cycle=3a0f8cb692c54e47a5b090ef0642b5a5 ca5a05041a4714ff660ed02c6263066d8d16ad69ef7dfb92a9f54629d57addbe -->
 
+<a id="todo-08-06"></a>
+## 08.06 — Support safe stdin, explicit editors and offline completion
+
+### Completion recorded 2026-10-05T00:04:14+00:00
+
+Canonical task: [08.06](TASKS.md#todo-08-06). Recorded at HEAD `11c7ef0c7c8a99d30fdd50f2158aa44ec9f291f9`.
+
+<!-- task-completion: 08.06 cycle=efe9991b87f8448785be73998f0cc1a9 438e6f9cf1158d66ef30c840f1266c13d1d2ff50590d184de73c4694ddbeda9c -->
+Implemented 08.06 — Support safe stdin, explicit editors and offline completion.
+
+Implementation
+
+Standard input: `--message -` (record, done, attempt finish) and
+`rules test --cases -` read stdin; a second `-` is refused before anything is
+read; a terminal, a closed descriptor or non-UTF-8 text is refused instead of
+waited on; `--file`/`--directory` still require absolute paths, so `-` is
+literal only as a path component. Text is acquired before any lock.
+Editors: `--edit` runs `--editor CMD`, else VISUAL, else EDITOR (shell-split,
+as Git does) on a draft in the state root's `drafts/` named after the request
+ID (adapters/files/editor.py, reached through new Ledger port methods
+`edit_message` and `discard_draft`). The draft is removed after publication
+and kept, with its path in the error, after an editor failure, an empty
+message or a publication error; repeating the request reopens it. Nothing
+runs an editor or prompts without `--edit`.
+Completion: `completion bash|zsh|fish` (cli/completion.py) prints scripts from
+static metadata; it never reads state, configuration or the ledger. Path
+options defer to the shell's own file completion. Help text documents these.
+Also fixed the stale R01 row in test_architecture_requirements (the document
+lists 01.01, 01.02, 01.05), which had been a known baseline failure. Documented
+in doc/cli.md and doc/testing.md; R34 gained a delivered test reference.
+
+Evidence (recorded in the self-hosted store under task 08.06)
+
+Run from the repository root on macos-host-a (APFS), CPython
+3.14.5, Git 2.54.0, bash 5.3.9, zsh 5.9, fish (Homebrew). attempt-001 and
+attempt-002 failed only on the stale R01 assertion (002 before the sed edit
+took effect); attempt-003, after fixing it: `tools/run_checks.py` over
+test_cli_input, test_cli_envelopes, test_cli_inspection, test_cli_analysis,
+test_cli_recording, test_cli_workspace, test_bootstrap,
+test_foundations_integration, test_architecture_requirements and the
+architecture command: exit 0; all 99 expected methods passed (15 new), none
+missing or unexpected; inputs and tracker files unchanged. Report SHA-256:
+e6589bb00c5531545274c75a106d81b03197a2cb211f651a37b5f07dd4543690.
+
+Rows: exact UTF-8 message bytes from a pipe; two `-` consumers refused
+promptly while the pipe's writer stayed open, with nothing recorded; invalid
+UTF-8, descriptor 0 closed by the shell, and a pseudo-terminal refused; a
+missing --gate on a terminal with EDITOR set failing at once; rule cases from
+stdin; a file named `-` in a folder named with quotes and spaces captured
+byte-exact, and bare `--file -` refused. Fake editors: a message with a
+non-header `#` line recorded and its draft removed; VISUAL/EDITOR ignored
+without `--edit` and used with it; `--editor` without `--edit` and `--edit`
+without any editor refused; an editor exiting 3 and an empty edit keeping
+drafts, and the retained draft reused by the same request; a conflict after
+editing keeping the edited draft with no extra result. Completion: metadata
+equal to every parser's options; bash and fish candidate lists for commands,
+subcommands, options, choices and shells; zsh registration and candidates via
+bashcompinit; completion with a missing and a damaged state root producing
+identical output, touching neither, and never using the ledger; help and
+completion importing no storage, adapter or execution module. Full suite:
+1201 tests, one failure (the pre-existing foundations runner journal
+assertion). `tools/check_architecture.py`, `tools/validate_bundle.py` and
+`git diff --check` exited 0.
+
+Limits
+
+zsh completion uses its bash-completion layer rather than a native _arguments
+script; interactive menus in each shell were not driven, only the completion
+functions. Completion offers no case, gate or ticket names, because those
+would need state. Only one platform was executed. No acceptance criterion was
+weakened.
+<!-- /task-completion: 08.06 cycle=efe9991b87f8448785be73998f0cc1a9 438e6f9cf1158d66ef30c840f1266c13d1d2ff50590d184de73c4694ddbeda9c -->
+

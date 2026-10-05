@@ -28,7 +28,7 @@ ENVELOPE = {"schema", "command", "ok", "outcome", "result", "error", "publicatio
 # Every public ledger command identifier, as scripts name them.
 COMMAND_IDS = ("init", "begin", "select", "cases", "attempt.start", "attempt.finish", "record",
                "done", "check", "refresh", "reset", "impact", "rules.test", "status",
-               "history", "evidence", "action.uses")
+               "history", "evidence", "action.uses", "completion")
 MUTATIONS = {"begin", "select", "attempt.start", "attempt.finish", "record", "done",
              "refresh", "reset"}
 
@@ -95,6 +95,7 @@ class Envelopes(RecordingFixture):
             "history": ("history", *here),
             "evidence": ("evidence", *here),
             "action.uses": ("action", "uses", "--action", "none"),
+            "completion": ("completion", "bash"),
             "begin": ("begin", *here, "--profile", "commit", "--no-select", "--request-id", "b2"),
         }
         self.assertEqual(set(invocations), set(COMMAND_IDS))

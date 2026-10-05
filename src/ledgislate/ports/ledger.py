@@ -58,6 +58,13 @@ class Ledger(Protocol):
         A damaged record reports `corrupt` and an unknown one `missing`; neither raises.
         """
 
+    def edit_message(self, root: object, editor: str, request: str,
+                     header: str) -> tuple[str, object]:
+        """Run the named editor on the retained draft for `request`; (text, draft)."""
+
+    def discard_draft(self, draft: object) -> None:
+        """Remove a draft after its message was published."""
+
     def evidence_object(self, root: object, capture: str) -> str:
         """The content digest of one owned capture (a directory's is its manifest's)."""
 

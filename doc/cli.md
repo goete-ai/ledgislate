@@ -122,6 +122,28 @@ surrogates that stand for undecodable bytes, with a visible `\u{XXXX}` form;
 error messages on stderr are escaped the same way. JSON output is ASCII. A
 damaged case record makes these views fail with `integrity_failure` (exit 3).
 
+Task 08.06 adds input conveniences that never prompt:
+
+- `--message -` (on `record`, `done` and `attempt finish`) and
+  `rules test --cases -` read standard input. Only one argument per command
+  may be `-`; a second one is refused before anything is read. Standard input
+  that is a terminal, closed, or not UTF-8 text is refused rather than waited
+  on. A literal `-` is read nowhere else: `--file` and `--directory` take
+  absolute paths, so a file named `-` is given as `/its/folder/-`.
+- `--edit` opens `--editor CMD`, else `VISUAL`, else `EDITOR`, on a draft
+  under the state root's `drafts/` folder named after the request ID. An
+  editor runs only when `--edit` is given. Text is captured before any lock
+  is taken. The draft is removed once the message is published, and kept, with
+  its path in the error, when the editor fails, the message is empty or
+  publication conflicts. Repeating the same request reopens it. Like Git, the
+  editor command is shell-split, so quote paths containing spaces.
+- `completion bash|zsh|fish` prints a completion script built from static
+  command metadata (a test keeps it equal to each parser). It never reads a
+  state root or configuration and never uses the ledger, so missing or damaged
+  state cannot be initialized or repaired by it. Path options fall back to the
+  shell's own file completion and quoting. zsh uses its bash-completion layer.
+  `--help` and `completion` import no storage, adapter or runner modules.
+
 ## Proposed core command families
 
 | Command | Responsibility |

@@ -869,7 +869,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-08-06"></a>
 
-- [ ] **08.06 — Support safe stdin, explicit editors and offline completion**
+- [x] **08.06 — Support safe stdin, explicit editors and offline completion**
 
 <!-- task: {"requires": ["08.05"], "after": [], "priority": 90, "unit": null} -->
 

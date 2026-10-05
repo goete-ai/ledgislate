@@ -24,7 +24,7 @@ CAPABILITIES = ["help", "version", "capabilities"]
 # The installed entry points add the ledger commands through the composition root.
 LEDGER_COMMANDS = ["init", "begin", "select", "cases", "attempt", "record", "done", "check",
                    "refresh", "reset", "impact", "rules", "status", "history",
-                   "evidence", "action"]
+                   "evidence", "action", "completion"]
 ENTRY_CAPABILITIES = CAPABILITIES + LEDGER_COMMANDS
 ENVELOPE = {"schema", "command", "ok", "outcome", "result", "error", "publication"}
 

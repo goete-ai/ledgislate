@@ -855,6 +855,10 @@
         {
           "id": "tests/test_cli_envelopes.py::Envelopes.test_every_public_command_envelope",
           "scope": "Frozen schema-1 envelopes, typed codes and exits, signals and failed output for every current command; shell conveniences and editors remain planned (08.06)"
+        },
+        {
+          "id": "tests/test_cli_input.py::StandardInput.test_competing_consumers_are_refused_before_reading",
+          "scope": "Single stdin consumer, explicit editors with retained drafts and offline bash/zsh/fish completion for the current commands"
         }
       ]
     },

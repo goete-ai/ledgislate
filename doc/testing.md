@@ -420,6 +420,18 @@ after a mutation in JSON and human modes; defects and interrupts as typed
 envelopes; delivered SIGINT and SIGTERM in a real process; and a real closed
 stdout after a mutation, followed by a replayed retry and no extra result.
 
+Task 08.06 adds `test_cli_input`, using real processes: exact message capture
+from a pipe; competing `-` consumers refused while the pipe stays open;
+invalid UTF-8, a closed descriptor 0 and a pseudo-terminal refused; an omitted
+argument failing at once on a terminal; rule cases from stdin; a file named
+`-` in a folder whose name has quotes and spaces. Fake editors cover a
+recorded message with its draft removed, environment editors used only with
+`--edit`, failed and empty edits keeping and reusing drafts, and a conflict
+after editing keeping the draft. Completion is exercised in bash 5.3, zsh 5.9
+(through bashcompinit) and fish, checked against every parser, shown to leave
+missing and damaged state roots untouched without using the ledger, and
+shown to import no storage, adapter or runner module.
+
 ## Where evidence lives
 
 Since task 21.01, focused harness runs are written outside the checkout and

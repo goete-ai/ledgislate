@@ -1,0 +1,142 @@
+"""Offline shell completion generated from static command metadata.
+
+Completion never reads a state root, configuration, the repository or the
+network, and imports no storage, adapter or runner code: it lists command
+names, subcommands, options and fixed choices only. Options that take paths
+fall back to the shell's own file completion, which quotes names itself.
+A test keeps this table equal to the options each command's parser accepts.
+"""
+
+from __future__ import annotations
+
+from ledgislate.domain.errors import InvalidRequest
+
+_COMMON = ("--json", "--state-root")
+_CASE = ("--qualification", "--repository", "--index", "--context")
+_EVIDENCE = ("--message", "--edit", "--editor", "--file", "--directory", "--actor",
+             "--import-run", "--import-candidate", "--import-epoch", "--result-id")
+_PAGE = ("--offset", "--limit")
+
+OPTIONS: dict[str, tuple[str, ...]] = {
+    "init": ("--source-root", "--allow-inside-source", "--exclude"),
+    "begin": ("--repository", "--index", "--context", "--request-id", "--profile",
+              "--catalogue", "--path", "--include", "--qualification", "--no-select"),
+    "select": ("--repository", "--index", "--context", "--request-id", "--qualification"),
+    "cases": ("--repository", "--index", "--context", "--archived"),
+    "attempt.start": _CASE + ("--gate", "--environment", "--request-id"),
+    "attempt.finish": _CASE + ("--ticket", "--outcome") + _EVIDENCE + ("--request-id",),
+    "record": _CASE + ("--gate", "--environment", "--outcome") + _EVIDENCE + ("--request-id",),
+    "done": _CASE + ("--gate", "--environment") + _EVIDENCE + ("--request-id",),
+    "check": _CASE,
+    "refresh": _CASE + ("--request-id", "--path", "--include"),
+    "reset": _CASE + ("--gate", "--all", "--reason", "--dry-run", "--expect-revision",
+                      "--expect-policy", "--request-id"),
+    "impact": _CASE + ("--path", "--include"),
+    "rules.test": ("--cases",),
+    "status": _CASE + ("--gate", "--not-ready"),
+    "history": _CASE + ("--gate",) + _PAGE + ("--kind",),
+    "evidence": _CASE + ("--gate",) + _PAGE + ("--availability", "--capture"),
+    "action.uses": ("--action",),
+    "completion": (),
+}
+SUBCOMMANDS = {"attempt": ("start", "finish"), "rules": ("test",), "action": ("uses",)}
+FLAGS = frozenset({"--json", "--allow-inside-source", "--no-select", "--archived", "--edit",
+                   "--all", "--dry-run", "--not-ready"})
+PATHS = frozenset({"--state-root", "--source-root", "--repository", "--index", "--catalogue",
+                   "--path", "--file", "--directory", "--cases"})
+CHOICES = {"--outcome": ("passed", "failed", "interrupted", "not_run")}
+SHELLS = ("bash", "zsh", "fish")
+
+
+def options(command: str) -> tuple[str, ...]:
+    return tuple(sorted(set(_COMMON + OPTIONS[command])))
+
+
+def _top() -> tuple[str, ...]:
+    return tuple(dict.fromkeys(name.split(".")[0] for name in OPTIONS))
+
+
+def _bash() -> str:
+    cases = []
+    for command in OPTIONS:
+        cases.append(f"    {command}) opts='{' '.join(options(command))}' ;;")
+    nested = "\n".join(f"    {name}) subs='{' '.join(subs)}' ;;"
+                       for name, subs in SUBCOMMANDS.items())
+    choices = "\n".join(f"    {option}) COMPREPLY=($(compgen -W '{' '.join(values)}' -- \"$cur\"));"
+                        " return ;;" for option, values in CHOICES.items())
+    return f"""# ledgislate completion for bash; generated offline from command metadata.
+_ledgislate() {{
+  local cur=${{COMP_WORDS[COMP_CWORD]}} prev=${{COMP_WORDS[COMP_CWORD-1]}}
+  local cmd=${{COMP_WORDS[1]}} subs='' opts=''
+  COMPREPLY=()
+  if [ "$COMP_CWORD" -eq 1 ]; then
+    COMPREPLY=($(compgen -W '{' '.join(_top())}' -- "$cur")); return
+  fi
+  case "$cmd" in
+{nested}
+  esac
+  if [ -n "$subs" ]; then
+    if [ "$COMP_CWORD" -eq 2 ]; then COMPREPLY=($(compgen -W "$subs" -- "$cur")); return; fi
+    cmd="$cmd.${{COMP_WORDS[2]}}"
+  fi
+  if [ "$cmd" = completion ]; then
+    [ "$COMP_CWORD" -eq 2 ] && COMPREPLY=($(compgen -W '{' '.join(SHELLS)}' -- "$cur"))
+    return
+  fi
+  case "$prev" in
+{choices}
+    {'|'.join(sorted(PATHS))}) return ;;
+  esac
+  case "$cmd" in
+{chr(10).join(cases)}
+  esac
+  COMPREPLY=($(compgen -W "$opts" -- "$cur"))
+}}
+complete -o default -F _ledgislate ledgislate
+"""
+
+
+def _zsh() -> str:
+    return ("# ledgislate completion for zsh, through zsh's bash completion layer.\n"
+            "autoload -U +X bashcompinit && bashcompinit\n" + _bash().split("\n", 1)[1])
+
+
+def _fish() -> str:
+    lines = ["# ledgislate completion for fish; generated offline from command metadata.",
+             "complete -c ledgislate -f"]
+    tops = " ".join(_top())
+    lines.append(f"complete -c ledgislate -n 'not __fish_seen_subcommand_from {tops}' "
+                 f"-a '{tops}'")
+    for name, subs in SUBCOMMANDS.items():
+        lines.append(f"complete -c ledgislate -n '__fish_seen_subcommand_from {name}; and not "
+                     f"__fish_seen_subcommand_from {' '.join(subs)}' -a '{' '.join(subs)}'")
+    lines.append("complete -c ledgislate -n '__fish_seen_subcommand_from completion' "
+                 f"-a '{' '.join(SHELLS)}'")
+    for command in OPTIONS:
+        if command == "completion":
+            continue
+        top, _, sub = command.partition(".")
+        condition = f"__fish_seen_subcommand_from {top}"
+        if sub:
+            condition += f"; and __fish_seen_subcommand_from {sub}"
+        for option in options(command):
+            name = option[2:]
+            if option in FLAGS:
+                kind = ""
+            elif option in PATHS:
+                kind = " -r -F"
+            elif option in CHOICES:
+                kind = f" -x -a '{' '.join(CHOICES[option])}'"
+            else:
+                kind = " -x"
+            lines.append(f"complete -c ledgislate -n '{condition}' -l {name}{kind}")
+    return "\n".join(lines) + "\n"
+
+
+def script(shell: str) -> str:
+    if shell not in SHELLS:
+        raise InvalidRequest(f"completion is available for {', '.join(SHELLS)}")
+    return {"bash": _bash, "zsh": _zsh, "fish": _fish}[shell]()
+
+
+__all__ = ["CHOICES", "FLAGS", "OPTIONS", "PATHS", "SHELLS", "SUBCOMMANDS", "options", "script"]
