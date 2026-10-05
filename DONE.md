@@ -4559,3 +4559,97 @@ No hosted release integration, as scoped. Destinations are local files. Only
 one platform was executed. No acceptance criterion was weakened.
 <!-- /task-completion: 11.05 cycle=8e40e637d37e457f9b26e11891c72ec3 5dad096c04d0fa47bb27fe7a3059cf5876fde90a688099bf9861f00d2f9f9005 -->
 
+<a id="todo-09-01"></a>
+## 09.01 — Publish detached versioned Python API types and services
+
+### Completion recorded 2026-10-05T01:25:14+00:00
+
+Canonical task: [09.01](TASKS.md#todo-09-01). Recorded at HEAD `14a692bafa5f689ff1a1164b639a587f146782e5`.
+
+<!-- task-completion: 09.01 cycle=36ed24befd7c49ab963b10d4c65a9923 732609457baa42314d692f5f3569e095a0029b7aeca0ca780de3c3e8d125703a -->
+Implemented 09.01 — Publish detached versioned Python API types and services.
+
+Implementation
+
+`ledgislate.api.v1` (api/v1/ledger.py) adds:
+- `Ledger.open(state_root)`;
+- `cases()`;
+- `qualification(id)` with `snapshot()`, `history()` and `evidence()`;
+- evidence staging through `capture_message` and `capture_file`, returning
+  an `EvidenceHandle`;
+- `batch(request_id=, expected=)` with exact `reset` and `record`
+  operations, `preview()` and `apply(expected_preview=)`.
+
+Returned values (`Snapshot`, `GateSnapshot`, `ResultSnapshot`,
+`CandidateHandle`, `EvidenceHandle`, `CaseSummary`, `Event`,
+`Effect`, `Preview`, `Receipt`) are frozen, slotted dataclasses of
+immutable values. The `Ledger` and `Qualification` handles refuse
+assignment.
+
+Reads assess readiness with current evidence availability and never write or
+change the selection. A batch applies its operations in order inside one
+publication, checking expected revisions and epochs. The preview fingerprint
+covers the effects. An identical retry returns the original receipt, rebuilt
+from recorded state, and another body with the same request ID conflicts.
+
+The api.v1 exports also include the typed errors (Conflict, NotReady,
+PendingRecovery, IntegrityFailure, StorageFailure).
+
+Architecture: recorded D07. The api layer may import `wiring`, lazily
+inside Ledger.open, extending your D06 composition-root choice; importing
+the API still does no storage or Git work. The public report contract probe
+was extended to the new export inventory, with a structural check that every
+value type is frozen and slotted. Its check count went from 7 to 8, and the
+foundations integration test was updated to match.
+
+MANIFEST.in includes tests/test_api_*.py. R18 gained a delivered reference.
+Documented in doc/api.md, doc/scripting.md, doc/decisions.md and
+doc/testing.md.
+
+Evidence (recorded in the self-hosted store under task 09.01)
+
+macos-host-a, CPython 3.14.5, Git 2.54.0.
+1. attempt-001 failed only on the foundations integration test pinning the
+   probe's check count at 7.
+2. attempt-002, after updating it: `tools/run_checks.py` over test_api_v1,
+   test_bootstrap, test_foundations_integration, test_architecture_imports,
+   test_architecture_requirements, test_action_conformance,
+   test_cli_envelopes, test_cli_recording and the architecture command. It
+   exited 0; all 113 expected methods passed (5 new), none were missing or
+   unexpected, and inputs and tracker files were unchanged. Report SHA-256:
+   462aaff6e4b38c8c1a561308242a114d510f28d4b05e5ca14d7a6ca50e640632.
+3. installed-001, retained with the run: a wheel built offline (00.01 build
+   environment) and installed with --no-index --no-deps into a fresh venv.
+   Its package is byte-identical to src/ledgislate. Wheel SHA-256: d1aa0c7c36129254c780034def57d4cacda74f503135ce145b3c97b59beb96b6.
+   test_api_v1 passed with LEDGISLATE_INSTALLED_PYTHON set, so the user
+   script ran `python -I` against the installed package with no source
+   path.
+
+Rows:
+- the user-written script, outside the checkout, from source and from the
+  installed package: open, query, stage evidence, preview, apply a
+  reset-and-record batch, then replay it (replayed, same fingerprint and
+  effects);
+- recursive witnesses over every nested value of cases, snapshots, history,
+  evidence, handles, previews and receipts (no lists, dicts or sets; every
+  field refuses assignment; every type exported); a frozen-assignment bypass
+  that reaches only the caller's copy;
+- all state-root file bytes unchanged after reads and previews, with the
+  current selection unchanged;
+- current versus historical results after a reset;
+- a failing second operation leaves nothing published; stale revisions and
+  epochs conflict; a fingerprint survives an unrelated change but conflicts
+  after a concurrent reset of the same gate; a changed body with a reused ID
+  conflicts;
+- typed InvalidRequest errors for bad input.
+
+`tools/check_architecture.py`, `tools/validate_bundle.py` and
+`git diff --check` exited 0.
+
+Limits
+
+Batches support reset and record only; the language-neutral JSON protocol
+and whole-request validation belong to 09.02 and 09.03. Only one platform was
+executed. No acceptance criterion was weakened.
+<!-- /task-completion: 09.01 cycle=36ed24befd7c49ab963b10d4c65a9923 732609457baa42314d692f5f3569e095a0029b7aeca0ca780de3c3e8d125703a -->
+

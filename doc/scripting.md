@@ -15,7 +15,7 @@ a script are not rolled back by a failed batch.
 ## Proposed Python use
 
 ```python
-# Proposed installed API; production implementation is pending.
+# Implemented in ledgislate.api.v1 (task 09.01); the JSON protocol is 09.02.
 from ledgislate.api.v1 import Ledger
 
 ledger = Ledger.open(state_root)

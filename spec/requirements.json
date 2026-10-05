@@ -459,6 +459,10 @@
         {
           "id": "tests/test_bootstrap.py::Bootstrap.test_public_api_values_and_typed_errors",
           "scope": "Bootstrap introspection only; scripting ledger services remain planned"
+        },
+        {
+          "id": "tests/test_api_v1.py::PublicApi.test_script_outside_the_checkout",
+          "scope": "Installed-script use of api.v1 (open, snapshot, evidence staging, batch preview/apply/replay); the JSON protocol and full scripting gate remain planned"
         }
       ]
     },

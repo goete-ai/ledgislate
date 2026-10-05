@@ -23,8 +23,30 @@ sys.path.insert(0, sys.argv[1])
 from ledgislate.api import v1 as api
 
 expected_exports = {"RuntimeInfo", "runtime_info", "LedgislateError",
-                    "InvalidRequest", "UnsupportedCapability"}
+                    "InvalidRequest", "UnsupportedCapability",
+                    # Task 09.01: errors and the ledger scripting surface.
+                    "Conflict", "IntegrityFailure", "NotReady", "PendingRecovery",
+                    "StorageFailure", "Ledger", "Qualification", "Batch", "Snapshot",
+                    "GateSnapshot", "ResultSnapshot", "CandidateHandle", "EvidenceHandle",
+                    "CaseSummary", "Event", "Effect", "Preview", "Receipt"}
 assert set(api.__all__) == expected_exports, "public export inventory changed; add report contracts"
+# Every exported value type is a frozen, slotted dataclass; the handles refuse
+# assignment. Dynamic witnesses over real nested values live in tests/test_api_v1.py.
+from dataclasses import is_dataclass
+values = ("Snapshot", "GateSnapshot", "ResultSnapshot", "CandidateHandle", "EvidenceHandle",
+          "CaseSummary", "Event", "Effect", "Preview", "Receipt")
+for name in values:
+    cls = getattr(api, name)
+    assert is_dataclass(cls) and cls.__dataclass_params__.frozen, name + " is not frozen"
+    assert "__slots__" in cls.__dict__, name + " exposes an attribute dictionary"
+for name in ("Ledger", "Qualification"):
+    assert "__slots__" in getattr(api, name).__dict__, name + " handle is not slotted"
+try:
+    api.Ledger()
+except api.InvalidRequest:
+    pass
+else:
+    raise AssertionError("Ledger must be opened, not constructed")
 assert {name for name in api.__all__ if inspect.isfunction(getattr(api, name))} == {"runtime_info"}
 a = api.runtime_info()
 b = api.runtime_info()
@@ -55,7 +77,8 @@ fresh = api.runtime_info()
 assert (fresh.version, fresh.capabilities) == baseline, "client edit reached service-owned state"
 print(json.dumps({"schema": 1, "ok": True, "factory": "ledgislate.api.v1.runtime_info",
                   "checks": ["export_inventory", "field_inventory", "immutable_payload", "frozen_fields",
-                             "detached_instances", "detached_client_copy", "bypass_isolation"]}))
+                             "detached_instances", "detached_client_copy", "bypass_isolation",
+                             "ledger_value_types"]}))
 '''
 
 
@@ -76,7 +99,7 @@ def check_reports(root: Path) -> dict:
             facts = json.loads(Path(result.stdout).read_text(encoding="utf-8"))
         except (ValueError, OSError) as error:
             raise ValueError("Public report probe did not return structured facts") from error
-        if facts.get("schema") != 1 or facts.get("ok") is not True or len(facts.get("checks", [])) != 7:
+        if facts.get("schema") != 1 or facts.get("ok") is not True or len(facts.get("checks", [])) != 8:
             raise ValueError("Public report probe returned incomplete facts")
         return {**facts, "scope": "Delivered runtime_info reports only; future ledger snapshots remain unimplemented",
                 "command": list(result.command), "returncode": result.returncode}

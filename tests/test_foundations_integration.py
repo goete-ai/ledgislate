@@ -301,8 +301,9 @@ class FoundationsIntegration(unittest.TestCase):
         self.assertEqual(Path(result.stderr).read_bytes(), b"")
         facts = [json.loads(line) for line in Path(result.stdout).read_text().splitlines()]
         self.assertTrue(facts[0]["ok"])
-        self.assertEqual(len(facts[0]["checks"]), 7)
+        self.assertEqual(len(facts[0]["checks"]), 8)
         self.assertIn("bypass_isolation", facts[0]["checks"])
+        self.assertIn("ledger_value_types", facts[0]["checks"])
         self.assertGreater(len(facts[1:]), 1)
         for origin in facts[1:]:
             relative = Path(origin["path"]).relative_to(RUNTIME_ROOT.resolve()).as_posix()

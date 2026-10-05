@@ -497,6 +497,18 @@ Artifact-specific cases cover the qualified digest identity, a destination
 written early, a directory at the destination, and refused artifacts outside
 the captured content.
 
+Task 09.01 adds `test_api_v1`:
+- an ordinary script outside the checkout that opens, queries, stages
+  evidence, previews and applies a reset-and-record batch, then replays it;
+  it runs from the source tree and, with `LEDGISLATE_INSTALLED_PYTHON`, from
+  an installed wheel;
+- recursive mutation witnesses over every nested returned value, including a
+  frozen-assignment bypass;
+- byte-for-byte unchanged state after reads and previews;
+- current versus historical results after a reset;
+- atomic, revision-checked, epoch-checked and fingerprint-checked batches;
+- typed errors.
+
 ## Where evidence lives
 
 Since task 21.01, focused harness runs are written outside the checkout and

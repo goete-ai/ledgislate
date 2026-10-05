@@ -1,17 +1,29 @@
-"""Bootstrap API v1. Ledger operations will be added with their acceptance tests."""
+"""Public API v1: runtime introspection and the ledger scripting surface.
+
+Importing this package performs no storage, Git or file work; `Ledger.open`
+loads the composition root only when a script opens a state root.
+"""
 
 from ledgislate.domain.errors import (
+    Conflict,
+    IntegrityFailure,
     InvalidRequest,
     LedgislateError,
+    NotReady,
+    PendingRecovery,
+    StorageFailure,
     UnsupportedCapability,
 )
 from ledgislate.domain.runtime import RuntimeInfo
 from ledgislate.services.introspection import runtime_info
 
+from .ledger import (Batch, CandidateHandle, CaseSummary, Effect, Event, EvidenceHandle,
+                     GateSnapshot, Ledger, Preview, Qualification, Receipt, ResultSnapshot,
+                     Snapshot)
+
 __all__ = [
-    "InvalidRequest",
-    "LedgislateError",
-    "RuntimeInfo",
-    "UnsupportedCapability",
-    "runtime_info",
+    "Batch", "CandidateHandle", "CaseSummary", "Conflict", "Effect", "Event", "EvidenceHandle",
+    "GateSnapshot", "IntegrityFailure", "InvalidRequest", "Ledger", "LedgislateError",
+    "NotReady", "PendingRecovery", "Preview", "Qualification", "Receipt", "ResultSnapshot",
+    "RuntimeInfo", "Snapshot", "StorageFailure", "UnsupportedCapability", "runtime_info",
 ]

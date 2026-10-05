@@ -58,6 +58,16 @@ ledgislate` call. `cli.main` without a ledger still serves only the bootstrap
 commands, so importing the CLI performs no storage or Git work. Decided on
 2026-10-04 when the CLI sequence began.
 
+## D07 — The public API opens ledgers through the same composition root
+
+`ledgislate.api.v1.Ledger.open` needs the real, file-backed ledger that D06's
+`wiring` layer builds for the CLI. Rather than duplicate that construction or
+let the API import storage and adapters directly, the `api` layer may import
+`wiring` — lazily, inside `Ledger.open` — so importing the API still performs
+no storage, Git or file work and both surfaces share one implementation.
+Decided while implementing task 09.01 (2026-10-04) as a direct extension of
+D06; the repository owner may revisit it.
+
 ## Deferred expansions
 
 No remote enforcement service, hosted UI, CI replacement, notification scheduler,

@@ -9,6 +9,30 @@ human-readable `message`; the base code is `internal_error`. Internal domain err
 `conflict`, `pending_recovery` (a `Conflict` that needs explicit recovery),
 `not_ready`, `integrity_failure` and `storage_failure`. Introspection uses
 the same application service as the CLI and returns only implemented operations.
+
+Task 09.01 adds the ledger scripting surface to `ledgislate.api.v1`.
+
+- `Ledger.open(state_root)` admits an existing root through the composition
+  root ([D07](decisions.md)).
+- Reads:
+  - `cases(context=, archived=)` lists cases.
+  - `qualification(id)` returns a query handle with `snapshot()`, `history()`
+    and `evidence()`.
+- Writes:
+  - `capture_message` and `capture_file` stage evidence; this is a visible
+    write that returns an `EvidenceHandle`.
+  - `batch(request_id=, expected={id: revision})` builds exact `reset(...)`
+    and `record(...)` operations.
+  - `preview()` validates the whole request without writing and returns a
+    `Preview` whose fingerprint covers the effects.
+  - `apply(expected_preview=)` publishes everything in one transaction or
+    nothing, and returns a typed `Receipt`. An identical retry returns the
+    original receipt, rebuilt from what was recorded, with state `replayed`.
+
+Every returned value is a frozen, slotted dataclass made only of immutable
+values, so nothing refers to live engine state. The handles refuse
+assignment. Reads never run project code or tests, never change the current
+selection, and never write.
 `ledgislate.__version__` matches the distribution and CLI version.
 
 The [architecture checks](architecture-checks.md) exercise this delivered factory

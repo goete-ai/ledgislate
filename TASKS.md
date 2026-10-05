@@ -1099,7 +1099,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-09-01"></a>
 
-- [ ] **09.01 — Publish detached versioned Python API types and services**
+- [x] **09.01 — Publish detached versioned Python API types and services**
 
 <!-- task: {"requires": ["05.05", "06.06", "02.05"], "after": [], "priority": 100, "unit": null} -->
 

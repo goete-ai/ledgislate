@@ -32,7 +32,8 @@ ALLOWED_LAYERS = {
     "storage": frozenset({"domain", "ports", "storage"}),
     "adapters": frozenset({"domain", "ports", "services", "adapters", "storage"}),
     "execution": frozenset({"domain", "ports", "services", "execution", "storage"}),
-    "api": frozenset({"domain", "ports", "services", "api", "metadata"}),
+    # D07: Ledger.open builds the real ledger through the composition root.
+    "api": frozenset({"domain", "ports", "services", "api", "wiring", "metadata"}),
     "cli": frozenset({"domain", "ports", "services", "cli", "metadata"}),
     # D06: the composition root builds real port implementations for the CLI.
     "wiring": frozenset({"domain", "ports", "services", "storage", "adapters", "cli",
