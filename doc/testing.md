@@ -509,6 +509,19 @@ Task 09.01 adds `test_api_v1`:
 - atomic, revision-checked, epoch-checked and fingerprint-checked batches;
 - typed errors.
 
+Task 09.02 adds `test_batch_requests`:
+- positive fixtures, including Unicode kept unnormalized;
+- 22 negative fixtures: duplicate keys, invalid JSON or UTF-8, lone
+  surrogates, schema 2 or missing, unknown fields including a state root,
+  empty or missing operations, wildcard, `all` and duplicate gates, epochs
+  for other gates, unnamed or unused cases, bad revisions, outcomes and
+  operations, duplicate captures, and a blank ID;
+- a two-case request previewed without writing, applied against its
+  fingerprint and replayed from the CLI and the API;
+- an atomic failure and a stale revision;
+- selector resolution before application;
+- standard-input transport.
+
 ## Where evidence lives
 
 Since task 21.01, focused harness runs are written outside the checkout and

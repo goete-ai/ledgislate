@@ -125,8 +125,8 @@ class PublicApi(RecordingFixture):
         snapshot = q.snapshot()
         values = [self.ledger.cases(), snapshot, q.history(), q.evidence(),
                   self.ledger.capture_message("note")]
-        batch = self.ledger.batch(request_id="d1").reset(qualification=self.case,
-                                                         gates=["test/unit"], reason="x")
+        batch = self.ledger.batch(request_id="d1", expected={self.case: snapshot.revision}) \
+            .reset(qualification=self.case, gates=["test/unit"], reason="x")
         values.append(batch.preview())
         values.append(batch.apply())
         for index, value in enumerate(values):
@@ -158,8 +158,8 @@ class PublicApi(RecordingFixture):
 
     def test_snapshot_reports_current_and_historical_results(self):
         old = self.ledger.qualification(self.case).snapshot()
-        self.ledger.batch(request_id="r").reset(qualification=self.case, gates=["test/unit"],
-                                                reason="flaky").apply()
+        self.ledger.batch(request_id="r", expected={self.case: old.revision}).reset(
+            qualification=self.case, gates=["test/unit"], reason="flaky").apply()
         now = self.ledger.qualification(self.case).snapshot()
         unit_results = [r for r in now.results if r.gate == "test/unit"]
         self.assertEqual([(r.outcome, r.current) for r in unit_results], [("passed", False)])
@@ -182,30 +182,33 @@ class PublicApi(RecordingFixture):
         stale.reset(qualification=self.case, gates=["test/unit"], reason="stale")
         with self.assertRaises(api.Conflict):
             stale.apply()
-        epochs = self.ledger.batch(request_id="b3")
+        revision = snapshot.revision
+        epochs = self.ledger.batch(request_id="b3", expected={self.case: revision})
         epochs.reset(qualification=self.case, gates=["test/unit"], reason="x",
                      expected_epochs={"test/unit": 9})
         with self.assertRaises(api.Conflict):
             epochs.preview()
-        reviewed = self.ledger.batch(request_id="b4").reset(
+        unnamed = self.ledger.batch(request_id="b5").reset(
+            qualification=self.case, gates=["test/unit"], reason="unbound")
+        with self.assertRaises(api.InvalidRequest):  # Every touched case must be named.
+            unnamed.preview()
+        reviewed = self.ledger.batch(request_id="b4", expected={self.case: revision}).reset(
             qualification=self.case, gates=["test/unit"], reason="reviewed")
         preview = reviewed.preview()
-        # An unrelated result leaves the reviewed effects, and so the fingerprint, valid
-        # (revision binding is what `expected` is for).
-        self.ledger.batch(request_id="other").record(qualification=self.case,
-                                                     gate="test/integration",
-                                                     outcome="failed").apply()
-        self.assertEqual(reviewed.preview().fingerprint, preview.fingerprint)
-        # A concurrent reset of the same gate changes the effect: 1->2, not 0->1.
-        self.ledger.batch(request_id="concurrent").reset(
+        self.ledger.batch(request_id="concurrent", expected={self.case: revision}).reset(
             qualification=self.case, gates=["test/unit"], reason="someone else").apply()
-        with self.assertRaises(api.Conflict):
+        with self.assertRaises(api.Conflict):  # The case moved on: revision mismatch.
             reviewed.apply(expected_preview=preview.fingerprint)
+        current = q.snapshot().revision
+        rebuilt = self.ledger.batch(request_id="b4", expected={self.case: current}).reset(
+            qualification=self.case, gates=["test/unit"], reason="reviewed")
+        with self.assertRaises(api.Conflict):  # Its effects (1->2) are not what was reviewed.
+            rebuilt.apply(expected_preview=preview.fingerprint)
         self.assertEqual(q.snapshot().gate("test/unit").epoch, 1)
-        receipt = reviewed.apply()
+        receipt = rebuilt.apply()
         self.assertEqual((receipt.state, receipt.effects[0].facts), ("published",
                                                                      (("test/unit", "1->2"),)))
-        changed = self.ledger.batch(request_id="b4").reset(
+        changed = self.ledger.batch(request_id="b4", expected={self.case: current}).reset(
             qualification=self.case, gates=["test/unit"], reason="different")
         with self.assertRaises(api.Conflict):  # Same request ID, different body.
             changed.apply()

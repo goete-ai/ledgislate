@@ -24,7 +24,7 @@ CAPABILITIES = ["help", "version", "capabilities"]
 # The installed entry points add the ledger commands through the composition root.
 LEDGER_COMMANDS = ["init", "begin", "select", "cases", "attempt", "record", "done", "check",
                    "refresh", "reset", "impact", "rules", "status", "history",
-                   "evidence", "action", "completion"]
+                   "evidence", "action", "completion", "apply", "request"]
 ENTRY_CAPABILITIES = CAPABILITIES + LEDGER_COMMANDS
 ENVELOPE = {"schema", "command", "ok", "outcome", "result", "error", "publication"}
 
@@ -156,7 +156,7 @@ class Bootstrap(unittest.TestCase):
 
     def test_unsupported_commands_do_not_report_success(self):
         for kind, entry in self.entry_points():
-            for command in ("unknown", "diagnose", "apply", "run", "git"):
+            for command in ("unknown", "diagnose", "maintenance", "run", "git"):
                 cases = ([command], [command, "--help"], ["--help", command],
                          [command, "--version"], ["--version", command])
                 for argv in cases:

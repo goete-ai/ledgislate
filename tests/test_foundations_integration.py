@@ -195,7 +195,8 @@ class FoundationsIntegration(unittest.TestCase):
                                + ["init", "begin", "select", "cases", "attempt",
                                   "record", "done", "check", "refresh", "reset",
                                   "impact", "rules", "status", "history",
-                                  "evidence", "action", "completion"]},
+                                  "evidence", "action", "completion", "apply",
+                                  "request"]},
                     "error": None})
                 for command, error in (("diagnose", api.UnsupportedCapability),
                                        ("--unknown", api.InvalidRequest)):

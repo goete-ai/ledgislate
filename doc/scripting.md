@@ -45,6 +45,38 @@ explicit qualification, target IDs, epochs and operation fields. Apply uses a
 single state root. A batch may name several cases within that root, but there is
 no atomic transaction across independent roots.
 
+## Implemented request protocol
+
+Task 09.02 implements the JSON form in `ledgislate.services.batches`. It is
+shared by `ledgislate apply --request FILE|-` (`--preview`,
+`--expected-preview FINGERPRINT`) and by the Python `Batch`, whose
+`request()` returns the same JSON. A request has exactly the fields
+`schema` (1), `request_id`, `expected` (each affected qualification mapped to
+its inspected revision) and an ordered, nonempty `operations` list.
+
+- `reset` takes `qualification`, `gates` and `reason`, plus optional
+  `expected_epochs`.
+- `record` takes `qualification`, `gate` and `outcome`, plus optional
+  `evidence` (captures with their kind) and `actor`.
+
+Parsing rejects:
+- duplicate keys, unknown fields at any level, and missing fields;
+- other schema versions, invalid UTF-8 and lone surrogates;
+- an empty or missing `operations` list;
+- wildcard or `all` gate names, and the same gate or capture twice in one
+  operation;
+- a touched case missing from `expected`, and an `expected` entry no
+  operation touches.
+
+Unicode is kept exactly as written. A request applies to the one state root
+it is submitted to; it has no field naming another root, so a cross-root
+transaction cannot be expressed. Selectors are resolved first, read-only, by
+`ledgislate request resolve --select all|not-ready|failed|missing|stale`,
+which prints an exact request with gates, epochs and revision to apply
+separately. The request is its own canonical body, so the same request
+through the CLI or the API is one operation and replays with its original
+receipt.
+
 ## Preview and evidence
 
 Preview and apply share one validator. A dry-run reads/hashes necessary file inputs

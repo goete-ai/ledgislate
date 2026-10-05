@@ -1115,7 +1115,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-09-02"></a>
 
-- [ ] **09.02 — Define strict declarative batch requests and result receipts**
+- [x] **09.02 — Define strict declarative batch requests and result receipts**
 
 <!-- task: {"requires": ["09.01"], "after": [], "priority": 100, "unit": null} -->
 

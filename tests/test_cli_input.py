@@ -220,6 +220,7 @@ class Completion(unittest.TestCase):
         self.assertEqual({name.split(".")[0] for name in OPTIONS}, set(commands.COMMANDS))
         self.assertEqual({k: v for k, v in SUBCOMMANDS.items()},
                          {"attempt": ("start", "finish"), "rules": ("test",),
+                          "request": ("resolve",),
                           "action": ("prepare", "verify", "cancel", "observe",
                                      "finalize", "diagnose", "reconcile", "uses")})
 

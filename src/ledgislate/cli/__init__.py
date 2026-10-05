@@ -50,11 +50,14 @@ ledger commands (state root: --state-root or LEDGISLATE_STATE_ROOT):
   action diagnose explain an action's state after a crash, with safe advice
   action reconcile record a proven outcome and finalize it, or keep it unresolved
   action uses   find the cases and results one action used, by exact ID
+  apply         preview or apply one schema-1 JSON batch request (file or '-')
+  request resolve  turn a selector into an exact request without applying it
   completion    print a bash, zsh or fish completion script (reads no state)
 
-Text from standard input: '--message -' or 'rules test --cases -' (one '-' per
-command; never a terminal). '--edit' opens --editor, VISUAL or EDITOR on a
-draft kept under the state root until the message is published. Nothing
+Text from standard input: '--message -', 'rules test --cases -' or
+'apply --request -' (one '-' per command; never a terminal). '--edit' opens
+--editor, VISUAL or EDITOR on a draft kept under the state root until the
+message is published. Nothing
 prompts when an argument is omitted.
 """
 
@@ -98,7 +101,7 @@ _FAILURE_CODES = frozenset({"storage_failure", "integrity_failure", "internal_er
 # Commands with a negative but well-formed answer (exit 1) and its outcome name.
 _NEGATIVE = {"check": "not_ready", "rules.test": "mismatch",
              "action.verify": "invalid"}
-_SUBCOMMANDS = {"attempt": ("start", "finish"), "rules": ("test",),
+_SUBCOMMANDS = {"attempt": ("start", "finish"), "rules": ("test",), "request": ("resolve",),
                 "action": ("prepare", "verify", "cancel", "observe", "finalize",
                            "diagnose", "reconcile", "uses")}
 

@@ -45,16 +45,20 @@ OPTIONS: dict[str, tuple[str, ...]] = {
     "action.diagnose": _CASE + ("--action", "--path"),
     "action.reconcile": _CASE + ("--action", "--commit", "--path", "--request-id"),
     "action.uses": ("--action",),
+    "apply": ("--request", "--preview", "--expected-preview"),
+    "request.resolve": _CASE + ("--select", "--reason", "--request-id"),
     "completion": (),
 }
-SUBCOMMANDS = {"attempt": ("start", "finish"), "rules": ("test",),
+SUBCOMMANDS = {"attempt": ("start", "finish"), "rules": ("test",), "request": ("resolve",),
                "action": ("prepare", "verify", "cancel", "observe", "finalize",
                           "diagnose", "reconcile", "uses")}
 FLAGS = frozenset({"--json", "--allow-inside-source", "--no-select", "--archived", "--edit",
-                   "--all", "--dry-run", "--not-ready"})
+                   "--all", "--dry-run", "--not-ready", "--preview"})
 PATHS = frozenset({"--state-root", "--source-root", "--repository", "--index", "--catalogue",
-                   "--path", "--file", "--directory", "--cases", "--destination"})
-CHOICES = {"--outcome": ("passed", "failed", "interrupted", "not_run")}
+                   "--path", "--file", "--directory", "--cases", "--destination",
+                   "--request"})
+CHOICES = {"--outcome": ("passed", "failed", "interrupted", "not_run"),
+           "--select": ("all", "not-ready", "failed", "missing", "stale")}
 SHELLS = ("bash", "zsh", "fish")
 
 

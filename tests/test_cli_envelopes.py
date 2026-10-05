@@ -28,9 +28,10 @@ ENVELOPE = {"schema", "command", "ok", "outcome", "result", "error", "publicatio
 # Every public ledger command identifier, as scripts name them.
 COMMAND_IDS = ("init", "begin", "select", "cases", "attempt.start", "attempt.finish", "record",
                "done", "check", "refresh", "reset", "impact", "rules.test", "status",
-               "history", "evidence", "action.uses", "completion")
+               "history", "evidence", "action.uses", "completion",
+               "request.resolve", "apply")
 MUTATIONS = {"begin", "select", "attempt.start", "attempt.finish", "record", "done",
-             "refresh", "reset"}
+             "refresh", "reset", "apply"}
 
 
 class FailingStream(io.StringIO):
@@ -96,6 +97,9 @@ class Envelopes(RecordingFixture):
             "evidence": ("evidence", *here),
             "action.uses": ("action", "uses", "--action", "none"),
             "completion": ("completion", "bash"),
+            "request.resolve": ("request", "resolve", *here, "--select", "missing", "--reason",
+                                "requalify", "--request-id", "resolved"),
+            "apply": None,
             "begin": ("begin", *here, "--profile", "commit", "--no-select", "--request-id", "b2"),
         }
         self.assertEqual(set(invocations), set(COMMAND_IDS))
@@ -105,6 +109,10 @@ class Envelopes(RecordingFixture):
             if name == "attempt.finish":
                 argv = ("attempt", "finish", *here, "--ticket", start, "--outcome", "passed",
                         "--message", "ok", "--request-id", "af")
+            if name == "apply":
+                request = self.base / "request.json"
+                request.write_text(json.dumps(resolved))
+                argv = ("apply", "--request", str(request))
             with self.subTest(command=name):
                 if name == "init":
                     status, out, err = 0, None, None
@@ -129,6 +137,8 @@ class Envelopes(RecordingFixture):
                     self.assertIsNone(envelope["publication"])
                 if name == "attempt.start":
                     start = envelope["result"]["ticket"]
+                if name == "request.resolve":
+                    resolved = envelope["result"]["request"]
 
     def test_outcomes_are_distinguishable_without_reading_text(self):
         first = self.envelope("done", *self.here(), "--gate", "test/unit", "--message", "ok",

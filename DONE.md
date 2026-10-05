@@ -4653,3 +4653,96 @@ and whole-request validation belong to 09.02 and 09.03. Only one platform was
 executed. No acceptance criterion was weakened.
 <!-- /task-completion: 09.01 cycle=36ed24befd7c49ab963b10d4c65a9923 732609457baa42314d692f5f3569e095a0029b7aeca0ca780de3c3e8d125703a -->
 
+<a id="todo-09-02"></a>
+## 09.02 — Define strict declarative batch requests and result receipts
+
+### Completion recorded 2026-10-05T04:54:33+00:00
+
+Canonical task: [09.02](TASKS.md#todo-09-02). Recorded at HEAD `f79a7698f3b93e05ce1dfb9d4271a53bc4bf37b2`.
+
+<!-- task-completion: 09.02 cycle=22a8ecfa53764f2e967a1040d520775c e690653f65048d08e53ad4810dbbca8cb97e05c2f09bccbceb0b55d1f0d0b568 -->
+Implemented 09.02 — Define strict declarative batch requests and result receipts.
+
+Implementation
+
+services/batches.py defines the schema-1 JSON request: `schema`,
+`request_id`, `expected` (each affected qualification mapped to its inspected
+revision) and an ordered, nonempty `operations` list of `reset` and `record`
+operations. Parsing rejects:
+- duplicate keys, unknown fields at every level and missing fields;
+- other schema versions, invalid UTF-8 and lone surrogates;
+- empty or missing operations;
+- wildcard or `all` gates, and duplicate gates or captures within an
+  operation;
+- touched cases missing from `expected`, and unused `expected` entries.
+
+Unicode is kept unnormalized. There is no field naming another state root,
+so cross-root transactions cannot be expressed.
+
+The same module holds the canonical body, the operation ID, the ordered
+change (one publication or nothing), effect fingerprints, receipts rebuilt
+from recorded state on replay, and preview/apply over the Ledger port.
+
+CLI:
+- `ledgislate apply --request FILE|-` with `--preview` and
+  `--expected-preview`; the receipt has request_id, state, fingerprint and
+  effects, and the envelope carries publication facts;
+- `ledgislate request resolve --select all|not-ready|failed|missing|stale`
+  resolves a selector read-only into an exact request to apply separately.
+
+The Python `Batch` (09.01) now builds the same JSON, validates it through the
+same parser, exposes `request()`, and delegates preview and apply to the
+service, so a CLI request and an API batch are one operation. Two API
+corrections came out of this:
+- The builder no longer binds unnamed cases to whatever revision exists at
+  apply time, which would have made retries depend on later state. As in the
+  protocol, every touched case must be named.
+- Incremental validation while building no longer rejects `expected`
+  entries for cases the batch hasn't touched yet.
+
+Supporting changes: completion metadata, help, capability lists and envelope
+tests were updated. The bootstrap test's unimplemented-command example
+changed from `apply` to `maintenance`. MANIFEST.in includes
+tests/test_batch_*.py. R19 gained a delivered reference. Documented in
+doc/scripting.md, doc/cli.md and doc/testing.md.
+
+Evidence (recorded in the self-hosted store under task 09.02)
+
+macos-host-a, CPython 3.14.5. attempt-001: `tools/run_checks.py` over
+test_batch_requests, test_api_v1, test_cli_envelopes, test_cli_input,
+test_bootstrap, test_foundations_integration,
+test_architecture_requirements, test_action_conformance, test_cli_recording,
+test_cli_analysis and the architecture command. It exited 0; all 110
+expected methods passed (6 new), none were missing or unexpected, and inputs
+and tracker files were unchanged. Report SHA-256:
+b06aa0878d9f3e4cdaeff017ea46a88d8620dd4ad8c9ed48da1e26a6102eb581.
+
+Rows:
+- positive fixtures with Unicode actors, and composed versus decomposed
+  request IDs kept distinct;
+- 22 negative fixtures, with exact messages for schema 2 and empty
+  operations;
+- a two-case request (reset and pass with staged evidence on one case, a
+  failure on another): previewed with no new generation, applied against its
+  fingerprint, replayed with the identical receipt, replayed again through
+  api.v1 with the same fingerprint; a changed body with the same ID
+  conflicts;
+- a failing later operation publishes nothing, and a stale revision
+  conflicts;
+- `request resolve --select missing` yields exact gates, epochs and revision
+  without writing; its request applies (1->2); an empty resolution's request
+  is refused as empty;
+- a request applied through `python -m ledgislate apply --request -` from
+  stdin.
+
+`tools/check_architecture.py`, `tools/validate_bundle.py` and
+`git diff --check` exited 0.
+
+Limits
+
+Operations are reset and record. Full whole-request validation (dependencies,
+resulting readiness, evidence availability) is 09.03, and concurrent exact
+retries are 09.04. Only one platform was executed. No acceptance criterion
+was weakened.
+<!-- /task-completion: 09.02 cycle=22a8ecfa53764f2e967a1040d520775c e690653f65048d08e53ad4810dbbca8cb97e05c2f09bccbceb0b55d1f0d0b568 -->
+

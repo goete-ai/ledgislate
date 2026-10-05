@@ -111,6 +111,8 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         return run_analysis(command, argv, ledger)
     if command in INSPECTION:
         return run_inspection(command, argv, ledger)
+    if command in REQUESTS:
+        return run_request(command, argv, ledger)
     parser = _parser(command)
     if command == "init":
         parser.add_argument("--state-root")
@@ -1107,6 +1109,64 @@ def run_observation(sub: str, argv: list[str], ledger) -> tuple[dict, int]:
     return _finalized_result(ledger, root, book, case_id, args.action, preparation, flags,
                              **facts, reconciled=True, observed=derived.get("state"),
                              reasons=list(derived.get("reasons", ())), request_id=request), 0
+
+
+# --- 09.02: declarative batch requests ----------------------------------------
+
+from ledgislate.services import batches  # noqa: E402
+
+REQUESTS = ("apply", "request")
+COMMANDS = COMMANDS + REQUESTS
+RESOLVABLE = ("all", "not-ready", "failed", "missing", "stale")
+
+
+def run_request(command: str, argv: list[str], ledger) -> tuple[dict, int]:
+    if command == "request":
+        if not argv or argv[0] != "resolve":
+            raise InvalidRequest("use 'request resolve'")
+        parser = _parser("request resolve")
+        _case_options(parser)
+        parser.add_argument("--select", required=True, choices=RESOLVABLE)
+        parser.add_argument("--reason", required=True)
+        parser.add_argument("--request-id", required=True)
+        args = parser.parse_args(argv[1:])
+        root = ledger.admit_root(state_root(args.state_root))
+        book = ledger.load_cases(root)
+        case_id = _case_id(args, ledger, root, book)
+        case = book.get(case_id)
+        captures = tuple(sorted({e.capture for row in case.evidence for e in row.evidence}))
+        result = assess(book, case_id, now=0, evidence=ledger.evidence_status(root, captures))
+        chosen = [g for g in result.gates if args.select == "all"
+                  or (args.select == "not-ready" and not g.ready)
+                  or (args.select == "failed" and g.outcome not in (None, "passed"))
+                  or (args.select == "missing" and g.applicability == "missing")
+                  or (args.select == "stale" and g.applicability == "stale")]
+        epochs = {g.id: g.epoch for g in case.qualification.gates}
+        request = {"schema": batches.SCHEMA, "request_id": args.request_id,
+                   "expected": {str(case_id): case.qualification.revision},
+                   "operations": [{"op": "reset", "qualification": str(case_id),
+                                   "gates": [g.gate for g in chosen], "reason": args.reason,
+                                   "expected_epochs": {g.gate: epochs[g.gate]
+                                                       for g in chosen}}] if chosen else []}
+        # Resolution only reads; the exact request is applied separately with `apply`.
+        return {"selector": args.select, "matched": len(chosen), "request": request}, 0
+
+    parser = _parser("apply")
+    parser.add_argument("--request", required=True)
+    parser.add_argument("--preview", action="store_true")
+    parser.add_argument("--expected-preview")
+    args = parser.parse_args(argv)
+    raw = _read_stdin() if args.request == "-" else ledger.read_path(args.request)
+    request = batches.parse_request(raw)
+    root = ledger.admit_root(state_root(args.state_root))
+    if args.preview:
+        effects, fingerprint = batches.preview(ledger, root, request)
+        return {"request_id": request.request_id, "applied": False, "fingerprint": fingerprint,
+                "effects": batches.effects_json(effects)}, 0
+    effects, fingerprint, publication = batches.apply(ledger, root, request,
+                                                      expected_preview=args.expected_preview)
+    return {"request_id": request.request_id, "applied": True, "state": publication["state"],
+            "fingerprint": fingerprint, "effects": batches.effects_json(effects)}, 0
 
 
 __all__ = ["COMMANDS", "run"]

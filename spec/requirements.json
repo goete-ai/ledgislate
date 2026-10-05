@@ -489,7 +489,12 @@
         "19.02",
         "19.04"
       ],
-      "test_references": []
+      "test_references": [
+        {
+          "id": "tests/test_batch_requests.py::Applying.test_cross_case_request_preview_apply_and_repeat",
+          "scope": "Strict schema-1 JSON requests through apply and api.v1 in one state root; whole-request validation and concurrent retries (09.03/09.04) remain planned"
+        }
+      ]
     },
     {
       "id": "R20",
