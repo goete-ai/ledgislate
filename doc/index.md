@@ -20,6 +20,7 @@ Start with pitch, vision, glossary and architecture. Read reset, invalidation an
 - [Where verification evidence lives](evidence-history.md)
 - [Evidence sequence gate](evidence-gate.md)
 - [Proposed CLI](cli.md)
+- [CLI sequence gate](cli-gate.md)
 - [Configuration and precedence](configuration.md)
 - [Starting architectural decisions](decisions.md)
 - [Dependency and certification graphs](dependency-graphs.md)

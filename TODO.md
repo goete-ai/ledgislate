@@ -9,26 +9,26 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 77.
+**Remaining required tasks:** 76.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 136 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 77.
+**Planned pending tasks:** 76.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [G08.1](TASKS.md#todo-g08-1) — Accept ordinary CLI workflows and machine contracts (ready now).
-2. [09.01](TASKS.md#todo-09-01) — Publish detached versioned Python API types and services (ready now).
-3. [09.02](TASKS.md#todo-09-02) — Define strict declarative batch requests and result receipts (after earlier forecast work).
-4. [09.03](TASKS.md#todo-09-03) — Validate complete proposals and stage evidence without long locks (after earlier forecast work).
-5. [07.04](TASKS.md#todo-07-04) — Compose resets with batches and enforce anti-laundering semantics (after earlier forecast work).
-6. [09.04](TASKS.md#todo-09-04) — Implement granular revision checks and retry receipts for bulk changes (after earlier forecast work).
-7. [09.05](TASKS.md#todo-09-05) — Ship temporary Python and language-neutral bulk workflow examples (after earlier forecast work).
-8. [09.06](TASKS.md#todo-09-06) — Qualify API and CLI semantic equivalence (after earlier forecast work).
-9. [G09.1](TASKS.md#todo-g09-1) — Accept the first-class bulk scripting interface (after earlier forecast work).
-10. [10.01](TASKS.md#todo-10-01) — Run explicit argv commands against captured candidates (ready now).
+1. [09.01](TASKS.md#todo-09-01) — Publish detached versioned Python API types and services (ready now).
+2. [09.02](TASKS.md#todo-09-02) — Define strict declarative batch requests and result receipts (after earlier forecast work).
+3. [09.03](TASKS.md#todo-09-03) — Validate complete proposals and stage evidence without long locks (after earlier forecast work).
+4. [07.04](TASKS.md#todo-07-04) — Compose resets with batches and enforce anti-laundering semantics (after earlier forecast work).
+5. [09.04](TASKS.md#todo-09-04) — Implement granular revision checks and retry receipts for bulk changes (after earlier forecast work).
+6. [09.05](TASKS.md#todo-09-05) — Ship temporary Python and language-neutral bulk workflow examples (after earlier forecast work).
+7. [09.06](TASKS.md#todo-09-06) — Qualify API and CLI semantic equivalence (after earlier forecast work).
+8. [G09.1](TASKS.md#todo-g09-1) — Accept the first-class bulk scripting interface (after earlier forecast work).
+9. [10.01](TASKS.md#todo-10-01) — Run explicit argv commands against captured candidates (ready now).
+10. [10.02](TASKS.md#todo-10-02) — Capture processes, output, cancellation and incomplete runs honestly (after earlier forecast work).
 
 ## Deferrals
 
@@ -90,9 +90,9 @@ No remaining items.
 
 ### cli — Small agent-friendly CLI and explanations
 
-6/7 complete.
+7/7 complete.
 
-- [G08.1](TASKS.md#todo-g08-1) — Accept ordinary CLI workflows and machine contracts
+No remaining items.
 
 ### scripting — Public temporary-script API and atomic bulk requests
 

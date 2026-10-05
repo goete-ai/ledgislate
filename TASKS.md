@@ -885,7 +885,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-g08-1"></a>
 
-- [ ] **G08.1 — Accept ordinary CLI workflows and machine contracts**
+- [x] **G08.1 — Accept ordinary CLI workflows and machine contracts**
 
 <!-- task: {"requires": [], "after": [], "priority": 99, "unit": null} -->
 

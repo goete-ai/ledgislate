@@ -4059,3 +4059,83 @@ would need state. Only one platform was executed. No acceptance criterion was
 weakened.
 <!-- /task-completion: 08.06 cycle=efe9991b87f8448785be73998f0cc1a9 438e6f9cf1158d66ef30c840f1266c13d1d2ff50590d184de73c4694ddbeda9c -->
 
+<a id="todo-g08-1"></a>
+## G08.1 — Accept ordinary CLI workflows and machine contracts
+
+### Completion recorded 2026-10-05T00:14:02+00:00
+
+Canonical task: [G08.1](TASKS.md#todo-g08-1). Recorded at HEAD `ee0d5155f744a3b379b5c76bcc2e9641ae676aaa`.
+
+<!-- task-completion: G08.1 cycle=dee194f60f444043ad72e462c6c04b68 a03fb722c4cc94a0ab340c508d1c6b88be1cf93ebc3c4a24aee818c7e41c0fe7 -->
+Accepted G08.1 — Accept ordinary CLI workflows and machine contracts.
+
+Members 08.01–08.06 are complete (each with its own recorded evidence). This
+gate adds tests/test_cli_gate.py and doc/cli-gate.md: one workflow run as real
+processes from a directory outside the repository and state root, per entry
+point. It covers:
+- init and begin on a staged Git candidate; not ready at first;
+- recording through a file, standard input, a ticketed attempt with a report
+  directory, and a message; the case then ready;
+- check/status/history/evidence printing identical facts in human and JSON
+  form;
+- an integration-only edit explained by impact (unit retained; integration and
+  the diff review stale), refresh, the explained staleness, then reruns until
+  ready again;
+- an all-gate reset previewed, applied against its expected revision and
+  policy, and replayed, after which every pass is historical and no gate is
+  satisfied;
+- completion printed without state;
+- the repository's HEAD, index and files unchanged (no hidden execution,
+  commit or write).
+
+Every reachable typed failure family came through the public boundary:
+- invalid_request, conflict and unsupported_capability (exit 2);
+- not_ready (exit 1);
+- output_failed after a published mutation with a closed stdout reader (exit
+  4, then a replayed retry);
+- interrupted by SIGINT (130) and SIGTERM (143) while blocked on stdin;
+- pending_recovery from a publication interrupted at a real checkpoint;
+- integrity_failure from damaged projections;
+- storage_failure from a missing state root, which stayed uncreated (all
+  exit 3).
+
+The scenario first failed because the scenario was wrong, not the product:
+the review gate covers the whole diff and was correctly stale after the edit,
+so the scenario now redoes the review.
+
+Evidence (recorded in the self-hosted store under task G08.1)
+
+macos-host-a (APFS), CPython 3.14.5, Git 2.54.0.
+1. Harness attempt-001: `tools/run_checks.py` over test_cli_gate,
+   test_cli_input, test_cli_envelopes, test_cli_inspection, test_cli_analysis,
+   test_cli_recording, test_cli_workspace, test_bootstrap,
+   test_foundations_integration, test_storage_gate and the architecture
+   command. It exited 0; all 77 expected methods passed, none were missing or
+   unexpected, and inputs and tracker files were unchanged. Report SHA-256:
+   5f1c6bac7009f8a01dda33e29e3aad844bfb3fba191bb1b22250f518cf7a173c.
+   The harness's isolated environment does not pass
+   LEDGISLATE_INSTALLED_PYTHON, so this run executed the source entry only.
+2. installed-001, retained with the run: the wheel was built offline with
+   `pip wheel --no-deps --no-build-isolation --no-index` from the 00.01
+   build environment (setuptools 84.0.0) and installed with `--no-index
+   --no-deps` into a fresh venv. Its installed package is byte-identical to
+   src/ledgislate (diff -r). Wheel SHA-256: 5fc78a35c3a8bbe013fa0c865d4f5fb32cc7de7f00c9e9fb0e05f0ee118e8169.
+   test_cli_gate passed on all three entry points (source, `python -I -m
+   ledgislate`, and the console script); the test asserts that every
+   configured entry executed. Command, output and environment are in the run
+   directory.
+
+Focused member evidence reused, still applicable: internal_error's envelope
+(08.05's injected defect; not reachable through a correct public boundary),
+the closed-descriptor, terminal and editor rows (08.06), and the bash, zsh
+and fish completion rows (08.06). The full suite last ran after 08.06 (1201
+tests, one pre-existing foundations runner failure); this gate changed only
+tests and documentation. `tools/check_architecture.py`,
+`tools/validate_bundle.py` and `git diff --check` exited 0.
+
+Unexecuted rows (not passes)
+
+Linux and Windows were not executed, and nothing is inferred for them.
+Interactive completion menus were not driven. No later sequence is claimed.
+<!-- /task-completion: G08.1 cycle=dee194f60f444043ad72e462c6c04b68 a03fb722c4cc94a0ab340c508d1c6b88be1cf93ebc3c4a24aee818c7e41c0fe7 -->
+

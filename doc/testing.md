@@ -432,6 +432,11 @@ after editing keeping the draft. Completion is exercised in bash 5.3, zsh 5.9
 missing and damaged state roots untouched without using the ledger, and
 shown to import no storage, adapter or runner module.
 
+G08.1 adds `test_cli_gate` ([CLI sequence gate](cli-gate.md)): the complete
+human and JSON workflow and every reachable typed failure family through the
+source tree and, with `LEDGISLATE_INSTALLED_PYTHON` set, the installed module
+and console script.
+
 ## Where evidence lives
 
 Since task 21.01, focused harness runs are written outside the checkout and
