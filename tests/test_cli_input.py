@@ -242,7 +242,7 @@ class Completion(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("bash"), "bash is not installed")
     def test_bash(self):
-        self.assertEqual(self.bash("ledgislate st"), ["status"])
+        self.assertEqual(self.bash("ledgislate sta"), ["status", "stage"])
         self.assertEqual(self.bash("ledgislate attempt ''"), ["start", "finish"])
         self.assertIn("--ticket", self.bash("ledgislate attempt finish --t"))
         self.assertEqual(self.bash("ledgislate record --outcome ''"),

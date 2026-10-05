@@ -29,7 +29,7 @@ ENVELOPE = {"schema", "command", "ok", "outcome", "result", "error", "publicatio
 COMMAND_IDS = ("init", "begin", "select", "cases", "attempt.start", "attempt.finish", "record",
                "done", "check", "refresh", "reset", "impact", "rules.test", "status",
                "history", "evidence", "action.uses", "completion",
-               "request.resolve", "apply")
+               "request.resolve", "apply", "stage")
 MUTATIONS = {"begin", "select", "attempt.start", "attempt.finish", "record", "done",
              "refresh", "reset", "apply"}
 
@@ -100,6 +100,7 @@ class Envelopes(RecordingFixture):
             "request.resolve": ("request", "resolve", *here, "--select", "missing", "--reason",
                                 "requalify", "--request-id", "resolved"),
             "apply": None,
+            "stage": ("stage", "--message", "staged note"),
             "begin": ("begin", *here, "--profile", "commit", "--no-select", "--request-id", "b2"),
         }
         self.assertEqual(set(invocations), set(COMMAND_IDS))

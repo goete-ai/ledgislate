@@ -1115,7 +1115,7 @@ def run_observation(sub: str, argv: list[str], ledger) -> tuple[dict, int]:
 
 from ledgislate.services import batches  # noqa: E402
 
-REQUESTS = ("apply", "request")
+REQUESTS = ("apply", "request", "stage")
 COMMANDS = COMMANDS + REQUESTS
 RESOLVABLE = ("all", "not-ready", "failed", "missing", "stale")
 
@@ -1151,6 +1151,34 @@ def run_request(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         # Resolution only reads; the exact request is applied separately with `apply`.
         return {"selector": args.select, "matched": len(chosen), "request": request}, 0
 
+    if command == "stage":
+        parser = _parser("stage")
+        parser.add_argument("--file", action="append", default=[])
+        parser.add_argument("--directory", action="append", default=[])
+        parser.add_argument("--message", action="append", default=[])
+        parser.add_argument("--ttl", type=int, default=3600)
+        args = parser.parse_args(argv)
+        _one_stdin(args.message)
+        if args.ttl <= 0:
+            raise InvalidRequest("--ttl is a positive number of seconds")
+        for kind, values in (("file", args.file), ("directory", args.directory)):
+            if any(not os.path.isabs(v) for v in values):
+                raise InvalidRequest(f"--{kind} takes an absolute path")
+        if not (args.file or args.directory or args.message):
+            raise InvalidRequest("stage at least one --file, --directory or --message")
+        root = ledger.admit_root(state_root(args.state_root))
+        messages = [_read_stdin().decode("utf-8") if m == "-" else m for m in args.message]
+        refs = [ledger.capture_evidence(root, kind, value)
+                for kind, values in (("file", args.file), ("directory", args.directory),
+                                     ("message", messages)) for value in values]
+        captures = tuple(r.capture for r in refs)
+        expires = ledger.now() + args.ttl
+        token = ledger.pin(root, "stage:" + ",".join(captures), captures, expires)
+        # Staging is an explicit, visible write: pinned captures for later requests.
+        return {"staged": [{"capture": r.capture, "kind": r.kind, "availability": r.availability,
+                            "object": ledger.evidence_object(root, r.capture)} for r in refs],
+                "pin": token, "expires": expires}, 0
+
     parser = _parser("apply")
     parser.add_argument("--request", required=True)
     parser.add_argument("--preview", action="store_true")
@@ -1160,9 +1188,11 @@ def run_request(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     request = batches.parse_request(raw)
     root = ledger.admit_root(state_root(args.state_root))
     if args.preview:
-        effects, fingerprint = batches.preview(ledger, root, request)
+        effects, fingerprint, readiness = batches.preview(ledger, root, request)
         return {"request_id": request.request_id, "applied": False, "fingerprint": fingerprint,
-                "effects": batches.effects_json(effects)}, 0
+                "effects": batches.effects_json(effects),
+                "readiness": [{"qualification": q, "ready": r, "not_ready": list(g)}
+                              for q, r, g in readiness]}, 0
     effects, fingerprint, publication = batches.apply(ledger, root, request,
                                                       expected_preview=args.expected_preview)
     return {"request_id": request.request_id, "applied": True, "state": publication["state"],

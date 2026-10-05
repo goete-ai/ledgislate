@@ -44,6 +44,8 @@ _FIELDS = {
     "reset": ({"op", "qualification", "gates", "reason"}, {"expected_epochs"}),
     "record": ({"op", "qualification", "gate", "outcome"}, {"evidence", "actor"}),
     "evidence": ({"capture", "kind"}, {"availability"}),
+    "file": ({"file"}, set()),
+    "message": ({"message"}, set()),
 }
 _WILDCARDS = set("*?[]")
 
@@ -171,14 +173,27 @@ def parse_request(raw: bytes) -> BatchRequest:
                 raise InvalidRequest(f"{where}.evidence is a list")
             refs = []
             for i, item in enumerate(evidence):
-                item = _fields(item, "evidence", f"{where}.evidence[{i}]")
-                capture = str(parse_id(_text(item["capture"], "capture"), "capture"))
-                if item["kind"] not in EVIDENCE_KINDS:
-                    raise InvalidRequest(f"{where}.evidence[{i}].kind is one of "
-                                         f"{', '.join(EVIDENCE_KINDS)}")
-                refs.append((capture, item["kind"], item.get("availability", "owned_original")))
-            if len({c for c, _, _ in refs}) != len(refs):
-                raise InvalidRequest(f"{where}.evidence names a capture twice")
+                place = f"{where}.evidence[{i}]"
+                if type(item) is dict and "file" in item:
+                    item = _fields(item, "file", place)
+                    path = _text(item["file"], f"{place}.file")
+                    if not path.startswith("/"):
+                        raise InvalidRequest(f"{place}.file is an absolute path")
+                    refs.append(("file", path))
+                elif type(item) is dict and "message" in item:
+                    item = _fields(item, "message", place)
+                    refs.append(("message", _text(item["message"], f"{place}.message")))
+                else:
+                    item = _fields(item, "evidence", place)
+                    capture = str(parse_id(_text(item["capture"], "capture"), "capture"))
+                    if item["kind"] not in EVIDENCE_KINDS:
+                        raise InvalidRequest(f"{place}.kind is one of "
+                                             f"{', '.join(EVIDENCE_KINDS)}")
+                    refs.append(("capture", capture, item["kind"],
+                                 item.get("availability", "owned_original")))
+            named = [r[1] for r in refs if r[0] != "message"]
+            if len(set(named)) != len(named):
+                raise InvalidRequest(f"{where}.evidence names a capture or file twice")
             fields = (("gate", _gate(op["gate"], f"{where}.gate")), ("outcome", op["outcome"]),
                       ("actor", _text(op.get("actor", "script"), f"{where}.actor")),
                       ("evidence", tuple(refs)))
@@ -205,11 +220,18 @@ def to_json(request: BatchRequest) -> dict:
         else:
             row = {"op": "record", "qualification": op.qualification, "gate": f["gate"],
                    "outcome": f["outcome"], "actor": f["actor"],
-                   "evidence": [{"capture": c, "kind": k, "availability": a}
-                                for c, k, a in f["evidence"]]}
+                   "evidence": [_evidence_json(item) for item in f["evidence"]]}
         operations.append(row)
     return {"schema": SCHEMA, "request_id": request.request_id,
             "expected": dict(request.expected), "operations": operations}
+
+
+def _evidence_json(item) -> dict:
+    if item[0] == "file":
+        return {"file": item[1]}
+    if item[0] == "message":
+        return {"message": item[1]}
+    return {"capture": item[1], "kind": item[2], "availability": item[3]}
 
 
 def body(request: BatchRequest) -> bytes:
@@ -225,8 +247,14 @@ def _derived(request: BatchRequest, index: int) -> str:
     return hashlib.sha256(f"{request.request_id}#{index}".encode()).hexdigest()
 
 
-def change_for(request: BatchRequest, effects: list):
-    """The case-book change applying every operation in order; it fills `effects`."""
+def change_for(request: BatchRequest, effects: list, evidence: dict | None = None):
+    """The case-book change applying every operation in order; it fills `effects`.
+
+    `evidence` maps each record operation's index to its resolved
+    (EvidenceRef, digest) pairs; without it, only capture references resolve.
+    """
+    resolved = evidence or {}
+
     def change(book):
         effects.clear()
         for name, revision in request.expected:
@@ -252,15 +280,20 @@ def change_for(request: BatchRequest, effects: list):
                 book = issue_ticket(book, case_id, fields["gate"], ticket_id=ticket,
                                     request=digest)[0]
                 result_id = f"result:{digest[:32]}"
-                refs = tuple(EvidenceRef(c, k, a) for c, k, a in fields["evidence"])
+                pairs = resolved.get(index)
+                if pairs is None:
+                    pairs = tuple((EvidenceRef(item[1], item[2], item[3]), "")
+                                  for item in fields["evidence"])
                 book = record_result(book, case_id, ticket, result_id=result_id,
-                                     outcome=fields["outcome"], evidence=refs,
+                                     outcome=fields["outcome"],
+                                     evidence=tuple(ref for ref, _ in pairs),
                                      origin=origin_from_request({"kind": "manual_assertion",
                                                                  "actor": fields["actor"]}))
                 epoch = next(t.epoch for t in book.get(case_id).tickets if t.id == ticket)
                 effects.append(Effect("record", op.qualification, (
                     ("gate", fields["gate"]), ("outcome", fields["outcome"]),
-                    ("result", result_id), ("epoch", str(epoch)))))
+                    ("result", result_id), ("epoch", str(epoch)),
+                    ("evidence", ",".join(d for _, d in pairs)))))
         return book
     return change
 
@@ -272,7 +305,7 @@ def fingerprint(request: BatchRequest, effects) -> str:
     return "sha256:" + hashlib.sha256(data).hexdigest()
 
 
-def recorded_effects(request: BatchRequest, book) -> tuple[Effect, ...]:
+def recorded_effects(request: BatchRequest, book, ledger, root) -> tuple[Effect, ...]:
     """The effects a published request had, rebuilt from what it recorded."""
     effects = []
     for index, op in enumerate(request.operations):
@@ -286,41 +319,115 @@ def recorded_effects(request: BatchRequest, book) -> tuple[Effect, ...]:
         else:
             result_id = f"result:{_derived(request, index)[:32]}"
             result = next(r for r in q.results if r.id == result_id)
+            row = next((r for r in case.evidence if r.result_id == result_id), None)
+            digests = [ledger.evidence_object(root, item.capture)
+                       for item in (row.evidence if row else ())]
             effects.append(Effect("record", op.qualification, (
                 ("gate", result.gate_id), ("outcome", result.outcome), ("result", result.id),
-                ("epoch", str(result.epoch)))))
+                ("epoch", str(result.epoch)), ("evidence", ",".join(digests)))))
     return tuple(effects)
 
 
-def preview(ledger, root, request: BatchRequest) -> tuple[tuple[Effect, ...], str]:
-    """Validate the whole request against current state; nothing is written."""
+def _captures(request: BatchRequest) -> tuple[str, ...]:
+    return tuple(item[1] for op in request.operations if op.kind == "record"
+                 for item in dict(op.fields)["evidence"] if item[0] == "capture")
+
+
+def _check_references(ledger, root, request: BatchRequest) -> dict[str, str]:
+    """Every referenced capture must exist and be usable; returns current statuses."""
+    from ledgislate.domain.results import USABLE
+    statuses = ledger.evidence_status(root, _captures(request))
+    for capture, state in statuses.items():
+        if state not in USABLE:
+            raise InvalidRequest(f"evidence {capture} is {state}; the request cannot use it")
+    return statuses
+
+
+def _digest_bytes(data: bytes) -> str:
+    return "sha256:" + hashlib.sha256(data).hexdigest()
+
+
+def _resolve(ledger, root, request: BatchRequest, *, capture: bool) -> dict:
+    """Resolve inline evidence: hash it (preview) or capture it (apply), outside any lock."""
+    resolved = {}
+    for index, op in enumerate(request.operations):
+        if op.kind != "record":
+            continue
+        pairs = []
+        for item in dict(op.fields)["evidence"]:
+            if item[0] == "capture":
+                pairs.append((EvidenceRef(item[1], item[2], item[3]),
+                              ledger.evidence_object(root, item[1])))
+            elif capture:
+                ref = ledger.capture_evidence(root, item[0], item[1])
+                pairs.append((ref, ledger.evidence_object(root, ref.capture)))
+            else:
+                data = (item[1].encode("utf-8") if item[0] == "message"
+                        else ledger.read_path(item[1]))
+                pairs.append((EvidenceRef(f"preview:{index}", item[0], "owned_original"),
+                              _digest_bytes(data)))
+        resolved[index] = tuple(pairs)
+    return resolved
+
+
+def _readiness(book, request: BatchRequest, statuses: dict) -> tuple[tuple[str, bool, tuple], ...]:
+    from ledgislate.domain.readiness import assess
+    rows = []
+    for name, _ in request.expected:
+        result = assess(book, parse_id(name, "qualification"), now=0, evidence=statuses)
+        rows.append((name, result.ready, tuple(g.gate for g in result.gates if not g.ready)))
+    return tuple(rows)
+
+
+def preview(ledger, root, request: BatchRequest
+            ) -> tuple[tuple[Effect, ...], str, tuple[tuple[str, bool, tuple], ...]]:
+    """Validate the whole request against current state; nothing is written.
+
+    Inline files are read and hashed, not captured, so preview is no
+    reservation: changed bytes or revisions later conflict with its fingerprint.
+    Returns (effects, fingerprint, resulting readiness of each named case).
+    """
+    statuses = _check_references(ledger, root, request)
+    resolved = _resolve(ledger, root, request, capture=False)
     effects: list = []
-    change_for(request, effects)(ledger.load_cases(root))
-    return tuple(effects), fingerprint(request, effects)
+    book = ledger.load_cases(root)
+    existing = tuple(sorted({e.capture for case in book.cases for row in case.evidence
+                             for e in row.evidence}))
+    statuses = {**ledger.evidence_status(root, existing), **statuses}
+    after = change_for(request, effects, resolved)(book)
+    return tuple(effects), fingerprint(request, effects), _readiness(after, request, statuses)
 
 
 def apply(ledger, root, request: BatchRequest, *, expected_preview: str | None = None
           ) -> tuple[tuple[Effect, ...], str, dict]:
     """Publish once through the Ledger port; returns (effects, fingerprint, publication).
 
-    An identical retry does not run the change again: its effects are rebuilt
-    from what the first application recorded.
+    Inline evidence is captured before the publication lock is taken; only the
+    final validation and publication run under it. An identical retry does not
+    run the change again: its effects are rebuilt from what was recorded.
     """
+    book = ledger.load_cases(root)
+    replay = any(r.id == f"result:{_derived(request, i)[:32]}"
+                 for i, op in enumerate(request.operations) if op.kind == "record"
+                 for case in book.cases for r in case.qualification.results)
+    _check_references(ledger, root, request)
+    resolved = {} if replay else _resolve(ledger, root, request, capture=True)
     effects: list = []
-    change = change_for(request, effects)
+    change = change_for(request, effects, resolved)
     seen: dict = {}
 
-    def checked(book):
-        result = change(book)
+    def checked(current):
+        result = change(current)
         seen["fingerprint"] = fingerprint(request, effects)
         if expected_preview is not None and seen["fingerprint"] != expected_preview:
-            raise Conflict("the batch's effects differ from the reviewed preview")
+            raise Conflict("the batch's effects differ from the reviewed preview "
+                           "(changed inputs, revisions or epochs)")
         return result
 
     book = ledger.transact(root, operation_id(request), body(request), checked)
     publication = ledger.publications[-1]
     if publication["state"] == "replayed":
-        effects = list(recorded_effects(request, book))
+        effects = list(recorded_effects(request, book, ledger, root))
         seen["fingerprint"] = fingerprint(request, effects)
     return tuple(effects), seen["fingerprint"], publication
 

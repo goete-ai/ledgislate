@@ -106,9 +106,19 @@ class Snapshot:
 
 
 @dataclass(frozen=True, slots=True)
+class Readiness:
+    """A named case's readiness if the previewed request were applied now."""
+
+    qualification: str
+    ready: bool
+    not_ready: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class Preview:
     fingerprint: str
     effects: tuple[Effect, ...]
+    readiness: tuple[Readiness, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -177,6 +187,17 @@ class Ledger:
         if not isinstance(path, str) or not os.path.isabs(path):
             raise InvalidRequest("capture_file takes an absolute path")
         return _handle(self._engine.capture_evidence(self._root, "file", path))
+
+    def stage(self, *, files=(), messages=(), ttl: int = 3600) -> tuple[EvidenceHandle, ...]:
+        """Capture evidence now and pin it for `ttl` seconds (a visible write)."""
+        handles = tuple(self.capture_file(os.fspath(f)) for f in files) + tuple(
+            self.capture_message(m) for m in messages)
+        if type(ttl) is not int or ttl <= 0:
+            raise InvalidRequest("ttl is a positive number of seconds")
+        token = "stage:" + ",".join(h.capture for h in handles)
+        self._engine.pin(self._root, token, tuple(h.capture for h in handles),
+                         self._engine.now() + ttl)
+        return handles
 
     def batch(self, *, request_id: str, expected: dict[str, int] | None = None) -> "Batch":
         return Batch(self, request_id, dict(expected or {}))
@@ -265,14 +286,22 @@ class Batch:
         return self._add(row)
 
     def record(self, *, qualification: str, gate: str, outcome: str,
-               evidence=(), actor: str = "script") -> "Batch":
+               evidence=(), files=(), messages=(), actor: str = "script") -> "Batch":
+        """Record an outcome with staged handles, or files and messages captured at apply.
+
+        Files and messages are read and hashed by `preview` and captured, outside
+        the publication lock, by `apply`; changed bytes conflict with a reviewed
+        preview's fingerprint.
+        """
         handles = tuple(evidence)
         if any(not isinstance(h, EvidenceHandle) for h in handles):
             raise InvalidRequest("evidence is given as EvidenceHandle values")
+        items = [{"capture": h.capture, "kind": h.kind, "availability": h.availability}
+                 for h in handles]
+        items += [{"file": os.fspath(path)} for path in files]
+        items += [{"message": text} for text in messages]
         return self._add({"op": "record", "qualification": qualification, "gate": gate,
-                          "outcome": outcome, "actor": actor,
-                          "evidence": [{"capture": h.capture, "kind": h.kind,
-                                        "availability": h.availability} for h in handles]})
+                          "outcome": outcome, "actor": actor, "evidence": items})
 
     def _add(self, row: dict) -> "Batch":
         """Validate the request so far through the protocol parser before keeping `row`."""
@@ -312,8 +341,8 @@ class Batch:
 
 
 def preview_request(ledger: Ledger, request: batches.BatchRequest) -> Preview:
-    effects, fingerprint = batches.preview(ledger._engine, ledger._root, request)
-    return Preview(fingerprint, effects)
+    effects, fingerprint, readiness = batches.preview(ledger._engine, ledger._root, request)
+    return Preview(fingerprint, effects, tuple(Readiness(*row) for row in readiness))
 
 
 def apply_request(ledger: Ledger, request: batches.BatchRequest, *,
@@ -325,5 +354,5 @@ def apply_request(ledger: Ledger, request: batches.BatchRequest, *,
 
 
 __all__ = ["Batch", "CandidateHandle", "CaseSummary", "Effect", "Event", "EvidenceHandle",
-           "GateSnapshot", "Ledger", "Preview", "Qualification", "Receipt", "ResultSnapshot",
-           "Snapshot"]
+           "GateSnapshot", "Ledger", "Preview", "Qualification", "Readiness", "Receipt",
+           "ResultSnapshot", "Snapshot"]

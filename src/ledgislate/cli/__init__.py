@@ -52,6 +52,7 @@ ledger commands (state root: --state-root or LEDGISLATE_STATE_ROOT):
   action uses   find the cases and results one action used, by exact ID
   apply         preview or apply one schema-1 JSON batch request (file or '-')
   request resolve  turn a selector into an exact request without applying it
+  stage         capture and pin evidence now for later requests
   completion    print a bash, zsh or fish completion script (reads no state)
 
 Text from standard input: '--message -', 'rules test --cases -' or

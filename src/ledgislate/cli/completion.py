@@ -47,6 +47,7 @@ OPTIONS: dict[str, tuple[str, ...]] = {
     "action.uses": ("--action",),
     "apply": ("--request", "--preview", "--expected-preview"),
     "request.resolve": _CASE + ("--select", "--reason", "--request-id"),
+    "stage": ("--file", "--directory", "--message", "--ttl"),
     "completion": (),
 }
 SUBCOMMANDS = {"attempt": ("start", "finish"), "rules": ("test",), "request": ("resolve",),

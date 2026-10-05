@@ -1131,7 +1131,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-09-03"></a>
 
-- [ ] **09.03 — Validate complete proposals and stage evidence without long locks**
+- [x] **09.03 — Validate complete proposals and stage evidence without long locks**
 
 <!-- task: {"requires": ["09.02", "02.04", "04.03"], "after": [], "priority": 100, "unit": null} -->
 

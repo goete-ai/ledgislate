@@ -79,6 +79,29 @@ receipt.
 
 ## Preview and evidence
 
+Task 09.03 implements the behaviour below.
+
+- **Inline evidence.** A `record` may name inline inputs, `{"file": ABS}` or
+  `{"message": TEXT}` (in Python, `files=` and `messages=`), besides staged
+  captures.
+- **Preview** reads and hashes those inputs without creating ledger objects.
+  It applies every operation to one in-memory proposed generation and reports
+  the effects, each record's evidence digests, and every named case's
+  resulting readiness. The fingerprint covers the effects and digests.
+- **Apply** captures the inputs before taking the publication lock. Under the
+  lock it only revalidates and publishes: other writers can publish while a
+  request is still acquiring input. Changed bytes, revisions or epochs then
+  conflict with a reviewed fingerprint, and preview reserves nothing.
+- **Referenced captures** must exist and be usable. One that is withdrawn,
+  missing or corrupt rejects the whole request.
+- **Failure.** If any operation fails, nothing is published. Captures made
+  for that request stay unreferenced and reclaimable, and external commands
+  the script already ran are not undone.
+- **Staging.** `ledgislate stage --file/--directory/--message [--ttl]` (in
+  Python, `Ledger.stage`) is the explicit staging write: it captures and pins
+  evidence for later requests.
+
+
 Preview and apply share one validator. A dry-run reads/hashes necessary file inputs
 without creating ledger objects, receipts or reservations. It cannot promise that
 a mutable source file will remain unchanged. Actual apply must capture and verify

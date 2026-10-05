@@ -4746,3 +4746,80 @@ retries are 09.04. Only one platform was executed. No acceptance criterion
 was weakened.
 <!-- /task-completion: 09.02 cycle=22a8ecfa53764f2e967a1040d520775c e690653f65048d08e53ad4810dbbca8cb97e05c2f09bccbceb0b55d1f0d0b568 -->
 
+<a id="todo-09-03"></a>
+## 09.03 — Validate complete proposals and stage evidence without long locks
+
+### Completion recorded 2026-10-05T04:59:53+00:00
+
+Canonical task: [09.03](TASKS.md#todo-09-03). Recorded at HEAD `8c36f01b459ad34a8390189c8377f3afa81d035c`.
+
+<!-- task-completion: 09.03 cycle=e9a86192823241da9b268f0e57f309fe 48ebf5d44849db043e6ea9c4af92a8d7d1005e634fe197ac97f15f001fe66b2b -->
+Implemented 09.03 — Validate complete proposals and stage evidence without long locks.
+
+Implementation
+
+services/batches.py now does the following:
+- Record operations accept inline `{"file": ABS}` and `{"message": TEXT}`
+  evidence besides staged captures.
+- `preview` hashes inline inputs without managed writes and applies every
+  operation to one in-memory proposed generation. It returns the effects
+  (each record carries its evidence digests), a fingerprint over them, and
+  every named case's resulting readiness.
+- `apply` checks referenced captures (any unusable one rejects the whole
+  request) and captures inline inputs before the publication lock. It holds
+  the lock only for final validation (revisions, epochs, the reviewed
+  fingerprint) and publication. Replays skip capture and rebuild digests from
+  the recorded captures.
+
+API: `Batch.record(files=, messages=)`, `Preview.readiness` (new frozen
+`Readiness` export, added to the public report contract) and
+`Ledger.stage(files=, messages=, ttl=)`.
+
+CLI:
+- `apply --preview` reports readiness;
+- new `stage --file/--directory/--message [--ttl]` captures and pins
+  evidence (a storage hold) for later requests.
+
+Completion metadata, help, capability lists and the envelope test were
+updated. Documented in doc/scripting.md, doc/cli.md and doc/testing.md.
+
+Evidence (recorded in the self-hosted store under task 09.03)
+
+macos-host-a, CPython 3.14.5. attempt-001: `tools/run_checks.py` over
+test_batch_validation, test_batch_requests, test_api_v1, test_cli_envelopes,
+test_cli_input, test_bootstrap, test_foundations_integration,
+test_action_conformance, test_cli_recording, test_cli_analysis,
+test_evidence_lifetimes and the architecture command. It exited 0; all 105
+expected methods passed (7 new), none were missing or unexpected, and inputs
+and tracker files were unchanged. Report SHA-256:
+0704fc25b98b005868d38e1c35a97839aee61e7e52af1f3146135b493eca904d.
+
+Rows:
+- a reset-and-pass preview shows epoch 1, the report's sha256 and a
+  resulting ready case, with no new objects; a reset-only preview shows
+  test/unit not ready;
+- report bytes edited after review make apply with the reviewed fingerprint
+  conflict, with the revision unchanged; a fresh apply records the new
+  digest; replaying the identical batch returns the same receipt, and a
+  rebuilt batch with the same ID conflicts;
+- nine operations followed by a stale-epoch tenth publish nothing (same
+  revision, epoch and result count);
+- a competing writer runs to completion inside input acquisition, unblocked
+  (status 0), on another case and then on the same case; the request then
+  publishes in the first case and conflicts in the second;
+- a withdrawn staged capture rejects preview and apply;
+- `stage` pins its captures (hold attachments verified) and a JSON request
+  uses one;
+- a preview is invalidated by another apply, so it reserves nothing.
+
+`tools/check_architecture.py`, `tools/validate_bundle.py` and
+`git diff --check` exited 0.
+
+Limits
+
+Inline directories must be staged first, because a directory's manifest
+digest is computed only when it is captured. Unpublished captures are left
+for reclamation. Only one platform was executed. No acceptance criterion was
+weakened.
+<!-- /task-completion: 09.03 cycle=e9a86192823241da9b268f0e57f309fe 48ebf5d44849db043e6ea9c4af92a8d7d1005e634fe197ac97f15f001fe66b2b -->
+

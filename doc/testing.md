@@ -522,6 +522,20 @@ Task 09.02 adds `test_batch_requests`:
 - selector resolution before application;
 - standard-input transport.
 
+Task 09.03 adds `test_batch_validation`:
+- complete effect previews with evidence digests and resulting readiness,
+  writing no objects;
+- file bytes changed after review conflicting, then applied and replayed with
+  their new digest;
+- a ten-operation request whose tenth operation is stale leaving nothing
+  cleared;
+- competing writers publishing while a request acquires input, so the
+  request succeeds when they touch another case and conflicts on the same
+  case;
+- withdrawn staged evidence rejecting the whole request;
+- explicit pinned staging used by a JSON request;
+- a preview that is no reservation.
+
 ## Where evidence lives
 
 Since task 21.01, focused harness runs are written outside the checkout and
