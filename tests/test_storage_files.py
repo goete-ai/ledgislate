@@ -102,12 +102,26 @@ class Failing(FileOps):
 
 class Workspace(unittest.TestCase):
     def setUp(self):
-        self.assertNotEqual(os.geteuid(), 0, "permission probes need an unprivileged user")
         temporary = tempfile.TemporaryDirectory(prefix="ledgislate-storage-")
         self.addCleanup(temporary.cleanup)
         self.base = Path(temporary.name).resolve()
         self.before = open_descriptors()
         self.addCleanup(lambda: self.assertEqual(open_descriptors(), self.before))
+        # A namespaced UID 0 without DAC capabilities obeys ordinary permission
+        # bits. Calibrate the capability we need instead of guessing from a UID.
+        # A process that can bypass the denial must still fail this prerequisite.
+        probe = self.base / "permission-probe"
+        probe.write_bytes(b"unreadable")
+        probe.chmod(0)
+        try:
+            with self.assertRaises(PermissionError,
+                                   msg="permission probes require real DAC denial") as denied:
+                with probe.open("rb"):
+                    pass
+            self.assertEqual(denied.exception.errno, errno.EACCES)
+        finally:
+            probe.chmod(0o600)
+            probe.unlink()
 
     def root(self, name="state"):
         return create_root(self.base / name)
@@ -200,8 +214,16 @@ class RootAdmission(Workspace):
             admit_root("relative/state")
         with self.assertRaises(InvalidRequest):
             admit_root(None)
+        # /usr is normally foreign-owned for an unprivileged user. Restricted
+        # UID-0 environments may name another real, read-only ownership fixture.
+        foreign = Path(os.environ.get("LEDGISLATE_TEST_FOREIGN_ROOT", "/usr"))
+        self.assertTrue(foreign.is_absolute(), "foreign-root fixture must be absolute")
+        info = foreign.lstat()
+        self.assertTrue(stat.S_ISDIR(info.st_mode), "foreign-root fixture must be a directory")
+        self.assertNotEqual(info.st_uid, os.geteuid(),
+                            "set LEDGISLATE_TEST_FOREIGN_ROOT to a genuinely foreign-owned directory")
         with self.assertRaisesRegex(InvalidRequest, "not owned by the current user"):
-            admit_root("/usr")
+            admit_root(foreign)
 
     def test_real_permission_denial_cannot_report_a_created_root(self):
         parent = self.base / "sealed"

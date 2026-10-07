@@ -167,13 +167,24 @@ class _Observed:
             self.generated.append(str(value))
         return value
 
-    def transact(self, root, operation, request, change):
+    def transact(self, root, operation, request, change, *, receipt=None):
         self.started += 1
         before = len(getattr(self._ledger, "publications", ()))
-        book = self._ledger.transact(root, operation, request, change)
+        options = {} if receipt is None else {"receipt": receipt}
+        book = self._ledger.transact(root, operation, request, change, **options)
         after = getattr(self._ledger, "publications", ())
         self.published.extend(after[before:] or [{"state": "published"}])
         return book
+
+    def lookup_request(self, root, operation, request):
+        self.started += 1
+        found = self._ledger.lookup_request(root, operation, request)
+        if found is None:
+            self.started -= 1
+        else:
+            self.published.append({key: found[key]
+                                   for key in ("state", "generation", "sequence")})
+        return found
 
     def publication(self, result: dict | None) -> dict | None:
         """Publication facts for the envelope; `unknown` while a write was in flight."""

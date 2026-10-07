@@ -9,12 +9,13 @@ case book from one generation.
 from ledgislate.domain.cases import Case, CaseBook
 from ledgislate.domain.codec import decode, encode
 from ledgislate.domain.errors import IntegrityFailure, InvalidRequest
-from ledgislate.domain.identity import TypedID, canonical_json, digest_bytes, parse_id
-from ledgislate.domain.records import Envelope, Record
+from ledgislate.domain.identity import (TypedID, canonical_json, digest_bytes, parse_canonical,
+                                        parse_digest, parse_id, verify_bytes)
+from ledgislate.domain.records import Envelope, Record, decode_envelope
 
-from .files import StateRoot
-from .publication import Batch, RootPointer
-from .recovery import Receipt, submit
+from .files import StateRoot, _OS, read_regular
+from .publication import Batch, RootPointer, _manifest, _transaction_name
+from .recovery import Receipt, lookup, submit
 from .snapshots import snapshot
 
 
@@ -44,11 +45,15 @@ def load_cases(root: StateRoot) -> CaseBook:
     if view.problems:
         raise IntegrityFailure(f"cannot read cases: {view.problems[0].kind} "
                                f"{view.problems[0].subject} {view.problems[0].name}")
+    return _decode_cases((projection.qualification, projection.value())
+                         for projection in view.projections)
+
+
+def _decode_cases(projections) -> CaseBook:
     cases, selected = [], []
-    for projection in view.projections:
-        value = projection.value()
+    for qualification, value in projections:
         if type(value) is not dict or value.get("schema") != 1:
-            raise InvalidRequest(f"case {projection.qualification} has an unknown schema")
+            raise InvalidRequest(f"case {qualification} has an unknown schema")
         case = Case(parse_id(value["id"], "qualification"), value["context"],
                     decode(value["qualification"]), value["state"], value["archived"],
                     None if value["origin"] is None else parse_id(value["origin"], "qualification"),
@@ -62,11 +67,52 @@ def load_cases(root: StateRoot) -> CaseBook:
                     tuple(tuple(r) for r in value.get("reset_requests", [])),
                     decode(value.get("preparations", [])),
                     decode(value.get("actions", [])))
-        if str(case.id) != projection.qualification:
+        if str(case.id) != qualification:
             raise IntegrityFailure("a case projection is stored under another case's ID")
         cases.append(case)
         selected += [(context, case.id) for context in value["selected_in"]]
     return CaseBook(tuple(cases), tuple(selected))
+
+
+def _load_cases_at(root: StateRoot, pointer: RootPointer) -> CaseBook:
+    """Read immutable case projections from an already verified request receipt."""
+    manifest = _manifest(root, pointer, _OS)
+    projections = []
+    for name, text in sorted(manifest["projections"].items()):
+        digest = parse_digest(text)
+        data = read_regular(root.path / "projections" / f"{digest.hex}.json")
+        verify_bytes(digest, data)
+        projections.append((name, parse_canonical(data)))
+    return _decode_cases(projections)
+
+
+def lookup_request(root: StateRoot, operation: TypedID, request: bytes
+                   ) -> tuple[Receipt, dict | None] | None:
+    """Return the original publication and its optional immutable service receipt.
+
+    Older transactions have no ``batch_receipt`` record. The caller may replay
+    those against ``load_request_cases`` instead of reconstructing effects from
+    a later, potentially changed qualification or population.
+    """
+    published = lookup(root, operation, request)
+    if published is None:
+        return None
+    pointer = published.pointer
+    envelope = decode_envelope(read_regular(root.path / "transactions"
+                                           / _transaction_name(pointer.sequence, operation)),
+                               pointer.transaction)
+    records = [record for record in envelope.records if record.kind == "batch_receipt"]
+    if len(records) > 1 or (records and records[0].id != str(operation)):
+        raise IntegrityFailure("transaction has conflicting batch receipt records")
+    return published, records[0].fields if records else None
+
+
+def load_request_cases(root: StateRoot, operation: TypedID, request: bytes) -> CaseBook:
+    """The original post-publication case book of an identically bound request."""
+    published = lookup(root, operation, request)
+    if published is None:
+        raise InvalidRequest("request has not been published")
+    return _load_cases_at(root, published.pointer)
 
 
 def save_cases(root: StateRoot, before: CaseBook, after: CaseBook, *, operation: TypedID,
@@ -110,15 +156,19 @@ def save_cases(root: StateRoot, before: CaseBook, after: CaseBook, *, operation:
 
 
 def transact(root: StateRoot, operation: TypedID, request: bytes,
-             change, *, checkpoint=None) -> tuple[Receipt, CaseBook]:
+             change, *, receipt=None, checkpoint=None) -> tuple[Receipt, CaseBook]:
     """Apply `change(book) -> book` to the current cases as one idempotent publication.
 
     The change runs under the writer lock against the current generation, so
     concurrent processes serialize. A retry of the same operation and request
-    returns the original receipt without running the change again.
+    returns the original receipt and its original case book without running the
+    change again. ``receipt`` optionally computes a detached JSON object after
+    the change; it is stored in that same transaction, before root publication.
     """
     if not callable(change):
         raise InvalidRequest("a case transaction applies a change function")
+    if receipt is not None and not callable(receipt):
+        raise InvalidRequest("a transaction receipt is a function returning a JSON object")
     generation = TypedID("generation", operation.value)
     result = {}
 
@@ -138,11 +188,13 @@ def transact(root: StateRoot, operation: TypedID, request: bytes,
         records = tuple(Record("qualification", f"{name}/{generation}",
                                {"case": name, "projection": str(digest_bytes(data))})
                         for name, data in changed)
+        if receipt is not None:
+            records += (Record("batch_receipt", str(operation), receipt()),)
         envelope = Envelope(1 if head is None else head.sequence + 1, operation,
                             digest_bytes(request), generation,
                             None if head is None else head.generation,
                             None if head is None else head.transaction, records)
         return Batch(envelope, tuple(changed))
 
-    receipt = submit(root, operation, request, build, checkpoint=checkpoint)
-    return receipt, result.get("book") or load_cases(root)
+    published = submit(root, operation, request, build, checkpoint=checkpoint)
+    return published, result.get("book") or _load_cases_at(root, published.pointer)

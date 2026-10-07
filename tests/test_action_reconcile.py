@@ -159,9 +159,34 @@ class Reconcile(RecordingFixture):
         self.assertTrue(finished, results)
         self.assertTrue(set(refused) <= {"conflict"}, refused)  # Lock contention only.
         self.assertTrue(all(r["state"] == "finalized" for r in finished))
+        stored = self.stored()
+        self.assertEqual(len(stored.action_uses), 1)
+        self.assertEqual(len(stored.actions), 1)
+        self.assertEqual(stored.actions[0].state, "finalized")
+        receipt = dict(stored.actions[0].receipt)
+
+        # A caller can reach reconciliation after another has finalized. That
+        # read-only branch reports the settled diagnosis and original receipt;
+        # it did not perform an observation and has no `observed` field. Always
+        # exercise that branch, even if all three competitors read earlier.
+        late = self.action("reconcile", "--request-id", "late-reconcile")
+        self.assertFalse(late["reconciled"])
+        self.assertEqual(self.stored(), stored)
+        for report in [*finished, late]:
+            self.assertEqual(report["state"], "finalized")
+            self.assertEqual(report["receipt"], receipt)
+            if report["reconciled"]:
+                self.assertEqual(report["observed"], "observed")
+                self.assertIsInstance(report["already_finalized"], bool)
+                self.assertEqual(report["reasons"],
+                                 ["already_observed"] if report["already_finalized"] else [])
+            else:
+                self.assertEqual((report["diagnosis"], report["request_id"]),
+                                 ("finalized", None))
+                self.assertNotIn("observed", report)
+                self.assertNotIn("already_finalized", report)
         self.assertEqual(sum(not r["already_finalized"] for r in finished
-                             if r["observed"] != "already_observed"), 1)
-        self.assertEqual(len(self.stored().action_uses), 1)
+                             if r["reconciled"]), 1)
 
 
 if __name__ == "__main__":

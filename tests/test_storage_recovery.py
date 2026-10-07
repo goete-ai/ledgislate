@@ -20,7 +20,7 @@ from ledgislate.domain.errors import Conflict, IntegrityFailure, InvalidRequest
 from ledgislate.domain.identity import canonical_json, digest_bytes, new_id
 from ledgislate.storage.files import acquire_writer_lock, create_root
 from ledgislate.storage.publication import Batch, load, publish, read_root
-from ledgislate.storage.recovery import Receipt, diagnose, recover, submit
+from ledgislate.storage.recovery import Receipt, diagnose, lookup, recover, submit
 from storage_worker import builder, ident, projection, request_body
 from test_storage_files import listing
 from tools.checks.process import ProcessBarrier, run_process
@@ -318,6 +318,26 @@ class Recovery(Store):
         (root.path / "pending" / f"{ident('operation', 2)}.json").unlink()
         with self.assertRaisesRegex(IntegrityFailure, "not part of the published chain"):
             submit(root, ident("operation", 2), request_body(2), builder(2))
+
+    def test_orphan_at_or_below_the_head_is_not_an_original_receipt(self):
+        # A noncooperating removal leaves a complete but unpublished branch.
+        # Publishing other requests can put its sequence at or below the head;
+        # its valid filename, body and manifest still do not prove publication.
+        root = self.interrupted("manifest:after:publish")
+        (root.path / "pending" / f"{ident('operation', 2)}.json").unlink()
+        for number in (3, 4):
+            latest = submit(root, ident("operation", number), request_body(number),
+                            builder(number))
+            before = listing(root.path)
+            with self.subTest(head_sequence=latest.pointer.sequence):
+                with self.assertRaisesRegex(IntegrityFailure, "not part of the published chain"):
+                    lookup(root, ident("operation", 2), request_body(2))
+                with self.assertRaisesRegex(IntegrityFailure, "not part of the published chain"):
+                    submit(root, ident("operation", 2), request_body(2), builder(2))
+                self.assertEqual(read_root(root), latest.pointer)
+                self.assertEqual(listing(root.path), before)
+                self.assertEqual(lookup(root, ident("operation", number), request_body(number)),
+                                 Receipt(latest.pointer, True))
 
 
 class KilledProcesses(Store):

@@ -249,17 +249,39 @@ def capture_file(root: StateRoot, capture: TypedID, path: object, *,
         ops.close(descriptor)
 
 
-def read_capture(root: StateRoot, capture: TypedID, *, ops: FileOps = _OS) -> Captured:
-    """Load a capture record and confirm its object still has the recorded bytes."""
+def read_capture_metadata(root: StateRoot, capture: TypedID, *, ops: FileOps = _OS) -> Captured:
+    """Read validated retained metadata without requiring the evidence payload.
+
+    Historical request receipts need the recorded digest after retention may
+    have deleted the bytes. This read makes no availability claim; new uses of
+    evidence must still call ``read_capture`` to verify the owned object.
+    Missing or malformed metadata is an error in both paths.
+    """
+    if not isinstance(root, StateRoot):
+        raise InvalidRequest("evidence lookup requires an admitted state root")
+    if not isinstance(capture, TypedID) or capture.kind != "capture":
+        raise InvalidRequest("evidence is identified by a capture ID")
     value = parse_canonical(read_regular(_record_path(root, capture), ops=ops))
-    if type(value) is not dict or value.get("schema") != 1 or value.keys() != {
-            "schema", "id", "kind", "object", "size", "facts"} or value["kind"] not in KINDS:
+    if (type(value) is not dict or type(value.get("schema")) is not int
+            or value["schema"] != 1 or value.keys() != {
+                "schema", "id", "kind", "object", "size", "facts"}
+            or value["kind"] not in KINDS
+            or type(value["size"]) is not int or value["size"] < 0
+            or type(value["facts"]) is not list
+            or any(type(pair) is not list or len(pair) != 2
+                   or any(type(item) is not str for item in pair) for pair in value["facts"])):
         raise InvalidRequest("capture record is malformed")
     record = Captured(parse_id(value["id"], "capture"), value["kind"],
                       parse_digest(value["object"]), value["size"],
                       tuple(tuple(pair) for pair in value["facts"]))
     if record.id != capture:
         raise IntegrityFailure("capture record names a different capture")
+    return record
+
+
+def read_capture(root: StateRoot, capture: TypedID, *, ops: FileOps = _OS) -> Captured:
+    """Load a capture record and confirm its object still has the recorded bytes."""
+    record = read_capture_metadata(root, capture, ops=ops)
     path = _object_path(root, record.object)
     data = read_regular(path, ops=ops) if _exists(path, ops) else None
     # A directory record's size is its files' total; its object is the manifest.

@@ -137,7 +137,7 @@ class ResetBatches(RecordingFixture):
                 raise KeyboardInterrupt  # The script is cancelled before publication.
 
         class Crashing(FileLedger):
-            def transact(self, root, operation, request, change):
+            def transact(self, root, operation, request, change, **options):
                 class Stop(Exception):
                     pass
 
@@ -145,7 +145,7 @@ class ResetBatches(RecordingFixture):
                     if point.startswith("transaction:"):
                         raise Stop(point)
                 with contextlib.suppress(Stop):
-                    storage_transact(root, operation, request, change, checkpoint=stop)
+                    storage_transact(root, operation, request, change, checkpoint=stop, **options)
                 raise SystemExit("crashed after the intent was durable")
 
         for engine, error in ((Cancelled(), KeyboardInterrupt), (Crashing(), SystemExit)):

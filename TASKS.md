@@ -1147,7 +1147,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-09-04"></a>
 
-- [ ] **09.04 — Implement granular revision checks and retry receipts for bulk changes**
+- [x] **09.04 — Implement granular revision checks and retry receipts for bulk changes**
 
 <!-- task: {"requires": ["09.03"], "after": [], "priority": 100, "unit": null} -->
 

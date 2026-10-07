@@ -40,6 +40,7 @@ include tests/action_conformance.py
 include tests/gate_processes.py
 include tests/test_api_*.py
 include tests/test_batch_*.py
+include tests/batch_worker.py
 include tests/storage_worker.py
 include tests/case_worker.py
 include examples/GATES.md

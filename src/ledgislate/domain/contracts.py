@@ -132,10 +132,15 @@ class Gate:
     requires: tuple[str, ...] = ()
     consumes: tuple[str, ...] = ()
     after: tuple[str, ...] = ()
+    # Explicitly selecting preexisting results needs its own monotonic fence:
+    # A -> B -> A otherwise restores both the selected ID and result history.
+    # Older encoded gates omit this field and are admitted with the zero default.
+    selection_revision: int = 0
 
     def __post_init__(self) -> None:
         _text(self.id, "gate ID")
         _number(self.epoch, "gate epoch")
+        _number(self.selection_revision, "gate selection revision")
         _flag(self.required, "required disposition")
         _text(self.contract, "gate contract")
         if self.selected is not None:

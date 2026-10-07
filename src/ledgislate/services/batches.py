@@ -29,12 +29,17 @@ from dataclasses import dataclass
 import hashlib
 import json
 
-from ledgislate.domain.errors import Conflict, InvalidRequest
+from ledgislate.domain.errors import Conflict, InvalidRequest, LedgislateError
 from ledgislate.domain.identity import TypedID, canonical_json, parse_id
 from ledgislate.domain.provenance import origin_from_request
 from ledgislate.domain.resets import apply_reset, preview_reset
 from ledgislate.domain.results import EvidenceRef, record_result
 from ledgislate.domain.tickets import issue_ticket
+from ledgislate.domain.revisions import consumed_closure
+from ledgislate.services.expectations import (ExpectedFields, binding, bindings_json,
+                                              expected_fields, expected_json,
+                                              parse_expected, validate_expected,
+                                              validate_qualification_expected)
 
 SCHEMA = 1
 OUTCOMES = ("passed", "failed", "interrupted", "not_run")
@@ -49,7 +54,7 @@ _FIELDS = {
     "file": ({"file"}, set()),
     "message": ({"message"}, set()),
 }
-_WILDCARDS = set("*?[]")
+_WILDCARDS = set("*?")
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,7 +67,7 @@ class Operation:
 @dataclass(frozen=True, slots=True)
 class BatchRequest:
     request_id: str
-    expected: tuple[tuple[str, int], ...]
+    expected: tuple[tuple[str, int | ExpectedFields], ...]
     operations: tuple[Operation, ...]
 
 
@@ -107,7 +112,12 @@ def _fields(value, kind: str, where: str) -> dict:
 
 def _gate(value, where: str) -> str:
     gate = _text(value, where)
-    if _WILDCARDS & set(gate) or gate in ("all", "ALL"):
+    # Canonical matrix instances contain brackets. Their existence is checked
+    # against the captured runtime population, without expanding a definition.
+    bracketed = "[" in gate or "]" in gate
+    matrix = (gate.count("[") == gate.count("]") == 1 and gate.endswith("]")
+              and "=" in gate.split("[", 1)[1]) if bracketed else True
+    if _WILDCARDS & set(gate) or gate in ("all", "ALL") or not matrix:
         raise InvalidRequest(f"{where} must be an exact gate ID; resolve selectors first")
     return gate
 
@@ -134,14 +144,19 @@ def parse_request(raw: bytes) -> BatchRequest:
         if isinstance(error, InvalidRequest):
             raise
         raise InvalidRequest(f"the request is not valid JSON: {error}") from None
-    if type(data) is dict and "schema" in data and data["schema"] != SCHEMA:
+    if type(data) is dict and "schema" in data and (
+            type(data["schema"]) is not int or data["schema"] != SCHEMA):
         raise InvalidRequest(f"unsupported request schema {data['schema']!r}; this "
                              f"version accepts schema {SCHEMA}")
     _fields(data, "request", "the request")
     request_id = _text(data["request_id"], "request_id")
-    expected = _int_map(data["expected"], "expected")
-    for name, _ in expected:
+    if type(data["expected"]) is not dict:
+        raise InvalidRequest("expected maps qualifications to revisions or expected fields")
+    expected = []
+    for name, value in data["expected"].items():
         parse_id(name, "qualification")
+        expected.append((name, parse_expected(value, f"expected[{name!r}]")))
+    expected = tuple(sorted(expected))
     if type(data["operations"]) is not list:
         raise InvalidRequest("operations is a list")
     if not data["operations"]:
@@ -243,7 +258,8 @@ def to_json(request: BatchRequest) -> dict:
                 row["import"] = {"run": f["import"][0], "epoch": f["import"][1]}
         operations.append(row)
     return {"schema": SCHEMA, "request_id": request.request_id,
-            "expected": dict(request.expected), "operations": operations}
+            "expected": {name: expected_json(value) for name, value in request.expected},
+            "operations": operations}
 
 
 def _evidence_json(item) -> dict:
@@ -267,6 +283,31 @@ def _derived(request: BatchRequest, index: int) -> str:
     return hashlib.sha256(f"{request.request_id}#{index}".encode()).hexdigest()
 
 
+def _read_sets(request: BatchRequest, book) -> dict[str, set[str]]:
+    """Resolve exact targets and any consumed-result inputs before mutations."""
+    read_sets = {name: set() for name, _ in request.expected}
+    for op in request.operations:
+        case = book.get(parse_id(op.qualification, "qualification"))
+        fields = dict(op.fields)
+        if op.kind == "reset":
+            names = fields["gates"]
+        elif op.kind == "record":
+            names = (fields["gate"],)
+        else:
+            ticket = next((t for t in case.tickets if str(t.id) == fields["ticket"]), None)
+            if ticket is None:
+                raise InvalidRequest(f"unknown ticket {fields['ticket']} for this case")
+            names = (ticket.gate,)
+        known = {g.id for g in case.qualification.gates}
+        for name in names:
+            if name not in known:
+                raise InvalidRequest(f"unknown exact gate {name}; resolve definition selectors "
+                                     "before constructing a batch")
+        read_sets[op.qualification].update(
+            names if op.kind == "reset" else consumed_closure(case, names))
+    return read_sets
+
+
 def change_for(request: BatchRequest, effects: list, evidence: dict | None = None):
     """The case-book change applying every operation in order; it fills `effects`.
 
@@ -278,10 +319,15 @@ def change_for(request: BatchRequest, effects: list, evidence: dict | None = Non
     def change(book):
         effects.clear()
         reset_in_batch: dict[tuple[str, str], set[str]] = {}
-        for name, revision in request.expected:
-            actual = book.get(parse_id(name, "qualification")).qualification.revision
-            if actual != revision:
-                raise Conflict(f"case {name} is at revision {actual}, not {revision}")
+        # A removed target can be evidence that a valid inspected population
+        # changed. Check its qualification fences before treating the target
+        # as an invalid name in the current population.
+        for name, expected in request.expected:
+            validate_qualification_expected(book.get(parse_id(name, "qualification")), expected)
+        read_sets = _read_sets(request, book)
+        for name, expected in request.expected:
+            validate_expected(book.get(parse_id(name, "qualification")), expected,
+                              read_sets[name])
         for index, op in enumerate(request.operations):
             case_id = parse_id(op.qualification, "qualification")
             fields = dict(op.fields)
@@ -369,13 +415,17 @@ def recorded_effects(request: BatchRequest, book, ledger, root) -> tuple[Effect,
         if op.kind == "reset":
             row = next(r for r in case.reset_requests if r[0] == f"{request.request_id}#{index}")
             event = next((e for e in q.reset_events if str(e.revision) == row[2]), None)
+            # Reset events use qualification order; the original effect used
+            # request target order, which is part of the receipt fingerprint.
+            epochs = {} if event is None else dict(event.epochs)
             effects.append(Effect("reset", op.qualification, () if event is None else tuple(
-                (gate, f"{epoch - 1}->{epoch}") for gate, epoch in event.epochs)))
+                (gate, f"{epochs[gate] - 1}->{epochs[gate]}")
+                for gate in dict(op.fields)["gates"])))
         else:
             result_id = f"result:{_derived(request, index)[:32]}"
             result = next(r for r in q.results if r.id == result_id)
             row = next((r for r in case.evidence if r.result_id == result_id), None)
-            digests = [ledger.evidence_object(root, item.capture)
+            digests = [ledger.recorded_evidence_object(root, item.capture)
                        for item in (row.evidence if row else ())]
             effects.append(Effect(op.kind, op.qualification, (
                 ("gate", result.gate_id), ("outcome", result.outcome), ("result", result.id),
@@ -457,34 +507,76 @@ def apply(ledger, root, request: BatchRequest, *, expected_preview: str | None =
           ) -> tuple[tuple[Effect, ...], str, dict]:
     """Publish once through the Ledger port; returns (effects, fingerprint, publication).
 
-    Inline evidence is captured before the publication lock is taken; only the
-    final validation and publication run under it. An identical retry does not
-    run the change again: its effects are rebuilt from what was recorded.
+    Recognized retries return their durable receipt before reading any current
+    inputs. Fresh evidence is captured outside the lock. The effects, revision
+    bindings and fingerprint are then recorded in the same publication as the
+    case changes, including requests recovered after loss of their output.
     """
-    book = ledger.load_cases(root)
-    replay = any(r.id == f"result:{_derived(request, i)[:32]}"
-                 for i, op in enumerate(request.operations) if op.kind in ("record", "finish")
-                 for case in book.cases for r in case.qualification.results)
-    _check_references(ledger, root, request)
-    resolved = {} if replay else _resolve(ledger, root, request, capture=True)
+    operation, canonical = operation_id(request), body(request)
+
+    def original(publication):
+        recorded = publication["receipt"]
+        if recorded is None:
+            # Pre-09.04 publications did not carry a batch receipt. Rebuild
+            # their old public shape from the original generation, not today.
+            historical = ledger.load_request_cases(root, operation, canonical)
+            effects = recorded_effects(request, historical, ledger, root)
+            recorded = {"schema": 1, "effects": effects_json(effects),
+                        "fingerprint": fingerprint(request, effects), "bindings": []}
+        effects = tuple(Effect(row["operation"], row["qualification"],
+                               tuple(tuple(pair) for pair in row["facts"]))
+                        for row in recorded["effects"])
+        return effects, recorded["fingerprint"], {**publication, "receipt": recorded}
+
+    published = ledger.lookup_request(root, operation, canonical)
+    if published is not None:
+        return original(published)
+    try:
+        _check_references(ledger, root, request)
+        resolved = _resolve(ledger, root, request, capture=True)
+    except (LedgislateError, OSError):
+        # Another caller could have published the identical request since the
+        # first lookup, then removed its mutable input. Prefer its receipt to
+        # an acquisition error once that publication can be recognized.
+        published = ledger.lookup_request(root, operation, canonical)
+        if published is not None:
+            return original(published)
+        raise
     effects: list = []
     change = change_for(request, effects, resolved)
     seen: dict = {}
 
     def checked(current):
+        # Evidence availability is part of validation, not merely acquisition.
+        # Recheck after any concurrent withdrawal while inputs were captured.
+        _check_references(ledger, root, request)
+        from ledgislate.domain.results import USABLE
+        captures = tuple(ref.capture for pairs in resolved.values() for ref, _ in pairs)
+        for capture, status in ledger.evidence_status(root, captures).items():
+            if status not in USABLE:
+                raise InvalidRequest(f"evidence {capture} is {status}; the request cannot use it")
         result = change(current)
         seen["fingerprint"] = fingerprint(request, effects)
         if expected_preview is not None and seen["fingerprint"] != expected_preview:
             raise Conflict("the batch's effects differ from the reviewed preview "
                            "(changed inputs, revisions or epochs)")
+        read_sets = _read_sets(request, current)
+        bindings = []
+        for name, expected in request.expected:
+            case_id = parse_id(name, "qualification")
+            names = ({g.id for g in expected.gates} if isinstance(expected, ExpectedFields)
+                     else read_sets[name])
+            bindings.append(binding(current.get(case_id), result.get(case_id), names))
+        seen["receipt"] = {"schema": 1, "fingerprint": seen["fingerprint"],
+                           "effects": effects_json(effects), "bindings": bindings_json(bindings)}
         return result
 
-    book = ledger.transact(root, operation_id(request), body(request), checked)
+    ledger.transact(root, operation, canonical, checked, receipt=lambda: seen["receipt"])
     publication = ledger.publications[-1]
     if publication["state"] == "replayed":
-        effects = list(recorded_effects(request, book, ledger, root))
-        seen["fingerprint"] = fingerprint(request, effects)
-    return tuple(effects), seen["fingerprint"], publication
+        # A competing identical caller may have won while we acquired input.
+        return original(ledger.lookup_request(root, operation, canonical))
+    return tuple(effects), seen["fingerprint"], {**publication, "receipt": seen["receipt"]}
 
 
 def effects_json(effects) -> list:
@@ -493,5 +585,5 @@ def effects_json(effects) -> list:
 
 
 __all__ = ["BatchRequest", "Effect", "Operation", "SCHEMA", "apply", "body", "change_for",
-           "effects_json", "fingerprint", "operation_id", "parse_request", "preview",
+           "effects_json", "expected_fields", "fingerprint", "operation_id", "parse_request", "preview",
            "recorded_effects", "to_json"]

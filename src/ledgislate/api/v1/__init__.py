@@ -18,13 +18,13 @@ from ledgislate.domain.runtime import RuntimeInfo
 from ledgislate.services.introspection import runtime_info
 
 from .ledger import (Batch, CandidateHandle, CaseSummary, Effect, Event, EvidenceHandle,
-                     GateSnapshot, Ledger, Preview, Qualification, Readiness, Receipt,
-                     ResultSnapshot, Snapshot)
+                     GateBinding, GateSnapshot, Ledger, Preview, Qualification,
+                     QualificationBinding, Readiness, Receipt, ResultSnapshot, Snapshot)
 
 __all__ = [
     "Batch", "CandidateHandle", "CaseSummary", "Conflict", "Effect", "Event", "EvidenceHandle",
-    "GateSnapshot", "IntegrityFailure", "InvalidRequest", "Ledger", "LedgislateError",
-    "NotReady", "PendingRecovery", "Preview", "Qualification", "Readiness", "Receipt",
+    "GateBinding", "GateSnapshot", "IntegrityFailure", "InvalidRequest", "Ledger", "LedgislateError",
+    "NotReady", "PendingRecovery", "Preview", "Qualification", "QualificationBinding", "Readiness", "Receipt",
     "ResultSnapshot",
     "RuntimeInfo", "Snapshot", "StorageFailure", "UnsupportedCapability", "runtime_info",
 ]

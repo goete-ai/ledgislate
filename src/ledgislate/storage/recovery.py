@@ -203,8 +203,9 @@ def _published(root: StateRoot, operation: TypedID, ops: FileOps
                ) -> tuple[RootPointer, ObjectID] | None:
     """Find the transaction an operation already published, if any.
 
-    With no pending intent every transaction file belongs to the published
-    chain, because recovery removes an abandoned attempt's transaction.
+    The filename is an index candidate, not proof of publication. Verify that
+    its bytes belong to the chain rooted at the published head before treating
+    it as a receipt. An abandoned or noncooperating branch must never replay.
     """
     suffix = f"-{operation}.json"
     try:
@@ -223,9 +224,65 @@ def _published(root: StateRoot, operation: TypedID, ops: FileOps
             or names[0] != _transaction_name(envelope.sequence, operation)
             or head is None or envelope.sequence > head.sequence):
         raise IntegrityFailure(f"transaction for {operation} is not part of the published chain")
-    manifest = read_regular(root.path / "generations" / f"{envelope.generation}.json", ops=ops)
-    return RootPointer(envelope.generation, envelope.sequence, operation,
-                       digest_bytes(data), digest_bytes(manifest)), envelope.request
+    # Import locally: snapshots uses this lookup for idempotent rebuilding.
+    from .snapshots import _chain
+    problems = []
+    pointers, envelopes = _chain(root, head, ops, problems)
+    matches = [(pointer, row) for pointer, row in zip(pointers, envelopes)
+               if row.operation == operation]
+    if (problems or len(matches) != 1
+            or matches[0][1] != envelope
+            or matches[0][0].transaction != digest_bytes(data)
+            or (matches[0][0].sequence, matches[0][0].generation,
+                matches[0][0].operation) != (envelope.sequence, envelope.generation, operation)):
+        raise IntegrityFailure(f"transaction for {operation} is not part of the published chain")
+    return matches[0][0], envelope.request
+
+
+def _request_digest(root: StateRoot, operation: TypedID, request: bytes) -> ObjectID:
+    if not isinstance(root, StateRoot):
+        raise InvalidRequest("submission requires an admitted state root")
+    if not isinstance(operation, TypedID) or operation.kind != "operation":
+        raise InvalidRequest("a request is identified by an operation ID")
+    parse_canonical(request)
+    return digest_bytes(request)
+
+
+def _lookup_locked(root: StateRoot, operation: TypedID, body: ObjectID, ops: FileOps,
+                   checkpoint: Checkpoint | None) -> Receipt | None:
+    """Resolve only this request's pending work, then verify its original receipt."""
+    names = pending_intents(root)
+    if names:
+        if names != (f"{operation}.json",):
+            raise PendingRecovery("another operation's publication is pending; run explicit "
+                                  f"recovery first: {', '.join(names)}")
+        diagnosis, intent = _diagnose(root, ops)
+        if intent is not None and intent.request != body:
+            raise Conflict("request ID is already bound to a different request body")
+        _recover_locked(root, ops, checkpoint)
+    found = _published(root, operation, ops)
+    if found is None:
+        return None
+    pointer, recorded = found
+    if recorded != body:
+        raise Conflict("request ID is already bound to a different request body")
+    return Receipt(pointer, True)
+
+
+def lookup(root: StateRoot, operation: TypedID, request: bytes, *, ops: FileOps = _OS,
+           checkpoint: Checkpoint | None = None) -> Receipt | None:
+    """Recognize a request before acquiring its mutable inputs again.
+
+    A recognized retry is checked against the original body and may resume its
+    own pending publication through the same recovery protocol as ``submit``.
+    An unknown request returns None without creating state. Inputs or evidence
+    no longer being available does not invalidate an already published receipt.
+    The later submit still repeats this check under its publication lock, so
+    this lookup grants no reservation and cannot create duplicate publications.
+    """
+    body = _request_digest(root, operation, request)
+    with acquire_writer_lock(root, ops=ops):
+        return _lookup_locked(root, operation, body, ops, checkpoint)
 
 
 def submit(root: StateRoot, operation: TypedID, request: bytes,
@@ -238,28 +295,11 @@ def submit(root: StateRoot, operation: TypedID, request: bytes,
     pending intent of this same request is resumed. A pending intent of any
     other operation is left alone and reported as needing explicit recovery.
     """
-    if not isinstance(root, StateRoot):
-        raise InvalidRequest("submission requires an admitted state root")
-    if not isinstance(operation, TypedID) or operation.kind != "operation":
-        raise InvalidRequest("a request is identified by an operation ID")
-    parse_canonical(request)
-    body = digest_bytes(request)
+    body = _request_digest(root, operation, request)
     with acquire_writer_lock(root, ops=ops):
-        names = pending_intents(root)
-        if names:
-            if names != (f"{operation}.json",):
-                raise PendingRecovery("another operation's publication is pending; run explicit "
-                               f"recovery first: {', '.join(names)}")
-            diagnosis, intent = _diagnose(root, ops)
-            if intent is not None and intent.request != body:
-                raise Conflict("request ID is already bound to a different request body")
-            _recover_locked(root, ops, checkpoint)
-        found = _published(root, operation, ops)
+        found = _lookup_locked(root, operation, body, ops, checkpoint)
         if found is not None:
-            pointer, recorded = found
-            if recorded != body:
-                raise Conflict("request ID is already bound to a different request body")
-            return Receipt(pointer, True)
+            return found
         batch = build(read_root(root, ops=ops))
         if not isinstance(batch, Batch):
             raise InvalidRequest("a request builder must return a Batch")

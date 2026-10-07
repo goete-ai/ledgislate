@@ -49,13 +49,26 @@ class FileLedger:
         from ledgislate.storage.cases import load_cases
         return load_cases(root)
 
-    def transact(self, root, operation, request, change):
+    def transact(self, root, operation, request, change, *, receipt=None):
         from ledgislate.storage.cases import transact
-        receipt, book = transact(root, operation, request, change)
-        self.publications.append({"state": "replayed" if receipt.replayed else "published",
-                                  "generation": str(receipt.pointer.generation),
-                                  "sequence": receipt.pointer.sequence})
+        published, book = transact(root, operation, request, change, receipt=receipt)
+        self.publications.append({"state": "replayed" if published.replayed else "published",
+                                  "generation": str(published.pointer.generation),
+                                  "sequence": published.pointer.sequence})
         return book
+
+    def lookup_request(self, root, operation, request):
+        from ledgislate.storage.cases import lookup_request
+        found = lookup_request(root, operation, request)
+        if found is None:
+            return None
+        published, receipt = found
+        return {"state": "replayed", "generation": str(published.pointer.generation),
+                "sequence": published.pointer.sequence, "receipt": receipt}
+
+    def load_request_cases(self, root, operation, request):
+        from ledgislate.storage.cases import load_request_cases
+        return load_request_cases(root, operation, request)
 
     def capture(self, root, kind, candidate, path, *, index=None, include=()):
         if kind == "git.commit":
@@ -181,6 +194,11 @@ class FileLedger:
         from ledgislate.domain.identity import parse_id
         from ledgislate.storage.evidence import read_capture
         return str(read_capture(root, parse_id(capture, "capture")).object)
+
+    def recorded_evidence_object(self, root, capture):
+        from ledgislate.domain.identity import parse_id
+        from ledgislate.storage.evidence import read_capture_metadata
+        return str(read_capture_metadata(root, parse_id(capture, "capture")).object)
 
     def evidence_entries(self, root, capture):
         from ledgislate.domain.identity import parse_id

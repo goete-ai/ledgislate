@@ -125,6 +125,8 @@ def select_result(book: CaseBook, case_id: TypedID, gate_id: str, result_id: str
     if gate.selected == result_id:
         return book
     new = replace(qualification, revision=qualification.revision + 1,
-                  gates=tuple(replace(g, selected=result_id) if g.id == gate_id else g
+                  gates=tuple(replace(g, selected=result_id,
+                                      selection_revision=g.selection_revision + 1)
+                              if g.id == gate_id else g
                               for g in qualification.gates))
     return _with(book, replace(case, qualification=new))

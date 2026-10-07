@@ -11,6 +11,7 @@ stage evidence (a visible write), and `Batch.apply` publishes one request.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from copy import deepcopy
 import json
 import os
 
@@ -21,6 +22,9 @@ from ledgislate.domain.readiness import assess
 from ledgislate.domain.results import EvidenceRef
 from ledgislate.services import batches
 from ledgislate.services.batches import Effect
+from ledgislate.services.expectations import (GateBinding, QualificationBinding,
+                                              bindings_from_json, case_fields)
+from ledgislate.domain.revisions import gate_revisions
 
 
 
@@ -50,6 +54,8 @@ class GateSnapshot:
     satisfied_by: str
     ready: bool
     reasons: tuple[str, ...]
+    revision: str
+    consumes: tuple[str, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,12 +103,42 @@ class Snapshot:
     gates: tuple[GateSnapshot, ...]
     results: tuple[ResultSnapshot, ...]
     generation: str | None
+    candidate_epoch: int
+    policy_epoch: int
+    population_revision: str
 
     def gate(self, gate_id: str) -> GateSnapshot:
         for gate in self.gates:
             if gate.id == gate_id:
                 return gate
         raise InvalidRequest(f"no gate {gate_id!r} in case {self.id}")
+
+    def expected(self, gates) -> dict:
+        """Detached granular preconditions for exact gates and consumed inputs.
+
+        No fresh read occurs: these fields belong to this snapshot. The caller
+        can add `revision=self.revision` to also require whole-case equality.
+        """
+        if isinstance(gates, (str, bytes)):
+            raise InvalidRequest("expected takes a collection of exact gate IDs")
+        names = tuple(gates)
+        if not names or any(not isinstance(g, str) for g in names):
+            raise InvalidRequest("expected binds at least one exact gate ID")
+        if len(set(names)) != len(names):
+            raise InvalidRequest("expected names a gate twice")
+        rows = {}
+        pending = list(names)
+        while pending:
+            name = pending.pop()
+            if name in rows:
+                continue
+            gate = self.gate(name)
+            rows[name] = {"epoch": gate.epoch, "revision": gate.revision}
+            pending.extend(gate.consumes)
+        return {"candidate_id": self.candidate.id, "candidate_epoch": self.candidate_epoch,
+                "policy_revision": self.policy, "policy_epoch": self.policy_epoch,
+                "population_revision": self.population_revision,
+                "gates": {name: rows[name] for name in sorted(rows)}}
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,6 +165,7 @@ class Receipt:
     sequence: int
     fingerprint: str
     effects: tuple[Effect, ...]
+    bindings: tuple[QualificationBinding, ...] = ()
 
 
 def _engine():
@@ -199,7 +236,7 @@ class Ledger:
                          self._engine.now() + ttl)
         return handles
 
-    def batch(self, *, request_id: str, expected: dict[str, int] | None = None) -> "Batch":
+    def batch(self, *, request_id: str, expected: dict[str, int | dict] | None = None) -> "Batch":
         return Batch(self, request_id, dict(expected or {}))
 
 
@@ -225,9 +262,11 @@ class Qualification:
         assessment = assess(book, case_id, now=0, evidence=statuses)
         q = case.qualification
         rows = {a.gate: a for a in assessment.gates}
+        revisions = gate_revisions(case)
         gates = tuple(GateSnapshot(g.id, g.epoch, g.required, g.selected, rows[g.id].outcome,
                                    rows[g.id].applicability, rows[g.id].satisfied_by,
-                                   rows[g.id].ready, tuple(rows[g.id].reasons))
+                                   rows[g.id].ready, tuple(rows[g.id].reasons),
+                                   revisions[g.id], tuple(g.consumes))
                       for g in q.gates)
         clearing = {g.id: g.selected for g in q.gates
                     if rows[g.id].satisfied_by == "passed" and g.selected is not None}
@@ -241,9 +280,12 @@ class Qualification:
         publications = getattr(ledger._engine, "publications", ())
         candidate = CandidateHandle(q.candidate.id, q.candidate.content_id,
                                     q.candidate.complete, tuple(q.candidate.unknown_inputs))
+        fields = case_fields(case)
         return Snapshot(self.id, case.context, case.state, q.revision, q.policy_id,
                         assessment.ready, candidate, gates, results,
-                        publications[-1]["generation"] if publications else None)
+                        publications[-1]["generation"] if publications else None,
+                        fields["candidate_epoch"], fields["policy_epoch"],
+                        fields["population_revision"])
 
     def history(self) -> tuple[Event, ...]:
         case = self._ledger._book().get(parse_id(self.id, "qualification"))
@@ -270,11 +312,11 @@ class Batch:
 
     __slots__ = ("_ledger", "_request", "_expected", "_operations")
 
-    def __init__(self, ledger: Ledger, request_id: str, expected: dict[str, int]):
+    def __init__(self, ledger: Ledger, request_id: str, expected: dict[str, int | dict]):
         if not isinstance(request_id, str) or not request_id.strip():
             raise InvalidRequest("a batch has a nonblank request_id")
         self._ledger, self._request = ledger, request_id
-        self._expected = dict(expected)
+        self._expected = deepcopy(expected)
         self._operations: list[dict] = []
 
     def reset(self, *, qualification: str, gates, reason: str,
@@ -365,9 +407,11 @@ def apply_request(ledger: Ledger, request: batches.BatchRequest, *,
     effects, fingerprint, publication = batches.apply(ledger._engine, ledger._root, request,
                                                       expected_preview=expected_preview)
     return Receipt(request.request_id, publication["state"], publication["generation"],
-                   publication["sequence"], fingerprint, effects)
+                   publication["sequence"], fingerprint, effects,
+                   bindings_from_json(publication["receipt"]["bindings"]))
 
 
 __all__ = ["Batch", "CandidateHandle", "CaseSummary", "Effect", "Event", "EvidenceHandle",
-           "GateSnapshot", "Ledger", "Preview", "Qualification", "Readiness", "Receipt",
+           "GateBinding", "GateSnapshot", "Ledger", "Preview", "Qualification",
+           "QualificationBinding", "Readiness", "Receipt",
            "ResultSnapshot", "Snapshot"]

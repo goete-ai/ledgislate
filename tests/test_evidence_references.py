@@ -53,9 +53,14 @@ class References(unittest.TestCase):
         self.assertEqual(self.state(1), ("external", "external_available"))
         self.report.write_bytes(b"<testsuite failures='3'/>")
         self.assertEqual(self.state(1), ("external", "external_changed"))
-        self.report.unlink()
         replacement = self.base / "replacement.xml"
+        # Allocate while the original inode is still live. Unlinking first can
+        # let the filesystem recycle its inode, which is not a file exchange
+        # under the reference's recorded (device, inode) identity contract.
         replacement.write_bytes(b"<testsuite failures='0'/>")
+        info = replacement.stat()
+        self.assertNotEqual((info.st_dev, info.st_ino), read_reference(self.root, cid(1)).identity)
+        self.report.unlink()
         replacement.rename(self.report)
         current = status(self.root, cid(1))
         self.assertEqual((current.availability, current.detail),

@@ -19,7 +19,7 @@ class UnknownSchema(InvalidRequest):
 
 ENVELOPE_SCHEMA = 1
 RECORD_KINDS = frozenset({
-    "action", "candidate", "policy", "qualification", "representation", "reset",
+    "action", "batch_receipt", "candidate", "policy", "qualification", "representation", "reset",
     "result", "retention", "scope", "ticket"})
 # Evidence bytes live in the object store and are referenced, never embedded.
 REFERENCE_KINDS = RECORD_KINDS | {"object"}

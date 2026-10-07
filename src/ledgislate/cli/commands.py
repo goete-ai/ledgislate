@@ -722,17 +722,22 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
               "ready": assessment.ready, "revision": q.revision, "policy": q.policy_id}
 
     if command == "status":
+        from ledgislate.services.expectations import case_fields
+        from ledgislate.domain.revisions import gate_revisions
+        revisions = gate_revisions(case)
         gates = {g.id: g for g in q.gates}
         rows = [{"gate": a.gate, "required": a.required, "ready": a.ready,
                  "applicability": a.applicability, "outcome": a.outcome,
                  "satisfied_by": a.satisfied_by, "epoch": gates[a.gate].epoch,
+                 "revision": revisions[a.gate], "consumes": list(gates[a.gate].consumes),
                  "selected": gates[a.gate].selected, "clearing": clearing.get(a.gate),
                  "reasons": list(a.reasons), "why": [why(r) for r in a.reasons]
                  if not a.ready or a.satisfied_by != "passed" else []}
                 for a in assessment.gates]
         matched = [r for r in rows if (not args.gate or r["gate"] in args.gate)
                    and (not args.not_ready or not r["ready"])]
-        return {**header, "missing_runtime": list(assessment.missing_runtime),
+        return {**header, **case_fields(case),
+                "missing_runtime": list(assessment.missing_runtime),
                 "total": len(rows), "matched": len(matched), "displayed": len(matched),
                 "gates": matched}, 0
 
@@ -1138,6 +1143,8 @@ def run_request(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         parser.add_argument("--select", required=True, choices=RESOLVABLE)
         parser.add_argument("--reason", required=True)
         parser.add_argument("--request-id", required=True)
+        parser.add_argument("--granular", action="store_true",
+                            help="bind exact gates and candidate/policy/population fields")
         args = parser.parse_args(argv[1:])
         root = ledger.admit_root(state_root(args.state_root))
         book = ledger.load_cases(root)
@@ -1152,7 +1159,9 @@ def run_request(command: str, argv: list[str], ledger) -> tuple[dict, int]:
                   or (args.select == "stale" and g.applicability == "stale")]
         epochs = {g.id: g.epoch for g in case.qualification.gates}
         request = {"schema": batches.SCHEMA, "request_id": args.request_id,
-                   "expected": {str(case_id): case.qualification.revision},
+                   "expected": {str(case_id): batches.expected_fields(
+                       case, [g.gate for g in chosen]) if args.granular and chosen
+                       else case.qualification.revision},
                    "operations": [{"op": "reset", "qualification": str(case_id),
                                    "gates": [g.gate for g in chosen], "reason": args.reason,
                                    "expected_epochs": {g.gate: epochs[g.gate]
@@ -1205,7 +1214,8 @@ def run_request(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     effects, fingerprint, publication = batches.apply(ledger, root, request,
                                                       expected_preview=args.expected_preview)
     return {"request_id": request.request_id, "applied": True, "state": publication["state"],
-            "fingerprint": fingerprint, "effects": batches.effects_json(effects)}, 0
+            "fingerprint": fingerprint, "effects": batches.effects_json(effects),
+            "bindings": publication["receipt"]["bindings"]}, 0
 
 
 # --- 07.05: policy refresh -----------------------------------------------------

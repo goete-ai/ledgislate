@@ -28,13 +28,16 @@ expected_exports = {"RuntimeInfo", "runtime_info", "LedgislateError",
                     "Conflict", "IntegrityFailure", "NotReady", "PendingRecovery",
                     "StorageFailure", "Ledger", "Qualification", "Batch", "Snapshot",
                     "GateSnapshot", "ResultSnapshot", "CandidateHandle", "EvidenceHandle",
-                    "CaseSummary", "Event", "Effect", "Preview", "Receipt", "Readiness"}
+                    "CaseSummary", "Event", "Effect", "Preview", "Receipt", "Readiness",
+                    # Task 09.04: durable before/after revision bindings.
+                    "GateBinding", "QualificationBinding"}
 assert set(api.__all__) == expected_exports, "public export inventory changed; add report contracts"
 # Every exported value type is a frozen, slotted dataclass; the handles refuse
 # assignment. Dynamic witnesses over real nested values live in tests/test_api_v1.py.
 from dataclasses import is_dataclass
 values = ("Snapshot", "GateSnapshot", "ResultSnapshot", "CandidateHandle", "EvidenceHandle",
-          "CaseSummary", "Event", "Effect", "Preview", "Receipt", "Readiness")
+          "CaseSummary", "Event", "Effect", "Preview", "Receipt", "Readiness",
+          "GateBinding", "QualificationBinding")
 for name in values:
     cls = getattr(api, name)
     assert is_dataclass(cls) and cls.__dataclass_params__.frozen, name + " is not frozen"
@@ -101,5 +104,5 @@ def check_reports(root: Path) -> dict:
             raise ValueError("Public report probe did not return structured facts") from error
         if facts.get("schema") != 1 or facts.get("ok") is not True or len(facts.get("checks", [])) != 8:
             raise ValueError("Public report probe returned incomplete facts")
-        return {**facts, "scope": "Delivered runtime_info reports only; future ledger snapshots remain unimplemented",
+        return {**facts, "scope": "Runtime reports and public value-type inventory; real ledger and receipt detachment witnesses are in tests/test_api_v1.py and tests/test_batch_expectations.py",
                 "command": list(result.command), "returncode": result.returncode}

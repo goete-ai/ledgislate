@@ -36,8 +36,24 @@ class Ledger(Protocol):
     def load_cases(self, root: object) -> CaseBook:
         """The current case book."""
 
-    def transact(self, root: object, operation: TypedID, request: bytes, change) -> CaseBook:
-        """Apply a case-book change idempotently and return the resulting book."""
+    def transact(self, root: object, operation: TypedID, request: bytes, change, *,
+                 receipt=None) -> CaseBook:
+        """Apply a case-book change idempotently and return its original resulting book.
+
+        An optional receipt callback runs after validation under publication;
+        its detached JSON object is durable in the same transaction.
+        """
+
+    def lookup_request(self, root: object, operation: TypedID, request: bytes) -> dict | None:
+        """Recognize an exact retry before recapturing any mutable inputs.
+
+        Returns replayed state, generation, sequence and the stored service
+        receipt (None for older publications), or None for an unknown request.
+        May recover this request's pending publication, never another's.
+        """
+
+    def load_request_cases(self, root: object, operation: TypedID, request: bytes) -> CaseBook:
+        """Read the original published case book for a legacy request receipt."""
 
     def capture(self, root: object, kind: str, candidate: TypedID, path: str, *,
                 index: str | None = None, include: tuple[str, ...] = ()) -> CapturedCandidate:
@@ -88,6 +104,13 @@ class Ledger(Protocol):
 
     def evidence_object(self, root: object, capture: str) -> str:
         """The content digest of one owned capture (a directory's is its manifest's)."""
+
+    def recorded_evidence_object(self, root: object, capture: str) -> str:
+        """The digest in validated retained metadata, for historical receipts only.
+
+        This does not assert current payload availability. New evidence uses
+        must use ``evidence_object`` and the ordinary availability checks.
+        """
 
     def evidence_entries(self, root: object, capture: str) -> dict:
         """Kind, size and (path bytes, kind, size) entries of one owned capture."""

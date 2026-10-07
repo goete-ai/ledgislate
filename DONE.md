@@ -5107,3 +5107,18 @@ Only macOS, run from source; nothing is inferred for other platforms or the
 installed mode. No later sequence is claimed.
 <!-- /task-completion: G07.1 cycle=065b36d2a7204544bbd125e0e84e356c 8004cdea907c8436a72c3639f2a8932635e07bee96072fac73d949736525d950 -->
 
+<a id="todo-09-04"></a>
+## 09.04 — Implement granular revision checks and retry receipts for bulk changes
+
+### Completion recorded 2026-10-07T16:57:59+00:00
+
+Canonical task: [09.04](TASKS.md#todo-09-04). Recorded at HEAD `f4ac0f8a7b26faa89219d07a2ceb15cd0b717fa4`.
+
+<!-- task-completion: 09.04 cycle=0710b950d05945ff9f0d5c4c881fe89a 4959e56d3eff4810f25f971100131aab29b60996a3b9fa363868ad16452d3e7e -->
+Completion evidence for 09.04
+
+Acceptance (task definition): met.
+
+Shared domain/service implementation binds independent gate history/selection revisions and epochs, candidate/policy monotonic epochs, exact populations/targets and consumed read sets, while retaining conservative integer revisions. The focused suite passes all 74 cases, including actual process barriers for overlapping/disjoint batches, both reset/result orders, same/different-body races, killed output and competing recoverers. All 512 affected regressions pass, including all 30 real storage cases, and the architecture contracts pass. Each new batch stores one durable original receipt in its publication; exact retries bypass mutable inputs and changed bodies conflict, with published-chain orphan protection. Reproduced legacy ordering/policy-deleted evidence and removed-population conflicts are fixed, and the identical six-case command passes. The isolated installed run passes 69 cases with 89 runtime files byte-verified across source/sdist/wheel/installation. All baseline documents, instructions, ledgers and configuration are exact; six added files, no deletions. Every earlier failure has later passing evidence. No later consumer, sequence gate, platform qualification or whole-project completion is claimed.
+<!-- /task-completion: 09.04 cycle=0710b950d05945ff9f0d5c4c881fe89a 4959e56d3eff4810f25f971100131aab29b60996a3b9fa363868ad16452d3e7e -->
+
