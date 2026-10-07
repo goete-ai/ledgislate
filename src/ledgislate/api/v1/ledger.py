@@ -345,19 +345,27 @@ class Batch:
 
     def record(self, *, qualification: str, gate: str, outcome: str,
                evidence=(), files=(), messages=(), actor: str = "script",
-               imported_run: str | None = None, imported_epoch: int | None = None
+               imported_run: str | None = None, imported_epoch: int | None = None,
+               imported_candidate: str | None = None
                ) -> "Batch":
         """Record an outcome with staged handles, or files and messages captured at apply.
 
         Files and messages are read and hashed by `preview` and captured, outside
         the publication lock, by `apply`; changed bytes conflict with a reviewed
         preview's fingerprint.
+
+        An import preserves the report's original run, candidate and gate epoch.
+        An omitted candidate stays unknown; it is never filled from current
+        state, and imported evidence with unknown inputs cannot justify a pass.
         """
         row = {"op": "record", "qualification": qualification, "gate": gate,
                "outcome": outcome, "actor": actor,
                "evidence": self._evidence(evidence, files, messages)}
-        if imported_run is not None or imported_epoch is not None:
+        if (imported_run is not None or imported_epoch is not None
+                or imported_candidate is not None):
             row["import"] = {"run": imported_run, "epoch": imported_epoch}
+            if imported_candidate is not None:
+                row["import"]["candidate"] = imported_candidate
         return self._add(row)
 
     def _add(self, row: dict) -> "Batch":

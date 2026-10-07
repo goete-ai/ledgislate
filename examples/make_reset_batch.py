@@ -1,44 +1,63 @@
 #!/usr/bin/env python3
-"""Emit a proposed v1 reset request. Does not execute or modify a ledger."""
+"""Preview or apply one exact reset batch using the installed public Python API.
+
+Copy this script anywhere. Review its default JSON output before rerunning with
+--apply --expected-preview FINGERPRINT. No source-tree imports are needed.
+"""
 from __future__ import annotations
+
 import argparse
+from dataclasses import asdict
 import json
-from pathlib import Path
 import sys
 
-
-def make_request(snapshot: dict, gate_ids: list[str] | None, reason: str, request_id: str) -> dict:
-    if not isinstance(reason,str) or not isinstance(request_id,str) or not reason.strip() or not request_id.strip(): raise ValueError('Reason and request ID must be nonblank')
-    available={g['id']:g for g in snapshot['gates']}
-    if len(available)!=len(snapshot['gates']): raise ValueError('Duplicate snapshot gate')
-    selected=list(available) if gate_ids is None else list(gate_ids)
-    if len(selected)!=len(set(selected)): raise ValueError('Duplicate requested gate')
-    if set(selected)-set(available): raise ValueError('Unknown requested gate')
-    for key in ('revision','population_revision'):
-        if type(snapshot[key]) is not int or snapshot[key]<0: raise ValueError('Invalid snapshot revision')
-    for gate in available.values():
-        if type(gate['epoch']) is not int or gate['epoch']<0: raise ValueError('Invalid epoch')
-    q=snapshot['qualification_id']
-    expected={k:snapshot[k] for k in ('revision','candidate_id','policy_revision','population_revision')}
-    return {'schema':1,'request_id':request_id,'expected':{q:expected},'operations':[
-        {'op':'reset','qualification_id':q,'gate_ids':selected,
-         'expected_epochs':{i:available[i]['epoch'] for i in selected},'reason':reason}]}
+from ledgislate.api.v1 import Conflict, InvalidRequest, Ledger, LedgislateError, StorageFailure
 
 
-def main() -> int:
-    p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--snapshot',type=Path,required=True)
-    choice=p.add_mutually_exclusive_group(required=True)
-    choice.add_argument('--all',action='store_true')
-    choice.add_argument('--gate',action='append',dest='gates')
-    p.add_argument('--reason',required=True);p.add_argument('--request-id',required=True)
-    a=p.parse_args()
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise InvalidRequest(message)
+
+
+def main(argv=None):
+    parser = Parser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--state-root", required=True)
+    parser.add_argument("--qualification", required=True)
+    parser.add_argument("--request-id", required=True)
+    choice = parser.add_mutually_exclusive_group(required=True)
+    choice.add_argument("--all", action="store_true")
+    choice.add_argument("--gate", action="append", dest="gates")
+    parser.add_argument("--reason", required=True)
+    parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--expected-preview")
     try:
-        data=make_request(json.loads(a.snapshot.read_text(encoding='utf-8')),None if a.all else a.gates,a.reason,a.request_id)
-    except (OSError,ValueError,KeyError,TypeError) as exc:
-        p.error(str(exc))
-    json.dump(data,sys.stdout,indent=2,ensure_ascii=True);sys.stdout.write('\n')
-    return 0
+        args = parser.parse_args(argv)
+        if args.apply and not args.expected_preview:
+            raise InvalidRequest("--apply requires --expected-preview from a prior dry run")
+        if args.expected_preview is not None and not args.apply:
+            raise InvalidRequest("--expected-preview requires --apply")
+        ledger = Ledger.open(args.state_root)
+        snapshot = ledger.qualification(args.qualification).snapshot()
+        selected = [gate.id for gate in snapshot.gates] if args.all else args.gates
+        expected = snapshot.expected(selected)  # Includes consumed gates and population binding.
+        batch = ledger.batch(request_id=args.request_id, expected={snapshot.id: expected})
+        batch.reset(qualification=snapshot.id, gates=selected, reason=args.reason,
+                    expected_epochs={gate: snapshot.gate(gate).epoch for gate in selected})
+        preview = batch.preview()
+        output = {"schema": 1, "request": batch.request(), "preview": asdict(preview)}
+        if args.apply:
+            if preview.fingerprint != args.expected_preview:
+                raise Conflict("reviewed preview changed; inspect a new dry run before applying")
+            output["receipt"] = asdict(batch.apply(expected_preview=args.expected_preview))
+        print(json.dumps(output, ensure_ascii=True, indent=2))
+        return 0
+    except (LedgislateError, OSError, ValueError) as error:
+        if not isinstance(error, LedgislateError):
+            error = StorageFailure(str(error)) if isinstance(error, OSError) else InvalidRequest(str(error))
+        print(json.dumps({"schema": 1, "error": {"code": error.code, "message": str(error)}},
+                         ensure_ascii=True), file=sys.stderr)
+        return 2 if error.code in {"invalid_request", "conflict", "not_ready", "unsupported_capability"} else 3
 
 
-if __name__=='__main__': raise SystemExit(main())
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,141 +1,177 @@
-"""Real request producers plus strict subset validation; no ledger is applied."""
+"""Strict validation of the executable example request subset.
+
+These are specification fixtures. Installed executions of the exact copied
+examples, including their state and provenance guarantees, live in
+``test_scripting_installed.py`` and ``scripting_examples_worker.py``.
+"""
+
 from __future__ import annotations
+
 import copy
-import importlib.util
 import json
 from pathlib import Path
-import subprocess
 import sys
-import tempfile
 import unittest
-ROOT=Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(ROOT))
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 from spec.request_validation import validate
 
-def module(name):
-    spec=importlib.util.spec_from_file_location(name,ROOT/'examples'/f'{name}.py')
-    result=importlib.util.module_from_spec(spec);spec.loader.exec_module(result);return result
-RESET=module('make_reset_batch');IMPORT=module('import_results')
-SNAPSHOT=json.loads((ROOT/'examples/snapshot.json').read_text())
-REPORT=json.loads((ROOT/'examples/report.json').read_text())
+QUALIFICATION = "qual_" + "1" * 32
+CANDIDATE = "cand_" + "3" * 32
+DIGEST = "sha256:" + "4" * 64
+
+
+def import_request():
+    """A public schema-1 request, independent of example implementation code."""
+    return {
+        "schema": 1,
+        "request_id": "import-fixture-1",
+        "expected": {QUALIFICATION: {
+            "candidate_id": CANDIDATE,
+            "candidate_epoch": 0,
+            "policy_revision": "policy-example-1",
+            "policy_epoch": 0,
+            "population_revision": DIGEST,
+            "gates": {"test/unit": {"epoch": 1, "revision": DIGEST}},
+        }},
+        "operations": [{
+            "op": "record",
+            "qualification": QUALIFICATION,
+            "gate": "test/unit",
+            "outcome": "passed",
+            "actor": "example-import",
+            "evidence": [
+                {"file": "/tmp/ledgislate-example/report.log"},
+                {"message": "External ticket: synthetic-ticket-unit; synthetic assertion."},
+            ],
+            "import": {"run": "synthetic-run-1", "epoch": 1,
+                       "candidate": CANDIDATE},
+        }],
+    }
+
 
 class RequestValidation(unittest.TestCase):
-    def setUp(self):self.request=json.loads((ROOT/'examples/reset-request.json').read_text())
-    def test_delivered_request(self):validate(self.request)
+    def setUp(self):
+        self.request = json.loads((ROOT / "examples/reset-request.json").read_text())
+
+    def test_delivered_request(self):
+        validate(self.request)
+
+    def test_import_request_uses_executable_protocol(self):
+        validate(import_request())
+
+    def test_validation_does_not_mutate_inputs(self):
+        for request in (self.request, import_request()):
+            before = copy.deepcopy(request)
+            validate(request)
+            self.assertEqual(request, before)
+
     def test_schema_boolean_rejected(self):
-        self.request['schema']=True
-        with self.assertRaises(ValueError):validate(self.request)
+        self.request["schema"] = True
+        with self.assertRaises(ValueError):
+            validate(self.request)
+
     def test_unknown_root_field(self):
-        self.request['force']=True
-        with self.assertRaises(ValueError):validate(self.request)
+        self.request["force"] = True
+        with self.assertRaises(ValueError):
+            validate(self.request)
+
     def test_empty_operation_list(self):
-        self.request['operations']=[]
-        with self.assertRaises(ValueError):validate(self.request)
+        self.request["operations"] = []
+        with self.assertRaises(ValueError):
+            validate(self.request)
+
     def test_unbound_qualification(self):
-        self.request['operations'][0]['qualification_id']='other'
-        with self.assertRaises(ValueError):validate(self.request)
+        self.request["operations"][0]["qualification"] = "qual_" + "2" * 32
+        with self.assertRaises(ValueError):
+            validate(self.request)
+
     def test_nonstring_qualification(self):
-        self.request['operations'][0]['qualification_id']=[]
-        with self.assertRaises(ValueError):validate(self.request)
+        self.request["operations"][0]["qualification"] = []
+        with self.assertRaises(ValueError):
+            validate(self.request)
+
+    def test_unused_expected_qualification(self):
+        self.request["expected"]["qual_" + "2" * 32] = 0
+        with self.assertRaises(ValueError):
+            validate(self.request)
+
     def test_blank_request_id(self):
-        self.request['request_id']=' '
-        with self.assertRaises(ValueError):validate(self.request)
+        self.request["request_id"] = " "
+        with self.assertRaises(ValueError):
+            validate(self.request)
+
     def test_epoch_target_mismatch(self):
-        self.request['operations'][0]['expected_epochs']['test/unit']=1
-        with self.assertRaises(ValueError):validate(self.request)
+        self.request["operations"][0]["expected_epochs"]["test/unit"] = 1
+        with self.assertRaises(ValueError):
+            validate(self.request)
+
     def test_epoch_boolean_rejected(self):
-        self.request['operations'][0]['expected_epochs']['test/integration']=True
-        with self.assertRaises(ValueError):validate(self.request)
+        self.request["operations"][0]["expected_epochs"]["test/integration"] = True
+        with self.assertRaises(ValueError):
+            validate(self.request)
+
     def test_duplicate_target_rejected(self):
-        self.request['operations'][0]['gate_ids']*=2
-        with self.assertRaises(ValueError):validate(self.request)
+        self.request["operations"][0]["gates"] *= 2
+        with self.assertRaises(ValueError):
+            validate(self.request)
+
     def test_unknown_operation_rejected(self):
-        self.request['operations'][0]['op']='invented'
-        with self.assertRaises(ValueError):validate(self.request)
+        self.request["operations"][0]["op"] = "invented"
+        with self.assertRaises(ValueError):
+            validate(self.request)
+
     def test_provenance_upgrade_rejected(self):
-        req=IMPORT.make_request(SNAPSHOT,REPORT,'R',ROOT/'examples')
-        req['operations'][0]['provenance']='captured_execution'
-        with self.assertRaises(ValueError):validate(req)
+        request = import_request()
+        request["operations"][0]["provenance"] = "captured_execution"
+        with self.assertRaises(ValueError):
+            validate(request)
+
     def test_report_relabel_rejected(self):
-        req=IMPORT.make_request(SNAPSHOT,REPORT,'R',ROOT/'examples')
-        req['operations'][0]['original_candidate_id']='C-old'
-        with self.assertRaises(ValueError):validate(req)
+        request = import_request()
+        request["operations"][0]["import"]["candidate"] = "cand_" + "9" * 32
+        with self.assertRaises(ValueError):
+            validate(request)
+
+    def test_import_candidate_must_be_known(self):
+        request = import_request()
+        del request["operations"][0]["import"]["candidate"]
+        with self.assertRaises(ValueError):
+            validate(request)
+
+    def test_import_epoch_matches_granular_binding(self):
+        request = import_request()
+        request["operations"][0]["import"]["epoch"] = 0
+        with self.assertRaises(ValueError):
+            validate(request)
+
     def test_empty_evidence_rejected(self):
-        req=IMPORT.make_request(SNAPSHOT,REPORT,'R',ROOT/'examples')
-        req['operations'][0]['evidence']=[]
-        with self.assertRaises(ValueError):validate(req)
+        request = import_request()
+        request["operations"][0]["evidence"] = []
+        with self.assertRaises(ValueError):
+            validate(request)
 
-class Producers(unittest.TestCase):
-    def test_all_resolves_snapshot(self):
-        req=RESET.make_request(SNAPSHOT,None,'Fresh checks','R')
-        validate(req)
-        self.assertEqual(req['operations'][0]['gate_ids'],[g['id'] for g in SNAPSHOT['gates']])
-        self.assertEqual(req['expected']['Q42']['population_revision'],1)
-    def test_subset_detached(self):
-        ids=['test/unit'];req=RESET.make_request(SNAPSHOT,ids,'Fresh checks','R');ids.append('bogus')
-        self.assertEqual(req['operations'][0]['gate_ids'],['test/unit'])
-    def test_unknown_subset(self):
-        with self.assertRaises(ValueError):RESET.make_request(SNAPSHOT,['unknown'],'why','R')
-    def test_reset_input_not_mutated(self):
-        snap=copy.deepcopy(SNAPSHOT);RESET.make_request(snap,None,'why','R');self.assertEqual(snap,SNAPSHOT)
-    def test_import_original_identity(self):
-        req=IMPORT.make_request(SNAPSHOT,REPORT,'R',ROOT/'examples');validate(req)
-        self.assertEqual(len(req['operations']),2)
-        self.assertTrue(all(op['original_candidate_id']=='C3' for op in req['operations']))
-        self.assertTrue(all(op['provenance']=='imported_report' for op in req['operations']))
-    def test_import_paths_report_relative(self):
-        req=IMPORT.make_request(SNAPSHOT,REPORT,'R',ROOT/'examples')
-        for op in req['operations']:
-            for ev in op['evidence']:self.assertTrue(Path(ev['path']).exists())
-    def test_wrong_candidate_no_output(self):
-        report=copy.deepcopy(REPORT);report['candidate_id']='old'
-        with self.assertRaisesRegex(ValueError,'candidate'):IMPORT.make_request(SNAPSHOT,report,'R',ROOT)
-    def test_pre_reset_result_rejected(self):
-        snap=copy.deepcopy(SNAPSHOT);snap['gates'][0]['epoch']+=1
-        with self.assertRaisesRegex(ValueError,'epoch'):IMPORT.make_request(snap,REPORT,'R',ROOT)
-    def test_duplicate_report_row(self):
-        report=copy.deepcopy(REPORT);report['results'].append(report['results'][0])
-        with self.assertRaisesRegex(ValueError,'Duplicate'):IMPORT.make_request(SNAPSHOT,report,'R',ROOT)
-    def test_boolean_epoch_rejected(self):
-        report=copy.deepcopy(REPORT);report['results'][0]['epoch']=True
-        with self.assertRaises(ValueError):IMPORT.make_request(SNAPSHOT,report,'R',ROOT)
-    def test_no_report_rows(self):
-        report=copy.deepcopy(REPORT);report['results']=[]
-        with self.assertRaises(ValueError):IMPORT.make_request(SNAPSHOT,report,'R',ROOT)
-    def test_no_ticket(self):
-        report=copy.deepcopy(REPORT);report['results'][0]['ticket_id']=' '
-        with self.assertRaises(ValueError):IMPORT.make_request(SNAPSHOT,report,'R',ROOT)
-    def test_no_evidence(self):
-        report=copy.deepcopy(REPORT);report['results'][0]['evidence']=[]
-        with self.assertRaises(ValueError):IMPORT.make_request(SNAPSHOT,report,'R',ROOT)
-    def test_input_report_not_mutated(self):
-        report=copy.deepcopy(REPORT);IMPORT.make_request(SNAPSHOT,report,'R',ROOT)
-        self.assertEqual(report,REPORT)
+    def test_import_run_and_epoch_are_not_inferred(self):
+        for field, value in (("run", " "), ("epoch", True), ("epoch", -1)):
+            with self.subTest(field=field, value=value):
+                request = import_request()
+                request["operations"][0]["import"][field] = value
+                with self.assertRaises(ValueError):
+                    validate(request)
 
-class PublicProducerCommands(unittest.TestCase):
-    def run_example(self,script,*args):
-        with tempfile.TemporaryDirectory(prefix='ledgislate example ') as directory:
-            result=subprocess.run([sys.executable,str(ROOT/'examples'/script),*map(str,args)],
-                                  cwd=directory,capture_output=True,text=True,timeout=10)
-            self.assertEqual(list(Path(directory).iterdir()),[],'Producer wrote into caller directory')
-            return result
-    def test_real_all_reset_cli(self):
-        result=self.run_example('make_reset_batch.py','--snapshot',ROOT/'examples/snapshot.json',
-                                '--all','--reason','Runner repair','--request-id','cli-R')
-        self.assertEqual(result.returncode,0,result.stderr);self.assertEqual(result.stderr,'')
-        validate(json.loads(result.stdout))
-    def test_real_import_cli(self):
-        result=self.run_example('import_results.py','--snapshot',ROOT/'examples/snapshot.json',
-                                '--report',ROOT/'examples/report.json','--request-id','cli-I')
-        self.assertEqual(result.returncode,0,result.stderr);self.assertEqual(result.stderr,'')
-        validate(json.loads(result.stdout))
-    def test_real_unknown_target_cli(self):
-        result=self.run_example('make_reset_batch.py','--snapshot',ROOT/'examples/snapshot.json',
-                                '--gate','missing','--reason','why','--request-id','cli-R')
-        self.assertEqual(result.returncode,2);self.assertEqual(result.stdout,'')
-        self.assertNotIn('Traceback',result.stderr)
-    def test_real_missing_report_cli(self):
-        result=self.run_example('import_results.py','--snapshot',ROOT/'examples/snapshot.json',
-                                '--report',ROOT/'examples/does-not-exist.json','--request-id','cli-I')
-        self.assertEqual(result.returncode,2);self.assertEqual(result.stdout,'')
-        self.assertNotIn('Traceback',result.stderr)
+    def test_granular_epoch_boolean_rejected(self):
+        request = import_request()
+        request["expected"][QUALIFICATION]["gates"]["test/unit"]["epoch"] = True
+        with self.assertRaises(ValueError):
+            validate(request)
+
+    def test_unknown_evidence_fields_rejected(self):
+        request = import_request()
+        request["operations"][0]["evidence"][0]["kind"] = "execution"
+        with self.assertRaises(ValueError):
+            validate(request)
+
+
+if __name__ == "__main__":
+    unittest.main()

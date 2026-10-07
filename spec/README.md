@@ -13,7 +13,7 @@ Passing these cases establishes only consistency of the specified examples.
 `requirements.json` maps the full product contract to pending implementation owners
 and planned verification witnesses. It is not a claim of production test coverage.
 `batch-request.schema.json` and `request_validation.py` describe the delivered
-reset/import example subset of the proposed protocol. Unknown operations are
+reset/import example subset of the implemented schema-1 protocol. Unknown operations are
 rejected, not treated as future supported functionality.
 
 Historical input identities are documented in [sources](../doc/sources.md).
@@ -23,5 +23,5 @@ not Ledgislate.
 
 The JSON Schema validates structural shape. The standard-library request validator
 also checks semantic bindings such as exact reset epoch targets, named qualification
-references and original candidate agreement. Neither substitutes for the future
+references and original candidate agreement. Neither substitutes for the installed
 engine's current-state, ticket authenticity or publication validation.

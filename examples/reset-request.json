@@ -2,18 +2,13 @@
   "schema": 1,
   "request_id": "reset-example-1",
   "expected": {
-    "Q42": {
-      "revision": 7,
-      "candidate_id": "C3",
-      "policy_revision": "policy-example-1",
-      "population_revision": 1
-    }
+    "qual_11111111111111111111111111111111": 7
   },
   "operations": [
     {
       "op": "reset",
-      "qualification_id": "Q42",
-      "gate_ids": [
+      "qualification": "qual_11111111111111111111111111111111",
+      "gates": [
         "test/integration"
       ],
       "expected_epochs": {

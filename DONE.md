@@ -5122,3 +5122,18 @@ Acceptance (task definition): met.
 Shared domain/service implementation binds independent gate history/selection revisions and epochs, candidate/policy monotonic epochs, exact populations/targets and consumed read sets, while retaining conservative integer revisions. The focused suite passes all 74 cases, including actual process barriers for overlapping/disjoint batches, both reset/result orders, same/different-body races, killed output and competing recoverers. All 512 affected regressions pass, including all 30 real storage cases, and the architecture contracts pass. Each new batch stores one durable original receipt in its publication; exact retries bypass mutable inputs and changed bodies conflict, with published-chain orphan protection. Reproduced legacy ordering/policy-deleted evidence and removed-population conflicts are fixed, and the identical six-case command passes. The isolated installed run passes 69 cases with 89 runtime files byte-verified across source/sdist/wheel/installation. All baseline documents, instructions, ledgers and configuration are exact; six added files, no deletions. Every earlier failure has later passing evidence. No later consumer, sequence gate, platform qualification or whole-project completion is claimed.
 <!-- /task-completion: 09.04 cycle=0710b950d05945ff9f0d5c4c881fe89a 4959e56d3eff4810f25f971100131aab29b60996a3b9fa363868ad16452d3e7e -->
 
+<a id="todo-09-05"></a>
+## 09.05 — Ship temporary Python and language-neutral bulk workflow examples
+
+### Completion recorded 2026-10-07T23:09:53+00:00
+
+Canonical task: [09.05](TASKS.md#todo-09-05). Recorded at HEAD `4612750747e701264837b594b0d14f19ebfae2ac`.
+
+<!-- task-completion: 09.05 cycle=1fe83b9a15d94a57a3ac8d87dea98cf8 152a2b40da4e18a22cbfb26c1a39e07790e4ff6cf5157f403e9f69c9882dba83 -->
+Completion evidence for 09.05
+
+Acceptance (task definition): met.
+
+All four shipped examples run as exact copied scripts outside the checkout against a non-editable installation built from a real extracted sdist. The example suite passes all 17 valid, stale, mixed-invalid and reset-racing scenarios, including original candidate/epoch binding, imported_report provenance, execution-only policy refusal, explicit dry-run fingerprints, read-only scoped reports and Python/Node shared publication. The affected shape/API/batch/reset/CLI/provenance regressions pass, and all 89 installed and wheel runtime files equal the final source. Architecture/structure checks and all protected baseline source bytes/modes are verified. Earlier failures are resolved by later passing runs without source changes. No later task or project completion is claimed.
+<!-- /task-completion: 09.05 cycle=1fe83b9a15d94a57a3ac8d87dea98cf8 152a2b40da4e18a22cbfb26c1a39e07790e4ff6cf5157f403e9f69c9882dba83 -->
+

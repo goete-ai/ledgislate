@@ -3,6 +3,7 @@
   "additionalProperties": false,
   "properties": {
     "schema": {
+      "type": "integer",
       "const": 1
     },
     "request_id": {
@@ -12,39 +13,77 @@
     "expected": {
       "type": "object",
       "minProperties": 1,
-      "additionalProperties": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "revision": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "candidate_id": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "\\S"
-          },
-          "policy_revision": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "\\S"
-          },
-          "population_revision": {
-            "type": "integer",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "revision",
-          "candidate_id",
-          "policy_revision",
-          "population_revision"
-        ]
-      },
       "propertyNames": {
         "type": "string",
-        "pattern": "\\S"
+        "pattern": "^qual_[0-9a-f]{32}$"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "integer",
+            "minimum": 0
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "candidate_id": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "candidate_epoch": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "policy_revision": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "policy_epoch": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "population_revision": {
+                "type": "string",
+                "pattern": "^sha256:[0-9a-f]{64}$"
+              },
+              "gates": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "epoch": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "revision": {
+                      "type": "string",
+                      "pattern": "^sha256:[0-9a-f]{64}$"
+                    }
+                  },
+                  "required": [
+                    "epoch",
+                    "revision"
+                  ]
+                }
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "candidate_id",
+              "candidate_epoch",
+              "policy_revision",
+              "policy_epoch",
+              "population_revision",
+              "gates"
+            ]
+          }
+        ]
       }
     },
     "operations": {
@@ -59,38 +98,38 @@
               "op": {
                 "const": "reset"
               },
-              "qualification_id": {
+              "qualification": {
                 "type": "string",
-                "minLength": 1,
-                "pattern": "\\S"
+                "pattern": "^qual_[0-9a-f]{32}$"
               },
-              "gate_ids": {
+              "gates": {
                 "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
                 "items": {
                   "type": "string",
-                  "minLength": 1,
                   "pattern": "\\S"
-                },
-                "uniqueItems": true
-              },
-              "expected_epochs": {
-                "type": "object",
-                "additionalProperties": {
-                  "type": "integer",
-                  "minimum": 0
                 }
               },
               "reason": {
                 "type": "string",
                 "pattern": "\\S"
+              },
+              "expected_epochs": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 0
+                }
               }
             },
             "required": [
               "op",
-              "qualification_id",
-              "gate_ids",
-              "expected_epochs",
-              "reason"
+              "qualification",
+              "gates",
+              "reason",
+              "expected_epochs"
             ]
           },
           {
@@ -98,30 +137,14 @@
             "additionalProperties": false,
             "properties": {
               "op": {
-                "const": "record_result"
+                "const": "record"
               },
-              "qualification_id": {
+              "qualification": {
                 "type": "string",
-                "minLength": 1,
-                "pattern": "\\S"
+                "pattern": "^qual_[0-9a-f]{32}$"
               },
-              "gate_id": {
+              "gate": {
                 "type": "string",
-                "minLength": 1,
-                "pattern": "\\S"
-              },
-              "expected_epoch": {
-                "type": "integer",
-                "minimum": 0
-              },
-              "original_candidate_id": {
-                "type": "string",
-                "minLength": 1,
-                "pattern": "\\S"
-              },
-              "ticket_id": {
-                "type": "string",
-                "minLength": 1,
                 "pattern": "\\S"
               },
               "outcome": {
@@ -132,48 +155,75 @@
                   "not_run"
                 ]
               },
-              "provenance": {
-                "const": "imported_report"
+              "actor": {
+                "type": "string",
+                "pattern": "\\S"
               },
-              "message": {
-                "type": "string"
+              "import": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "run": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "epoch": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "candidate": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  }
+                },
+                "required": [
+                  "run",
+                  "epoch",
+                  "candidate"
+                ]
               },
               "evidence": {
                 "type": "array",
+                "minItems": 1,
                 "items": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "kind": {
-                      "enum": [
-                        "file",
-                        "directory"
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "file": {
+                          "type": "string",
+                          "pattern": "^/"
+                        }
+                      },
+                      "required": [
+                        "file"
                       ]
                     },
-                    "path": {
-                      "type": "string",
-                      "minLength": 1,
-                      "pattern": "\\S"
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "message": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ]
                     }
-                  },
-                  "required": [
-                    "kind",
-                    "path"
                   ]
-                },
-                "minItems": 1
+                }
               }
             },
             "required": [
               "op",
-              "qualification_id",
-              "gate_id",
-              "expected_epoch",
-              "original_candidate_id",
-              "ticket_id",
+              "qualification",
+              "gate",
               "outcome",
-              "provenance",
-              "message",
+              "actor",
+              "import",
               "evidence"
             ]
           }
@@ -188,5 +238,6 @@
     "operations"
   ],
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Ledgislate proposed v1 reset/import example subset"
+  "title": "Ledgislate executable workflow request subset, schema 1",
+  "description": "Reset and imported-record subset emitted by the executable examples. State-dependent constraints, exact target/epoch coverage, duplicate JSON keys and candidate/provenance integrity require installed public preview/apply. Other supported protocol operations are documented in doc/scripting.md."
 }

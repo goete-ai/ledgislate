@@ -1163,7 +1163,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-09-05"></a>
 
-- [ ] **09.05 — Ship temporary Python and language-neutral bulk workflow examples**
+- [x] **09.05 — Ship temporary Python and language-neutral bulk workflow examples**
 
 <!-- task: {"requires": ["09.04", "07.04"], "after": [], "priority": 100, "unit": null} -->
 

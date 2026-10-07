@@ -43,5 +43,9 @@ include tests/test_batch_*.py
 include tests/batch_worker.py
 include tests/storage_worker.py
 include tests/case_worker.py
-include examples/GATES.md
+recursive-include examples *.py *.mjs *.md *.json *.toml
+include tests/test_scripting_*.py
+include tests/scripting_examples_worker.py
+include spec/request_validation.py
+include spec/batch-request.schema.json
 global-exclude __pycache__ *.py[cod]

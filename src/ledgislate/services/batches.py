@@ -49,7 +49,7 @@ _FIELDS = {
     "reset": ({"op", "qualification", "gates", "reason"}, {"expected_epochs"}),
     "record": ({"op", "qualification", "gate", "outcome"}, {"evidence", "actor", "import"}),
     "finish": ({"op", "qualification", "ticket", "outcome"}, {"evidence", "actor"}),
-    "import": ({"run", "epoch"}, set()),
+    "import": ({"run", "epoch"}, {"candidate"}),
     "evidence": ({"capture", "kind"}, {"availability"}),
     "file": ({"file"}, set()),
     "message": ({"message"}, set()),
@@ -224,6 +224,10 @@ def parse_request(raw: bytes) -> BatchRequest:
                     if type(item["epoch"]) is not int or item["epoch"] < 0:
                         raise InvalidRequest(f"{where}.import.epoch is a nonnegative integer")
                     imported = (_text(item["run"], f"{where}.import.run"), item["epoch"])
+                    # Absence is meaningful: retain legacy request bodies and
+                    # never substitute the current candidate for unknown claims.
+                    if "candidate" in item:
+                        imported += (_text(item["candidate"], f"{where}.import.candidate"),)
                 fields = (("gate", _gate(op["gate"], f"{where}.gate")),) + common + (
                     ("import", imported),)
         operations.append(Operation(op["op"], qualification, fields))
@@ -256,6 +260,8 @@ def to_json(request: BatchRequest) -> dict:
                    "evidence": [_evidence_json(item) for item in f["evidence"]]}
             if f["import"] is not None:
                 row["import"] = {"run": f["import"][0], "epoch": f["import"][1]}
+                if len(f["import"]) == 3:
+                    row["import"]["candidate"] = f["import"][2]
         operations.append(row)
     return {"schema": SCHEMA, "request_id": request.request_id,
             "expected": {name: expected_json(value) for name, value in request.expected},
@@ -384,7 +390,9 @@ def change_for(request: BatchRequest, effects: list, evidence: dict | None = Non
                     raise Conflict(f"the imported run claims epoch {imported[1]} of {gate}, "
                                    f"which is at epoch {epoch}")
                 origin = (origin_from_request({"kind": "imported_report", "actor": fields["actor"],
-                                               "run": imported[0], "epoch": imported[1]})
+                                               "run": imported[0], "epoch": imported[1],
+                                               **({"candidate": imported[2]}
+                                                  if len(imported) == 3 else {})})
                           if imported is not None else
                           origin_from_request({"kind": "manual_assertion",
                                                "actor": fields["actor"]}))

@@ -2,8 +2,8 @@
   "schema": 1,
   "fixture": true,
   "run_id": "synthetic-run-1",
-  "qualification_id": "Q42",
-  "candidate_id": "C3",
+  "qualification_id": "qual_11111111111111111111111111111111",
+  "candidate_id": "candidate:synthetic-1",
   "results": [
     {
       "gate_id": "test/unit",
@@ -26,8 +26,8 @@
       "summary": "Synthetic example, not actual execution.",
       "evidence": [
         {
-          "kind": "directory",
-          "path": "example-evidence/integration"
+          "kind": "file",
+          "path": "example-evidence/integration/report.json"
         }
       ]
     }
