@@ -155,6 +155,7 @@ class _Observed:
     def __init__(self, ledger):
         self._ledger = ledger
         self.generated: list[str] = []
+        self.request_id: str | None = None
         self.started = 0
         self.published: list[dict] = []
 
@@ -168,6 +169,7 @@ class _Observed:
         return value
 
     def transact(self, root, operation, request, change, *, receipt=None):
+        self._remember_request(request)
         self.started += 1
         before = len(getattr(self._ledger, "publications", ()))
         options = {} if receipt is None else {"receipt": receipt}
@@ -177,6 +179,7 @@ class _Observed:
         return book
 
     def lookup_request(self, root, operation, request):
+        self._remember_request(request)
         self.started += 1
         found = self._ledger.lookup_request(root, operation, request)
         if found is None:
@@ -186,10 +189,22 @@ class _Observed:
                                    for key in ("state", "generation", "sequence")})
         return found
 
+    def _remember_request(self, request):
+        # A batch derives its operation ID from the caller's request ID, so it
+        # never calls new_id("operation"). Retain that exact public identity
+        # before either lookup (which may recover) or publication can fail.
+        # This is observational only: the shared service owns validation.
+        try:
+            body = json.loads(request)
+        except (TypeError, ValueError):
+            return
+        if isinstance(body, dict) and isinstance(body.get("request_id"), str):
+            self.request_id = body["request_id"]
+
     def publication(self, result: dict | None) -> dict | None:
         """Publication facts for the envelope; `unknown` while a write was in flight."""
-        request = (result or {}).get("request_id") or (self.generated[-1] if self.generated
-                                                       else None)
+        request = ((result or {}).get("request_id") or self.request_id
+                   or (self.generated[-1] if self.generated else None))
         if self.started > len(self.published):
             return {"state": "unknown", "request_id": request}
         if not self.published:

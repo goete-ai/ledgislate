@@ -254,12 +254,12 @@ class Qualification:
 
     def snapshot(self) -> Snapshot:
         ledger = self._ledger
-        book = ledger._book()
+        book, generation = ledger._engine.load_cases_snapshot(ledger._root)
         case_id = parse_id(self.id, "qualification")
         case = book.get(case_id)
         captures = tuple(sorted({e.capture for row in case.evidence for e in row.evidence}))
         statuses = ledger._engine.evidence_status(ledger._root, captures)
-        assessment = assess(book, case_id, now=0, evidence=statuses)
+        assessment = assess(book, case_id, now=ledger._engine.now(), evidence=statuses)
         q = case.qualification
         rows = {a.gate: a for a in assessment.gates}
         revisions = gate_revisions(case)
@@ -277,13 +277,12 @@ class Qualification:
             tuple(EvidenceHandle(e.capture, e.kind, statuses.get(e.capture, e.availability))
                   for e in provenance[r.id].evidence) if r.id in provenance else (),
             clearing.get(r.gate_id) == r.id) for r in q.results)
-        publications = getattr(ledger._engine, "publications", ())
         candidate = CandidateHandle(q.candidate.id, q.candidate.content_id,
                                     q.candidate.complete, tuple(q.candidate.unknown_inputs))
         fields = case_fields(case)
         return Snapshot(self.id, case.context, case.state, q.revision, q.policy_id,
                         assessment.ready, candidate, gates, results,
-                        publications[-1]["generation"] if publications else None,
+                        generation,
                         fields["candidate_epoch"], fields["policy_epoch"],
                         fields["population_revision"])
 

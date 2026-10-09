@@ -41,12 +41,23 @@ def _encode_case(case: Case, selected_in: tuple[str, ...]) -> bytes:
 
 def load_cases(root: StateRoot) -> CaseBook:
     """Read every case of the current generation; damage is an error, not absence."""
+    return load_cases_snapshot(root)[0]
+
+
+def load_cases_snapshot(root: StateRoot) -> tuple[CaseBook, str | None]:
+    """Read cases and their generation from the same immutable storage snapshot.
+
+    A second root read could name a concurrent writer's newer generation while
+    these projections still describe the previous one. Return the identity of
+    the view used to decode the cases instead of a separately observed head.
+    """
     view = snapshot(root, history=False, verify_objects=False)
     if view.problems:
         raise IntegrityFailure(f"cannot read cases: {view.problems[0].kind} "
                                f"{view.problems[0].subject} {view.problems[0].name}")
-    return _decode_cases((projection.qualification, projection.value())
-                         for projection in view.projections)
+    book = _decode_cases((projection.qualification, projection.value())
+                        for projection in view.projections)
+    return book, str(view.pointer.generation) if view.pointer is not None else None
 
 
 def _decode_cases(projections) -> CaseBook:

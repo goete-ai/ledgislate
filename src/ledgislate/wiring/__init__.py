@@ -49,6 +49,10 @@ class FileLedger:
         from ledgislate.storage.cases import load_cases
         return load_cases(root)
 
+    def load_cases_snapshot(self, root):
+        from ledgislate.storage.cases import load_cases_snapshot
+        return load_cases_snapshot(root)
+
     def transact(self, root, operation, request, change, *, receipt=None):
         from ledgislate.storage.cases import transact
         published, book = transact(root, operation, request, change, receipt=receipt)

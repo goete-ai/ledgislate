@@ -36,6 +36,9 @@ class Ledger(Protocol):
     def load_cases(self, root: object) -> CaseBook:
         """The current case book."""
 
+    def load_cases_snapshot(self, root: object) -> tuple[CaseBook, str | None]:
+        """Cases and generation identity captured together in one read-only view."""
+
     def transact(self, root: object, operation: TypedID, request: bytes, change, *,
                  receipt=None) -> CaseBook:
         """Apply a case-book change idempotently and return its original resulting book.

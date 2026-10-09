@@ -483,11 +483,12 @@ def _resolve(ledger, root, request: BatchRequest, *, capture: bool) -> dict:
     return resolved
 
 
-def _readiness(book, request: BatchRequest, statuses: dict) -> tuple[tuple[str, bool, tuple], ...]:
+def _readiness(book, request: BatchRequest, statuses: dict, *,
+               now: int) -> tuple[tuple[str, bool, tuple], ...]:
     from ledgislate.domain.readiness import assess
     rows = []
     for name, _ in request.expected:
-        result = assess(book, parse_id(name, "qualification"), now=0, evidence=statuses)
+        result = assess(book, parse_id(name, "qualification"), now=now, evidence=statuses)
         rows.append((name, result.ready, tuple(g.gate for g in result.gates if not g.ready)))
     return tuple(rows)
 
@@ -508,7 +509,8 @@ def preview(ledger, root, request: BatchRequest
                              for e in row.evidence}))
     statuses = {**ledger.evidence_status(root, existing), **statuses}
     after = change_for(request, effects, resolved)(book)
-    return tuple(effects), fingerprint(request, effects), _readiness(after, request, statuses)
+    return (tuple(effects), fingerprint(request, effects),
+            _readiness(after, request, statuses, now=ledger.now()))
 
 
 def apply(ledger, root, request: BatchRequest, *, expected_preview: str | None = None

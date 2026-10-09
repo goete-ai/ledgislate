@@ -376,7 +376,8 @@ def run_recording(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     if command == "check":
         case = book.get(case_id)
         captures = tuple(sorted({e.capture for row in case.evidence for e in row.evidence}))
-        result = assess(book, case_id, now=0, evidence=ledger.evidence_status(root, captures))
+        result = assess(book, case_id, now=ledger.now(),
+                        evidence=ledger.evidence_status(root, captures))
         return {"qualification": str(case_id), "ready": result.ready,
                 "missing_runtime": list(result.missing_runtime),
                 "gates": [{"gate": g.gate, "required": g.required, "outcome": g.outcome,
@@ -646,7 +647,7 @@ def _assessment(ledger, root, book, case_id):
     captures = tuple(sorted({e.capture for row in case.evidence for e in row.evidence}))
     details = ledger.inspect_evidence(root, captures)
     statuses = {capture: row["availability"] for capture, row in details.items()}
-    return assess(book, case_id, now=0, evidence=statuses), details
+    return assess(book, case_id, now=ledger.now(), evidence=statuses), details
 
 
 def _clearance(book, case_id, assessment) -> dict[str, str]:
@@ -1151,7 +1152,8 @@ def run_request(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         case_id = _case_id(args, ledger, root, book)
         case = book.get(case_id)
         captures = tuple(sorted({e.capture for row in case.evidence for e in row.evidence}))
-        result = assess(book, case_id, now=0, evidence=ledger.evidence_status(root, captures))
+        result = assess(book, case_id, now=ledger.now(),
+                        evidence=ledger.evidence_status(root, captures))
         chosen = [g for g in result.gates if args.select == "all"
                   or (args.select == "not-ready" and not g.ready)
                   or (args.select == "failed" and g.outcome not in (None, "passed"))

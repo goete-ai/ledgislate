@@ -1179,7 +1179,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-09-06"></a>
 
-- [ ] **09.06 — Qualify API and CLI semantic equivalence**
+- [x] **09.06 — Qualify API and CLI semantic equivalence**
 
 <!-- task: {"requires": ["09.05", "08.05"], "after": [], "priority": 100, "unit": null} -->
 

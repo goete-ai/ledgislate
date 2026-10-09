@@ -5137,3 +5137,18 @@ Acceptance (task definition): met.
 All four shipped examples run as exact copied scripts outside the checkout against a non-editable installation built from a real extracted sdist. The example suite passes all 17 valid, stale, mixed-invalid and reset-racing scenarios, including original candidate/epoch binding, imported_report provenance, execution-only policy refusal, explicit dry-run fingerprints, read-only scoped reports and Python/Node shared publication. The affected shape/API/batch/reset/CLI/provenance regressions pass, and all 89 installed and wheel runtime files equal the final source. Architecture/structure checks and all protected baseline source bytes/modes are verified. Earlier failures are resolved by later passing runs without source changes. No later task or project completion is claimed.
 <!-- /task-completion: 09.05 cycle=1fe83b9a15d94a57a3ac8d87dea98cf8 152a2b40da4e18a22cbfb26c1a39e07790e4ff6cf5157f403e9f69c9882dba83 -->
 
+<a id="todo-09-06"></a>
+## 09.06 — Qualify API and CLI semantic equivalence
+
+### Completion recorded 2026-10-09T09:32:47+00:00
+
+Canonical task: [09.06](TASKS.md#todo-09-06). Recorded at HEAD `710f44b4f1b014732fed497803a3355c37197339`.
+
+<!-- task-completion: 09.06 cycle=b1f3d225c60041c89710f0a78d6b5c06 27f1b15ec4cf37a32fb250ae0cb6a27e3f968578651c67ce9de308c961525aa4 -->
+Completion evidence for 09.06
+
+Acceptance (task definition): met.
+
+Identical reference-operation streams run through direct services, the public Python API and the JSON batch CLI with controlled IDs/clocks; exact identities, epochs, readiness, evidence provenance, reset propagation and recovery effects match, as do rejection categories and externally visible publication on write/flush/closed-pipe failures. All 333 source tests, the offline sdist/wheel/89-file installed identity checks, 15 exact installed equivalence/fault cases, 17 installed example cases, seven parent/API checks and the protected-source audit pass. All baseline protected bytes, including doc/api.md, are preserved. No required check is skipped.
+<!-- /task-completion: 09.06 cycle=b1f3d225c60041c89710f0a78d6b5c06 27f1b15ec4cf37a32fb250ae0cb6a27e3f968578651c67ce9de308c961525aa4 -->
+
