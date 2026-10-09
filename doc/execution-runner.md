@@ -1,4 +1,4 @@
-# Explicit candidate runner (task 10.01)
+# Explicit candidate runner (tasks 10.01 and 10.02)
 
 Implementation companion to [execution](execution.md) and [materialization](materialization.md).
 
@@ -75,13 +75,15 @@ no fabricated exit code. The private tree remains available to the caller after
 a successful materialization/run; this member does not provide retention cleanup.
 
 **Observation is separate from clearance.** No `Result` is created or selected.
-The process has null stdin and discarded stdout/stderr in this member. Every
-record states `output_capture="not_captured"` and
-`process_completeness="parent_only"`. Output streaming, quotas, complete
-cancellation/descendant handling (10.02), environment qualification (10.03),
-structured report completeness (10.04), and result interpretation/selection
-(10.05) remain separate work. A parent exit of zero does not imply those checks
-were performed or that a gate passed.
+The process has null stdin; task 10.02 stores separate bounded stdout/stderr
+captures with explicit completeness. Every record still states
+`process_completeness="parent_only"`. Historical task-10.01 records remain
+readable with `output_capture="not_captured"`; reading them does not add capture
+facts. See [process capture](execution-capture.md) for the supported cleanup
+profile, limits, cancellation and partial evidence. Environment qualification
+(10.03), structured report completeness (10.04), and result
+interpretation/selection (10.05) remain separate work. A parent exit of zero
+does not imply those checks were performed or that a gate passed.
 
 ### Focused verification
 

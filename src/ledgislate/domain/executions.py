@@ -74,6 +74,76 @@ class Command:
 
 
 @dataclass(frozen=True, slots=True)
+class CapturePolicy:
+    """Bounded supervision settings, included in the invocation identity.
+
+    The byte quota applies independently to stdout and stderr. Reaching the
+    quota exactly is allowed; a further byte is an explicitly truncated run.
+    Timeouts use a monotonic clock in the runner, not these wall-clock receipts.
+    """
+
+    timeout_ms: int = 300_000
+    max_output_bytes: int = 16_777_216
+    terminate_grace_ms: int = 250
+    drain_timeout_ms: int = 250
+
+    def __post_init__(self) -> None:
+        for name in ("timeout_ms", "terminate_grace_ms", "drain_timeout_ms"):
+            value = getattr(self, name)
+            if type(value) is not int or not 1 <= value <= 2_147_483_647:
+                raise InvalidRequest(f"{name} must be a positive integer of at most 2147483647 milliseconds")
+        if type(self.max_output_bytes) is not int or not 0 <= self.max_output_bytes <= 1 << 40:
+            raise InvalidRequest("max_output_bytes must be a nonnegative integer of at most 1099511627776")
+
+
+@dataclass(frozen=True, slots=True)
+class OutputCapture:
+    """One stream's owned bytes and the limits of their observation.
+
+    ``observed_bytes`` counts bytes read from the pipe, not an estimate of all
+    bytes the command intended to emit. ``size`` is the durably retained prefix.
+    EOF alone is not completeness when cancellation or a capture error occurred.
+    Identical stream bytes may share a blob, while their capture IDs stay distinct.
+    """
+
+    stream: str
+    capture_id: str | None
+    object_id: str | None
+    size: int
+    observed_bytes: int
+    eof: bool
+    complete: bool
+    truncated: bool
+    interrupted: bool
+    error: str | None
+
+    def __post_init__(self) -> None:
+        if self.stream not in ("stdout", "stderr"):
+            raise InvalidRequest("an execution output stream is stdout or stderr")
+        if (self.capture_id is None) != (self.object_id is None):
+            raise InvalidRequest("retained output needs both a capture and an object identity")
+        if self.capture_id is not None:
+            parse_id(self.capture_id, "capture")
+            parse_digest(self.object_id)
+        for name in ("size", "observed_bytes"):
+            if type(getattr(self, name)) is not int or getattr(self, name) < 0:
+                raise InvalidRequest(f"output {name} must be a nonnegative integer")
+        if self.size > self.observed_bytes or (self.capture_id is None and self.size):
+            raise InvalidRequest("retained output cannot exceed observed or available bytes")
+        for name in ("eof", "complete", "truncated", "interrupted"):
+            if type(getattr(self, name)) is not bool:
+                raise InvalidRequest(f"output {name} must be a boolean")
+        if self.error is not None:
+            _text(self.error, "output error")
+        if self.complete and (self.capture_id is None or not self.eof or self.truncated
+                              or self.interrupted or self.error is not None
+                              or self.size != self.observed_bytes):
+            raise InvalidRequest("complete output requires retained exact bytes, EOF and no loss or interruption")
+        if not self.complete and not (self.truncated or self.interrupted or self.error or not self.eof):
+            raise InvalidRequest("incomplete output needs an observed limitation")
+
+
+@dataclass(frozen=True, slots=True)
 class ExecutionInputs:
     """Effective initial bytes, distinct from the original candidate inventory.
 
@@ -134,6 +204,17 @@ class ExecutionRun:
     executable: str | None = None
     output_capture: str = "not_captured"
     process_completeness: str = "parent_only"
+    capture_policy: CapturePolicy | None = None
+    stdout: OutputCapture | None = None
+    stderr: OutputCapture | None = None
+    pid: int | None = None
+    pgid: int | None = None
+    process_started_at: int | None = None
+    process_ended_at: int | None = None
+    signal: int | None = None
+    cancel_signal: int | None = None
+    termination_reason: str | None = None
+    cleanup: str = "not_started"
 
     def __post_init__(self) -> None:
         if not isinstance(self.ticket, Ticket) or not isinstance(self.command, Command):
@@ -148,7 +229,7 @@ class ExecutionRun:
             raise InvalidRequest("execution inputs belong to another ticket candidate")
         if type(self.started_at) is not int or self.started_at < 0:
             raise InvalidRequest("run start is a nonnegative millisecond timestamp")
-        if self.state not in ("running", "finished", "launch_failed", "interrupted"):
+        if self.state not in ("running", "finished", "launch_failed", "interrupted", "incomplete"):
             raise InvalidRequest("unknown execution state")
         if self.state == "running":
             if any(value is not None for value in (self.ended_at, self.returncode, self.error,
@@ -162,8 +243,15 @@ class ExecutionRun:
                     raise InvalidRequest("finished execution records the actual parent return code")
                 if not isinstance(self.receipt, ExecutionReceipt):
                     raise InvalidRequest("finished execution needs a runner-issued receipt")
-            elif self.returncode is not None or not isinstance(self.error, str) or not self.error:
-                raise InvalidRequest("unsuccessful observation needs an error, not an invented exit code")
+            else:
+                if not isinstance(self.error, str) or not self.error:
+                    raise InvalidRequest("unsuccessful observation needs an error")
+                if self.returncode is not None and type(self.returncode) is not int:
+                    raise InvalidRequest("an observed parent return code must be an integer")
+                if self.state == "launch_failed" and self.returncode is not None:
+                    raise InvalidRequest("a failed launch has no parent exit code")
+            if self.error is not None:
+                _text(self.error, "execution error")
         if self.receipt is not None:
             self.receipt.__post_init__()
             if (self.receipt.run_id, self.receipt.candidate_id, self.receipt.epoch) != (
@@ -180,8 +268,74 @@ class ExecutionRun:
             raise InvalidRequest("drift is a sorted immutable tuple of changed paths or unknown reasons")
         if self.executable is not None:
             _text(self.executable, "resolved executable")
-        if self.output_capture != "not_captured" or self.process_completeness != "parent_only":
-            raise InvalidRequest("this runner does not certify captured output or descendant completion")
+        if self.process_completeness != "parent_only":
+            raise InvalidRequest("a process exit does not certify completion of every descendant")
+        if self.capture_policy is None:
+            # Historical task-10.01 records remain honest and readable. They
+            # cannot acquire new capture or supervision facts on decode.
+            if self.output_capture != "not_captured" or any(value is not None for value in (
+                    self.stdout, self.stderr, self.pid, self.pgid, self.process_started_at,
+                    self.process_ended_at, self.signal, self.cancel_signal, self.termination_reason)) \
+                    or self.cleanup != "not_started":
+                raise InvalidRequest("legacy executions have no captured process or output facts")
+            return
+        if not isinstance(self.capture_policy, CapturePolicy):
+            raise InvalidRequest("execution supervision needs a CapturePolicy")
+        self.capture_policy.__post_init__()
+        if self.cleanup not in ("not_started", "not_needed", "term_sent", "kill_sent", "failed"):
+            raise InvalidRequest("unknown process-group cleanup observation")
+        for name in ("pid", "pgid", "signal", "cancel_signal"):
+            value = getattr(self, name)
+            if value is not None and (type(value) is not int or value <= 0):
+                raise InvalidRequest(f"execution {name} must be a positive integer when observed")
+        for name in ("process_started_at", "process_ended_at"):
+            value = getattr(self, name)
+            if value is not None and (type(value) is not int or value < 0):
+                raise InvalidRequest(f"execution {name} must be a nonnegative millisecond timestamp")
+        if self.termination_reason is not None:
+            _text(self.termination_reason, "execution termination reason")
+        if (self.pid is None) != (self.pgid is None) or (self.pid is None) != (self.process_started_at is None):
+            raise InvalidRequest("process start records its PID, owned group and observed start together")
+        if self.pid is not None and self.pid != self.pgid:
+            raise InvalidRequest("the runner owns a fresh session with its leader as process-group ID")
+        if (self.returncode is None) != (self.process_ended_at is None):
+            raise InvalidRequest("an observed parent exit records both return code and observation time")
+        if self.returncode is not None and self.pid is None:
+            raise InvalidRequest("an observed parent exit needs a launched process")
+        expected_signal = -self.returncode if self.returncode is not None and self.returncode < 0 else None
+        if self.signal != expected_signal:
+            raise InvalidRequest("the signal must agree with the actual parent return code")
+        if self.state == "running":
+            if self.output_capture != "pending" or any(value is not None for value in (
+                    self.stdout, self.stderr, self.pid, self.pgid, self.process_started_at,
+                    self.process_ended_at, self.signal, self.cancel_signal, self.termination_reason)) \
+                    or self.cleanup != "not_started":
+                raise InvalidRequest("a claimed run has no process or output observations yet")
+        else:
+            if self.output_capture not in ("complete", "incomplete"):
+                raise InvalidRequest("a captured terminal run states output completeness explicitly")
+            for name in ("stdout", "stderr"):
+                output = getattr(self, name)
+                if not isinstance(output, OutputCapture) or output.stream != name:
+                    raise InvalidRequest(f"terminal execution needs its separate {name} capture observation")
+                output.__post_init__()
+                if output.size > self.capture_policy.max_output_bytes:
+                    raise InvalidRequest("retained output exceeds its declared per-stream quota")
+            if self.stdout.capture_id is not None and self.stdout.capture_id == self.stderr.capture_id:
+                raise InvalidRequest("stdout and stderr have separate capture identities")
+            complete = self.stdout.complete and self.stderr.complete
+            if (self.output_capture == "complete") != complete:
+                raise InvalidRequest("execution output completeness must match both streams")
+            if self.state == "finished" and (not complete or self.termination_reason is not None
+                                              or self.signal is not None or self.cancel_signal is not None
+                                              or self.cleanup != "not_needed"):
+                raise InvalidRequest("an incomplete or interrupted observation cannot be a finished execution")
+            if self.state == "launch_failed" and self.pid is not None:
+                raise InvalidRequest("a failed launch has no observed process")
+            if self.state in ("interrupted", "incomplete") and self.termination_reason is None:
+                raise InvalidRequest("an interrupted or incomplete execution needs its controlling reason")
+            if self.pid is not None and not isinstance(self.receipt, ExecutionReceipt):
+                raise InvalidRequest("a launched process needs its observed execution receipt")
 
 
 def bound_candidate(case, ticket_id: TypedID) -> tuple[Ticket, CapturedCandidate]:
@@ -227,7 +381,11 @@ def finish_execution(book, case_id: TypedID, run: ExecutionRun):
     if run.state == "running":
         raise InvalidRequest("finishing an execution needs terminal observations")
     if replace(run, state="running", ended_at=None, returncode=None, error=None,
-               after=None, drift=(), receipt=None) != existing:
+               after=None, drift=(), receipt=None,
+               output_capture="pending" if run.capture_policy is not None else "not_captured",
+               stdout=None, stderr=None, pid=None, pgid=None, process_started_at=None,
+               process_ended_at=None, signal=None, cancel_signal=None,
+               termination_reason=None, cleanup="not_started") != existing:
         raise Conflict("terminal execution does not match its original published start")
     return _with(book, replace(case, executions=tuple(
         run if row.ticket.id == run.ticket.id else row for row in case.executions)))

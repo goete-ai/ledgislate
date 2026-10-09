@@ -9,26 +9,26 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 59.
+**Remaining required tasks:** 58.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 136 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 59.
+**Planned pending tasks:** 58.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [10.02](TASKS.md#todo-10-02) — Capture processes, output, cancellation and incomplete runs honestly (ready now).
-2. [22.01](TASKS.md#todo-22-01) — Record gate weights, preferably measured from Ledgislate-run executions (after earlier forecast work).
-3. [22.02](TASKS.md#todo-22-02) — Support policies with a maximum gate weight (after earlier forecast work).
-4. [10.03](TASKS.md#todo-10-03) — Bind execution environment and non-file inputs (after earlier forecast work).
-5. [10.04](TASKS.md#todo-10-04) — Validate structured reports and required test-instance coverage (after earlier forecast work).
-6. [10.05](TASKS.md#todo-10-05) — Expose captured execution workflows and explicit result selection (after earlier forecast work).
-7. [G10.1](TASKS.md#todo-g10-1) — Accept explicit execution capture and complete-check policies (after earlier forecast work).
-8. [12.01](TASKS.md#todo-12-01) — Capture the effective commit invocation and supported modes (after earlier forecast work).
-9. [12.02](TASKS.md#todo-12-02) — Wrap Git commit with durable prepare and observation (after earlier forecast work).
-10. [12.03](TASKS.md#todo-12-03) — Verify produced trees, parents and final commit metadata (after earlier forecast work).
+1. [22.01](TASKS.md#todo-22-01) — Record gate weights, preferably measured from Ledgislate-run executions (ready now).
+2. [22.02](TASKS.md#todo-22-02) — Support policies with a maximum gate weight (after earlier forecast work).
+3. [10.03](TASKS.md#todo-10-03) — Bind execution environment and non-file inputs (ready now).
+4. [10.04](TASKS.md#todo-10-04) — Validate structured reports and required test-instance coverage (after earlier forecast work).
+5. [10.05](TASKS.md#todo-10-05) — Expose captured execution workflows and explicit result selection (after earlier forecast work).
+6. [G10.1](TASKS.md#todo-g10-1) — Accept explicit execution capture and complete-check policies (after earlier forecast work).
+7. [12.01](TASKS.md#todo-12-01) — Capture the effective commit invocation and supported modes (after earlier forecast work).
+8. [12.02](TASKS.md#todo-12-02) — Wrap Git commit with durable prepare and observation (after earlier forecast work).
+9. [12.03](TASKS.md#todo-12-03) — Verify produced trees, parents and final commit metadata (after earlier forecast work).
+10. [12.04](TASKS.md#todo-12-04) — Handle amend, detached and unborn commits without losing lineage (after earlier forecast work).
 
 ## Deferrals
 
@@ -100,9 +100,8 @@ No remaining items.
 
 ### execution — Optional execution capture and structured test accounting
 
-1/6 complete.
+2/6 complete.
 
-- [10.02](TASKS.md#todo-10-02) — Capture processes, output, cancellation and incomplete runs honestly
 - [10.03](TASKS.md#todo-10-03) — Bind execution environment and non-file inputs
 - [10.04](TASKS.md#todo-10-04) — Validate structured reports and required test-instance coverage
 - [10.05](TASKS.md#todo-10-05) — Expose captured execution workflows and explicit result selection

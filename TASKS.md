@@ -1425,7 +1425,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-10-02"></a>
 
-- [ ] **10.02 — Capture processes, output, cancellation and incomplete runs honestly**
+- [x] **10.02 — Capture processes, output, cancellation and incomplete runs honestly**
 
 <!-- task: {"requires": ["10.01"], "after": [], "priority": 110, "unit": null} -->
 

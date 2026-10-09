@@ -2,21 +2,22 @@
 
 Only this opt-in boundary spawns the process. Preparation, observation and the
 process itself run outside the writer lock. The two case transactions retain a
-claim and its terminal observation, never a qualifying result. Output capture,
-descendant/cancellation accounting and policy interpretation are later owners.
+claim and its terminal observation, never a qualifying result. Separate bounded
+output captures and cooperative process-group cleanup retain incomplete outcomes;
+report interpretation and qualification remain separate operations.
 """
 
 from dataclasses import replace
 import os
 from pathlib import Path
-import subprocess
 import time
 
 from ledgislate.domain.candidates import Inventory
 from ledgislate.domain.codec import encode
 from ledgislate.domain.errors import (Conflict, InvalidRequest, LedgislateError,
                                       UnsupportedCapability)
-from ledgislate.domain.executions import (Command, ExecutionInputs, ExecutionRun,
+from ledgislate.domain.executions import (CapturePolicy, Command, ExecutionInputs, ExecutionRun,
+                                          OutputCapture,
                                           bound_candidate, claim_execution, finish_execution)
 from ledgislate.domain.identity import TypedID, canonical_json, digest_bytes
 from ledgislate.domain.provenance import issue_execution_receipt
@@ -24,8 +25,11 @@ from ledgislate.ports.execution import ExecutionSource
 from ledgislate.storage.cases import (load_cases, load_request_cases, lookup_request,
                                       transact)
 from ledgislate.storage.files import StateRoot
+from ledgislate.storage.execution import ExecutionOutput
 
-VERSION = "1"
+from .process import capture_process, capture_signal_scope, validate_capture_support
+
+VERSION = "2"
 
 
 def _location(value: object, label: str) -> str:
@@ -122,13 +126,18 @@ def _recorded(root: StateRoot, operation: TypedID, request: bytes, case_id: Type
 
 def execute(root: StateRoot, case_id: TypedID, ticket_id: TypedID, command: Command, *,
             source: ExecutionSource, destination: object = None, workspace: object = None,
-            require_immutable: bool = True) -> ExecutionRun:
+            require_immutable: bool = True, capture_policy: CapturePolicy | None = None,
+            cancel=None) -> ExecutionRun:
     """Explicitly invoke one already issued ticket, preserving its exact inputs.
 
     Specify exactly one of a new private ``destination`` or an explicit live
     ``workspace``. Workspace mode additionally needs ``require_immutable=False``;
     it is categorically unavailable for staged Git commit tickets. All environment
     values are declared by ``Command``. No catalogue command is consulted.
+    ``capture_policy`` binds time, output and cleanup limits into the request.
+    ``cancel`` is an optional threading.Event; handled cancellation returns its
+    durable interrupted observation. On the main thread SIGINT and SIGTERM also
+    request cancellation, with the caller's original signal handlers restored.
 
     Exact terminal retries return the original stored observation without touching
     source paths. A claim without a terminal record refuses retry: the external
@@ -143,6 +152,11 @@ def execute(root: StateRoot, case_id: TypedID, ticket_id: TypedID, command: Comm
     if not isinstance(command, Command):
         raise InvalidRequest("execution requires an explicit Command argv")
     command.__post_init__()
+    default_policy = capture_policy is None
+    capture_policy = CapturePolicy() if default_policy else capture_policy
+    if not isinstance(capture_policy, CapturePolicy):
+        raise InvalidRequest("capture_policy must be a CapturePolicy")
+    capture_policy.__post_init__()
     if type(require_immutable) is not bool:
         raise InvalidRequest("require_immutable must be a boolean")
     if (destination is None) == (workspace is None):
@@ -151,11 +165,36 @@ def execute(root: StateRoot, case_id: TypedID, ticket_id: TypedID, command: Comm
     location = _location(destination if mode == "private" else workspace, mode)
     if mode == "workspace" and require_immutable:
         raise UnsupportedCapability("workspace observation cannot satisfy immutable input execution")
-    request = canonical_json({"schema": 1, "runner": VERSION, "qualification": str(case_id),
-                              "ticket": str(ticket_id), "command": encode(command),
-                              "mode": mode, "location": location,
-                              "require_immutable": require_immutable})
+    request_body = {"schema": 1, "runner": VERSION, "qualification": str(case_id),
+                    "ticket": str(ticket_id), "command": encode(command),
+                    "mode": mode, "location": location,
+                    "require_immutable": require_immutable,
+                    "capture_policy": encode(capture_policy)}
+    request = canonical_json(request_body)
     claim, finish = _operation(ticket_id, "claim"), _operation(ticket_id, "finish")
+    if default_policy:
+        # An unchanged task-10.01 call can replay its exact historical receipt.
+        # It remains not_captured; explicitly asking for new supervision never
+        # upgrades old evidence or executes the already used ticket again.
+        legacy_body = {key: value for key, value in request_body.items()
+                       if key != "capture_policy"}
+        legacy_body["runner"] = "1"
+        legacy_request = canonical_json(legacy_body)
+        try:
+            legacy = _recorded(root, finish, legacy_request, case_id, ticket_id)
+        except Conflict:
+            legacy = None  # The operation may belong to a version-2 request.
+        if legacy is not None:
+            if legacy.capture_policy is not None:
+                raise Conflict("a historical uncaptured request names a captured invocation")
+            return legacy
+        try:
+            legacy = _recorded(root, claim, legacy_request, case_id, ticket_id)
+        except Conflict:
+            legacy = None
+        if legacy is not None:
+            raise Conflict("this historical ticket has a published execution start without a "
+                           "terminal receipt; its unresolved process will not be run again")
     previous = _recorded(root, finish, request, case_id, ticket_id)
     if previous is not None:
         return previous
@@ -163,6 +202,7 @@ def execute(root: StateRoot, case_id: TypedID, ticket_id: TypedID, command: Comm
     if previous is not None:
         raise Conflict("this ticket has a published execution start without a terminal receipt; "
                        "its process outcome is unresolved, so it will not be run again")
+    validate_capture_support()
     case = load_cases(root).get(case_id)
     if case.state != "open":
         raise Conflict("execution needs an open case")
@@ -188,14 +228,30 @@ def execute(root: StateRoot, case_id: TypedID, ticket_id: TypedID, command: Comm
     inputs.__post_init__()
     cwd = _cwd(inputs, command)
     run = ExecutionRun(ticket, command, str(digest_bytes(request)), inputs,
-                       time.time_ns() // 1_000_000, executable=_executable(command, cwd))
+                       time.time_ns() // 1_000_000, executable=_executable(command, cwd),
+                       capture_policy=capture_policy, output_capture="pending")
+    # The signal scope extends through the terminal publication, so a repeated
+    # cancellation cannot interrupt cleanup or discard the first observation.
+    with capture_signal_scope(cancel) as cancellation:
+        return _run_claimed(root, case_id, run, source, candidate, cwd, request,
+                            claim, finish, cancellation)
+
+
+def _absent_output(stream: str, error: str) -> OutputCapture:
+    return OutputCapture(stream, None, None, 0, 0, False, False, False, False, error)
+
+
+def _run_claimed(root, case_id, run, source, candidate, cwd, request, claim, finish,
+                 cancellation):
+    """Publish one intent and its observation; all external work is between them."""
+    inputs, command, ticket = run.inputs, run.command, run.ticket
+    ticket_id = ticket.id
     published, _ = transact(root, claim, request,
                            lambda current: claim_execution(current, case_id, run))
     if published.replayed:
         # Another caller won the claim while this caller prepared its inputs.
         raise Conflict("another caller already claimed this ticket; the command will not be repeated")
 
-    interrupted = None
     before_spawn = _observe(source, candidate, inputs)
     changed = _drift(inputs.inventory, before_spawn)
     cwd_error = None
@@ -209,25 +265,40 @@ def execute(root: StateRoot, case_id: TypedID, ticket_id: TypedID, command: Comm
     elif not before_spawn.complete or changed:
         state, code, error = "launch_failed", None, "execution inputs changed before process launch"
     else:
+        facts = (("request", run.request), ("ticket", str(ticket_id)),
+                 ("candidate", ticket.candidate), ("epoch", str(ticket.epoch)))
+        outputs = []
         try:
-            # No caller environment, implicit shell, inherited input pipe, output
-            # buffering or ledger lock. Full output capture is a separate task.
-            process = subprocess.run(command.argv, executable=run.executable, cwd=cwd,
-                                     env=dict(command.effective_environment), shell=False,
-                                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                     stderr=subprocess.DEVNULL, check=False)
-        except OSError as failure:
-            state, code, error = "launch_failed", None, f"{type(failure).__name__}: {failure}"
-        except KeyboardInterrupt as failure:
-            state, code, error = "interrupted", None, "process observation interrupted by KeyboardInterrupt"
-            interrupted = failure
-        else:
-            state, code, error = "finished", process.returncode, None
+            for stream in ("stdout", "stderr"):
+                identity = digest_bytes(f"ledgislate.execution.v2/{ticket_id}/{stream}".encode())
+                capture = TypedID("capture", identity.hex[:32])
+                outputs.append(ExecutionOutput(root, capture, stream,
+                                               limit=run.capture_policy.max_output_bytes,
+                                               facts=facts))
+            observation = capture_process(command, cwd, run.executable, run.capture_policy,
+                                          outputs[0], outputs[1], cancel=cancellation)
+        finally:
+            for output in outputs:
+                output.close()
+        state, code, error = observation.state, observation.returncode, observation.error
+
+    # Source-binding refusals have no process or fabricated stream object. A
+    # launch/storage failure from the supervisor carries its own exact captures.
+    if cwd_error is not None or not before_spawn.complete or changed:
+        process_facts = {"stdout": _absent_output("stdout", error),
+                         "stderr": _absent_output("stderr", error)}
+    else:
+        process_facts = {name: getattr(observation, name) for name in (
+            "stdout", "stderr", "pid", "pgid", "process_started_at", "process_ended_at",
+            "signal", "cancel_signal", "termination_reason", "cleanup")}
+    output_capture = ("complete" if process_facts["stdout"].complete
+                      and process_facts["stderr"].complete else "incomplete")
 
     after = _observe(source, candidate, inputs)
     drift = _drift(inputs.inventory, after)
+    ended_at = time.time_ns() // 1_000_000
     receipt = None
-    if state == "finished":
+    if process_facts.get("pid") is not None:
         facts = (("request", run.request), ("runner", VERSION),
                  ("argv", canonical_json(list(command.argv)).decode()),
                  ("cwd", str(cwd)), ("executable", run.executable or command.argv[0]),
@@ -239,13 +310,17 @@ def execute(root: StateRoot, case_id: TypedID, ticket_id: TypedID, command: Comm
                  ("ticket_environment", canonical_json(ticket.environment).decode()),
                  ("path_search", dict(command.effective_environment).get("PATH", os.defpath)
                   or "(empty PATH)"),
+                 ("started_at", str(run.started_at)), ("ended_at", str(ended_at)),
+                 ("state", state), ("error", error or "none"),
                  ("returncode", str(code)), ("drift", canonical_json(drift).decode()),
-                 ("output_capture", "not_captured"), ("process_completeness", "parent_only"))
+                 ("output_capture", output_capture), ("process_completeness", "parent_only"),
+                 ("capture_policy", canonical_json(encode(run.capture_policy)).decode()),
+                 ("process", canonical_json({name: encode(value)
+                                             for name, value in process_facts.items()}).decode()))
         receipt = issue_execution_receipt(str(ticket_id), ticket.candidate, ticket.epoch, facts)
-    completed = replace(run, state=state, ended_at=time.time_ns() // 1_000_000,
-                        returncode=code, error=error, after=after, drift=drift, receipt=receipt)
+    completed = replace(run, state=state, ended_at=ended_at, returncode=code,
+                        error=error, after=after, drift=drift, receipt=receipt,
+                        output_capture=output_capture, **process_facts)
     _, result = transact(root, finish, request,
                          lambda current: finish_execution(current, case_id, completed))
-    if interrupted is not None:
-        raise interrupted
     return next(row for row in result.get(case_id).executions if row.ticket.id == ticket_id)

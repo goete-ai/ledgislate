@@ -130,7 +130,10 @@ class ExecutionFixture(GitFixture):
         self.assertEqual(json.loads(facts["environment"]),
                          [list(pair) for pair in command.effective_environment])
         self.assertEqual((facts["output_capture"], facts["process_completeness"]),
-                         ("not_captured", "parent_only"))
+                         ("complete", "parent_only"))
+        self.assertTrue(run.stdout.complete)
+        self.assertTrue(run.stderr.complete)
+        self.assertNotEqual(run.stdout.capture_id, run.stderr.capture_id)
         case_id = parse_id(ticket.qualification, "qualification")
         stored = self.ledger.load_cases(self.root).get(case_id)
         self.assertEqual(stored.executions[-1], run)

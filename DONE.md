@@ -5182,3 +5182,18 @@ Acceptance (task definition): met.
 The explicit ticket-bound runner, private materialization, literal argv/cwd and declared environment overlays are implemented, with every baseline protected/reference document unchanged. All 427 cases pass across six complete retained-input rows, with no skips, missing IDs or source/tracker drift. Partial-staging/private-snapshot/explicit-workspace, original checkout/index preservation, unrelated workspace refusal, inert status/check, publication/lock and retry witnesses pass. A real sdist-derived wheel matches 93 runtime modules and passes 29 execution plus 9 materialization tests outside the source tree. Baseline HEAD, all 333 baseline source leaves, 75 protected/configuration/reference files and exact modes are confirmed. Failed attempts are retained with later passing resolutions. Tasks 10.02–10.05 and the sequence/project remain separate.
 <!-- /task-completion: 10.01 cycle=1e616d3f60ff48c6947cbd9a4fe0fdd4 763458045f16404931f7ef756efb7519e6eb4abbee6350a5179d418e62c73856 -->
 
+<a id="todo-10-02"></a>
+## 10.02 — Capture processes, output, cancellation and incomplete runs honestly
+
+### Completion recorded 2026-10-09T18:16:02+00:00
+
+Canonical task: [10.02](TASKS.md#todo-10-02). Recorded at HEAD `0655799224ed2edc7563223f37811a72ccecf80c`.
+
+<!-- task-completion: 10.02 cycle=5e4ea82e89cb4ff29822802a353a490c baa806ea035e6dc1b8a51f7ee8457c84e7210dd284aaabd3e24db1a64a3534cb -->
+Completion evidence for 10.02
+
+Acceptance (task definition): met.
+
+Implemented through FileLedger.run_candidate and shared domain/publication operations. Separate bounded binary stdout/stderr evidence, actual process start/end/exit/signal facts, cancellation, supported Linux group cleanup, descendants, closed/broken pipes and output exhaustion retain explicit incomplete/interrupted observations. Every run remains parent_only and never selects a qualifying gate result; writer locks do not span execution/output. Direct and frozen execution runs each pass all 89 expected cases, including real flood/hang/signal/descendant/EBADF/EPIPE/kernel ENOSPC scenarios and positive controls. Nine direct suites pass 610 tests; architecture checks and frozen 89-case accounting pass without skips, missing cases or drift. All canonical design documents, instructions, local configuration and 339 baseline source leaves are preserved; only 15 allowed leaves change or are added.
+<!-- /task-completion: 10.02 cycle=5e4ea82e89cb4ff29822802a353a490c baa806ea035e6dc1b8a51f7ee8457c84e7210dd284aaabd3e24db1a64a3534cb -->
+

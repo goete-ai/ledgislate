@@ -11,7 +11,7 @@ from ledgislate.domain.codec import decode, encode
 from ledgislate.domain.errors import IntegrityFailure, InvalidRequest
 from ledgislate.domain.identity import (TypedID, canonical_json, digest_bytes, parse_canonical,
                                         parse_digest, parse_id, verify_bytes)
-from ledgislate.domain.records import Envelope, Record, decode_envelope
+from ledgislate.domain.records import Envelope, Record, RecordRef, decode_envelope
 
 from .files import StateRoot, _OS, read_regular
 from .publication import Batch, RootPointer, _manifest, _transaction_name
@@ -38,6 +38,30 @@ def _encode_case(case: Case, selected_in: tuple[str, ...]) -> bytes:
                            "actions": encode(case.actions),
                            "executions": encode(case.executions),
                            "qualification": encode(case.qualification)})
+
+
+def _execution_references(case: Case, before: Case | None) -> tuple[RecordRef, ...]:
+    """Keep newly published output reachable without requiring old payloads.
+
+    Digests inside a projection are descriptive values. Reclamation and object
+    integrity inspection follow explicit envelope references, including a
+    durably captured prefix whose stream is marked incomplete. Earlier terminal
+    transactions already reference historical outputs. Requiring those objects
+    again would make missing historical evidence prevent an unrelated reset or
+    new ticket; its absence must stay an integrity observation instead.
+    """
+    def captures(value: Case | None) -> set[tuple[str, str]]:
+        return set() if value is None else {
+            (output.capture_id, output.object_id)
+            for run in value.executions for output in (run.stdout, run.stderr)
+            if output is not None and output.capture_id is not None and output.object_id is not None}
+
+    # A newly attached capture still needs an available object when its bytes
+    # happen to deduplicate with an earlier stream. Only unchanged historical
+    # capture/object pairs may rely on their earlier publication reference.
+    identities = sorted({identity for _, identity in captures(case) - captures(before)})
+    return tuple(RecordRef("object", identity, parse_digest(identity))
+                 for identity in identities)
 
 
 def load_cases(root: StateRoot) -> CaseBook:
@@ -146,18 +170,22 @@ def save_cases(root: StateRoot, before: CaseBook, after: CaseBook, *, operation:
 
     old, new = selections(before), selections(after)
     earlier = {case.id: _encode_case(case, tuple(old.get(case.id, ()))) for case in before.cases}
+    prior_cases = {case.id: case for case in before.cases}
     changed = []
+    references = {}
     for case in after.cases:
         data = _encode_case(case, tuple(new.get(case.id, ())))
         if earlier.get(case.id) != data:
             changed.append((str(case.id), data))
+            references[str(case.id)] = _execution_references(case, prior_cases.get(case.id))
 
     def build(head: RootPointer | None) -> Batch:
         if load_cases(root) != before:
             raise InvalidRequest("cases changed since this request was computed; recompute it")
         # One record per changed case and generation; record IDs never repeat.
         records = tuple(Record("qualification", f"{name}/{generation}",
-                               {"case": name, "projection": str(digest_bytes(data))})
+                               {"case": name, "projection": str(digest_bytes(data))},
+                               references[name])
                         for name, data in changed)
         envelope = Envelope(1 if head is None else head.sequence + 1, operation,
                             digest_bytes(request), generation,
@@ -193,13 +221,17 @@ def transact(root: StateRoot, operation: TypedID, request: bytes,
         result["book"] = after
         old = {c.id: _encode_case(c, tuple(ctx for ctx, cid in before.selected if cid == c.id))
                for c in before.cases}
+        prior_cases = {case.id: case for case in before.cases}
         changed = []
+        references = {}
         for case in after.cases:
             data = _encode_case(case, tuple(ctx for ctx, cid in after.selected if cid == case.id))
             if old.get(case.id) != data:
                 changed.append((str(case.id), data))
+                references[str(case.id)] = _execution_references(case, prior_cases.get(case.id))
         records = tuple(Record("qualification", f"{name}/{generation}",
-                               {"case": name, "projection": str(digest_bytes(data))})
+                               {"case": name, "projection": str(digest_bytes(data))},
+                               references[name])
                         for name, data in changed)
         if receipt is not None:
             records += (Record("batch_receipt", str(operation), receipt()),)
