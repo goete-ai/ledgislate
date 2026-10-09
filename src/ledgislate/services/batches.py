@@ -463,14 +463,25 @@ def _digest_bytes(data: bytes) -> str:
 def _resolve(ledger, root, request: BatchRequest, *, capture: bool) -> dict:
     """Resolve inline evidence: hash it (preview) or capture it (apply), outside any lock."""
     resolved = {}
+    captures = {}
     for index, op in enumerate(request.operations):
         if op.kind not in ("record", "finish"):
             continue
         pairs = []
         for item in dict(op.fields)["evidence"]:
             if item[0] == "capture":
-                pairs.append((EvidenceRef(item[1], item[2], item[3]),
-                              ledger.evidence_object(root, item[1])))
+                if item[1] not in captures:
+                    stored_kind = ledger.evidence_entries(root, item[1])["kind"]
+                    # Stream captures have always been exposed as message
+                    # evidence. Other kinds belong to the immutable capture,
+                    # not to the caller: relabeling can bypass an evidence policy.
+                    kind = "message" if stored_kind == "stdin" else stored_kind
+                    captures[item[1]] = kind, ledger.evidence_object(root, item[1])
+                kind, digest = captures[item[1]]
+                if item[2] != kind:
+                    raise InvalidRequest(f"evidence kind for {item[1]} is {kind}, "
+                                         f"not {item[2]}")
+                pairs.append((EvidenceRef(item[1], kind, item[3]), digest))
             elif capture:
                 ref = ledger.capture_evidence(root, item[0], item[1])
                 pairs.append((ref, ledger.evidence_object(root, ref.capture)))

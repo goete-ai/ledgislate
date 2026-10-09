@@ -250,6 +250,12 @@ class Completion(unittest.TestCase):
         self.assertEqual(self.bash("ledgislate done --file ''"), [])  # The shell's own files.
         self.assertEqual(self.bash("ledgislate completion ''"), ["bash", "zsh", "fish"])
         self.assertEqual(self.bash("ledgislate history --of"), ["--offset"])
+        self.assertEqual(self.bash("ledgislate request resolve --gr"), ["--granular"])
+        # Fish must offer this boolean switch without consuming a value.
+        granular = [line for line in script("fish").splitlines() if "-l granular" in line]
+        self.assertEqual(len(granular), 1)
+        self.assertNotIn(" -x", granular[0])
+        self.assertNotIn(" -r", granular[0])
 
     @unittest.skipUnless(shutil.which("zsh"), "zsh is not installed")
     def test_zsh(self):

@@ -74,6 +74,15 @@ def record_result(book: CaseBook, case_id: TypedID, ticket_id: TypedID, *, resul
         if unusable:
             raise InvalidRequest(f"evidence {unusable[0].capture} is {unusable[0].availability}; "
                                  "a pass needs available evidence")
+        if not evidence and origin.kind in ("imported_report", "captured_execution"):
+            # Optional attachments do not make original run inputs optional.
+            # With attachments, admissible() checks these claims for each kind;
+            # an empty tuple must not skip the same input binding requirement.
+            if origin.claimed_candidate is None or origin.claimed_epoch is None:
+                raise InvalidRequest("the report does not identify its candidate and epoch")
+            if (origin.claimed_candidate, origin.claimed_epoch) != (ticket.candidate,
+                                                                   ticket.epoch):
+                raise InvalidRequest("the report belongs to a different candidate or epoch")
         policy = next(g.evidence for g in case.qualification.policy.gates
                       if g.instance_id == ticket.gate)
         reasons = []

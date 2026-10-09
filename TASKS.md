@@ -1195,7 +1195,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-g09-1"></a>
 
-- [ ] **G09.1 — Accept the first-class bulk scripting interface**
+- [x] **G09.1 — Accept the first-class bulk scripting interface**
 
 <!-- task: {"requires": [], "after": [], "priority": 109, "unit": null} -->
 

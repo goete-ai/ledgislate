@@ -5152,3 +5152,18 @@ Acceptance (task definition): met.
 Identical reference-operation streams run through direct services, the public Python API and the JSON batch CLI with controlled IDs/clocks; exact identities, epochs, readiness, evidence provenance, reset propagation and recovery effects match, as do rejection categories and externally visible publication on write/flush/closed-pipe failures. All 333 source tests, the offline sdist/wheel/89-file installed identity checks, 15 exact installed equivalence/fault cases, 17 installed example cases, seven parent/API checks and the protected-source audit pass. All baseline protected bytes, including doc/api.md, are preserved. No required check is skipped.
 <!-- /task-completion: 09.06 cycle=b1f3d225c60041c89710f0a78d6b5c06 27f1b15ec4cf37a32fb250ae0cb6a27e3f968578651c67ce9de308c961525aa4 -->
 
+<a id="todo-g09-1"></a>
+## G09.1 — Accept the first-class bulk scripting interface
+
+### Completion recorded 2026-10-09T12:00:37+00:00
+
+Canonical task: [G09.1](TASKS.md#todo-g09-1). Recorded at HEAD `9f2082d2dc2bbf5bcfbd0fa83c0644cf44dcc889`.
+
+<!-- task-completion: G09.1 cycle=97c91c1b5d874be19d5487d287b894f9 8bf29e7265972a08723028f4980f67bf15914254a24f3dc5e71588aaa9b9fff6 -->
+Completion evidence for G09.1
+
+Acceptance (task definition): met.
+
+An installed run independently verifies Python and JSON: one request imports 64 reports across two 32-gate qualifications in one publication, selective reset advances exact targets and stales consumers while preserving unrelated results/history, and an invalid tenth operation rejects after a valid nine-operation preview without partial publication. Exact candidate/policy/population/epoch/revision/evidence identities, read-only previews, changed-input refusal, provenance and original receipt replay are verified. All 285 affected source cases pass with complete accounting; 17 installed exact-example scenarios and 15 installed equivalence/fault cases pass, including Node; 5 API cases pass, including installed outside-checkout execution. The wheel is built from a real extracted sdist and all 89 runtime modules match the complete source. 09.01-09.06 are complete; tracker/docs/config remain unchanged. The Fish completion body was not run because Fish was not installed; it affects no requested acceptance criterion.
+<!-- /task-completion: G09.1 cycle=97c91c1b5d874be19d5487d287b894f9 8bf29e7265972a08723028f4980f67bf15914254a24f3dc5e71588aaa9b9fff6 -->
+

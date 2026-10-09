@@ -72,7 +72,9 @@ class ArchitectureLinkChecks(unittest.TestCase):
             destination = self.root / name
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, destination)
-        for folder in ("doc", "spec", "examples", "tools"):
+        # The shipped examples link to their maintained executable tests.
+        # Keep those real targets before checking a deliberately broken link.
+        for folder in ("doc", "spec", "examples", "tools", "tests"):
             shutil.copytree(ROOT / folder, self.root / folder, ignore=shutil.ignore_patterns("__pycache__"))
         self.assertTrue(self.check("baseline")["ok"])
         path = self.root / "doc/architecture.md"

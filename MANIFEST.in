@@ -48,6 +48,7 @@ include tests/test_scripting_*.py
 include tests/scripting_examples_worker.py
 include tests/scripting_equivalence.py
 include tests/scripting_equivalence_worker.py
+include tests/scripting_gate_worker.py
 include spec/request_validation.py
 include spec/batch-request.schema.json
 global-exclude __pycache__ *.py[cod]

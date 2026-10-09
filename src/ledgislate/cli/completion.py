@@ -47,7 +47,7 @@ OPTIONS: dict[str, tuple[str, ...]] = {
     "action.reconcile": _CASE + ("--action", "--commit", "--path", "--request-id"),
     "action.uses": ("--action",),
     "apply": ("--request", "--preview", "--expected-preview"),
-    "request.resolve": _CASE + ("--select", "--reason", "--request-id"),
+    "request.resolve": _CASE + ("--select", "--reason", "--request-id", "--granular"),
     "stage": ("--file", "--directory", "--message", "--ttl"),
     "policy.refresh": _CASE + ("--catalogue", "--reason", "--dry-run", "--expect-revision",
                                "--expect-policy", "--accept-narrowing", "--request-id"),
@@ -58,7 +58,7 @@ SUBCOMMANDS = {"attempt": ("start", "finish"), "rules": ("test",), "request": ("
                "action": ("prepare", "verify", "cancel", "observe", "finalize",
                           "diagnose", "reconcile", "uses")}
 FLAGS = frozenset({"--json", "--allow-inside-source", "--no-select", "--archived", "--edit",
-                   "--all", "--dry-run", "--not-ready", "--preview"})
+                   "--all", "--dry-run", "--not-ready", "--preview", "--granular"})
 PATHS = frozenset({"--state-root", "--source-root", "--repository", "--index", "--catalogue",
                    "--path", "--file", "--directory", "--cases", "--destination",
                    "--request"})
