@@ -36,6 +36,7 @@ def _encode_case(case: Case, selected_in: tuple[str, ...]) -> bytes:
                            "reset_requests": [list(r) for r in case.reset_requests],
                            "preparations": encode(case.preparations),
                            "actions": encode(case.actions),
+                           "executions": encode(case.executions),
                            "qualification": encode(case.qualification)})
 
 
@@ -77,7 +78,8 @@ def _decode_cases(projections) -> CaseBook:
                     tuple((a, tuple(r)) for a, r in value.get("action_uses", [])),
                     tuple(tuple(r) for r in value.get("reset_requests", [])),
                     decode(value.get("preparations", [])),
-                    decode(value.get("actions", [])))
+                    decode(value.get("actions", [])),
+                    decode(value.get("executions", [])))
         if str(case.id) != qualification:
             raise IntegrityFailure("a case projection is stored under another case's ID")
         cases.append(case)

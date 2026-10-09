@@ -5167,3 +5167,18 @@ Acceptance (task definition): met.
 An installed run independently verifies Python and JSON: one request imports 64 reports across two 32-gate qualifications in one publication, selective reset advances exact targets and stales consumers while preserving unrelated results/history, and an invalid tenth operation rejects after a valid nine-operation preview without partial publication. Exact candidate/policy/population/epoch/revision/evidence identities, read-only previews, changed-input refusal, provenance and original receipt replay are verified. All 285 affected source cases pass with complete accounting; 17 installed exact-example scenarios and 15 installed equivalence/fault cases pass, including Node; 5 API cases pass, including installed outside-checkout execution. The wheel is built from a real extracted sdist and all 89 runtime modules match the complete source. 09.01-09.06 are complete; tracker/docs/config remain unchanged. The Fish completion body was not run because Fish was not installed; it affects no requested acceptance criterion.
 <!-- /task-completion: G09.1 cycle=97c91c1b5d874be19d5487d287b894f9 8bf29e7265972a08723028f4980f67bf15914254a24f3dc5e71588aaa9b9fff6 -->
 
+<a id="todo-10-01"></a>
+## 10.01 — Run explicit argv commands against captured candidates
+
+### Completion recorded 2026-10-09T13:21:44+00:00
+
+Canonical task: [10.01](TASKS.md#todo-10-01). Recorded at HEAD `48ae96ca2829ec617e3b38625361116a620bf651`.
+
+<!-- task-completion: 10.01 cycle=1e616d3f60ff48c6947cbd9a4fe0fdd4 763458045f16404931f7ef756efb7519e6eb4abbee6350a5179d418e62c73856 -->
+Completion evidence for 10.01
+
+Acceptance (task definition): met.
+
+The explicit ticket-bound runner, private materialization, literal argv/cwd and declared environment overlays are implemented, with every baseline protected/reference document unchanged. All 427 cases pass across six complete retained-input rows, with no skips, missing IDs or source/tracker drift. Partial-staging/private-snapshot/explicit-workspace, original checkout/index preservation, unrelated workspace refusal, inert status/check, publication/lock and retry witnesses pass. A real sdist-derived wheel matches 93 runtime modules and passes 29 execution plus 9 materialization tests outside the source tree. Baseline HEAD, all 333 baseline source leaves, 75 protected/configuration/reference files and exact modes are confirmed. Failed attempts are retained with later passing resolutions. Tasks 10.02–10.05 and the sequence/project remain separate.
+<!-- /task-completion: 10.01 cycle=1e616d3f60ff48c6947cbd9a4fe0fdd4 763458045f16404931f7ef756efb7519e6eb4abbee6350a5179d418e62c73856 -->
+

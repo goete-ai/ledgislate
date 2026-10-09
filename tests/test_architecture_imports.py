@@ -160,6 +160,17 @@ class ImportArchitectureChecks(unittest.TestCase):
         self.mutate("src/ledgislate/ports/__init__.py", "import os\n")
         self.reject("ports requires an approved pure standard-library module")
 
+    def test_composition_can_wire_execution_without_services_or_cli_importing_it(self):
+        self.mutate("src/ledgislate/wiring/__init__.py", "\nimport ledgislate.execution\n")
+        report = check_imports(self.root)
+        self.retain("explicit-execution-composition", report)
+        self.assertTrue(report["passed"])
+        self.mutate("src/ledgislate/services/introspection.py", "\nimport ledgislate.execution\n")
+        self.mutate("src/ledgislate/cli/__init__.py", "\nimport ledgislate.execution\n")
+        report = self.reject("forbidden services -> execution edge")
+        self.assertTrue(any("forbidden cli -> execution edge" in reason
+                            for reason in report["violations"]))
+
     def test_type_checking_and_function_local_imports_are_checked(self):
         self.mutate("src/ledgislate/domain/contracts.py", "\nfrom typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    import ledgislate.storage\ndef latent():\n    import ledgislate.cli\n")
         report = self.reject("forbidden domain -> storage edge")

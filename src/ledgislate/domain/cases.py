@@ -73,6 +73,7 @@ class Case:
     reset_requests: tuple[tuple[str, str, str], ...] = ()  # request ID, body digest, revision
     preparations: tuple = ()  # domain.preparations.Preparation values, in order
     actions: tuple = ()  # domain.action_states.ActionRecord values, in order
+    executions: tuple = ()  # domain.executions.ExecutionRun values, one per ticket
 
     def __post_init__(self) -> None:
         if not isinstance(self.id, TypedID) or self.id.kind != "qualification":
@@ -99,6 +100,19 @@ class Case:
                 or any(not isinstance(item, Ticket) for item in self.tickets)
                 or len({item.id for item in self.tickets}) != len(self.tickets)):
             raise InvalidRequest("a case holds distinct tickets")
+        from .executions import ExecutionRun
+        if (not isinstance(self.executions, tuple)
+                or any(not isinstance(item, ExecutionRun) for item in self.executions)
+                or len({item.ticket.id for item in self.executions}) != len(self.executions)):
+            raise InvalidRequest("a case holds distinct ticket-bound executions")
+        for item in self.executions:
+            item.__post_init__()
+            if item.ticket not in self.tickets or item.ticket.qualification != str(self.id):
+                raise InvalidRequest("execution does not belong to an issued ticket in this case")
+            candidate = next((c for c in self.candidates
+                              if str(c.id) == item.ticket.candidate), None)
+            if candidate is None or str(candidate.content_id) != item.inputs.content_id:
+                raise InvalidRequest("execution does not bind the ticket's retained candidate")
         from .results import ResultEvidence
         from .satisfaction import Decision, PredicateFact
         for items, kind in ((self.decisions, Decision), (self.predicates, PredicateFact)):

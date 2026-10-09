@@ -126,28 +126,73 @@ class FileSets(GitFixture):
     def test_concurrent_writer_never_yields_a_complete_wrong_inventory(self):
         base = self.tree()
         target = base / "src" / "pkg" / "a.py"
+        before = capture_fileset(CID, base, ("src",))
+        self.assertTrue(before.inventory.complete)
+        self.assertEqual(next(e.identity for e in before.inventory.entries
+                              if e.path == b"src/pkg/a.py"), sha(b"a\n"))
+
         stop = threading.Event()
+        write_requested = threading.Event()
+        write_completed = threading.Event()
+        written = []
+        errors = []
 
         def writer():
-            count = 0
-            while not stop.is_set():
-                count += 1
-                target.write_bytes(b"version %d\n" % count)
+            try:
+                while True:
+                    if not write_requested.wait(5):
+                        errors.append("writer timed out waiting for a capture boundary")
+                        write_completed.set()
+                        return
+                    write_requested.clear()
+                    if stop.is_set():
+                        return
+                    value = b"version %d\n" % (len(written) + 1)
+                    target.write_bytes(value)
+                    written.append(value)
+                    write_completed.set()
+            except Exception as error:
+                errors.append(repr(error))
+                write_completed.set()
 
-        thread = threading.Thread(target=writer)
+        original = workspace._pass
+        passes = 0
+
+        def capture_boundary(*arguments):
+            nonlocal passes
+            result = original(*arguments)
+            passes += 1
+            if passes % 2:
+                # The first real observation is complete before the separate
+                # writer changes the file; the second starts after that write.
+                write_completed.clear()
+                write_requested.set()
+                self.assertTrue(write_completed.wait(5), "writer did not complete its change")
+                self.assertEqual(errors, [])
+            return result
+
+        thread = threading.Thread(target=writer, daemon=True)
         thread.start()
         try:
-            results = [capture_fileset(CID, base, ("src",)) for _ in range(20)]
+            with mock.patch.object(workspace, "_pass", capture_boundary):
+                results = [capture_fileset(CID, base, ("src",)) for _ in range(20)]
         finally:
             stop.set()
-            thread.join()
+            write_requested.set()
+            thread.join(5)
+        self.assertFalse(thread.is_alive(), "writer did not stop")
+        self.assertEqual(errors, [])
+        self.assertEqual(passes, 40)
+        self.assertEqual(written, [b"version %d\n" % number for number in range(1, 21)])
         for captured in results:
-            entry = next((e for e in captured.inventory.entries if e.path == b"src/pkg/a.py"), None)
-            if captured.inventory.complete:
-                self.assertIsNotNone(entry)
-            else:
-                self.assertIsNone(entry)
-        self.assertTrue(any(not captured.inventory.complete for captured in results))
+            self.assertFalse(captured.inventory.complete)
+            self.assertEqual(captured.inventory.unknown,
+                             ("src/pkg/a.py: changed during capture",))
+            self.assertNotIn(b"src/pkg/a.py", [e.path for e in captured.inventory.entries])
+        after = capture_fileset(CID, base, ("src",))
+        self.assertTrue(after.inventory.complete)
+        self.assertEqual(next(e.identity for e in after.inventory.entries
+                              if e.path == b"src/pkg/a.py"), sha(b"version 20\n"))
 
     def test_special_and_unreadable_files_are_unknown(self):
         base = self.tree()

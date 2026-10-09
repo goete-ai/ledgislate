@@ -14,6 +14,9 @@ from dataclasses import dataclass
 import hashlib
 import os
 from pathlib import Path
+import shutil
+import subprocess
+import tempfile
 
 from ledgislate.domain.candidates import CapturedCandidate
 from ledgislate.domain.errors import InvalidRequest, UnsupportedCapability
@@ -58,18 +61,58 @@ def _git_blobs(repository: Path, oids: list[str]) -> dict[str, bytes]:
     return blobs
 
 
-def _attributes(repository: Path, paths: list[bytes]) -> dict[bytes, str]:
-    """Paths whose attributes would make a checkout differ from raw bytes."""
+def _attributes(paths: list[bytes], attributes: dict[bytes, bytes], *,
+                temporary_parent: Path) -> dict[bytes, str]:
+    """Evaluate only verified captured attributes using Git's native grammar.
+
+    The original worktree, index and configuration may have changed since the
+    candidate was captured. A separate empty Git repository supplies attribute
+    parsing and macro/precedence semantics without borrowing any of those inputs.
+    No candidate tree object needs to exist in the original repository.
+    """
     if not paths:
         return {}
-    raw = run_git(("check-attr", "-z", "--stdin", "filter", "text", "eol", "working-tree-encoding",
-                   "ident"), repository, stdin=b"\0".join(paths) + b"\0").stdout
+    executable = shutil.which("git")
+    if executable is None:
+        raise UnsupportedCapability("Git executable is unavailable for captured attribute evaluation")
+    environment = {"PATH": os.defpath, "LC_ALL": "C", "GIT_CONFIG_GLOBAL": os.devnull,
+                   "GIT_CONFIG_NOSYSTEM": "1", "GIT_ATTR_NOSYSTEM": "1",
+                   "GIT_TERMINAL_PROMPT": "0", "GIT_NO_LAZY_FETCH": "1"}
+    with tempfile.TemporaryDirectory(prefix="ledgislate-attributes-",
+                                     dir=temporary_parent) as directory:
+        root = Path(directory)
+
+        def git(arguments: tuple[str, ...], data: bytes = b"") -> bytes:
+            try:
+                result = subprocess.run((executable, "-c", f"core.attributesFile={os.devnull}",
+                                         *arguments), cwd=root, env=environment,
+                                        input=data, capture_output=True, timeout=30, check=False)
+            except (OSError, subprocess.TimeoutExpired) as error:
+                raise UnsupportedCapability(f"cannot evaluate captured Git attributes: {error}") from None
+            if result.returncode != 0:
+                reason = result.stderr.decode("utf-8", "backslashreplace").strip()
+                raise UnsupportedCapability(f"cannot evaluate captured Git attributes: {reason}")
+            return result.stdout
+
+        git(("init", "--quiet", "--template=", "."))
+        for path, data in attributes.items():
+            if any(part.lower() == b".git" for part in path.split(b"/")):
+                raise UnsupportedCapability("captured attributes overlap reserved Git metadata")
+            target = os.path.join(os.fsencode(root), path)
+            os.makedirs(os.path.dirname(target), mode=0o700, exist_ok=True)
+            descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+            with os.fdopen(descriptor, "wb") as stream:
+                stream.write(data)
+        raw = git(("check-attr", "-z", "--stdin", "filter", "text", "eol",
+                   "working-tree-encoding", "ident"), b"\0".join(paths) + b"\0")
     fields = raw.split(b"\0")
+    if fields[-1] != b"" or (len(fields) - 1) % 3:
+        raise UnsupportedCapability("Git returned an invalid captured attribute report")
     found = {}
     for index in range(0, len(fields) - 2, 3):
         path, name, value = fields[index:index + 3]
         if value not in (b"unspecified", b"unset"):
-            found.setdefault(path, f"{name.decode()}={value.decode()}")
+            found.setdefault(path, f"{name.decode()}={value.decode('utf-8', 'backslashreplace')}")
     return found
 
 
@@ -83,12 +126,6 @@ def _source(candidate: CapturedCandidate, store: StateRoot | None, repository: P
     if candidate.kind == "git.commit":
         if repository is None:
             raise InvalidRequest("a git.commit candidate is materialized from its repository")
-        conflicting = _attributes(repository, [e.path for e in entries if e.type == "file"])
-        if conflicting:
-            path, attribute = sorted(conflicting.items())[0]
-            raise UnsupportedCapability(
-                f"{os.fsdecode(path)} has attribute {attribute}; the raw profile cannot "
-                "apply filters or text conversion")
         blobs = _git_blobs(repository, sorted({e.identity.split(":", 1)[1] for e in entries}))
         return {e.path: blobs[e.identity.split(":", 1)[1]] for e in entries}
     if store is None:
@@ -143,6 +180,16 @@ def materialize(candidate: CapturedCandidate, destination: object, *,
                 f"{os.fsdecode(path)} is a Git LFS pointer; its content is not available")
         if _object_id(candidate, data) != entry.identity:
             raise UnsupportedCapability(f"content of {os.fsdecode(path)} does not match its identity")
+    if candidate.kind == "git.commit":
+        paths = [entry.path for entry in candidate.inventory.entries if entry.type == "file"]
+        attributes = {path: content[path] for path in paths
+                      if path.rsplit(b"/", 1)[-1] == b".gitattributes"}
+        conflicting = _attributes(paths, attributes, temporary_parent=resolved.parent)
+        if conflicting:
+            path, attribute = sorted(conflicting.items())[0]
+            raise UnsupportedCapability(
+                f"{os.fsdecode(path)} has captured attribute {attribute}; the raw profile cannot "
+                "apply filters or text conversion")
     os.mkdir(destination, 0o700)
     root = os.fsencode(destination)
     for entry in candidate.inventory.entries:

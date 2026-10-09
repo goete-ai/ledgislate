@@ -37,7 +37,7 @@ ALLOWED_LAYERS = {
     "cli": frozenset({"domain", "ports", "services", "cli", "metadata"}),
     # D06: the composition root builds real port implementations for the CLI.
     "wiring": frozenset({"domain", "ports", "services", "storage", "adapters", "cli",
-                         "wiring", "metadata"}),
+                         "execution", "wiring", "metadata"}),
 }
 
 _DYNAMIC_MODULES = frozenset({"builtins", "importlib", "runpy", "pkgutil"})

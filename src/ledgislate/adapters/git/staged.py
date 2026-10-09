@@ -141,6 +141,7 @@ def capture_staged(candidate_id: TypedID, path: object, *, index_file: object = 
     if merge.returncode == 0:
         parents.append(f"{algorithm}:{merge.stdout.decode().strip()}")
     facts = [("git_dir", context.observed.git_dir), ("index", context.index),
+             ("worktree", context.observed.worktree),
              ("head", context.head.state), ("skip_worktree_entries", str(skipped)),
              ("intent_to_add", ",".join(p.hex() for p in intent))]
     if context.head.ref is not None:

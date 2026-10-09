@@ -13,6 +13,7 @@ from .candidates import CapturedCandidate, Inventory, InventoryEntry, Provenance
 from .catalogue import EvidencePolicy, InputContract
 from .contracts import Candidate, Gate, Projection, Qualification, ResetEvent, Result, Selection
 from .errors import InvalidRequest
+from .executions import Command, ExecutionInputs, ExecutionRun
 from .graphs import Edge, Graph
 from .identity import TypedID, parse_id
 from .policy import (GateChange, GateRevision, Narrowing, PolicyChange, PolicyRefresh,
@@ -30,7 +31,7 @@ _TYPES = {cls.__name__: cls for cls in (
     Narrowing, PolicyRefresh, ScopeDecision, InputContract, EvidencePolicy, CapturedCandidate,
     Inventory, InventoryEntry, Provenance, Ticket, Origin, EvidenceRef, ResultEvidence,
     ExecutionReceipt, Decision, PredicateFact, ActionIntent, Preparation,
-    ActionRecord, ResultDescriptor)}
+    ActionRecord, ResultDescriptor, Command, ExecutionInputs, ExecutionRun)}
 
 
 def encode(value: object) -> object:

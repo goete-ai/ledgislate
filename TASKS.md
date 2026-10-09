@@ -1409,7 +1409,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-10-01"></a>
 
-- [ ] **10.01 — Run explicit argv commands against captured candidates**
+- [x] **10.01 — Run explicit argv commands against captured candidates**
 
 <!-- task: {"requires": ["03.05", "05.02", "08.05"], "after": [], "priority": 110, "unit": null} -->
 
