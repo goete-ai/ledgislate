@@ -5227,3 +5227,18 @@ Acceptance (task definition): met.
 Implemented strict optional max_gate_weight_ms as an inclusive per-required-instance ceiling; full populations and unknown costs remain explicit. Resolution reports support, authoring/binding/capture/refresh refuse unsupported targets, case execution changes recompute diagnostics without changing readiness, and transaction-time refresh rechecks measurements. Explicit membership edits and exact removal/limit-relaxation scope decisions are previewed and receipted. On final source 0fa16528a55bcad569e7b14333a9dbf5f82b0ec8554bee4a55c9558cfccab922 all 998 affected cases in 65 modules pass with zero skips/failures, including 22 unit and 12 real-capture/CLI/API acceptance cases. Coverage includes below/equal/above, unknowns, median growth, full matrix/missing runtime instances, refresh with/without scope decisions, history, immutable reports and unchanged readiness. The sdist build verifies new source/tests/docs byte identity, and all 354 baseline leaves, protected bytes and modes and the complete 358-leaf source inventory are verified. Earlier errors are resolved by successful reruns.
 <!-- /task-completion: 22.02 cycle=4932bc49bd734a5db5d2f5c819df71e3 256a7f17ad6548b15e07134eabf20c256c2cd678408f0d6a49a9e6d8a6299433 -->
 
+<a id="todo-10-03"></a>
+## 10.03 — Bind execution environment and non-file inputs
+
+### Completion recorded 2026-10-14T09:26:43+00:00
+
+Canonical task: [10.03](TASKS.md#todo-10-03). Recorded at HEAD `a9188c21a4a50b38f516383a953d8811001b31c1`.
+
+<!-- task-completion: 10.03 cycle=fb58ba6b943641d093bb0e971bc7b05c 1817b1b484bbe536196d1cad9861d4150784bc50eff9d2e8cdc2b3b88f0af4e4 -->
+Completion evidence for 10.03
+
+Acceptance (task definition): met.
+
+Complete task-10.03 implementation at exact payload 703b19ebf829c4361ac76e1dafe77d48418d5f1728d443d3e65d76cf7f0a59e5. Canonical declaration/observation separation, pre-persistence redaction/explicit launch whitelist, unknown dimensions, original-ticket manifests and shared full/indexed/cached projection/publication/refresh paths satisfy the selected scope. 28 task cases pass, and 998 cases pass in 79 affected modules, including all 131 execution and 28 task cases, without missing or skipped cases. Complete journal/case identities and unchanged inputs are independently verified. Architecture, whitespace, sdist-derived wheel bytes and offline install, 13 installed bootstrap cases, 28 installed task cases, the complete source inventory and 28 exact fresh-extraction cases are verified. Variable/toolchain/platform/runner/service/data changes invalidate environment-sensitive gates despite identical source; secret/missing facts stay unknown; drift classification remains distinct from environment equality. All failed attempts are retained and resolved by later passes. No later consumer, sequence gate or project-wide completion is claimed.
+<!-- /task-completion: 10.03 cycle=fb58ba6b943641d093bb0e971bc7b05c 1817b1b484bbe536196d1cad9861d4150784bc50eff9d2e8cdc2b3b88f0af4e4 -->
+

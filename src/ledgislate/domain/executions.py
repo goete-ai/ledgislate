@@ -9,6 +9,7 @@ from dataclasses import dataclass, replace
 
 from .candidates import CapturedCandidate, Inventory
 from .errors import Conflict, InvalidRequest, UnsupportedCapability
+from .environments import EnvironmentSnapshot, compare_environment, names, sensitive
 from .identity import TypedID, parse_digest, parse_id
 from .provenance import ExecutionReceipt
 from .tickets import Ticket
@@ -47,6 +48,8 @@ class Command:
     Nothing is read from the ambient process environment. ``environment`` is an
     overlay on the caller's explicit ``base_environment``. The caller must only
     supply nonsecret values: these declarations are retained in the receipt.
+    Secret-like names and explicitly redacted names are removed from both layers
+    before execution or persistence. Only their names, never value hashes, remain.
     Shell syntax has no meaning unless argv explicitly names a shell executable.
     """
 
@@ -54,6 +57,7 @@ class Command:
     cwd: str = "."
     environment: Facts = ()
     base_environment: Facts = ()
+    redacted_environment: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if not isinstance(self.argv, tuple) or not self.argv:
@@ -64,9 +68,15 @@ class Command:
         if self.cwd != "." and (self.cwd.startswith("/") or any(
                 part in ("", ".", "..") for part in self.cwd.split("/"))):
             raise InvalidRequest("cwd must be '.' or a clean relative path within the execution root")
-        object.__setattr__(self, "environment", _environment(self.environment, "environment overlay"))
-        object.__setattr__(self, "base_environment",
-                           _environment(self.base_environment, "base environment"))
+        overlay = _environment(self.environment, "environment overlay")
+        base = _environment(self.base_environment, "base environment")
+        dropped = set(names(self.redacted_environment, "redacted environment names"))
+        if any("=" in name for name in dropped):
+            raise InvalidRequest("an environment name cannot contain '='")
+        dropped.update(name for name, _ in base + overlay if sensitive(name))
+        object.__setattr__(self, "environment", tuple(p for p in overlay if p[0] not in dropped))
+        object.__setattr__(self, "base_environment", tuple(p for p in base if p[0] not in dropped))
+        object.__setattr__(self, "redacted_environment", tuple(sorted(dropped)))
 
     @property
     def effective_environment(self) -> Facts:
@@ -216,6 +226,7 @@ class ExecutionRun:
     termination_reason: str | None = None
     cleanup: str = "not_started"
     duration_ms: int | None = None
+    environment_snapshot: EnvironmentSnapshot | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.ticket, Ticket) or not isinstance(self.command, Command):
@@ -272,6 +283,20 @@ class ExecutionRun:
         if self.process_completeness != "parent_only":
             raise InvalidRequest("a process exit does not certify completion of every descendant")
         timing = dict(self.receipt.facts) if self.receipt is not None else {}
+        if self.environment_snapshot is not None:
+            if not isinstance(self.environment_snapshot, EnvironmentSnapshot):
+                raise InvalidRequest("execution environment needs an EnvironmentSnapshot")
+            self.environment_snapshot.__post_init__()
+            if self.capture_policy is None:
+                raise InvalidRequest("historical uncaptured runs have no observed environment")
+            if self.receipt is not None:
+                from .codec import encode
+                from .identity import canonical_json
+                if (timing.get("environment_manifest") != canonical_json(encode(self.environment_snapshot)).decode()
+                        or timing.get("environment_binding") != canonical_json(encode(self.environment_binding)).decode()):
+                    raise InvalidRequest("execution environment must agree with its runner-issued receipt")
+        elif "environment_manifest" in timing or "environment_binding" in timing:
+            raise InvalidRequest("an environment receipt needs its retained snapshot")
         if self.duration_ms is not None:
             if type(self.duration_ms) is not int or self.duration_ms < 0:
                 raise InvalidRequest("execution duration is a nonnegative integer in milliseconds")
@@ -351,6 +376,20 @@ class ExecutionRun:
                 raise InvalidRequest("an interrupted or incomplete execution needs its controlling reason")
             if self.pid is not None and not isinstance(self.receipt, ExecutionReceipt):
                 raise InvalidRequest("a launched process needs its observed execution receipt")
+
+
+    @property
+    def environment_binding(self):
+        """Original declared obligations versus this run; never gate clearance."""
+        return compare_environment(self.ticket.projection, self.ticket.environment_dimensions,
+                                   self.environment_snapshot)
+
+    @property
+    def source_binding(self) -> str:
+        """Before/after equality is only an observation, including in a workspace."""
+        if self.after is None or not self.after.complete:
+            return "unknown"
+        return "changed" if self.drift else "matched"
 
 
 def bound_candidate(case, ticket_id: TypedID) -> tuple[Ticket, CapturedCandidate]:

@@ -1441,7 +1441,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-10-03"></a>
 
-- [ ] **10.03 — Bind execution environment and non-file inputs**
+- [x] **10.03 — Bind execution environment and non-file inputs**
 
 <!-- task: {"requires": ["10.02", "06.03"], "after": [], "priority": 110, "unit": null} -->
 

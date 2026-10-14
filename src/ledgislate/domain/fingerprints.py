@@ -17,6 +17,7 @@ from .candidates import Inventory
 from .catalogue import InputContract
 from .contracts import Projection, Selection
 from .errors import InvalidRequest
+from .environments import EnvironmentSnapshot, projection_context
 from .identity import digest_value
 from .selectors import InputSet, select
 
@@ -37,13 +38,14 @@ def _set_entries(name: str, group: InputSet, inventory: Inventory,
 
 def project(inventory: Inventory, contract: str, inputs: InputContract, *,
             sets: dict[str, InputSet], global_sets: tuple[str, ...] = (), context: Facts = (),
-            consumed: tuple[Selection, ...] = (), candidate_content: str | None = None) -> Projection:
+            consumed: tuple[Selection, ...] = (), candidate_content: str | None = None,
+            environment: EnvironmentSnapshot | None = None) -> Projection:
     """Compute one gate's projection from a candidate inventory and its contract."""
     if not isinstance(inventory, Inventory) or not isinstance(inputs, InputContract):
         raise InvalidRequest("a projection needs an inventory and an input contract")
     if not isinstance(contract, str) or not contract:
         raise InvalidRequest("a projection names its gate contract revision")
-    values = dict(context)
+    values = dict(projection_context(context, environment))
     entries = [("contract", contract)]
     complete = inventory.complete
     if inputs.mode == "candidate":
@@ -97,7 +99,8 @@ class ProjectionCache:
                    for name, group in options.get("sets", {}).items()),
             list(options.get("global_sets", ())), [list(p) for p in options.get("context", ())],
             [[s.gate_id, s.result_id, s.epoch] for s in options.get("consumed", ())],
-            options.get("candidate_content")])
+            options.get("candidate_content"),
+            list(projection_context((), options.get("environment")))])
         if key not in self.entries:
             self.entries[key] = project(inventory, contract, inputs, **options)
         return self.entries[key]

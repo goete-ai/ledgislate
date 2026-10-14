@@ -86,7 +86,7 @@ class FileLedger:
 
     def run_candidate(self, root, case_id, ticket_id, command, *, destination=None,
                       workspace=None, require_immutable=True, capture_policy=None,
-                      cancel=None, duration_clock=None):
+                      cancel=None, duration_clock=None, environment=None):
         """Run only an explicitly supplied command against a ticket's captured inputs."""
         from ledgislate.adapters.files.execution import CandidateExecutionSource
         from ledgislate.execution.runner import execute
@@ -94,7 +94,7 @@ class FileLedger:
                        source=CandidateExecutionSource(root), destination=destination,
                        workspace=workspace, require_immutable=require_immutable,
                        capture_policy=capture_policy, cancel=cancel,
-                       duration_clock=duration_clock)
+                       duration_clock=duration_clock, environment=environment)
 
     def context(self, root, path, *, index=None):
         from ledgislate.adapters.git.discovery import discover

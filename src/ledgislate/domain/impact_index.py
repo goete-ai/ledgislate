@@ -16,6 +16,7 @@ from .candidates import Inventory
 from .catalogue import InputContract
 from .contracts import Projection, Selection
 from .errors import InvalidRequest
+from .environments import EnvironmentSnapshot, projection_context
 from .graphs import Graph
 from .identity import digest_value
 from .selectors import InputSet
@@ -70,12 +71,15 @@ def project_indexed(index: SetIndex, contract: str, inputs: InputContract, *,
                     sets: dict[str, InputSet], global_sets: tuple[str, ...] = (),
                     context: tuple[tuple[str, str], ...] = (),
                     consumed: tuple[Selection, ...] = (),
-                    candidate_content: str | None = None, cache: dict | None = None) -> Projection:
+                    candidate_content: str | None = None, cache: dict | None = None,
+                    environment: EnvironmentSnapshot | None = None) -> Projection:
     """The same projection as `fingerprints.project`, using precomputed members."""
     if inputs.mode != "declared":
         from .fingerprints import project  # Only declared mode benefits from the index.
         return project(index.inventory, contract, inputs, sets=sets, global_sets=global_sets,
-                       context=context, consumed=consumed, candidate_content=candidate_content)
+                       context=context, consumed=consumed, candidate_content=candidate_content,
+                       environment=environment)
+    context = projection_context(context, environment)
     key = digest_value([str(index.inventory.content_id), contract, list(inputs.sets or ()),
                         list(inputs.context or ()), list(inputs.artifacts or ()),
                         list(global_sets), [list(p) for p in context],

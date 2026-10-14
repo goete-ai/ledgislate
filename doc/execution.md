@@ -60,3 +60,11 @@ ledger is not a process security sandbox.
 
 See [evidence](evidence.md), [candidates](candidates.md) and
 [testing](testing.md).
+
+## Implemented environment binding
+
+Task 10.03 supplies typed, redacted environment declarations, scoped runner
+observations, ticket-bound comparisons and shared gate projection invalidation.
+See [environment and non-file inputs](execution-environment.md) for the internal
+API, exact dimension names, privacy limits, retry compatibility and independent
+workspace drift classification. Missing dimensions are never implicit matches.

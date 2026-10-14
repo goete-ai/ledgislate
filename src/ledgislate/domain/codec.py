@@ -14,6 +14,8 @@ from .catalogue import AuthoredWeight, EvidencePolicy, InputContract
 from .contracts import Candidate, Gate, Projection, Qualification, ResetEvent, Result, Selection
 from .errors import InvalidRequest
 from .executions import CapturePolicy, Command, ExecutionInputs, ExecutionRun, OutputCapture
+from .environments import (EnvironmentComparison, EnvironmentDeclarations, EnvironmentFact,
+                           EnvironmentSnapshot)
 from .graphs import Edge, Graph
 from .identity import TypedID, parse_id
 from .policy import (GateChange, GateRevision, Narrowing, PolicyChange, PolicyRefresh,
@@ -34,7 +36,8 @@ _TYPES = {cls.__name__: cls for cls in (
     Inventory, InventoryEntry, Provenance, Ticket, Origin, EvidenceRef, ResultEvidence,
     ExecutionReceipt, Decision, PredicateFact, ActionIntent, Preparation,
     ActionRecord, ResultDescriptor, CapturePolicy, Command, ExecutionInputs, ExecutionRun,
-    OutputCapture, WeightLimitEntry, WeightLimitReport)}
+    OutputCapture, EnvironmentComparison, EnvironmentDeclarations, EnvironmentFact,
+    EnvironmentSnapshot, WeightLimitEntry, WeightLimitReport)}
 
 
 def encode(value: object) -> object:

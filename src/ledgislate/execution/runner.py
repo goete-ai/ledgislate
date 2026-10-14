@@ -20,6 +20,7 @@ from ledgislate.domain.executions import (CapturePolicy, Command, ExecutionInput
                                           OutputCapture,
                                           bound_candidate, claim_execution, finish_execution)
 from ledgislate.domain.identity import TypedID, canonical_json, digest_bytes
+from ledgislate.domain.environments import EnvironmentDeclarations, sensitive
 from ledgislate.domain.provenance import issue_execution_receipt
 from ledgislate.ports.execution import ExecutionSource
 from ledgislate.storage.cases import (load_cases, load_request_cases, lookup_request,
@@ -28,8 +29,9 @@ from ledgislate.storage.files import StateRoot
 from ledgislate.storage.execution import ExecutionOutput
 
 from .process import capture_process, capture_signal_scope, validate_capture_support
+from .environment import observe_environment
 
-VERSION = "2"
+VERSION = "3"
 
 
 def _location(value: object, label: str) -> str:
@@ -127,13 +129,17 @@ def _recorded(root: StateRoot, operation: TypedID, request: bytes, case_id: Type
 def execute(root: StateRoot, case_id: TypedID, ticket_id: TypedID, command: Command, *,
             source: ExecutionSource, destination: object = None, workspace: object = None,
             require_immutable: bool = True, capture_policy: CapturePolicy | None = None,
-            cancel=None, duration_clock=None) -> ExecutionRun:
+            cancel=None, duration_clock=None,
+            environment: EnvironmentDeclarations | None = None) -> ExecutionRun:
     """Explicitly invoke one already issued ticket, preserving its exact inputs.
 
     Specify exactly one of a new private ``destination`` or an explicit live
     ``workspace``. Workspace mode additionally needs ``require_immutable=False``;
     it is categorically unavailable for staged Git commit tickets. All environment
-    values are declared by ``Command``. No catalogue command is consulted.
+    variables are explicitly whitelisted by ``Command``; secrets are removed
+    before launch. ``environment`` supplies only nonsecret declarations of tools,
+    platform, runner flags, services and data. Runner observations are separate;
+    missing material dimensions stay unknown. No catalogue command is consulted.
     ``capture_policy`` binds time, output and cleanup limits into the request.
     ``cancel`` is an optional threading.Event; handled cancellation returns its
     durable interrupted observation. On the main thread SIGINT and SIGTERM also
@@ -155,6 +161,11 @@ def execute(root: StateRoot, case_id: TypedID, ticket_id: TypedID, command: Comm
     if not isinstance(command, Command):
         raise InvalidRequest("execution requires an explicit Command argv")
     command.__post_init__()
+    default_environment = environment is None
+    environment = EnvironmentDeclarations() if default_environment else environment
+    if not isinstance(environment, EnvironmentDeclarations):
+        raise InvalidRequest("execution environment must be EnvironmentDeclarations, not supplied observations")
+    environment.__post_init__()
     default_policy = capture_policy is None
     capture_policy = CapturePolicy() if default_policy else capture_policy
     if not isinstance(capture_policy, CapturePolicy):
@@ -174,32 +185,36 @@ def execute(root: StateRoot, case_id: TypedID, ticket_id: TypedID, command: Comm
                     "ticket": str(ticket_id), "command": encode(command),
                     "mode": mode, "location": location,
                     "require_immutable": require_immutable,
-                    "capture_policy": encode(capture_policy)}
+                    "capture_policy": encode(capture_policy),
+                    "environment": encode(environment)}
     request = canonical_json(request_body)
     claim, finish = _operation(ticket_id, "claim"), _operation(ticket_id, "finish")
-    if default_policy:
-        # An unchanged task-10.01 call can replay its exact historical receipt.
-        # It remains not_captured; explicitly asking for new supervision never
-        # upgrades old evidence or executes the already used ticket again.
-        legacy_body = {key: value for key, value in request_body.items()
-                       if key != "capture_policy"}
-        legacy_body["runner"] = "1"
-        legacy_request = canonical_json(legacy_body)
-        try:
-            legacy = _recorded(root, finish, legacy_request, case_id, ticket_id)
-        except Conflict:
-            legacy = None  # The operation may belong to a version-2 request.
-        if legacy is not None:
-            if legacy.capture_policy is not None:
-                raise Conflict("a historical uncaptured request names a captured invocation")
-            return legacy
-        try:
-            legacy = _recorded(root, claim, legacy_request, case_id, ticket_id)
-        except Conflict:
-            legacy = None
-        if legacy is not None:
-            raise Conflict("this historical ticket has a published execution start without a "
-                           "terminal receipt; its unresolved process will not be run again")
+    if default_environment and not command.redacted_environment:
+        # Read exact old requests without acquiring new environmental facts.
+        # An explicit new declaration never upgrades or reruns old evidence.
+        versions = ("2", "1") if default_policy else ("2",)
+        for version in versions:
+            legacy_body = {key: value for key, value in request_body.items() if key != "environment"}
+            legacy_body["command"] = {key: value for key, value in encode(command).items()
+                                      if key != "redacted_environment"}
+            legacy_body["runner"] = version
+            if version == "1":
+                del legacy_body["capture_policy"]
+            legacy_request = canonical_json(legacy_body)
+            for operation in (finish, claim):
+                try:
+                    legacy = _recorded(root, operation, legacy_request, case_id, ticket_id)
+                except Conflict:
+                    legacy = None  # The ticket may name another exact request.
+                if legacy is None:
+                    continue
+                if legacy.environment_snapshot is not None or ((version == "1") !=
+                                                               (legacy.capture_policy is None)):
+                    raise Conflict("a historical request names contradictory execution facts")
+                if operation == finish:
+                    return legacy
+                raise Conflict("this historical ticket has a published execution start without a "
+                               "terminal receipt; its unresolved process will not be run again")
     previous = _recorded(root, finish, request, case_id, ticket_id)
     if previous is not None:
         return previous
@@ -212,6 +227,8 @@ def execute(root: StateRoot, case_id: TypedID, ticket_id: TypedID, command: Comm
     if case.state != "open":
         raise Conflict("execution needs an open case")
     ticket, candidate = bound_candidate(case, ticket_id)
+    if any(sensitive(name) for name, _ in ticket.environment):
+        raise InvalidRequest("a new execution cannot copy secret-named ticket declarations")
     if mode == "workspace":
         if candidate.kind not in ("git.workspace", "fileset"):
             raise UnsupportedCapability("workspace execution cannot stand in for staged or other "
@@ -232,9 +249,15 @@ def execute(root: StateRoot, case_id: TypedID, ticket_id: TypedID, command: Comm
         raise InvalidRequest("the prepared inputs do not bind the ticket's candidate and mode")
     inputs.__post_init__()
     cwd = _cwd(inputs, command)
+    executable = _executable(command, cwd)
+    snapshot = observe_environment(command, environment, runner_version=VERSION,
+                                   capture_policy=capture_policy, mode=mode,
+                                   require_immutable=require_immutable, executable=executable,
+                                   ticket_environment=ticket.environment)
     run = ExecutionRun(ticket, command, str(digest_bytes(request)), inputs,
-                       time.time_ns() // 1_000_000, executable=_executable(command, cwd),
-                       capture_policy=capture_policy, output_capture="pending")
+                       time.time_ns() // 1_000_000, executable=executable,
+                       capture_policy=capture_policy, output_capture="pending",
+                       environment_snapshot=snapshot)
     # The signal scope extends through the terminal publication, so a repeated
     # cancellation cannot interrupt cleanup or discard the first observation.
     with capture_signal_scope(cancel) as cancellation:
@@ -314,6 +337,8 @@ def _run_claimed(root, case_id, run, source, candidate, cwd, request, claim, fin
                  ("after_inventory", str(after.content_id)),
                  ("environment", canonical_json(command.effective_environment).decode()),
                  ("ticket_environment", canonical_json(ticket.environment).decode()),
+                 ("environment_manifest", canonical_json(encode(run.environment_snapshot)).decode()),
+                 ("environment_binding", canonical_json(encode(run.environment_binding)).decode()),
                  ("path_search", dict(command.effective_environment).get("PATH", os.defpath)
                   or "(empty PATH)"),
                  ("started_at", str(run.started_at)), ("ended_at", str(ended_at)),

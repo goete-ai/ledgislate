@@ -15,6 +15,7 @@ from ledgislate.domain.changes import diff
 from ledgislate.domain.contracts import Projection, Selection
 from ledgislate.domain.coverage import InputPolicy, classify
 from ledgislate.domain.errors import InvalidRequest
+from ledgislate.domain.environments import EnvironmentSnapshot
 from ledgislate.domain.fingerprints import project
 from ledgislate.domain.identity import TypedID
 
@@ -22,7 +23,8 @@ Facts = tuple[tuple[str, str], ...]
 
 
 def gate_projections(case, candidate: CapturedCandidate, policy: InputPolicy,
-                     context: Facts = ()) -> tuple[tuple[str, Projection], ...]:
+                     context: Facts = (), *, environment: EnvironmentSnapshot | None = None
+                     ) -> tuple[tuple[str, Projection], ...]:
     """Every runtime gate's projection of `candidate` under its frozen contract."""
     q = case.qualification
     contracts = {g.instance_id: g for g in q.policy.gates}
@@ -35,13 +37,13 @@ def gate_projections(case, candidate: CapturedCandidate, policy: InputPolicy,
         rows.append((gate.id, project(
             candidate.inventory, gate.contract, revision.inputs, sets=policy.by_name,
             global_sets=policy.global_sets, context=context, consumed=consumed,
-            candidate_content=str(candidate.content_id))))
+            candidate_content=str(candidate.content_id), environment=environment)))
     return tuple(rows)
 
 
 def refresh_with_policy(book: CaseBook, case_id: TypedID, candidate: CapturedCandidate,
                         policy: InputPolicy, *, expected_revision: int,
-                        context: Facts = ()) -> CaseBook:
+                        context: Facts = (), environment: EnvironmentSnapshot | None = None) -> CaseBook:
     """Advance a case to `candidate` with computed projections and coverage."""
     if not isinstance(policy, InputPolicy):
         raise InvalidRequest("refresh needs the input policy")
@@ -55,5 +57,5 @@ def refresh_with_policy(book: CaseBook, case_id: TypedID, candidate: CapturedCan
                         {g.id: (contracts[g.id].inputs, g.required) for g in q.gates})
     unknown = tuple(path.decode("utf-8", "backslashreplace") for path in exposure.unknown)
     return refresh_candidate(book, case_id, candidate,
-                             gate_projections(case, candidate, policy, context),
+                             gate_projections(case, candidate, policy, context, environment=environment),
                              expected_revision=expected_revision, unknown_inputs=unknown)

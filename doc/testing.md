@@ -719,3 +719,17 @@ process is sent SIGKILL at every upgrade checkpoint and the upgrade is resumed.
 Other rows cover newer-format refusal on every entry point, steps that try to
 alter history, and backups with missing, altered and unreadable reachable
 files. See [storage versions](storage-versions.md).
+
+## Execution environment binding checks
+
+Task 10.03 adds `tests/test_execution_environment.py`. It uses literal dimension
+and gate-state expectations, independent SHA-256 expectations, real nonsecret
+child processes and shared case publication. Variable/toolchain/platform/runner
+flag/service/data changes invalidate only gates declaring those inputs, even
+with identical source bytes. Missing inputs stay unknown; redacted values never
+enter launch environments or durable receipts. Retry and workspace drift checks
+keep source consistency, environment binding and process success separate.
+See [environment inputs](execution-environment.md) for commands and scope.
+Affected execution, invalidation, qualification, storage, bootstrap and
+architecture regressions remain applicable. Later run/report consumers and
+release platform matrices are not implied by these focused results.

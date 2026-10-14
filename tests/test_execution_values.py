@@ -98,7 +98,8 @@ class StoredExecutionValues(ExecutionFixture):
         command, destination = self.script("raise AssertionError('must never rerun')"), self.destination()
         inputs = CandidateExecutionSource(self.root).prepare(candidate, destination)
         request = canonical_json({"schema": 1, "runner": "1", "qualification": str(case_id),
-            "ticket": str(ticket.id), "command": encode(command), "mode": "private",
+            "ticket": str(ticket.id), "command": {k: v for k, v in encode(command).items()
+                                                       if k != "redacted_environment"}, "mode": "private",
             "location": str(destination), "require_immutable": True})
         started = ExecutionRun(ticket, command, str(digest_bytes(request)), inputs, 1)
         transact(self.root, runner._operation(ticket.id, "claim"), request,

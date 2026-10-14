@@ -14,6 +14,7 @@ from dataclasses import dataclass, replace
 from .cases import Case, CaseBook, _with
 from .contracts import Projection, Result, Selection, record
 from .errors import Conflict, InvalidRequest
+from .environments import PREFIX, dimension, names, sensitive
 from .identity import TypedID
 
 Facts = tuple[tuple[str, str], ...]
@@ -32,6 +33,7 @@ class Ticket:
     consumed: tuple[Selection, ...]
     environment: Facts
     request: str
+    environment_dimensions: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if not isinstance(self.id, TypedID) or self.id.kind != "ticket":
@@ -51,6 +53,10 @@ class Ticket:
                 or not all(isinstance(part, str) and part for part in pair)
                 for pair in self.environment):
             raise InvalidRequest("environment facts are nonblank string pairs")
+        dimensions = names(self.environment_dimensions, "ticket environment dimensions")
+        for name in dimensions:
+            dimension(name)
+        object.__setattr__(self, "environment_dimensions", dimensions)
 
 
 def issue_ticket(book: CaseBook, case_id: TypedID, gate_id: str, *, ticket_id: TypedID,
@@ -79,9 +85,17 @@ def issue_ticket(book: CaseBook, case_id: TypedID, gate_id: str, *, ticket_id: T
         if upstream is None or upstream.selected is None:
             raise Conflict(f"consumed prerequisite {parent} has no selected result to bind")
         consumed.append(Selection(parent, upstream.selected, upstream.epoch))
+    # Legacy facts remain declarations, not a way to inject observed identities.
+    # Refuse known secrets before the shared publisher can retain a new ticket.
+    if any(isinstance(pair, tuple) and len(pair) == 2 and isinstance(pair[0], str)
+           and sensitive(pair[0]) for pair in environment):
+        raise InvalidRequest("ticket environment must not contain secret-named values")
+    revision = next(g for g in qualification.policy.gates if g.instance_id == gate_id)
+    dimensions = tuple(sorted({name for name in tuple(revision.inputs.context or ())
+                               + tuple(revision.inputs.artifacts or ()) if name.startswith(PREFIX)}))
     ticket = Ticket(ticket_id, qualification.id, qualification.candidate.id, gate.id,
                     gate.epoch, gate.contract, gate.projection, tuple(consumed),
-                    tuple(sorted(environment)), request)
+                    tuple(sorted(environment)), request, dimensions)
     updated = replace(case, tickets=case.tickets + (ticket,),
                       attempts=case.attempts + ((str(ticket_id), "started", ""),))
     return _with(book, updated), ticket

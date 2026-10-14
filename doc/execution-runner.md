@@ -1,4 +1,4 @@
-# Explicit candidate runner (tasks 10.01 and 10.02)
+# Explicit candidate runner (tasks 10.01–10.03)
 
 Implementation companion to [execution](execution.md) and [materialization](materialization.md).
 
@@ -31,10 +31,11 @@ default), and explicit environment name/value pairs. `environment` overlays
 uses the operating system's default executable search path, recorded in the
 receipt. Relative PATH entries are resolved against the execution cwd. An
 explicit shell, such as `Command(("/bin/sh", "-c", "..."))`, is recorded as those
-exact arguments. No shell parses other commands or catalogue text. Declarations
-must contain only nonsecret data, because both the base and overlay are retained.
-Ticket environment facts remain separately identified declarations; this member
-does not verify toolchain or external-service identities.
+exact arguments. No shell parses other commands or catalogue text. Secret-named values are now removed before storage and child launch; explicit
+redaction is also supported. Other declarations must contain only nonsecret data.
+Ticket facts remain separately identified declarations, not verified toolchain
+or external-service identities. Task 10.03 binds typed environment manifests to
+gate projections and run receipts; see [environment inputs](execution-environment.md).
 
 Private mode requires retained immutable source and a new directory outside
 both the source and the state root. The raw materialization's effective path,
@@ -92,9 +93,10 @@ captures with explicit completeness. Every record still states
 `process_completeness="parent_only"`. Historical task-10.01 records remain
 readable with `output_capture="not_captured"`; reading them does not add capture
 facts. See [process capture](execution-capture.md) for the supported cleanup
-profile, limits, cancellation and partial evidence. Environment qualification
-(10.03), structured report completeness (10.04), and result
-interpretation/selection (10.05) remain separate work. A parent exit of zero
+profile, limits, cancellation and partial evidence. The separate
+[environment binding](execution-environment.md) retains matched/changed/unknown
+dimensions without implying process completeness. Structured report completeness
+(10.04) and result interpretation/selection (10.05) remain separate work. A parent exit of zero
 does not imply those checks were performed or that a gate passed.
 
 ### Focused verification
