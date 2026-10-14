@@ -1489,7 +1489,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-g10-1"></a>
 
-- [ ] **G10.1 — Accept explicit execution capture and complete-check policies**
+- [x] **G10.1 — Accept explicit execution capture and complete-check policies**
 
 <!-- task: {"requires": [], "after": [], "priority": 119, "unit": null} -->
 

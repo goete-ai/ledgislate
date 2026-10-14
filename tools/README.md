@@ -116,3 +116,10 @@ tests, and records its discovery IDs, individual outcomes and unchanged
 input hashes. It does not implement the planned runtime execution/reporting service.
 The retained original report describes its Linux run; it does not qualify an
 unexecuted production or platform environment.
+
+`run_execution_gate_checks.py --output-dir <new-absolute-directory>` qualifies
+G10.1 with frozen source regressions, source/installed public process/report
+workflows, exact runtime/distribution identities and independent complete-case
+accounting. The reused `run_execution_workflow_checks.py` inventories and journals
+both public rows. See [the execution gate](../doc/execution-gate.md). These tools
+neither transition tracker state nor claim unrelated release/platform acceptance.

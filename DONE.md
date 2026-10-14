@@ -5272,3 +5272,20 @@ Acceptance (task definition): met.
 Met for the selected implementation member, not the execution sequence or project. 25 source leaves are modified and 8 added; all 367 baseline tracked leaves and protected bytes/modes are preserved. Run/import-report, ticket start/show, evaluation and explicit result-choice CLI/API adapters use shared domain/publication operations and stable schema-1 receipts. Observations, report validations, frozen-policy evaluations, results and choices remain distinct. Automatic clearance requires an explicit exit_zero or structured-report rule plus current original-ticket/epoch/input/readiness checks. Retained failures/interruption and reimported old successes cannot be laundered. The source run passes 176 outer execution-family entries, including 15 independent real-process public workflows; the installed run builds a wheel from a real extracted sdist, verifies installed runtime bytes and runs all 15 scenarios outside the checkout as an unprivileged user. These include a live late result and report after reset, independent integration-only source changes, report-negative controls, explicit selection, immutable receipts, exact retries, and no execution during inspection. Architecture, storage, CLI, catalogue, policy, qualification, evidence, invalidation, API, batch, bootstrap, domain, candidate, profile, graph, reset and gate-weight checks pass. The CLI has 52 successful cases and two supplementary shell-completion cases not run because Fish and zsh were not installed; they are not task acceptance omissions.
 <!-- /task-completion: 10.05 cycle=25fc312b3ac344ed8b34e312fa922dfa 03900d8defe3024e722630a8265abbd2e940399c0a3875cf5f0efb8f97237a62 -->
 
+<a id="todo-g10-1"></a>
+## G10.1 — Accept explicit execution capture and complete-check policies
+
+### Completion recorded 2026-10-14T20:24:10+00:00
+
+Canonical task: [G10.1](TASKS.md#todo-g10-1). Recorded at HEAD `f37e49e74c7f3e6999fedb63e31ba93dd2b2006f`.
+
+<!-- task-completion: G10.1 cycle=0bebe9bc11a845baa5ecbe8308a1aa43 54ecb9ff0f3352fd678be9b201c8fcd7a5083bb0de58cd0cdc5871c7054be34d -->
+Completion evidence for G10.1
+
+Acceptance (task definition): met for every runnable check.
+
+G10.1 implementation and all runnable verification are delivered. 10.01–10.05 are complete; their integrated obligations are exercised without changing the ledger. Fifteen reviewed changes add public begin/refresh environment binding, exact source/installed gate accounting, negative controls and documentation. Source accounting covers 1,442 cases across 107 modules: 1,440 passed and two real shell-completion bodies were not run. Permission-sensitive assertions pass when run as an unprivileged user. Complete 22-case source and installed public rows, a separate fresh source-archive 22-case row, actual extracted-sdist wheel build/offline install/runtime identity checks, six completeness negative controls, architecture/bundle/whitespace and source-integrity checks pass. Exact candidate/environment provenance, weaker workspace assurance, complete report refusal and separate execution/evaluation/selection are evidenced.
+
+Not verified here: test_cli_input.Completion.test_fish and test_zsh, and so a fully unskipped aggregate, because Fish and zsh were not installed in the verification environment. There is no unmet implementation criterion; run those two tests where the shells are available. No later platform/release gate or whole-project completion is inferred.
+<!-- /task-completion: G10.1 cycle=0bebe9bc11a845baa5ecbe8308a1aa43 54ecb9ff0f3352fd678be9b201c8fcd7a5083bb0de58cd0cdc5871c7054be34d -->
+

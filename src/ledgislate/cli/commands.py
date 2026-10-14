@@ -71,6 +71,35 @@ def _request(args, ledger) -> str:
     return str(ledger.new_id("operation"))
 
 
+def _environment_options(parser) -> None:
+    """Explicit declarations only; parsing these options never launches a runner."""
+    parser.add_argument("--environment-file")
+    parser.add_argument("--env", action="append", default=[])
+
+
+def _input_environment(args, ledger):
+    """Bind the same redacted declarations accepted by run, without observing code.
+
+    An omitted dimension remains unknown. Caller JSON cannot supply observations,
+    and omitted options preserve historical begin/refresh request identities.
+    """
+    if args.environment_file is None and not args.env:
+        return None
+    from ledgislate.services.execution import environment_declarations, read_document
+    declarations = environment_declarations(read_document(ledger.read_path(args.environment_file))
+                                            if args.environment_file is not None else {})
+    variables = tuple(tuple(item.split("=", 1)) for item in args.env)
+    return declarations.snapshot(variables=variables)
+
+
+def _environment_fields(environment) -> dict:
+    if environment is None:
+        return {}
+    from ledgislate.domain.codec import encode
+    return {"environment_snapshot": encode(environment),
+            "environment_identity": environment.content_id}
+
+
 def input_policy(ledger, root) -> InputPolicy:
     import tomllib
     data = ledger.read_file(root, "ledgislate.toml")
@@ -174,8 +203,10 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     parser.add_argument("--qualification")
     parser.add_argument("--no-select", action="store_true")
     parser.add_argument("--successor-of")
+    _environment_options(parser)
     args = parser.parse_args(argv)
     root = ledger.admit_root(state_root(args.state_root))
+    environment = _input_environment(args, ledger)
     context = context_of(args, ledger, root)
     source = ledger.read_path(args.catalogue) if args.catalogue else ledger.read_file(
         root, "GATES.md")
@@ -189,7 +220,7 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     candidate_id = TypedID("candidate", operation_for("candidate:" + request).value)
     if args.context is not None:
         if not args.path or not args.include:
-            raise InvalidRequest("a non-Git case captures --path DIR with --include patterns")
+            raise InvalidRequest("a non-Git case captures --path DIR with --include relative paths")
         candidate = ledger.capture(root, "fileset", candidate_id, args.path,
                                    include=tuple(args.include))
     else:
@@ -211,7 +242,7 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         opened = open_case(book, qualification, context, case_id=case_id,
                            select=not args.no_select, origin=origin)
         case = replace(opened.get(case_id), candidates=(candidate,))
-        rows = dict(gate_projections(case, candidate, policy))
+        rows = dict(gate_projections(case, candidate, policy, environment=environment))
         case = replace(case, qualification=replace(case.qualification, gates=tuple(
             replace(g, projection=rows[g.id]) for g in case.qualification.gates)))
         return CaseBook(tuple(case if c.id == case_id else c for c in opened.cases),
@@ -219,13 +250,15 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
 
     book = ledger.transact(root, operation_for(request), canonical_json(
         {"begin": str(case_id), "profile": args.profile, "context": context,
-         "candidate": str(candidate.content_id), "successor_of": args.successor_of}), change)
+         "candidate": str(candidate.content_id), "successor_of": args.successor_of,
+         **_environment_fields(environment)}), change)
     case = book.get(case_id)
     return {"qualification": str(case_id), "context": context, "profile": args.profile,
             "policy": case.qualification.policy_id, "candidate": str(candidate.id),
             "candidate_content": str(candidate.content_id),
             "gates": [g.id for g in case.qualification.gates],
-            "selected": not args.no_select, "request_id": request}, 0
+            "selected": not args.no_select, "request_id": request,
+            **_environment_fields(environment)}, 0
 
 
 
@@ -372,6 +405,7 @@ def run_recording(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     if command in ("attempt start", "attempt finish", "record", "done", "refresh"):
         parser.add_argument("--request-id")
     if command == "refresh":
+        _environment_options(parser)
         parser.add_argument("--path")
         parser.add_argument("--include", action="append", default=[])
     args = parser.parse_args(argv)
@@ -394,6 +428,7 @@ def run_recording(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     request = _request(args, ledger)
     operation = operation_for(request)
     if command == "refresh":
+        environment = _input_environment(args, ledger)
         case = book.get(case_id)
         kind = case.candidates[-1].kind if case.candidates else "git.commit"
         candidate_id = TypedID("candidate", operation_for("candidate:" + request).value)
@@ -409,13 +444,16 @@ def run_recording(command: str, argv: list[str], ledger) -> tuple[dict, int]:
                                        index=args.index)
         policy = input_policy(ledger, root)
         book = ledger.transact(root, operation, canonical_json(
-            {"refresh": str(case_id), "candidate": str(candidate.content_id)}),
+            {"refresh": str(case_id), "candidate": str(candidate.content_id),
+             **_environment_fields(environment)}),
             lambda current: refresh_with_policy(
                 current, case_id, candidate, policy,
-                expected_revision=current.get(case_id).qualification.revision))
+                expected_revision=current.get(case_id).qualification.revision,
+                environment=environment))
         q = book.get(case_id).qualification
         return {"qualification": str(case_id), "candidate": str(book.get(case_id).candidates[-1].id),
-                "unknown_inputs": list(q.candidate.unknown_inputs), "request_id": request}, 0
+                "unknown_inputs": list(q.candidate.unknown_inputs), "request_id": request,
+                **_environment_fields(environment)}, 0
 
     if command == "attempt start":
         ticket_id = _ticket_for(case_id, request)

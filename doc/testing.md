@@ -787,3 +787,17 @@ working directories, exit statuses and identities; logs remain beside it.
 `test_execution_workflow_domain.py` additionally injects lost replies at each
 publication phase, races exact report imports using the nonblocking writer-lock
 contract, and verifies legacy-ticket and unlaunchable-process behavior.
+
+## Execution sequence gate checks (G10.1)
+
+Run `python3 -B tools/run_execution_gate_checks.py --output-dir /absolute/new/output`.
+The [execution gate](execution-gate.md) combines retained source regressions with
+independently inventoried source and installed public rows. It exercises the
+begin/run/refresh environment bridge, partial staging, weaker workspace
+observations, actual process failures, structured report-negative controls,
+late results, result selection and nonexecuting inspection. Public journals
+require exact expected/discovered/executed IDs and reject required skips, missing
+footers and changed inputs. An installed wheel is built from an extracted sdist,
+not directly from the checkout. The gate's report and nested reports retain actual
+commands, inputs, outcomes and limitations; the command alone is not acceptance
+evidence. Later release/platform obligations remain separate.

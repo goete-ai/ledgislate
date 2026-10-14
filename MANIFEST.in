@@ -33,6 +33,9 @@ include tests/test_candidate_*.py
 include tests/test_execution_*.py
 include tests/execution_workflows_worker.py
 include tools/run_execution_workflow_checks.py
+include tools/run_execution_gate_checks.py
+include tools/execution_checks.py
+include tests/execution_capture_worker.py
 include tests/test_authored_weights.py
 include tests/test_gate_weights.py
 include tests/test_weight_inspection.py

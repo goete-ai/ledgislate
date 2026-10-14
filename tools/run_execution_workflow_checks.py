@@ -22,6 +22,9 @@ import tarfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from tools.checks.reporting import read_events, summarize
+from tools.execution_checks import public_expected_ids
 
 
 def manifest(path):
@@ -67,14 +70,16 @@ def main():
         path.mkdir()
     report = {"schema": 1, "task": "10.05", "ok": False, "commands": [],
               "environment": {"python": sys.version, "executable": sys.executable,
-                              "platform": platform.platform()}, "source_root": str(ROOT)}
+                              "platform": platform.platform(),
+                              "uid": os.geteuid() if hasattr(os, "geteuid") else None,
+                              "gid": os.getegid() if hasattr(os, "getegid") else None}, "source_root": str(ROOT)}
     env = {"PATH": os.environ["PATH"], "HOME": str(home), "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8",
            "PYTHONDONTWRITEBYTECODE": "1", "GIT_CONFIG_GLOBAL": os.devnull,
            "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0",
            "PIP_DISABLE_PIP_VERSION_CHECK": "1", "PIP_NO_INPUT": "1"}
     def save():
         (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
-    def run(name, argv, cwd):
+    def run(name, argv, cwd, *, check=True):
         row = {"name": name, "argv": [str(a) for a in argv], "cwd": str(cwd),
                "log": name + ".log", "exit_status": None}
         report["commands"].append(row)
@@ -82,13 +87,26 @@ def main():
         save()
         with (output / row["log"]).open("w") as log:
             result = subprocess.run(row["argv"], cwd=cwd, env=env, stdout=log,
-                                    stderr=subprocess.STDOUT, timeout=360)
+                                    stderr=subprocess.STDOUT, timeout=600)
         row["exit_status"] = result.returncode
         save()
         print(name + ": exit " + str(result.returncode), flush=True)
-        if result.returncode:
+        if result.returncode and check:
             print((output / row["log"]).read_text(), flush=True)
             raise RuntimeError(name + " failed")
+        return result.returncode
+
+    def public_row(name, worker, reporter, source):
+        code = run(name, [sys.executable if source != "-" else python, "-I", "-B", worker, source,
+                   "--journal", output / (name + ".jsonl"), "--reporting", reporter], outside, check=False)
+        summary = summarize(read_events(output / (name + ".jsonl")), returncode=code,
+                            expected_ids=tuple(report["public_expected_ids"]))
+        report[name] = summary
+        save()
+        print(json.dumps({"row": name, "counts": summary["counts"], "passed": summary["passed"]}), flush=True)
+        if not summary["passed"]:
+            print(json.dumps(summary, indent=2), flush=True)
+            raise RuntimeError(name + " has incomplete or nonpassing test accounting")
     try:
         report["setuptools"] = importlib.metadata.version("setuptools")
         if int(report["setuptools"].split(".")[0]) < 77:
@@ -98,11 +116,18 @@ def main():
         report["runtime_manifest_sha256"] = hashlib.sha256(json.dumps(expected, sort_keys=True,
             separators=(",", ":")).encode()).hexdigest()
         build_inputs = {p: sha(ROOT / p) for p in ("pyproject.toml", "MANIFEST.in",
-                        "tests/execution_workflows_worker.py", "doc/execution-workflows.md")}
+                        "tests/execution_workflows_worker.py", "doc/execution-workflows.md",
+                        "tools/checks/reporting.py", "tools/execution_checks.py")}
         report["build_inputs"] = build_inputs
         snapshot = output / "snapshot"
         shutil.copytree(ROOT, snapshot, ignore=shutil.ignore_patterns(
             ".git", "__pycache__", "*.pyc", "*.egg-info", ".venv", "build", "dist"))
+        report["public_expected_ids"] = public_expected_ids(snapshot / "tests/execution_workflows_worker.py")
+        worker = outside / "execution_workflows_worker.py"
+        reporter = outside / "execution_reporting.py"
+        shutil.copy2(snapshot / "tests" / worker.name, worker)
+        shutil.copy2(snapshot / "tools/checks/reporting.py", reporter)
+        public_row("source-public", worker, reporter, str(snapshot / "src"))
         run("build-sdist", [sys.executable, "-I", "-B", "-c",
             "from setuptools.build_meta import build_sdist; build_sdist(" + repr(str(artifacts)) + ")"], snapshot)
         sdist, = artifacts.glob("*.tar.gz")
@@ -143,10 +168,9 @@ assert actual==json.loads(pathlib.Path(sys.argv[1]).read_text()), 'installed run
 print(json.dumps({'module':str(root),'python':sys.executable,'files':len(actual),'verified':True}))''',
             outside / "expected.json"], outside)
         run("installed-console", [console, "version", "--json"], outside)
-        worker = outside / "execution_workflows_worker.py"
-        shutil.copy2(extracted / "tests" / worker.name, worker)
-        run("installed-workflows", [python, "-I", "-B", worker, "-"], outside)
-        print((output / "installed-workflows.log").read_text(), flush=True)
+        if sha(worker) != sha(extracted / "tests" / worker.name) or sha(reporter) != sha(extracted / "tools/checks/reporting.py"):
+            raise ValueError("public worker/reporter differs from the extracted source distribution")
+        public_row("installed-public", worker, reporter, "-")
         if manifest(ROOT / "src" / "ledgislate") != expected or any(
                 sha(ROOT / p) != identity for p, identity in build_inputs.items()):
             raise ValueError("tested source changed during verification")

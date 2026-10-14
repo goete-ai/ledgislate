@@ -234,3 +234,16 @@ installed imports. Run the same worker against a wheel built from the extracted
 sdist with `python3 -B tools/run_execution_workflow_checks.py --output-dir
 /absolute/new/output`. Test-source and installed-runtime identities are retained
 with the actual test result. See [testing](testing.md) for affected shared regressions.
+
+## Bind declared environment inputs before issuing a ticket
+
+`begin` and `refresh` also accept `--environment-file` and repeated
+`--env NAME=VALUE`. They bind the declaration snapshot into the frozen input
+projections without running a command. Their opted-in receipts expose the
+redacted `environment_snapshot` and its `environment_identity`; a changed
+snapshot cannot replay a request ID that named different inputs. Missing fields
+remain unknown, including when a refresh omits previously supplied declarations.
+Supply the corresponding values explicitly on `run`; neither stage inherits the
+process environment. User JSON cannot invent observed tool/service values.
+See [the integrated gate](execution-gate.md) for an example and source/installed
+verification of this path.

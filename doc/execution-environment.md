@@ -160,3 +160,11 @@ python3 -B tools/check_architecture.py
 Structured test-report validation, public run/import-result interpretation and
 the sequence integration gate remain separate work; this implementation does
 not certify their requirements or other platform rows.
+
+## Integrated public declaration capture
+
+G10.1 connects `begin`/`refresh` declaration capture to the same typed projection
+path. The commands accept `--environment-file` and `--env NAME=VALUE`, returning
+an exact redacted snapshot and identity without observing a tool or launching a
+process. See [the execution gate](execution-gate.md) for request identity,
+invalidation, missing-input semantics and reproducible public-boundary checks.

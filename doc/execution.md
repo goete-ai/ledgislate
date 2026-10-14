@@ -84,3 +84,11 @@ recorded-attempt inspection, outcome evaluation and exact result choice. See
 [captured execution workflows](execution-workflows.md) for acceptance rules,
 receipt fields, retry boundaries, late results and source/installed verification.
 No inspection or hook implicitly invokes these operations.
+
+## Integrated sequence boundary
+
+The [execution sequence gate](execution-gate.md) qualifies these members through
+source and installed public workflows. Begin/refresh now accept the same explicit,
+redacted environment declarations as run, so a ticket can bind non-file dimensions
+before execution and a changed declaration can invalidate the dependent gate
+without changing source. No declaration is promoted to an independent observation.

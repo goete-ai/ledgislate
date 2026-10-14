@@ -44,7 +44,7 @@ include = ["test/integration/**"]
 '''
 
 
-def catalogue():
+def catalogue(*, environment_dimensions=()):
     ids = ("test/unit", "test/integration", "report/generic", "review/diff")
     text = '## Profile commit — Commit checks\n\n<!-- profile: ' + json.dumps(
         {"id": "commit", "action": "git.commit", "gates": list(ids)}) + ' -->\n\n'
@@ -54,6 +54,8 @@ def catalogue():
         if name.startswith("test/"):
             fields["inputs"] = {"mode": "declared", "sets": ["source", name.split("/")[1]]}
             fields["evidence"]["execution"] = "exit_zero"
+        if name == "test/unit" and environment_dimensions:
+            fields["inputs"]["context"] = list(environment_dimensions)
         if name == "report/generic":
             fields["evidence"]["report"] = {"no_skips": True, "complete_inventory": True,
                                               "required_rows": ["linux"]}
@@ -507,8 +509,244 @@ class Workflows(unittest.TestCase):
         self.assertFalse((self.base / "NO").exists())
 
 
+    def environment_case(self, *, extra=()):
+        dimensions = ["environment:declared:variable:MODE", "environment:declared:toolchain:python",
+            "environment:declared:platform:target", "environment:declared:runner:mode",
+            "environment:declared:service:database", "environment:declared:data:corpus"]
+        (self.state / "GATES.md").write_text(catalogue(environment_dimensions=dimensions))
+        declarations = {"toolchain": {"python": "declared-python-A"}, "platform": {"target": "target-A"},
+            "runner_flags": {"mode": "strict"}, "services": {"database": "service-A"},
+            "data": {"corpus": "corpus-A"}}
+        path = self.base / self.fresh("environment.json")
+        path.write_text(json.dumps(declarations))
+        started = self.cli("begin", "--repository", str(self.repo), "--profile", "commit",
+            "--request-id", self.fresh("begin-environment"), "--environment-file", str(path),
+            "--env", "MODE=one", *extra)["result"]
+        self.case = started["qualification"]
+        self.q = self.ledger.qualification(self.case)
+        return declarations, path, dimensions, started
+
+    def run_environment(self, declarations, *, mode="one", gate="test/unit", extra_env=()):
+        ticket = self.start(gate)
+        environment = api.EnvironmentDeclarations(**{name: tuple(rows.items())
+                                                     for name, rows in declarations.items()})
+        return self.q.run(ticket["ticket"], api.Command((sys.executable, "-I", "-B", "-c",
+            "import os; print(os.environ.get('MODE', 'missing'))"),
+            environment=(("MODE", mode),) + extra_env), request_id=self.fresh("environment-run"),
+            destination=self.base / self.fresh("environment-private"), environment=environment,
+            auto_select=True).document()
+
+    def test_declared_environment_binds_public_begin_run_and_refresh(self):
+        declarations, path, dimensions, begun = self.environment_case()
+        original_source = self.q.snapshot().candidate.content
+        run = self.run_environment(declarations)
+        self.assertTrue(run["selection"]["selected"])
+        self.assertEqual(run["execution"]["environment_binding"]["matched"], sorted(dimensions))
+        self.assertEqual(run["execution"]["environment_binding"]["changed"], [])
+        facts = {row["dimension"]: row for row in run["execution"]["environment_snapshot"]["facts"]}
+        self.assertEqual(facts["environment:declared:service:database"]["method"], "declaration_v1")
+        self.assertNotIn("environment:observed:service:database", facts)
+        self.assertEqual(facts["environment:observed:variable:MODE"]["method"], "launch_environment_v1")
+        self.assertTrue(self.run_environment(declarations, gate="test/integration")["selection"]["selected"])
+        count = len(self.q.snapshot().results)
+        # Exercise every declared non-file category while source bytes remain identical.
+        for category, name in (("toolchain", "python"), ("platform", "target"),
+                               ("runner_flags", "mode"), ("services", "database"), ("data", "corpus")):
+            with self.subTest(category=category):
+                changed = deepcopy(declarations)
+                changed[category][name] += "-changed"
+                path.write_text(json.dumps(changed))
+                self.cli("refresh", "--qualification", self.case, "--repository", str(self.repo),
+                    "--environment-file", str(path), "--env", "MODE=one", "--request-id", self.fresh("changed"))
+                snapshot = self.q.snapshot()
+                self.assertEqual(snapshot.candidate.content, original_source)
+                self.assertEqual(snapshot.gate("test/unit").applicability, "stale")
+                self.assertFalse(snapshot.gate("test/unit").ready)
+                self.assertTrue(snapshot.gate("test/integration").ready)
+                path.write_text(json.dumps(declarations))
+                restored = self.cli("refresh", "--qualification", self.case, "--repository", str(self.repo),
+                    "--environment-file", str(path), "--env", "MODE=one",
+                    "--request-id", self.fresh("restored"))["result"]
+                self.assertTrue(self.q.snapshot().gate("test/unit").ready)
+                self.assertEqual(restored["environment_identity"], begun["environment_identity"])
+        self.cli("refresh", "--qualification", self.case, "--repository", str(self.repo),
+            "--environment-file", str(path), "--env", "MODE=two", "--request-id", self.fresh("variable"))
+        self.assertEqual(self.q.snapshot().gate("test/unit").applicability, "stale")
+        self.assertEqual(len(self.q.snapshot().results), count)  # Refresh never reruns a test.
+        self.cli("refresh", "--qualification", self.case, "--repository", str(self.repo),
+            "--request-id", self.fresh("omitted"))
+        self.assertEqual(self.q.snapshot().gate("test/unit").applicability, "unknown")
+        self.assertTrue(self.q.snapshot().gate("test/integration").ready)
+
+    def test_environment_mismatch_and_missing_claim_do_not_clear_exit_zero(self):
+        declarations, _, dimensions, _ = self.environment_case()
+        for variant, mode, expected in ((declarations, "two", "changed"),
+                ({k: v for k, v in declarations.items() if k != "services"}, "one", "unknown")):
+            with self.subTest(expected=expected):
+                value = self.run_environment(variant, mode=mode)
+                self.assertEqual(value["execution"]["returncode"], 0)
+                self.assertEqual(value["evaluation"]["outcome"], "failed")
+                self.assertFalse(value["selection"]["selected"])
+                comparison = value["execution"]["environment_binding"]
+                self.assertTrue(comparison[expected])
+                self.assertFalse(self.q.snapshot().gate("test/unit").ready)
+        self.assertTrue(self.run_environment(declarations)["selection"]["selected"])
+
+    def test_environment_request_identity_and_redaction_are_public(self):
+        sentinel = "synthetic-not-a-credential-G10"
+        declarations, path, _, begun = self.environment_case(extra=("--env", "API_TOKEN=" + sentinel))
+        self.assertNotIn(sentinel, json.dumps(begun))
+        begin_args = ("begin", "--repository", str(self.repo), "--profile", "commit",
+            "--request-id", begun["request_id"], "--environment-file", str(path),
+            "--env", "MODE=one", "--env", "API_TOKEN=" + sentinel)
+        self.assertEqual(self.cli(*begin_args)["result"]["environment_identity"],
+                         begun["environment_identity"])
+        args = ("refresh", "--qualification", self.case, "--repository", str(self.repo),
+                "--environment-file", str(path), "--env", "MODE=one", "--request-id", "bound-refresh")
+        first = self.cli(*args)["result"]
+        self.assertEqual(self.cli(*args)["result"]["environment_identity"], first["environment_identity"])
+        changed = deepcopy(declarations)
+        changed["services"]["database"] = "service-B"
+        path.write_text(json.dumps(changed))
+        self.assertEqual(self.cli(*args, expect=2)["error"]["code"], "conflict")
+        self.assertEqual(self.cli(*begin_args, expect=2)["error"]["code"], "conflict")
+        for entry in self.state.rglob("*"):
+            if entry.is_file():
+                self.assertNotIn(sentinel.encode(), entry.read_bytes(), str(entry))
+        # User-provided 'observed' facts and duplicate JSON keys are refused before publication.
+        for raw in ('{"observed":{"service:database":"forged"}}',
+                    '{"toolchain":{},"toolchain":{}}'):
+            path.write_text(raw)
+            before = tree_bytes(self.state)
+            self.assertEqual(self.cli("refresh", "--qualification", self.case,
+                "--repository", str(self.repo), "--environment-file", str(path),
+                "--request-id", self.fresh("malformed"), expect=2)["error"]["code"], "invalid_request")
+            self.assertEqual(tree_bytes(self.state), before)
+
+    def test_partial_staging_materializes_original_bytes_without_checkout_changes(self):
+        source = self.repo / "src/app.py"
+        source.write_text("# staged version\n")
+        self.git("add", "src/app.py")
+        source.write_text("# unstaged version\n")
+        self.cli("refresh", "--qualification", self.case, "--repository", str(self.repo),
+                 "--request-id", "partial-staging")
+        ticket = self.start()
+        before = tree_bytes(self.repo)
+        value = self.run_ticket(ticket["ticket"], code="from pathlib import Path; import sys; "
+            "assert Path('src/app.py').read_text() == '# staged version\\n'; "
+            "print('staged stdout'); print('separate stderr', file=sys.stderr)", auto=True)
+        self.assertTrue(value["selection"]["selected"])
+        execution = value["execution"]
+        self.assertEqual(execution["candidate"], ticket["candidate"])
+        self.assertEqual(execution["consistency"], "immutable")
+        self.assertEqual(execution["source_binding"], "matched")
+        self.assertEqual(execution["process_completeness"], "parent_only")
+        self.assertNotEqual(execution["stdout"]["capture_id"], execution["stderr"]["capture_id"])
+        self.assertEqual(tree_bytes(self.repo), before)
+        with self.assertRaises(api.UnsupportedCapability):
+            self.q.run(self.start()["ticket"], api.Command((sys.executable, "-V")),
+                request_id="no-staged-workspace", workspace=self.repo, require_immutable=False,
+                auto_select=True)
+        self.assertEqual(tree_bytes(self.repo), before)
+
+    def test_workspace_endpoint_equality_is_not_immutable_execution(self):
+        case = self.cli("begin", "--context", "none:workspace-gate", "--path", str(self.repo),
+            "--include", "src", "--include", "test", "--profile", "commit",
+            "--request-id", "workspace-case")["result"]
+        self.case = case["qualification"]
+        self.q = self.ledger.qualification(self.case)
+        ticket = self.start()
+        with self.assertRaises(api.UnsupportedCapability):
+            self.q.run(ticket["ticket"], api.Command((sys.executable, "-V")),
+                request_id="immutable-required", workspace=self.repo, auto_select=True)
+        code = ("from pathlib import Path; p=Path('src/app.py'); original=p.read_bytes(); "
+                "p.write_bytes(b'transient edit'); p.write_bytes(original)")
+        value = self.q.run(ticket["ticket"], api.Command((sys.executable, "-I", "-B", "-c", code)),
+            request_id="cooperative", workspace=self.repo, require_immutable=False, auto_select=True).document()
+        self.assertEqual(value["execution"]["consistency"], "observation")
+        self.assertEqual(value["execution"]["source_binding"], "matched")
+        self.assertEqual(value["execution"]["drift"], [])
+        paths = [bytes.fromhex(row["path"]["$bytes"]).decode() for row in
+                 value["execution"]["observation"]["inputs"]["inventory"]["entries"]]
+        self.assertIn("src/app.py", paths)  # The file being changed is really a declared input.
+        self.assertTrue(value["selection"]["selected"])
+        drift = self.q.run(self.start()["ticket"], api.Command((sys.executable, "-I", "-B", "-c",
+            "from pathlib import Path; Path('src/app.py').write_text('persistent edit')")),
+            request_id="observed-drift", workspace=self.repo, require_immutable=False, auto_select=True).document()
+        self.assertEqual(drift["execution"]["source_binding"], "changed")
+        self.assertIn("src/app.py", drift["execution"]["drift"])
+        self.assertFalse(drift["selection"]["selected"])
+        self.assertFalse(self.q.snapshot().gate("test/unit").ready)
+
+    def test_real_output_exhaustion_and_signals_never_auto_select(self):
+        for code, limits, expected in (
+                ("import os; os.write(1, b'x' * 65536)", api.CapturePolicy(max_output_bytes=64), "output"),
+                ("import os,signal; os.kill(os.getpid(), signal.SIGTERM)", None, "signal")):
+            with self.subTest(expected=expected):
+                good = self.run_ticket(self.start()["ticket"], auto=True)
+                self.assertTrue(good["selection"]["selected"])
+                failed = self.run_ticket(self.start()["ticket"], code=code, limits=limits, auto=True)
+                self.assertFalse(failed["selection"]["selected"])
+                self.assertFalse(self.q.snapshot().gate("test/unit").ready)
+                if expected == "output":
+                    self.assertEqual(failed["execution"]["output_capture"], "incomplete")
+                    self.assertTrue(failed["execution"]["stdout"]["truncated"])
+                else:
+                    self.assertEqual(failed["execution"]["signal"], 15)
+                    self.assertEqual(failed["execution"]["returncode"], -15)
+
+    def test_merged_shards_require_complete_original_ticket_bound_coverage(self):
+        plan = {"inventory_complete": True, "shards": [
+            {"id": "one", "expected": [["linux", "suite.test_first"]]},
+            {"id": "two", "expected": [["linux", "suite.test_second"]]}]}
+        for change in ("positive", "missing-shard", "duplicate-id", "wrong-candidate", "corrupt-digest", "truncated"):
+            with self.subTest(change=change):
+                start = self.start("report/generic", plan)
+                value = report(start["report_binding"], plan)
+                if change == "missing-shard":
+                    value["shards"].pop()
+                elif change == "duplicate-id":
+                    value["shards"][1]["outcomes"].append(deepcopy(value["shards"][1]["outcomes"][0]))
+                elif change == "wrong-candidate":
+                    value["manifest"]["binding"]["candidate"] = "candidate:" + "0" * 32
+                seal(value)
+                if change == "corrupt-digest":
+                    value["manifest"]["shards"][0]["digest"] = "sha256:" + "0" * 64
+                raw = json.dumps(value).encode()
+                if change == "truncated":
+                    raw = raw[:-5]
+                path = self.base / self.fresh("sharded.json")
+                path.write_bytes(raw)
+                result = self.q.import_report(start["ticket"], path, request_id=self.fresh("shards"),
+                                              auto_select=True).document()
+                self.assertEqual(result["selection"]["selected"], change == "positive")
+                self.assertEqual(self.q.snapshot().gate("report/generic").ready, change == "positive")
+                if change == "positive":
+                    self.assertEqual(result["report"]["status"], "valid")
+                    self.assertEqual(next(r for r in self.q.snapshot().results
+                                         if r.id == result["result"]).provenance, "imported_report")
+                else:
+                    self.assertEqual(result["evaluation"]["outcome"], "failed")
+
+
 if __name__ == "__main__":
-    print(json.dumps({"worker": "task-10.05", "source": SOURCE,
+    print(json.dumps({"worker": "execution-10.05-G10.1", "source": SOURCE,
                       "module": str(Path(ledgislate.__file__).resolve()),
                       "python": sys.executable}), flush=True)
+    if "--journal" in sys.argv:
+        import argparse
+        import runpy
+        parser = argparse.ArgumentParser()
+        parser.add_argument("--journal", type=Path, required=True)
+        parser.add_argument("--reporting", type=Path, required=True)
+        args = parser.parse_args()
+        # The caller explicitly copies and hashes this independent development
+        # reporter. Installed rows never add the source checkout to sys.path.
+        reporter = runpy.run_path(str(args.reporting.resolve(strict=True)))
+        code = reporter["run_unittest"](Path(__file__).resolve().parent,
+                                        ("__main__.Workflows",), args.journal)
+        summary = reporter["summarize"](reporter["read_events"](args.journal), returncode=code)
+        print(json.dumps({"counts": summary["counts"], "passed": summary["passed"],
+                          "journal": str(args.journal)}), flush=True)
+        raise SystemExit(code)
     unittest.main(verbosity=2)
