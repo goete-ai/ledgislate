@@ -1,0 +1,90 @@
+{
+  "name": "Ledgislate",
+  "variant": "dark-grayscale",
+  "label": "Dark mode — grayscale",
+  "source": {
+    "file": "source/original.png",
+    "size": [
+      1254,
+      1254
+    ],
+    "sha256": "ae9fd585349a2c485ca910df3be88a0f8ae3ed024bbd6997200f3e3746b5064b",
+    "original_preserved_byte_for_byte": true
+  },
+  "processing": {
+    "generation_or_redrawing": false,
+    "source_alpha_preserved": true,
+    "resampling": "Lanczos in premultiplied-alpha RGBa; each size from the original",
+    "padding_each_edge": "4% of output canvas, rounded; minimum 1 pixel",
+    "color_space": "original unprofiled RGB interpreted as sRGB",
+    "strict_grayscale": true,
+    "transparent_pixel_rgb_zeroed": true,
+    "upscaling": false
+  },
+  "macOS": {
+    "logical_sizes": [
+      16,
+      32,
+      128,
+      256,
+      512
+    ],
+    "scales": [
+      1,
+      2
+    ],
+    "icns_representations": 10,
+    "maximum_pixel_size": 1024
+  },
+  "Windows": {
+    "ico_sizes": [
+      16,
+      20,
+      24,
+      30,
+      32,
+      36,
+      40,
+      48,
+      60,
+      64,
+      72,
+      80,
+      96,
+      128,
+      160,
+      192,
+      256
+    ],
+    "ico_bit_depth": 32,
+    "ico_encoding": "32-bit BGRA DIB + 1-bit AND mask below 256px; RGBA PNG at 256px",
+    "additional_png_sizes": [
+      512,
+      1024
+    ]
+  },
+  "Linux": {
+    "hicolor_logical_sizes": [
+      16,
+      22,
+      24,
+      32,
+      36,
+      48,
+      64,
+      72,
+      96,
+      128,
+      192,
+      256,
+      512
+    ],
+    "scales": [
+      1,
+      2
+    ],
+    "maximum_pixel_size": 1024,
+    "icon_name": "ledgislate-dark-grayscale",
+    "pixmaps_fallback_size": 256
+  }
+}

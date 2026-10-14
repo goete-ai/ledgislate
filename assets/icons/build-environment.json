@@ -1,0 +1,7 @@
+{
+  "python": "3.13.5",
+  "Pillow": "12.3.0",
+  "NumPy": "2.3.5",
+  "platform": "Linux",
+  "raster_sources": "Four approved source images; 1254 by 1254 pixels each"
+}

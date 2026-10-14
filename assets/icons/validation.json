@@ -1,0 +1,63 @@
+{
+  "status": "pass",
+  "checksummed_files_verified": 323,
+  "variants": [
+    {
+      "variant": "dark-color",
+      "status": "pass",
+      "original_source_digest": "pass",
+      "exported_pngs_checked": 68,
+      "macOS_representations_checked": 10,
+      "Windows_frames_checked": 17,
+      "Linux_hicolor_files_checked": 26,
+      "strict_grayscale_checked": false,
+      "alpha_and_padding": "pass",
+      "native_OS_shell_test": "not_run"
+    },
+    {
+      "variant": "dark-grayscale",
+      "status": "pass",
+      "original_source_digest": "pass",
+      "exported_pngs_checked": 68,
+      "macOS_representations_checked": 10,
+      "Windows_frames_checked": 17,
+      "Linux_hicolor_files_checked": 26,
+      "strict_grayscale_checked": true,
+      "alpha_and_padding": "pass",
+      "native_OS_shell_test": "not_run"
+    },
+    {
+      "variant": "light-color",
+      "status": "pass",
+      "original_source_digest": "pass",
+      "exported_pngs_checked": 68,
+      "macOS_representations_checked": 10,
+      "Windows_frames_checked": 17,
+      "Linux_hicolor_files_checked": 26,
+      "strict_grayscale_checked": false,
+      "alpha_and_padding": "pass",
+      "native_OS_shell_test": "not_run"
+    },
+    {
+      "variant": "light-grayscale",
+      "status": "pass",
+      "original_source_digest": "pass",
+      "exported_pngs_checked": 68,
+      "macOS_representations_checked": 10,
+      "Windows_frames_checked": 17,
+      "Linux_hicolor_files_checked": 26,
+      "strict_grayscale_checked": true,
+      "alpha_and_padding": "pass",
+      "native_OS_shell_test": "not_run"
+    }
+  ],
+  "scope": "File structures, exact sizes, alpha, grayscale, source digests, and PNG/ICNS/ICO pixel round-trips",
+  "not_tested": [
+    "macOS Finder/Dock",
+    "Windows Explorer/taskbar",
+    "GUI desktop rendering on Linux",
+    "Xcode actool compilation"
+  ],
+  "independent_Windows_ICO_enumeration": "ImageMagick: all 17 frames in all 4 ICOs",
+  "Linux_installer_smoke_test": "27 copied assets matched source bytes; repeat run wrote zero files; no index.theme created"
+}

@@ -1,0 +1,88 @@
+Independent format checks (Linux build environment; not native GUI tests).
+
+variants/dark-color/macOS/ledgislate-dark-color.icns:            Mac OS X icon, 2325910 bytes, "TOC " type
+variants/dark-grayscale/macOS/ledgislate-dark-grayscale.icns:    Mac OS X icon, 1513985 bytes, "TOC " type
+variants/light-color/macOS/ledgislate-light-color.icns:          Mac OS X icon, 2288489 bytes, "TOC " type
+variants/light-grayscale/macOS/ledgislate-light-grayscale.icns:  Mac OS X icon, 1398047 bytes, "TOC " type
+variants/dark-color/Windows/ledgislate-dark-color.ico:           MS Windows icon resource - 17 icons, 16x16, 32 bits/pixel, 20x20, 32 bits/pixel
+variants/dark-grayscale/Windows/ledgislate-dark-grayscale.ico:   MS Windows icon resource - 17 icons, 16x16, 32 bits/pixel, 20x20, 32 bits/pixel
+variants/light-color/Windows/ledgislate-light-color.ico:         MS Windows icon resource - 17 icons, 16x16, 32 bits/pixel, 20x20, 32 bits/pixel
+variants/light-grayscale/Windows/ledgislate-light-grayscale.ico: MS Windows icon resource - 17 icons, 16x16, 32 bits/pixel, 20x20, 32 bits/pixel
+
+ledgislate-dark-color.ico
+ICO 16x16 srgba 4.0
+ICO 20x20 srgba 4.0
+ICO 24x24 srgba 4.0
+ICO 30x30 srgba 4.0
+ICO 32x32 srgba 4.0
+ICO 36x36 srgba 4.0
+ICO 40x40 srgba 4.0
+ICO 48x48 srgba 4.0
+ICO 60x60 srgba 4.0
+ICO 64x64 srgba 4.0
+ICO 72x72 srgba 4.0
+ICO 80x80 srgba 4.0
+ICO 96x96 srgba 4.0
+ICO 128x128 srgba 4.0
+ICO 160x160 srgba 4.0
+ICO 192x192 srgba 4.0
+PNG 256x256 srgba 4.0
+
+ledgislate-dark-grayscale.ico
+ICO 16x16 srgba 4.0
+ICO 20x20 srgba 4.0
+ICO 24x24 srgba 4.0
+ICO 30x30 srgba 4.0
+ICO 32x32 srgba 4.0
+ICO 36x36 srgba 4.0
+ICO 40x40 srgba 4.0
+ICO 48x48 srgba 4.0
+ICO 60x60 srgba 4.0
+ICO 64x64 srgba 4.0
+ICO 72x72 srgba 4.0
+ICO 80x80 srgba 4.0
+ICO 96x96 srgba 4.0
+ICO 128x128 srgba 4.0
+ICO 160x160 srgba 4.0
+ICO 192x192 srgba 4.0
+PNG 256x256 srgba 4.0
+
+ledgislate-light-color.ico
+ICO 16x16 srgba 4.0
+ICO 20x20 srgba 4.0
+ICO 24x24 srgba 4.0
+ICO 30x30 srgba 4.0
+ICO 32x32 srgba 4.0
+ICO 36x36 srgba 4.0
+ICO 40x40 srgba 4.0
+ICO 48x48 srgba 4.0
+ICO 60x60 srgba 4.0
+ICO 64x64 srgba 4.0
+ICO 72x72 srgba 4.0
+ICO 80x80 srgba 4.0
+ICO 96x96 srgba 4.0
+ICO 128x128 srgba 4.0
+ICO 160x160 srgba 4.0
+ICO 192x192 srgba 4.0
+PNG 256x256 srgba 4.0
+
+ledgislate-light-grayscale.ico
+ICO 16x16 srgba 4.0
+ICO 20x20 srgba 4.0
+ICO 24x24 srgba 4.0
+ICO 30x30 srgba 4.0
+ICO 32x32 srgba 4.0
+ICO 36x36 srgba 4.0
+ICO 40x40 srgba 4.0
+ICO 48x48 srgba 4.0
+ICO 60x60 srgba 4.0
+ICO 64x64 srgba 4.0
+ICO 72x72 srgba 4.0
+ICO 80x80 srgba 4.0
+ICO 96x96 srgba 4.0
+ICO 128x128 srgba 4.0
+ICO 160x160 srgba 4.0
+ICO 192x192 srgba 4.0
+PNG 256x256 srgba 4.0
+
+Linux installer smoke test: 27 installed assets matched source bytes; second run wrote 0 files; no index.theme created.

@@ -1,156 +1,182 @@
-# Ledgislate — qualification that stays attached to the right change
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/icons/variants/dark-color/Windows/png/ledgislate-dark-color-256.png">
+  <img src="assets/icons/variants/light-color/Windows/png/ledgislate-light-color-256.png" width="128" height="128" alt="Ledgislate: a gavel above a slate of checks and connected changes">
+</picture>
 
-**Delivery: package foundations, domain contracts and profile resolution, version 0.1.0.**
-The installable `ledgislate` package provides help, version and capability queries,
-an immutable introspection API and typed errors. Its internal domain layer also
-implements qualification evaluation, result recording, epoch resets and action
-qualification over explicitly supplied immutable facts. Internal catalogue services
-also parse authored gate/profile Markdown, make validated localized file edits,
-resolve frozen profile populations with explicit matrix instances, validate
-typed readiness, execution-order and certification graphs, freeze policy
-revisions that change only through explicit, receipted refresh, and validate
-whole authoring proposals with explicit, inert imports. Typed candidates and
-an explicit adapter registry define how subjects are captured. Pure storage
-values define typed identities, canonical digests and transaction envelopes, and
-filesystem primitives admit state roots with durable writes and a stable lock;
-complete batches publish at one root-generation boundary, with idempotent
-request retries, explicit recovery of interrupted publications and detached
-read-only snapshots that diagnose rather than repair.
-Ledger, evidence and Git operations remain planned work and are rejected by the
-CLI. The repository also contains native
-Queuetie tracker files, design contracts, examples and an independent specification
-model. See [TASKS.md](TASKS.md) for current implementation and acceptance status.
+# Ledgislate
 
-Ledgislate will track which checks qualify a particular patch, branch integration
-or other action, retain supporting evidence locally outside Git, and finalize the
-accounting when the external action actually happens. A passing check is not a
-permanent checkbox: applicability depends on declared inputs and explicit reset
-barriers. Independent integration-test edits should not force a unit-test rerun.
+**Local qualification and evidence accounting for changes.**
 
-## Start here
+Ledgislate connects checks and their evidence to the exact inputs they qualify.
+It helps people and coding agents keep useful results, identify what needs to run
+again, and retain an honest history of the decisions that followed. State and
+evidence live in an explicit local directory outside the source repository.
 
-Read [the pitch](doc/pitch.md), [vision](doc/vision.md), [glossary](doc/glossary.md),
-[architecture](doc/architecture.md), [implementation strategy](doc/implementation-strategy.md)
-and [document index](doc/index.md). The key new contracts are
-[reset](doc/reset.md), [selective invalidation](doc/invalidation.md) and
-[the input-rule language](doc/rule-language.md).
+A unit-test pass can remain current when only independently declared integration
+tests change. A shared input change invalidates the affected checks. An explicit
+reset creates a new clearance epoch: an old result cannot clear it, even if the
+file contents later revert. A recorded pass, currently applicable evidence, and
+readiness for an action are separate facts.
 
-The root [TASKS.md](TASKS.md) is the implementation catalogue, not a Ledgislate
-runtime ledger. [TODO.md](TODO.md) is Queuetie's generated pending-work view;
-[DONE.md](DONE.md) is its completion journal. `task-state.json`,
-`task-policy.json` and `queuetie.toml` are native Queuetie files.
+## Current scope
 
-```sh
-../queuetie/queuetie --root . status --sequence
-../queuetie/queuetie --root . plan --ready
-../queuetie/queuetie --root . status 00.01 --context
-../queuetie/queuetie --root . check --strict-evidence --generated
-python3 tools/validate_bundle.py
-python3 -m unittest discover -s tests -v
-```
+Version **0.1.0** is under active development. The CLI and public Python API
+already support local qualification workflows:
 
-Development uses the separate Queuetie checkout at `../queuetie`.
-Its launcher manages its own environment; see [development tooling](tools/README.md).
-Queuetie is not a Ledgislate runtime dependency. Ledgislate's runtime contract
-remains Python 3.11+ with the standard library, independently of development tooling.
-These development commands operate today. The [CLI contract](doc/cli.md)
-distinguishes implemented bootstrap commands from proposed ledger interfaces.
+- Capture staged Git or explicit file-set candidates and freeze their gate policy.
+- Record assertions and imported reports, capture owned evidence, and inspect
+  readiness, history and reasons for stale or missing results.
+- Refresh candidates, preview targeted resets, and reuse results through declared
+  input contracts and distinct readiness/order/certification dependencies.
+- Run commands explicitly with captured inputs, output, environment and structured
+  test accounting; report gate weights and enforce authored weight limits.
+- Preview and apply atomic JSON or Python batches with exact preconditions and
+  retryable request IDs.
+- Prepare, observe and reconcile external actions, including verified local
+  artifact publication.
 
-## Package bootstrap
+Git commit/merge wrappers, optional hooks, rewrite lineage, retention and broader
+maintenance remain planned work. Full product and release-platform qualification
+are also pending. Platform icon files do not imply runtime support on that platform.
+Use `ledgislate capabilities --json` for the installed command surface and
+[TASKS.md](TASKS.md) for implementation and acceptance status. Some design documents
+include proposed interfaces; their examples are not automatically available commands.
 
-From the checkout, use Python 3.11+:
+## Install and inspect
 
-```sh
-PYTHONPATH=src python3 -B -m ledgislate --help
-PYTHONPATH=src python3 -B -m ledgislate --version
-PYTHONPATH=src python3 -B -m ledgislate capabilities --json
-```
-
-To install the package in an isolated environment:
+The runtime requires **Python 3.11+** and uses only the standard library. From a
+checkout, in a POSIX shell:
 
 ```sh
 python3 -m venv .venv
-.venv/bin/python -m pip install .
-.venv/bin/ledgislate capabilities --json
+. .venv/bin/activate
+python -m pip install .
+ledgislate --version
+ledgislate capabilities --json
 ```
 
-Setuptools is a build dependency only; the installed runtime has no third-party
-dependencies. Imports and bootstrap queries do not discover workspaces, read
-project configuration, load user adapters, start processes, write application
-files or access the network. Normal Python imports may create bytecode caches;
-use `-B` or `PYTHONDONTWRITEBYTECODE=1` to disable those interpreter writes.
-The [bootstrap checks](doc/testing.md#package-bootstrap-checks) verify source and
-installed behavior; broader product/platform qualification is still pending.
-
-## Domain contracts
-
-Task 00.02 supplies reusable internal domain operations and production-facing
-regressions for candidate identity, applicability, reset barriers, unknown inputs
-and frozen action receipts. Capture and policy adapters must admit complete input
-projections; action observation requires an explicit trusted verifier and a logical
-ordering witness. These operations perform no storage or Git I/O and do not add
-CLI or public API capabilities. See [the delivered domain contracts](doc/domain-contracts.md)
-for the boundary and verification scope.
+Setuptools is a build dependency. Queuetie and the optional icon-building tools
+are separate development tools, not runtime dependencies. To inspect the current
+source without installing it:
 
 ```sh
-python3 tools/run_domain_checks.py --output-dir /tmp/ledgislate-domain-checks
+PYTHONPATH=src python3 -B -m ledgislate capabilities --json
 ```
 
-The evidence runner requires a new output directory for each attempt. Completion
-of this implementation member does not complete its sequence acceptance gate.
+## Try a local case
 
-## Authored catalogues
+This example creates a temporary source directory and a separate ledger. It
+qualifies a manual review of one file without changing a Git repository.
 
-Task 01.01 supplies a [lossless catalogue parser](doc/catalogue-parser.md), immutable
-byte spans, strict gate/profile metadata and validated edits to explicitly selected
-files. Code-fence examples remain prose; template checkboxes never record runtime
-completion. Edits preserve unrelated bytes and ordinary file modes, and invalid
-metadata rejects before publication. Task 01.02 adds
-[frozen profile resolution](doc/profile-resolution.md): explicit matrix expansion,
-required/optional/disabled dispositions and population-bound domain evaluation.
-Missing required runtime rows remain obligations, and empty populations require
-an explicit authored policy. Graph validation, policy activation and public
-authoring commands remain subsequent implementation work.
+```sh
+demo_root="$(mktemp -d)"
+mkdir "$demo_root/source"
+printf 'Hello.\n' > "$demo_root/source/hello.txt"
+export LEDGISLATE_STATE_ROOT="$demo_root/state"
+ledgislate init --source-root "$demo_root/source"
 
-## Contents
+cat > "$LEDGISLATE_STATE_ROOT/GATES.md" <<'GATES'
+# Demo gates
 
-Task 00.03 adds reusable [verification tools](doc/verification-harness.md) under
-`tools/checks`: isolated workspaces and real Git fixtures, explicit clocks/IDs,
-named process checkpoints, controlled faults and exact-input test reports.
-`tools/run_checks.py` runs required unittest rows from retained copies and keeps
-failed or interrupted attempts. This development harness is independent of both
-the Ledgislate runtime and external Queuetie; it adds no ledger CLI capability.
+## Profile demo — Review a file
 
-Task 00.04 adds executable [architecture checks](doc/architecture-checks.md) for
-runtime imports, maintained local links, required capability ownership and the
-delivered API's detached reports. Run `python3 -B tools/check_architecture.py` to
-inspect these contracts. Requirement and test references describe ownership;
-they do not certify the future product capabilities they name.
+<!-- profile: {"id":"demo","action":"artifact.publish","gates":["review/file"]} -->
 
-The [foundations sequence gate](doc/foundations-gate.md) combines these members in
-one retained source/installed acceptance run. `tools/run_foundations_checks.py`
-builds a wheel from an extracted sdist, installs it offline in a fresh environment
-and exercises the delivered public boundary alongside the domain and development
-contracts. Its reports keep actual installed imports separate from source tests;
-the command's existence is not a passing gate or a release-platform claim.
+- [ ] **review/file — Review the demo file**
 
-`doc/` defines product and engineering contracts. `examples/` contains proposed
-runtime policy/catalogue files plus working JSON-request producers.
-`src/ledgislate/` contains the package, bootstrap interfaces, pure domain operations
-and explicit authored-catalogue services/adapters.
-`spec/` contains stable requirements, independent invalidation cases and a small
-reference oracle; it is not the production engine. `tests/` separates bootstrap and
-production-domain checks from specification/scaffold checks.
-`tools/` supplies the frozen creation seed and a read-only bundle validator.
-Retained verification evidence lives in a Ledgislate store outside the repository;
-see [where evidence lives](doc/evidence-history.md). Nothing in those reports
-qualifies a real patch for commit.
+<!-- gate: {"id":"review/file","inputs":{"mode":"candidate"},"evidence":{"accept":["message"]}} -->
 
-## Implementation discipline
+Confirm that hello.txt contains the expected greeting.
+GATES
 
-Select and complete implementation items through Queuetie. Preserve stable IDs,
-sequence membership and history. A written design or a passing reference-model
-case does not satisfy a production task's acceptance criteria. Do not run the
-frozen seeder over an evolving project; root TASKS.md becomes the authority after
-initial creation. Do not add a license or claim a supported platform without the
-owner's decision and actual verification evidence.
+ledgislate begin --context none:demo --path "$demo_root/source" \
+  --include hello.txt --profile demo --request-id demo-begin
+ledgislate status --context none:demo --json
+```
+
+The gate starts missing and the case is not ready. Read the file, then record
+what you actually verified:
+
+```sh
+cat "$demo_root/source/hello.txt"
+ledgislate done --context none:demo --gate review/file \
+  --message 'Read hello.txt; it contains Hello.' --request-id demo-review
+ledgislate check --context none:demo --json
+```
+
+`done` records a manual assertion; it does not run a test. `check` returns exit 0
+when ready and 1 when not ready. The example stops at readiness and does not
+publish an artifact. For your own project, author its gates and input policy
+explicitly; see [catalogue format](doc/format.md),
+[input rules](doc/rule-language.md) and the [implemented CLI](doc/cli.md#implemented-ledger-commands).
+
+## Use from scripts and agents
+
+Use `ledgislate.api.v1` for Python and `--json` for command-line automation. With
+the demo environment still set, this reads the same case through the public API:
+
+```python
+import os
+from ledgislate.api.v1 import Ledger
+
+ledger = Ledger.open(os.environ["LEDGISLATE_STATE_ROOT"])
+for case in ledger.cases(context="none:demo"):
+    snapshot = ledger.qualification(case.id).snapshot()
+    print(snapshot.id, snapshot.ready)
+```
+
+Use exact case and gate IDs, inspect structured outcomes, and preserve the same
+request ID and request body when retrying an uncertain mutation. Preview batches
+before applying them. Read-only inspection does not run checks or repair state.
+The [working scripting examples](examples/README.md) cover result imports, reset
+previews and history queries; [execution workflows](doc/execution-workflows.md)
+cover captured runs and explicit result selection.
+
+## Find your way around
+
+| Purpose | Start here |
+| --- | --- |
+| Understand the problem and vocabulary | [Pitch](doc/pitch.md), [glossary](doc/glossary.md), [domain model](doc/domain-model.md) |
+| Use the CLI and Python API | [CLI](doc/cli.md), [API v1](doc/api.md), [examples](examples/README.md) |
+| Understand why a result is current or stale | [Input rules](doc/rule-language.md), [invalidation](doc/invalidation.md), [reset](doc/reset.md), [dependencies](doc/dependency-graphs.md) |
+| Change the implementation | [Architecture](doc/architecture.md), [implementation strategy](doc/implementation-strategy.md), [testing](doc/testing.md) |
+| Inspect plans and completion evidence | [TASKS.md](TASKS.md), [TODO.md](TODO.md), [DONE.md](DONE.md), [evidence location](doc/evidence-history.md) |
+| Use or rebuild the icons | [Artwork guide](assets/README.md), [variant overview](assets/icons/previews/overview.png) |
+| Browse all contracts | [Documentation index](doc/index.md) |
+
+`src/ledgislate/` contains the runtime; `tests/` exercises production behavior;
+`spec/` contains requirements and independent reference fixtures; `tools/` holds
+development checks. `assets/icons/` preserves all light/dark color and grayscale
+assets for macOS, Windows and Linux, including original artwork and checksums.
+
+## Contribute, including with an LLM
+
+Read the relevant task and design contract before editing. `TASKS.md` owns task
+definitions and acceptance criteria; `TODO.md` is a generated view and may be
+stale; `DONE.md` retains completion evidence. Runtime `GATES.md` defines checks
+for a qualification and is separate from this development tracker.
+
+From this repository root, use the external Queuetie checkout:
+
+```sh
+../queuetie/queuetie --root . plan --id
+../queuetie/queuetie --root . status TASK_ID --context
+../queuetie/queuetie --root . check --strict-evidence --generated
+```
+
+Replace `TASK_ID` with the actual item. Use native Queuetie commands for selection,
+notes and completion; preserve stable IDs and sequence history. Do not manually
+edit generated tracker files, vendor Queuetie, or rerun the frozen seeder.
+
+Run focused tests for each change and the integrated checks required by its
+acceptance gate. Keep exact inputs, commands, outcomes and limitations; a design,
+reference-model pass or unexecuted platform row is not production verification.
+The [testing guide](doc/testing.md) and [development tools](tools/README.md) define
+the workflow. Task evidence is stored outside the checkout in Ledgislate's
+[self-hosted evidence store](doc/evidence-history.md).
+
+For a quick documentation and architecture check:
+
+```sh
+python3 -B tools/check_architecture.py
+```

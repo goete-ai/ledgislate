@@ -1,0 +1,632 @@
+{
+  "schema_version": 1,
+  "purpose": "Native macOS ICNS builds from the unchanged supplied PNG iconsets; no artwork regeneration or resampling.",
+  "paths_relative_to": "repository root",
+  "build_command_working_directory": "repository root",
+  "environment": {
+    "macOS_version": "26.6.2",
+    "macOS_build": "25G83",
+    "iconutil": {
+      "path": "/usr/bin/iconutil",
+      "version": "Tools-372.0",
+      "version_source": "/usr/bin/what /usr/bin/iconutil",
+      "sha256": "9f656e64f997ac077520d0c1070c7b89d0faac96f77f4517da0d7ecc89f802a1"
+    }
+  },
+  "validation": {
+    "decoder": "/usr/bin/iconutil -c iconset",
+    "comparison": "Decoded PNG RGBA samples compared with source iconset PNG samples using Pillow and NumPy.",
+    "Pillow_version": "12.3.0",
+    "NumPy_version": "2.5.4",
+    "expected_representations_per_variant": 10,
+    "native_decode_completed_for_all_variants": true,
+    "pixel_exact_representations_per_variant": 8,
+    "alpha_exact_representations_per_variant": 10,
+    "opaque_pixels_exact_representations_per_variant": 10,
+    "limitations": [
+      "The native-decoded 16x16 and 32x32 1x frames retain exact alpha and opaque pixels, but semitransparent RGB differs from the source. These frames are not pixel-exact round trips.",
+      "The other eight representations per variant are pixel exact.",
+      "Finder/Dock rendering and Xcode actool compilation were not tested. Native compilation and iconutil decoding do not establish native shell rendering behavior."
+    ],
+    "source_bundle_issue": "The supplied assets/icons ICNS files yield visibly garbled native-decoded 16x16 and 32x32 1x frames. They remain preserved unchanged; these separate native builds replace that malformed small-frame decoding."
+  },
+  "rebuild": {
+    "script": "assets/macos/rebuild.py",
+    "usage": [
+      "python3",
+      "assets/macos/rebuild.py",
+      "/path/to/new/output"
+    ],
+    "scope": "Builds four ICNS files in an explicit new directory. Does not regenerate this validation manifest."
+  },
+  "variants": [
+    {
+      "variant": "dark-color",
+      "file": "assets/macos/ledgislate-dark-color.icns",
+      "sha256": "a3d56553ad2c4c7439894784abf46427cd14840e8f304c23de39b28090ed3cdc",
+      "size_bytes": 2396491,
+      "source_iconset": "assets/icons/variants/dark-color/macOS/ledgislate-dark-color.iconset",
+      "build_command_argv": [
+        "/usr/bin/iconutil",
+        "-c",
+        "icns",
+        "-o",
+        "assets/macos/ledgislate-dark-color.icns",
+        "assets/icons/variants/dark-color/macOS/ledgislate-dark-color.iconset"
+      ],
+      "native_decode_representations": [
+        {
+          "source": "assets/icons/variants/dark-color/macOS/ledgislate-dark-color.iconset/icon_128x128.png",
+          "source_sha256": "5d68d734816f329e65d64ace52ec0f16dd3cd7675590a841b811714bb58467f7",
+          "size_pixels": [
+            128,
+            128
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        },
+        {
+          "source": "assets/icons/variants/dark-color/macOS/ledgislate-dark-color.iconset/icon_128x128@2x.png",
+          "source_sha256": "8507d4a0433c725f431f92ca33aa9a53d84915ecb9fabf681083a7d09cd3be51",
+          "size_pixels": [
+            256,
+            256
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        },
+        {
+          "source": "assets/icons/variants/dark-color/macOS/ledgislate-dark-color.iconset/icon_16x16.png",
+          "source_sha256": "0250980a73fc5b694af18795dae468e18f4ae0b3c0e612b540d8d4700dd47d21",
+          "size_pixels": [
+            16,
+            16
+          ],
+          "native_decode_pixel_exact": false,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 226,
+          "native_decode_max_translucent_rgb_channel_difference": 226
+        },
+        {
+          "source": "assets/icons/variants/dark-color/macOS/ledgislate-dark-color.iconset/icon_16x16@2x.png",
+          "source_sha256": "ebb1119eee6d6e905d6fb5aa878dd2aa421ec86d3daf9056da88b8e8f2ddf810",
+          "size_pixels": [
+            32,
+            32
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        },
+        {
+          "source": "assets/icons/variants/dark-color/macOS/ledgislate-dark-color.iconset/icon_256x256.png",
+          "source_sha256": "8507d4a0433c725f431f92ca33aa9a53d84915ecb9fabf681083a7d09cd3be51",
+          "size_pixels": [
+            256,
+            256
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        },
+        {
+          "source": "assets/icons/variants/dark-color/macOS/ledgislate-dark-color.iconset/icon_256x256@2x.png",
+          "source_sha256": "dbf4e2c52568d3b8838ca4ccb277480a94b310058897ac05adc95d5441fc4b3d",
+          "size_pixels": [
+            512,
+            512
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        },
+        {
+          "source": "assets/icons/variants/dark-color/macOS/ledgislate-dark-color.iconset/icon_32x32.png",
+          "source_sha256": "ebb1119eee6d6e905d6fb5aa878dd2aa421ec86d3daf9056da88b8e8f2ddf810",
+          "size_pixels": [
+            32,
+            32
+          ],
+          "native_decode_pixel_exact": false,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 238,
+          "native_decode_max_translucent_rgb_channel_difference": 238
+        },
+        {
+          "source": "assets/icons/variants/dark-color/macOS/ledgislate-dark-color.iconset/icon_32x32@2x.png",
+          "source_sha256": "2d70354c70524056c3976dcc516873e0e26db357e650e218df96c781267672df",
+          "size_pixels": [
+            64,
+            64
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        },
+        {
+          "source": "assets/icons/variants/dark-color/macOS/ledgislate-dark-color.iconset/icon_512x512.png",
+          "source_sha256": "dbf4e2c52568d3b8838ca4ccb277480a94b310058897ac05adc95d5441fc4b3d",
+          "size_pixels": [
+            512,
+            512
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        },
+        {
+          "source": "assets/icons/variants/dark-color/macOS/ledgislate-dark-color.iconset/icon_512x512@2x.png",
+          "source_sha256": "62a934c8627874dafa3cd5cc5eb8f5eb205882eafccd24df10235db25a874643",
+          "size_pixels": [
+            1024,
+            1024
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        }
+      ]
+    },
+    {
+      "variant": "dark-grayscale",
+      "file": "assets/macos/ledgislate-dark-grayscale.icns",
+      "sha256": "85e154999dfcf3c7cdb6b1750d3272f26caf8ad3e55502dfeb62d15ced7bebc6",
+      "size_bytes": 1362580,
+      "source_iconset": "assets/icons/variants/dark-grayscale/macOS/ledgislate-dark-grayscale.iconset",
+      "build_command_argv": [
+        "/usr/bin/iconutil",
+        "-c",
+        "icns",
+        "-o",
+        "assets/macos/ledgislate-dark-grayscale.icns",
+        "assets/icons/variants/dark-grayscale/macOS/ledgislate-dark-grayscale.iconset"
+      ],
+      "native_decode_representations": [
+        {
+          "source": "assets/icons/variants/dark-grayscale/macOS/ledgislate-dark-grayscale.iconset/icon_128x128.png",
+          "source_sha256": "56dc5e2e8164b8e880552c1d6ff89039ba299d43d4929c03c73421f49fe546b5",
+          "size_pixels": [
+            128,
+            128
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        },
+        {
+          "source": "assets/icons/variants/dark-grayscale/macOS/ledgislate-dark-grayscale.iconset/icon_128x128@2x.png",
+          "source_sha256": "cfb6980e6ace971d1defe321669781d972d8c10d2691446c22e92a5bfb0dbab7",
+          "size_pixels": [
+            256,
+            256
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        },
+        {
+          "source": "assets/icons/variants/dark-grayscale/macOS/ledgislate-dark-grayscale.iconset/icon_16x16.png",
+          "source_sha256": "798a01bec6b6fe5d04cc7dca3566050f54806449b1c759f2fecb2ccb47518580",
+          "size_pixels": [
+            16,
+            16
+          ],
+          "native_decode_pixel_exact": false,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 207,
+          "native_decode_max_translucent_rgb_channel_difference": 207
+        },
+        {
+          "source": "assets/icons/variants/dark-grayscale/macOS/ledgislate-dark-grayscale.iconset/icon_16x16@2x.png",
+          "source_sha256": "1c1781fae9797b63d5ec3fba22ad72b8bd5b1de1dc5b8fad75ec1ffb75e82688",
+          "size_pixels": [
+            32,
+            32
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        },
+        {
+          "source": "assets/icons/variants/dark-grayscale/macOS/ledgislate-dark-grayscale.iconset/icon_256x256.png",
+          "source_sha256": "cfb6980e6ace971d1defe321669781d972d8c10d2691446c22e92a5bfb0dbab7",
+          "size_pixels": [
+            256,
+            256
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        },
+        {
+          "source": "assets/icons/variants/dark-grayscale/macOS/ledgislate-dark-grayscale.iconset/icon_256x256@2x.png",
+          "source_sha256": "745e385ae099a4fc617a9ed302b758d9fc264affdf997149dafd6f1f720c48ac",
+          "size_pixels": [
+            512,
+            512
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        },
+        {
+          "source": "assets/icons/variants/dark-grayscale/macOS/ledgislate-dark-grayscale.iconset/icon_32x32.png",
+          "source_sha256": "1c1781fae9797b63d5ec3fba22ad72b8bd5b1de1dc5b8fad75ec1ffb75e82688",
+          "size_pixels": [
+            32,
+            32
+          ],
+          "native_decode_pixel_exact": false,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 216,
+          "native_decode_max_translucent_rgb_channel_difference": 216
+        },
+        {
+          "source": "assets/icons/variants/dark-grayscale/macOS/ledgislate-dark-grayscale.iconset/icon_32x32@2x.png",
+          "source_sha256": "c7d347d79a367720e89696e813d20cf6ceb28c8e97177dc9bf57402d1b76b84a",
+          "size_pixels": [
+            64,
+            64
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        },
+        {
+          "source": "assets/icons/variants/dark-grayscale/macOS/ledgislate-dark-grayscale.iconset/icon_512x512.png",
+          "source_sha256": "745e385ae099a4fc617a9ed302b758d9fc264affdf997149dafd6f1f720c48ac",
+          "size_pixels": [
+            512,
+            512
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        },
+        {
+          "source": "assets/icons/variants/dark-grayscale/macOS/ledgislate-dark-grayscale.iconset/icon_512x512@2x.png",
+          "source_sha256": "bd546a722974a5a2e44e3f30c73171b50a3e6910ce1494209423d8e62c84e717",
+          "size_pixels": [
+            1024,
+            1024
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        }
+      ]
+    },
+    {
+      "variant": "light-color",
+      "file": "assets/macos/ledgislate-light-color.icns",
+      "sha256": "8203c3e0a23f48c9cdaf35bc7311aea7a761f8868968f81cc3678cee6c65ee49",
+      "size_bytes": 2400515,
+      "source_iconset": "assets/icons/variants/light-color/macOS/ledgislate-light-color.iconset",
+      "build_command_argv": [
+        "/usr/bin/iconutil",
+        "-c",
+        "icns",
+        "-o",
+        "assets/macos/ledgislate-light-color.icns",
+        "assets/icons/variants/light-color/macOS/ledgislate-light-color.iconset"
+      ],
+      "native_decode_representations": [
+        {
+          "source": "assets/icons/variants/light-color/macOS/ledgislate-light-color.iconset/icon_128x128.png",
+          "source_sha256": "2d7f272e55d03ae69c67e0cb37c53034397b2590924d67223ac3d1f8fa92832e",
+          "size_pixels": [
+            128,
+            128
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        },
+        {
+          "source": "assets/icons/variants/light-color/macOS/ledgislate-light-color.iconset/icon_128x128@2x.png",
+          "source_sha256": "0a611a8ea88cfdb3277ff63bbfda286693a09e237a93c5c42c9621afafcd4f74",
+          "size_pixels": [
+            256,
+            256
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        },
+        {
+          "source": "assets/icons/variants/light-color/macOS/ledgislate-light-color.iconset/icon_16x16.png",
+          "source_sha256": "ab0d1f085bb1ab004a0c54db39af9e1ffb487ffcf295f860e0b239f166709177",
+          "size_pixels": [
+            16,
+            16
+          ],
+          "native_decode_pixel_exact": false,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 230,
+          "native_decode_max_translucent_rgb_channel_difference": 230
+        },
+        {
+          "source": "assets/icons/variants/light-color/macOS/ledgislate-light-color.iconset/icon_16x16@2x.png",
+          "source_sha256": "236abc14190c0d783507cd9757f78e6f70c1bf412e2d75d8eeaafe9d8afb06cf",
+          "size_pixels": [
+            32,
+            32
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        },
+        {
+          "source": "assets/icons/variants/light-color/macOS/ledgislate-light-color.iconset/icon_256x256.png",
+          "source_sha256": "0a611a8ea88cfdb3277ff63bbfda286693a09e237a93c5c42c9621afafcd4f74",
+          "size_pixels": [
+            256,
+            256
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        },
+        {
+          "source": "assets/icons/variants/light-color/macOS/ledgislate-light-color.iconset/icon_256x256@2x.png",
+          "source_sha256": "98c507404506df6f08384d0bd60a7c623eec6406cd1b9687653909f3b50a7cfc",
+          "size_pixels": [
+            512,
+            512
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        },
+        {
+          "source": "assets/icons/variants/light-color/macOS/ledgislate-light-color.iconset/icon_32x32.png",
+          "source_sha256": "236abc14190c0d783507cd9757f78e6f70c1bf412e2d75d8eeaafe9d8afb06cf",
+          "size_pixels": [
+            32,
+            32
+          ],
+          "native_decode_pixel_exact": false,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 222,
+          "native_decode_max_translucent_rgb_channel_difference": 222
+        },
+        {
+          "source": "assets/icons/variants/light-color/macOS/ledgislate-light-color.iconset/icon_32x32@2x.png",
+          "source_sha256": "01367be96d88fa1b3c4e8d67334591d89fc3dc327e097cc2407d7e6a7b112efa",
+          "size_pixels": [
+            64,
+            64
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        },
+        {
+          "source": "assets/icons/variants/light-color/macOS/ledgislate-light-color.iconset/icon_512x512.png",
+          "source_sha256": "98c507404506df6f08384d0bd60a7c623eec6406cd1b9687653909f3b50a7cfc",
+          "size_pixels": [
+            512,
+            512
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        },
+        {
+          "source": "assets/icons/variants/light-color/macOS/ledgislate-light-color.iconset/icon_512x512@2x.png",
+          "source_sha256": "2b075eef08a1fd1fc02ae74cdcf3933e90847b59c83deff7d2a62790ab18a78c",
+          "size_pixels": [
+            1024,
+            1024
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        }
+      ]
+    },
+    {
+      "variant": "light-grayscale",
+      "file": "assets/macos/ledgislate-light-grayscale.icns",
+      "sha256": "2d9b97cbb2a04af7d6a81da7a6d96c1d55266c3c220080e32d295bc1bfcae4c4",
+      "size_bytes": 1343749,
+      "source_iconset": "assets/icons/variants/light-grayscale/macOS/ledgislate-light-grayscale.iconset",
+      "build_command_argv": [
+        "/usr/bin/iconutil",
+        "-c",
+        "icns",
+        "-o",
+        "assets/macos/ledgislate-light-grayscale.icns",
+        "assets/icons/variants/light-grayscale/macOS/ledgislate-light-grayscale.iconset"
+      ],
+      "native_decode_representations": [
+        {
+          "source": "assets/icons/variants/light-grayscale/macOS/ledgislate-light-grayscale.iconset/icon_128x128.png",
+          "source_sha256": "13f54ec37c7c4b01ab42df7d7e3ba713de152919f8edf7c15f860c23ba54d017",
+          "size_pixels": [
+            128,
+            128
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        },
+        {
+          "source": "assets/icons/variants/light-grayscale/macOS/ledgislate-light-grayscale.iconset/icon_128x128@2x.png",
+          "source_sha256": "fb25146666635cad954becb7b92b8adbb2a2e5f5633c8bbd793994f571667347",
+          "size_pixels": [
+            256,
+            256
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        },
+        {
+          "source": "assets/icons/variants/light-grayscale/macOS/ledgislate-light-grayscale.iconset/icon_16x16.png",
+          "source_sha256": "366211e2a1bb5d1dc964f91b8fd1649757595eb6fec30930bd4bcfaf5a9dc3af",
+          "size_pixels": [
+            16,
+            16
+          ],
+          "native_decode_pixel_exact": false,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 234,
+          "native_decode_max_translucent_rgb_channel_difference": 234
+        },
+        {
+          "source": "assets/icons/variants/light-grayscale/macOS/ledgislate-light-grayscale.iconset/icon_16x16@2x.png",
+          "source_sha256": "9e006457228232d55a0c6cedac257840c32d85f0b4f56e97e6c84c3c4f9c2cc3",
+          "size_pixels": [
+            32,
+            32
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        },
+        {
+          "source": "assets/icons/variants/light-grayscale/macOS/ledgislate-light-grayscale.iconset/icon_256x256.png",
+          "source_sha256": "fb25146666635cad954becb7b92b8adbb2a2e5f5633c8bbd793994f571667347",
+          "size_pixels": [
+            256,
+            256
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        },
+        {
+          "source": "assets/icons/variants/light-grayscale/macOS/ledgislate-light-grayscale.iconset/icon_256x256@2x.png",
+          "source_sha256": "c575eedd1a99eb80408d54c075472a28558d9c3ff0fae0cd44e235e5431f7e1d",
+          "size_pixels": [
+            512,
+            512
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        },
+        {
+          "source": "assets/icons/variants/light-grayscale/macOS/ledgislate-light-grayscale.iconset/icon_32x32.png",
+          "source_sha256": "9e006457228232d55a0c6cedac257840c32d85f0b4f56e97e6c84c3c4f9c2cc3",
+          "size_pixels": [
+            32,
+            32
+          ],
+          "native_decode_pixel_exact": false,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 224,
+          "native_decode_max_translucent_rgb_channel_difference": 224
+        },
+        {
+          "source": "assets/icons/variants/light-grayscale/macOS/ledgislate-light-grayscale.iconset/icon_32x32@2x.png",
+          "source_sha256": "e835ef66f8f5afd0d5d5c99c1bacf62a32a1860a114c319b03561105a0fa64ff",
+          "size_pixels": [
+            64,
+            64
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        },
+        {
+          "source": "assets/icons/variants/light-grayscale/macOS/ledgislate-light-grayscale.iconset/icon_512x512.png",
+          "source_sha256": "c575eedd1a99eb80408d54c075472a28558d9c3ff0fae0cd44e235e5431f7e1d",
+          "size_pixels": [
+            512,
+            512
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        },
+        {
+          "source": "assets/icons/variants/light-grayscale/macOS/ledgislate-light-grayscale.iconset/icon_512x512@2x.png",
+          "source_sha256": "e491524654bf94fa91d41090593cf359930f57097f6e2d32b3123c62391a4a2d",
+          "size_pixels": [
+            1024,
+            1024
+          ],
+          "native_decode_pixel_exact": true,
+          "native_decode_alpha_exact": true,
+          "native_decode_opaque_pixels_exact": true,
+          "native_decode_max_rgba_channel_difference": 0,
+          "native_decode_max_translucent_rgb_channel_difference": 0
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Ledgislate
+Comment=Qualification ledger for code changes
+Exec=/ABSOLUTE/PATH/TO/YOUR/LEDGISLATE-LAUNCHER
+Icon=ledgislate-light-color
+Terminal=true
+Categories=Development;
