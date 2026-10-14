@@ -11,7 +11,7 @@ from dataclasses import dataclass
 import hashlib
 import json
 
-from .catalogue import EvidencePolicy, InputContract
+from .catalogue import AuthoredWeight, EvidencePolicy, InputContract
 from .errors import InvalidRequest
 from .graphs import Edge, Graph
 from .population import ProfilePopulation
@@ -63,6 +63,8 @@ class GateRevision:
     revision instead, so tightening a disposition does not discard evidence.
     A declared input name without a supplied rule identity stays explicitly
     unbound; it is never treated as equal to a later bound rule.
+    Authored weight is advisory policy data, excluded from the contract and
+    semantic revision so editing an estimate never invalidates a result.
     """
 
     instance_id: str
@@ -76,6 +78,7 @@ class GateRevision:
     input_rules: tuple[tuple[str, str | None], ...] = ()
     runner: str | None = None
     satisfaction: tuple[str, ...] = ()
+    weight: AuthoredWeight | None = None
 
     def __post_init__(self) -> None:
         _text(self.instance_id, "gate instance ID")
@@ -99,6 +102,10 @@ class GateRevision:
             raise InvalidRequest("satisfaction is a sorted tuple of waiver/not_applicable")
         if tuple(name for name, _ in self.input_rules) != _referenced(self.inputs):
             raise InvalidRequest("input rules must cover exactly the declared input names")
+        if self.weight is not None:
+            if not isinstance(self.weight, AuthoredWeight):
+                raise InvalidRequest("gate weight must be an AuthoredWeight or absent")
+            self.weight.__post_init__()
 
     def aspects(self) -> dict[str, object]:
         return {
@@ -127,8 +134,8 @@ def _referenced(inputs: InputContract) -> tuple[str, ...]:
 class PolicySnapshot:
     """One captured profile revision: population, graph and gate revisions.
 
-    `id` is the semantic revision. `presentation_id` covers display titles only,
-    so a retitled gate is distinguishable without disturbing any obligation.
+    `id` is the semantic revision. `presentation_id` covers display titles and
+    authored weights, so estimate edits do not disturb any obligation.
     `source_digest` identifies the authored bytes the capture was resolved from.
     """
 
@@ -168,9 +175,17 @@ class PolicySnapshot:
             "contracts": [[item.instance_id, item.contract] for item in self.gates],
             "satisfaction": [[item.instance_id, list(item.satisfaction)] for item in self.gates
                              if item.satisfaction]})
-        presentation = _digest("ledgislate.policy-presentation.v1", {
+        display = {
             "profile": self.profile_title,
-            "titles": [[item.instance_id, item.title] for item in self.gates]})
+            "titles": [[item.instance_id, item.title] for item in self.gates]}
+        # Preserve the existing identity of a snapshot with no authored weights.
+        # Every present estimate is still bound by the presentation identity,
+        # including its precedence mode and an explicitly authored zero.
+        weights = [[item.instance_id, item.weight.duration_ms, item.weight.mode]
+                   for item in self.gates if item.weight is not None]
+        if weights:
+            display["weights"] = weights
+        presentation = _digest("ledgislate.policy-presentation.v1", display)
         for name, expected in (("id", semantic), ("presentation_id", presentation)):
             if getattr(self, name) not in ("", expected):
                 raise InvalidRequest("policy snapshot identity differs from its content")
@@ -209,7 +224,7 @@ def capture_policy(resolved: ResolvedProfile, *, input_rules: Facts = (),
             instance.id, definition.id, instance.dimensions, instance.requirement,
             definition.title, definition.description, definition.inputs, definition.evidence,
             tuple((name, rules.get(name)) for name in names), commands.get(definition.id),
-            definition.satisfaction))
+            definition.satisfaction, definition.weight))
     if rules.keys() - used:
         raise InvalidRequest("input rule is not declared by any active gate in the profile")
     return PolicySnapshot(resolved.population, resolved.graph, tuple(gates),
@@ -265,7 +280,7 @@ class GateChange:
 class PolicyChange:
     """Exact old/new obligations between two snapshots of one profile.
 
-    `kind` is `identical`, `presentation` (display text only) or `semantic`.
+    `kind` is `identical`, `presentation` (titles or authored weight) or `semantic`.
     """
 
     old_id: str
@@ -307,6 +322,8 @@ def compare_policies(old: PolicySnapshot, new: PolicySnapshot) -> PolicyChange:
                 narrowings.append(Narrowing("satisfaction_widened", name))
         if left.title != right.title:
             aspects.append("title")
+        if left.weight != right.weight:
+            aspects.append("weight")
         if aspects:
             changed.append(GateChange(name, left.contract, right.contract, tuple(aspects)))
     old_edges, new_edges = set(old.graph.edges), set(new.graph.edges)

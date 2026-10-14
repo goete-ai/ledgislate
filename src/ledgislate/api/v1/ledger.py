@@ -10,7 +10,7 @@ stage evidence (a visible write), and `Batch.apply` publishes one request.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from copy import deepcopy
 import json
 import os
@@ -25,6 +25,7 @@ from ledgislate.services.batches import Effect
 from ledgislate.services.expectations import (GateBinding, QualificationBinding,
                                               bindings_from_json, case_fields)
 from ledgislate.domain.revisions import gate_revisions
+from ledgislate.domain.weights import RULE, GateWeight, gate_weight
 
 
 
@@ -46,7 +47,7 @@ class EvidenceHandle:
 @dataclass(frozen=True, slots=True)
 class GateSnapshot:
     id: str
-    epoch: int
+    epoch: int | None
     required: bool
     selected: str | None
     outcome: str | None
@@ -54,8 +55,12 @@ class GateSnapshot:
     satisfied_by: str
     ready: bool
     reasons: tuple[str, ...]
-    revision: str
+    revision: str | None
     consumes: tuple[str, ...]
+    weight: GateWeight = field(default_factory=lambda: GateWeight(
+        "unknown", None, RULE, "no_eligible_captured_measurements_or_authored_weight",
+        None, None, (), (), (), "Weight is unknown: no captured or authored estimate was supplied."))
+    runtime_present: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,6 +138,8 @@ class Snapshot:
             if name in rows:
                 continue
             gate = self.gate(name)
+            if not gate.runtime_present or gate.epoch is None or gate.revision is None:
+                raise InvalidRequest(f"gate {name!r} has no runtime row to bind")
             rows[name] = {"epoch": gate.epoch, "revision": gate.revision}
             pending.extend(gate.consumes)
         return {"candidate_id": self.candidate.id, "candidate_epoch": self.candidate_epoch,
@@ -263,11 +270,16 @@ class Qualification:
         q = case.qualification
         rows = {a.gate: a for a in assessment.gates}
         revisions = gate_revisions(case)
-        gates = tuple(GateSnapshot(g.id, g.epoch, g.required, g.selected, rows[g.id].outcome,
-                                   rows[g.id].applicability, rows[g.id].satisfied_by,
-                                   rows[g.id].ready, tuple(rows[g.id].reasons),
-                                   revisions[g.id], tuple(g.consumes))
-                      for g in q.gates)
+        runtime = {gate.id: gate for gate in q.gates}
+        gates = tuple(GateSnapshot(
+            row.gate, runtime[row.gate].epoch if row.gate in runtime else None,
+            row.required, runtime[row.gate].selected if row.gate in runtime else None,
+            row.outcome, row.applicability, row.satisfied_by, row.ready, tuple(row.reasons),
+            revisions.get(row.gate),
+            tuple(edge.prerequisite for edge in q.policy.graph.edges
+                  if edge.dependent == row.gate and edge.kind == "consumes"),
+            gate_weight(case, row.gate), row.gate in runtime)
+            for row in assessment.gates)
         clearing = {g.id: g.selected for g in q.gates
                     if rows[g.id].satisfied_by == "passed" and g.selected is not None}
         provenance = {row.result_id: row for row in case.evidence}
@@ -290,6 +302,15 @@ class Qualification:
         case = self._ledger._book().get(parse_id(self.id, "qualification"))
         return tuple(Event(e.kind, e.subject, tuple(e.facts), e.basis, e.revision)
                      for e in history(case))
+
+    def weight(self, gate_id: str, *, environment_id: str | None = None) -> GateWeight:
+        """Read one gate's cost and provenance, optionally selecting a reported cohort.
+
+        This query never executes a gate or changes a selection. Durations from
+        different declared environments and invocations are reported separately.
+        """
+        case = self._ledger._book().get(parse_id(self.id, "qualification"))
+        return gate_weight(case, gate_id, environment_id=environment_id)
 
     def evidence(self) -> tuple[EvidenceHandle, ...]:
         return tuple(handle for result in self.snapshot().results for handle in result.evidence)

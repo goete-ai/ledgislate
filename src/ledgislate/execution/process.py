@@ -27,7 +27,7 @@ import subprocess
 import sys
 import threading
 import time
-from typing import BinaryIO, Iterator
+from typing import BinaryIO, Callable, Iterator
 
 from ledgislate.domain.errors import InvalidRequest, UnsupportedCapability
 from ledgislate.domain.executions import CapturePolicy, Command, OutputCapture
@@ -245,6 +245,7 @@ class ProcessObservation:
     cleanup: str
     stdout: OutputCapture
     stderr: OutputCapture
+    duration_ms: int | None = None
 
 
 @dataclass(slots=True)
@@ -259,7 +260,7 @@ class _Pipe:
 class _Supervisor:
     def __init__(self, command: Command, cwd: Path, executable: str | None,
                  policy: CapturePolicy, stdout: ExecutionOutput, stderr: ExecutionOutput,
-                 cancellation: Cancellation):
+                 cancellation: Cancellation, duration_clock: Callable[[], int]):
         self.command, self.cwd, self.executable = command, cwd, executable
         self.policy, self.cancellation = policy, cancellation
         self.pipes = (_Pipe(stdout), _Pipe(stderr))
@@ -270,6 +271,10 @@ class _Supervisor:
         self.started_at: int | None = None
         self.ended_at: int | None = None
         self.ended_monotonic: float | None = None
+        self.duration_clock = duration_clock
+        self.duration_started_ns: int | None = None
+        self.duration_observed = False
+        self.duration_ms: int | None = None
         self.returncode: int | None = None
         self.deadline = 0.0
         self.reason: str | None = None
@@ -291,6 +296,31 @@ class _Supervisor:
             self.reason = reason
         if message not in self.errors:
             self.errors.append(message)
+
+    def _duration_sample(self) -> int:
+        value = self.duration_clock()
+        if type(value) is not int or value < 0:
+            raise InvalidRequest("duration clock must return nonnegative integer nanoseconds")
+        return value
+
+    def _finish_duration(self) -> None:
+        """Sample only the first observed parent exit, excluding output publication.
+
+        Timing is independent of the supervisor's real monotonic timeout clock.
+        A faulty injected clock cannot turn an unknown duration into zero or
+        discard the observed parent exit and its retained output.
+        """
+        if self.duration_started_ns is None or self.duration_observed:
+            return
+        self.duration_observed = True
+        try:
+            ended = self._duration_sample()
+            if ended < self.duration_started_ns:
+                raise InvalidRequest("duration clock moved backwards")
+        except (Exception, KeyboardInterrupt, SystemExit) as error:
+            self._problem("timing_error", f"process duration unavailable: {_diagnostic(error)}")
+        else:
+            self.duration_ms = (ended - self.duration_started_ns) // 1_000_000
 
     def _observe_parent(self) -> None:
         if self.process is None or self.reaped or not self.owned:
@@ -314,6 +344,7 @@ class _Supervisor:
             raise OSError("waitid returned an unsupported terminal child status")
         if self.returncode is None:
             self.returncode = code
+            self._finish_duration()
             self.ended_at = max(_milliseconds(), self.started_at)
             self.ended_monotonic = time.monotonic()
         if code < 0:
@@ -513,6 +544,7 @@ class _Supervisor:
             self.reaped = True
             if self.returncode is None:
                 self.returncode = code
+                self._finish_duration()
                 self.ended_at = max(_milliseconds(), self.started_at)
             elif self.returncode != code:
                 self._problem("process_error", "the reaped child status contradicted its waitid observation")
@@ -530,6 +562,7 @@ class _Supervisor:
             if self.reason is None:
                 namespace = _namespace_profile()
                 self.selector = selectors.DefaultSelector()
+                self.duration_started_ns = self._duration_sample()
                 try:
                     self.process = subprocess.Popen(
                         self.command.argv, executable=self.executable, cwd=self.cwd,
@@ -599,12 +632,13 @@ class _Supervisor:
             signal=-self.returncode if self.returncode is not None and self.returncode < 0 else None,
             cancel_signal=self.observed_cancel_signal,
             termination_reason=self.reason, cleanup=self.cleanup,
-            stdout=outputs[0], stderr=outputs[1])
+            stdout=outputs[0], stderr=outputs[1], duration_ms=self.duration_ms)
 
 
 def capture_process(command: Command, cwd: Path, executable: str | None,
                     policy: CapturePolicy, stdout: ExecutionOutput, stderr: ExecutionOutput,
-                    *, cancel: threading.Event | Cancellation | None = None) -> ProcessObservation:
+                    *, cancel: threading.Event | Cancellation | None = None,
+                    duration_clock: Callable[[], int] | None = None) -> ProcessObservation:
     """Capture one explicit argv without claiming output/descendant completeness.
 
     Call ``validate_capture_support`` before publishing a claim. A supplied
@@ -614,8 +648,16 @@ def capture_process(command: Command, cwd: Path, executable: str | None,
     Cancellation facts freeze when process/pipe supervision completes. A later
     request during evidence finalization or terminal publication is handled by
     the scope without rewriting the completed process and stream observations.
+
+    ``duration_clock`` is trusted instrumentation returning integer nanoseconds;
+    by default it is ``time.monotonic_ns``. It is sampled immediately before
+    launch and once when the parent completion is first observed, independently
+    of timeout supervision. It is never a caller-supplied elapsed duration.
     """
+    if duration_clock is not None and not callable(duration_clock):
+        raise InvalidRequest("duration_clock must be a callable nanosecond clock or None")
+    clock = time.monotonic_ns if duration_clock is None else duration_clock
     if isinstance(cancel, Cancellation):
-        return _Supervisor(command, cwd, executable, policy, stdout, stderr, cancel).run()
+        return _Supervisor(command, cwd, executable, policy, stdout, stderr, cancel, clock).run()
     with capture_signal_scope(cancel) as cancellation:
-        return _Supervisor(command, cwd, executable, policy, stdout, stderr, cancellation).run()
+        return _Supervisor(command, cwd, executable, policy, stdout, stderr, cancellation, clock).run()

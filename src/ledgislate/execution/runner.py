@@ -127,7 +127,7 @@ def _recorded(root: StateRoot, operation: TypedID, request: bytes, case_id: Type
 def execute(root: StateRoot, case_id: TypedID, ticket_id: TypedID, command: Command, *,
             source: ExecutionSource, destination: object = None, workspace: object = None,
             require_immutable: bool = True, capture_policy: CapturePolicy | None = None,
-            cancel=None) -> ExecutionRun:
+            cancel=None, duration_clock=None) -> ExecutionRun:
     """Explicitly invoke one already issued ticket, preserving its exact inputs.
 
     Specify exactly one of a new private ``destination`` or an explicit live
@@ -138,6 +138,9 @@ def execute(root: StateRoot, case_id: TypedID, ticket_id: TypedID, command: Comm
     ``cancel`` is an optional threading.Event; handled cancellation returns its
     durable interrupted observation. On the main thread SIGINT and SIGTERM also
     request cancellation, with the caller's original signal handlers restored.
+    ``duration_clock`` is an optional trusted nanosecond clock for measured
+    elapsed duration. It is independent of timeout supervision and is not part
+    of the command request or an asserted duration supplied by a report.
 
     Exact terminal retries return the original stored observation without touching
     source paths. A claim without a terminal record refuses retry: the external
@@ -159,6 +162,8 @@ def execute(root: StateRoot, case_id: TypedID, ticket_id: TypedID, command: Comm
     capture_policy.__post_init__()
     if type(require_immutable) is not bool:
         raise InvalidRequest("require_immutable must be a boolean")
+    if duration_clock is not None and not callable(duration_clock):
+        raise InvalidRequest("duration_clock must be a callable nanosecond clock or None")
     if (destination is None) == (workspace is None):
         raise InvalidRequest("choose exactly one private destination or explicit workspace")
     mode = "private" if destination is not None else "workspace"
@@ -234,7 +239,7 @@ def execute(root: StateRoot, case_id: TypedID, ticket_id: TypedID, command: Comm
     # cancellation cannot interrupt cleanup or discard the first observation.
     with capture_signal_scope(cancel) as cancellation:
         return _run_claimed(root, case_id, run, source, candidate, cwd, request,
-                            claim, finish, cancellation)
+                            claim, finish, cancellation, duration_clock)
 
 
 def _absent_output(stream: str, error: str) -> OutputCapture:
@@ -242,7 +247,7 @@ def _absent_output(stream: str, error: str) -> OutputCapture:
 
 
 def _run_claimed(root, case_id, run, source, candidate, cwd, request, claim, finish,
-                 cancellation):
+                 cancellation, duration_clock):
     """Publish one intent and its observation; all external work is between them."""
     inputs, command, ticket = run.inputs, run.command, run.ticket
     ticket_id = ticket.id
@@ -276,7 +281,8 @@ def _run_claimed(root, case_id, run, source, candidate, cwd, request, claim, fin
                                                limit=run.capture_policy.max_output_bytes,
                                                facts=facts))
             observation = capture_process(command, cwd, run.executable, run.capture_policy,
-                                          outputs[0], outputs[1], cancel=cancellation)
+                                          outputs[0], outputs[1], cancel=cancellation,
+                                          duration_clock=duration_clock)
         finally:
             for output in outputs:
                 output.close()
@@ -290,7 +296,7 @@ def _run_claimed(root, case_id, run, source, candidate, cwd, request, claim, fin
     else:
         process_facts = {name: getattr(observation, name) for name in (
             "stdout", "stderr", "pid", "pgid", "process_started_at", "process_ended_at",
-            "signal", "cancel_signal", "termination_reason", "cleanup")}
+            "signal", "cancel_signal", "termination_reason", "cleanup", "duration_ms")}
     output_capture = ("complete" if process_facts["stdout"].complete
                       and process_facts["stderr"].complete else "incomplete")
 
@@ -311,6 +317,9 @@ def _run_claimed(root, case_id, run, source, candidate, cwd, request, claim, fin
                  ("path_search", dict(command.effective_environment).get("PATH", os.defpath)
                   or "(empty PATH)"),
                  ("started_at", str(run.started_at)), ("ended_at", str(ended_at)),
+                 ("duration_ms", str(process_facts["duration_ms"])
+                  if process_facts["duration_ms"] is not None else "unknown"),
+                 ("duration_method", "monotonic_ns_v1"),
                  ("state", state), ("error", error or "none"),
                  ("returncode", str(code)), ("drift", canonical_json(drift).decode()),
                  ("output_capture", output_capture), ("process_completeness", "parent_only"),

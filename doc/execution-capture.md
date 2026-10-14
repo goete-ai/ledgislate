@@ -122,6 +122,38 @@ presented as a complete output stream. New domain values reject contradictory
 flags, missing identities, invented launch exit codes and signal/return-code
 mismatches. Historical uncaptured records keep their original weaker claims.
 
+## Measured duration (task 22.01)
+
+`ExecutionRun.duration_ms` stores the monotonic elapsed wall time of a captured
+process, from immediately before `Popen` through the first observed parent exit.
+The difference of `time.monotonic_ns()` samples is rounded down to whole
+milliseconds. It includes launch and parent-exit observation overhead; it excludes
+source preparation, output finalization, later descendant cleanup and ledger
+publication. The existing wall-clock timestamps remain separate observations and
+are never subtracted to invent an elapsed duration.
+
+Every launched run with an observed parent exit keeps its duration, including a
+nonzero exit, signal, timeout, interruption or incomplete output. A failed launch,
+prelaunch cancellation or unobserved parent completion has `duration_ms=None`.
+A known submillisecond observation is `0`, which is distinct from unknown.
+The receipt repeats the exact duration and `duration_method="monotonic_ns_v1"`;
+the domain rejects a non-null duration that contradicts its runner receipt.
+Historical records with no duration field decode as unknown. Exact retries return
+the existing observation without adding timing facts or sampling a new clock.
+
+For trusted tests and instrumentation, `FileLedger.run_candidate` and `execute`
+accept `duration_clock`, a callable returning nonnegative integer nanoseconds.
+It is sampled twice for a launched process with observed completion; a failed
+launch has only its start sample, and prelaunch cancellation samples neither.
+Timeouts still use the real supervisor monotonic clock, so the injected clock
+cannot disable a timeout. This callable is outside the command request and is
+not an asserted elapsed duration or an import field. Invalid or backwards clock
+observations leave timing unknown with an explicit incomplete-run diagnostic.
+
+[Gate weights](gate-weights.md) uses only eligible captured observations under
+its documented selection rule. Recording a duration does not claim that the gate
+passed, change a result selection, or qualify an imported report as measured.
+
 ## Publication and retention
 
 Materialization, source observations, process execution, stream writes and
@@ -156,6 +188,10 @@ closed output pipes and disk-full errors. They also check concurrent ledger
 publication, exact retries, unchanged gate selections, and retained output
 objects after reclamation. The original candidate runner tests retain their
 source-binding, input-drift, reset and publication checks.
+`test_execution_timing.py` additionally runs real sleeping, failed and timed-out
+children using exact injected nanosecond samples, checks unknown and zero
+durations, historical decode and terminal retries, and rejects contradictory
+receipt timing or faulty clocks.
 
 See [execution](execution.md), [evidence](evidence.md),
 [candidate runner](execution-runner.md) and [testing](testing.md).

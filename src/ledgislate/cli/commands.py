@@ -11,6 +11,7 @@ retry can repeat it exactly.
 from __future__ import annotations
 
 import argparse
+from dataclasses import asdict
 import hashlib
 import os
 import sys
@@ -700,6 +701,8 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     parser.add_argument("--gate", action="append", default=[])
     if command == "status":
         parser.add_argument("--not-ready", action="store_true")
+        parser.add_argument("--weight-environment",
+                            help="select an exact reported weight environment for one --gate")
     else:
         _paging(parser)
     if command == "history":
@@ -713,7 +716,7 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     case_id = _case_id(args, ledger, root, book)
     case = book.get(case_id)
     q = case.qualification
-    names = {g.id for g in q.gates}
+    names = {g.instance_id for g in q.policy.gates}
     unknown = sorted(set(args.gate) - names)
     if unknown:
         raise InvalidRequest(f"no gate {unknown[0]!r} in this case")
@@ -725,13 +728,25 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     if command == "status":
         from ledgislate.services.expectations import case_fields
         from ledgislate.domain.revisions import gate_revisions
+        from ledgislate.domain.weights import gate_weight
+        if args.weight_environment is not None and len(args.gate) != 1:
+            raise InvalidRequest("--weight-environment requires exactly one --gate")
         revisions = gate_revisions(case)
         gates = {g.id: g for g in q.gates}
+        consumed = {a.gate: [edge.prerequisite for edge in q.policy.graph.edges
+                             if edge.dependent == a.gate and edge.kind == "consumes"]
+                    for a in assessment.gates}
+        weights = {a.gate: asdict(gate_weight(
+            case, a.gate, environment_id=args.weight_environment
+            if a.gate in args.gate else None)) for a in assessment.gates}
         rows = [{"gate": a.gate, "required": a.required, "ready": a.ready,
                  "applicability": a.applicability, "outcome": a.outcome,
-                 "satisfied_by": a.satisfied_by, "epoch": gates[a.gate].epoch,
-                 "revision": revisions[a.gate], "consumes": list(gates[a.gate].consumes),
-                 "selected": gates[a.gate].selected, "clearing": clearing.get(a.gate),
+                 "satisfied_by": a.satisfied_by,
+                 "epoch": gates[a.gate].epoch if a.gate in gates else None,
+                 "revision": revisions.get(a.gate), "consumes": consumed[a.gate],
+                 "selected": gates[a.gate].selected if a.gate in gates else None,
+                 "runtime_present": a.gate in gates, "clearing": clearing.get(a.gate),
+                 "weight": weights[a.gate],
                  "reasons": list(a.reasons), "why": [why(r) for r in a.reasons]
                  if not a.ready or a.satisfied_by != "passed" else []}
                 for a in assessment.gates]

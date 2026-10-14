@@ -51,6 +51,24 @@ class EvidencePolicy:
 
 
 @dataclass(frozen=True, slots=True)
+class AuthoredWeight:
+    """An explicitly authored wall-clock estimate, never a measurement.
+
+    Milliseconds keep the authored and stored representation exact. An explicit
+    zero is a known estimate; absence of this value means no authored estimate.
+    """
+
+    duration_ms: int
+    mode: str = "fallback"
+
+    def __post_init__(self) -> None:
+        if type(self.duration_ms) is not int or self.duration_ms < 0:
+            raise InvalidRequest("weight.duration_ms must be a nonnegative integer")
+        if not isinstance(self.mode, str) or self.mode not in ("fallback", "override"):
+            raise InvalidRequest("weight.mode must be fallback or override")
+
+
+@dataclass(frozen=True, slots=True)
 class GateDefinition:
     id: str
     title: str
@@ -70,6 +88,7 @@ class GateDefinition:
     matrix: tuple[tuple[str, tuple[str, ...]], ...] | None = None
     # Decisions other than a result that policy permits: waiver, not_applicable.
     satisfaction: tuple[str, ...] = ()
+    weight: AuthoredWeight | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -121,7 +140,7 @@ _PARAGRAPH_BREAK = re.compile(
 _LIST_ITEM = re.compile(r" {0,3}(?:[-+*]|[0-9]{1,9}[.)])[ \t]+")
 _QUOTE = re.compile(r" {0,3}>[ \t]?(.*)\Z")
 _GATE_FIELDS = frozenset({"id", "required", "requires", "after", "consumes", "inputs", "evidence", "matrix",
-                          "satisfaction"})
+                          "satisfaction", "weight"})
 _SATISFACTION_KINDS = frozenset({"waiver", "not_applicable"})
 _PROFILE_FIELDS = frozenset({"id", "action", "gates", "requirements", "allow_empty"})
 _EVIDENCE_KINDS = frozenset({"message", "file", "directory", "execution"})
@@ -346,6 +365,14 @@ def _matrix(value: object, source: bytes, offset: int
     return tuple(sorted(axes))
 
 
+def _weight(value: object, source: bytes, offset: int) -> AuthoredWeight:
+    data = _object(value, frozenset({"duration_ms", "mode"}), "weight", source, offset)
+    try:
+        return AuthoredWeight(data.get("duration_ms"), data.get("mode", "fallback"))
+    except InvalidRequest as error:
+        raise _error(str(error), source, offset) from error
+
+
 def _requirements(value: object, source: bytes, offset: int) -> tuple[tuple[str, str], ...]:
     if not isinstance(value, dict):
         raise _error("profile requirements must be an object", source, offset)
@@ -389,6 +416,7 @@ def _definition(kind: str, identity: str, title: str, checked: bool, metadata: d
                                identities=True) for name in ("requires", "after", "consumes")}
     inputs = _inputs(data["inputs"], source, comment.start) if "inputs" in data else InputContract()
     matrix = _matrix(data["matrix"], source, comment.start) if "matrix" in data else None
+    weight = _weight(data["weight"], source, comment.start) if "weight" in data else None
     satisfaction = _string_list(data.get("satisfaction", []), "satisfaction", source,
                                 comment.start)
     if any(item not in _SATISFACTION_KINDS for item in satisfaction):
@@ -403,7 +431,7 @@ def _definition(kind: str, identity: str, title: str, checked: bool, metadata: d
         evidence = EvidencePolicy(accept)
     return GateDefinition(**common, template_checked=checked, required=required,
                           inputs=inputs, evidence=evidence, matrix=matrix,
-                          satisfaction=satisfaction, **edges)
+                          satisfaction=satisfaction, weight=weight, **edges)
 
 
 def _metadata(lines: tuple[_Line, ...], index: int, kind: str, source: bytes
@@ -760,5 +788,5 @@ def _meaning(value: GateDefinition | ProfileDefinition) -> tuple:
     if isinstance(value, GateDefinition):
         return common + (value.template_checked, value.required, value.requires, value.after,
                          value.consumes, value.inputs, value.evidence, value.matrix,
-                         value.satisfaction)
+                         value.satisfaction, value.weight)
     return common + (value.action, value.gates, value.requirements, value.allow_empty)

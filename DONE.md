@@ -5197,3 +5197,18 @@ Acceptance (task definition): met.
 Implemented through FileLedger.run_candidate and shared domain/publication operations. Separate bounded binary stdout/stderr evidence, actual process start/end/exit/signal facts, cancellation, supported Linux group cleanup, descendants, closed/broken pipes and output exhaustion retain explicit incomplete/interrupted observations. Every run remains parent_only and never selects a qualifying gate result; writer locks do not span execution/output. Direct and frozen execution runs each pass all 89 expected cases, including real flood/hang/signal/descendant/EBADF/EPIPE/kernel ENOSPC scenarios and positive controls. Nine direct suites pass 610 tests; architecture checks and frozen 89-case accounting pass without skips, missing cases or drift. All canonical design documents, instructions, local configuration and 339 baseline source leaves are preserved; only 15 allowed leaves change or are added.
 <!-- /task-completion: 10.02 cycle=5e4ea82e89cb4ff29822802a353a490c baa806ea035e6dc1b8a51f7ee8457c84e7210dd284aaabd3e24db1a64a3534cb -->
 
+<a id="todo-22-01"></a>
+## 22.01 — Record gate weights, preferably measured from Ledgislate-run executions
+
+### Completion recorded 2026-10-14T02:34:13+00:00
+
+Canonical task: [22.01](TASKS.md#todo-22-01). Recorded at HEAD `0cf0b29ea70bc627d7c762f4a1c601433530fc31`.
+
+<!-- task-completion: 22.01 cycle=f3d81994ec4948f6bd4b1cc9a5149f6f da61dd7220bf836ce6d21c2e4c20036312694421e00c985445bd292921682880 -->
+Completion evidence for 22.01
+
+Acceptance (task definition): met.
+
+43 weight plus 14 timing checks pass using real captured subprocesses and exact injected-clock observations. All 57 checks also pass against 96 byte-matched installed runtime modules and from a fresh complete source archive. They verify captured-only provenance and exact run references, latest-five successful-claim medians, exclusions for failed/interrupted/timed-out/incomplete/drifted runs, unknown versus zero, authored fallback/override, environment/matrix isolation, status/API explanations, and nonsemantic weight revisions preserving applicability/readiness/reset behavior. Full discovery passes every runnable check; only the native Fish/zsh completion bodies are skipped because those shells were not installed, unrelated to this task. Packaging, architecture, bundle, ownership and installed examples are checked. All 347 baseline leaves and protected files are preserved.
+<!-- /task-completion: 22.01 cycle=f3d81994ec4948f6bd4b1cc9a5149f6f da61dd7220bf836ce6d21c2e4c20036312694421e00c985445bd292921682880 -->
+

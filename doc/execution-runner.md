@@ -66,6 +66,18 @@ candidate, and source inventories. Post-run unreadable or special files leave
 the after inventory incomplete. Non-UTF8 path diagnostics are escaped so an
 unknown input does not discard an otherwise observed process outcome.
 
+Task 22.01 adds `duration_ms`, measured independently of wall-clock timestamps
+from immediately before process launch to first observed parent completion.
+The monotonic nanosecond difference is rounded down to whole milliseconds and
+repeated in the receipt with `duration_method="monotonic_ns_v1"`. It excludes
+source preparation, output publication and ledger publication. Failed,
+interrupted, timed-out and incomplete captured processes retain any measured
+duration, while no launch or unobserved completion remains unknown. Historical
+records never acquire a duration from their timestamp difference. The optional
+trusted `duration_clock` callable allows exact observations in tests while real
+timeout supervision remains independent; it is not a command or report field.
+See [gate weights](gate-weights.md) for which runs contribute to an estimate.
+
 One ticket can start one process. An identical terminal retry returns its original
 stored observation even after the private tree is removed or the qualification
 is reset/refreshed. A conflicting invocation for that ticket is refused. A

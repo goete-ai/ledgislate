@@ -122,6 +122,12 @@ surrogates that stand for undecodable bytes, with a visible `\u{XXXX}` form;
 error messages on stderr are escaped the same way. JSON output is ASCII. A
 damaged case record makes these views fail with `integrity_failure` (exit 3).
 
+Task 22.01 adds gate [weight reports](gate-weights.md) to `status`, including
+authored/measured/unknown labels, durations in milliseconds, exact captured-run
+provenance and exclusions. `--weight-environment ID` selects one reported
+environment cohort and requires exactly one `--gate`. Status and its filters
+remain read-only and do not affect readiness or gate selection.
+
 Task 08.06 adds input conveniences that never prompt:
 
 - `--message -` (on `record`, `done` and `attempt finish`) and

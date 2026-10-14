@@ -15,6 +15,8 @@ from ledgislate.domain.errors import (
     UnsupportedCapability,
 )
 from ledgislate.domain.runtime import RuntimeInfo
+from ledgislate.domain.catalogue import AuthoredWeight
+from ledgislate.domain.weights import EnvironmentWeight, ExcludedRun, GateWeight, WeightSample
 from ledgislate.services.introspection import runtime_info
 
 from .ledger import (Batch, CandidateHandle, CaseSummary, Effect, Event, EvidenceHandle,
@@ -22,7 +24,8 @@ from .ledger import (Batch, CandidateHandle, CaseSummary, Effect, Event, Evidenc
                      QualificationBinding, Readiness, Receipt, ResultSnapshot, Snapshot)
 
 __all__ = [
-    "Batch", "CandidateHandle", "CaseSummary", "Conflict", "Effect", "Event", "EvidenceHandle",
+    "AuthoredWeight", "Batch", "CandidateHandle", "CaseSummary", "Conflict", "Effect",
+    "EnvironmentWeight", "Event", "EvidenceHandle", "ExcludedRun", "GateWeight", "WeightSample",
     "GateBinding", "GateSnapshot", "IntegrityFailure", "InvalidRequest", "Ledger", "LedgislateError",
     "NotReady", "PendingRecovery", "Preview", "Qualification", "QualificationBinding", "Readiness", "Receipt",
     "ResultSnapshot",

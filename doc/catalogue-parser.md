@@ -102,10 +102,11 @@ Wrong types and explicit `null` never invoke defaults.
 
 | Object | Required fields | Optional fields and meaning |
 |---|---|---|
-| Gate | `id` matching its heading | `required`: boolean, defaults to `true`; `requires`, `after`, `consumes`: arrays of distinct gate IDs, default empty; `inputs`; `evidence`; `matrix` |
+| Gate | `id` matching its heading | `required`: boolean, defaults to `true`; `requires`, `after`, `consumes`: arrays of distinct gate IDs, default empty; `inputs`; `evidence`; `matrix`; `satisfaction`; `weight` |
 | Profile | `id`, nonblank whitespace-free `action`, `gates` array of distinct gate IDs | `requirements`: gate-ID to `required`/`optional`/`disabled` mapping; `allow_empty`: boolean, defaults to `false` |
 | Inputs | `mode`: `candidate`, `declared` or `artifact` | `sets`, `context`, `artifacts`: arrays of distinct nonblank whitespace-free strings, subject to the mode rules below |
 | Evidence | `accept`: array of distinct attachment kinds | None; kinds are `message`, `file`, `directory`, `execution` |
+| Weight | `duration_ms`: nonnegative integer milliseconds | `mode`: `fallback` (default) or `override`; always an authored estimate |
 
 Omitted `inputs` means complete candidate binding. An explicit object must name
 its mode. `declared` requires nonempty `sets`; `artifact` requires nonempty
@@ -127,6 +128,11 @@ original source bytes remain unchanged. Missing matrix means one singleton.
 The [resolution contract](profile-resolution.md) specifies expansion and IDs.
 Gates may list `satisfaction` kinds (`waiver`, `not_applicable`) their policy
 permits; see [cases](cases.md#waivers-and-not-applicable-decisions).
+An omitted `weight` means no authored estimate. Explicit zero is allowed, while
+null, booleans, strings and fractional durations reject. An authored weight
+cannot claim measured provenance or attach run IDs; see the exact precedence
+and provenance rules in [gate weights](gate-weights.md). Weight is excluded from
+the semantic gate contract and captured in the presentation policy revision.
 Action names and dependency references remain inert during parsing; task 01.03
 performs [graph mapping and validation](dependency-graphs.md) during profile
 resolution. Unsupported fields still reject.

@@ -215,6 +215,7 @@ class ExecutionRun:
     cancel_signal: int | None = None
     termination_reason: str | None = None
     cleanup: str = "not_started"
+    duration_ms: int | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.ticket, Ticket) or not isinstance(self.command, Command):
@@ -270,6 +271,20 @@ class ExecutionRun:
             _text(self.executable, "resolved executable")
         if self.process_completeness != "parent_only":
             raise InvalidRequest("a process exit does not certify completion of every descendant")
+        timing = dict(self.receipt.facts) if self.receipt is not None else {}
+        if self.duration_ms is not None:
+            if type(self.duration_ms) is not int or self.duration_ms < 0:
+                raise InvalidRequest("execution duration is a nonnegative integer in milliseconds")
+            if self.capture_policy is None or self.pid is None or self.process_ended_at is None:
+                raise InvalidRequest("a measured duration needs a captured process and observed exit")
+            if timing.get("duration_ms") != str(self.duration_ms):
+                raise InvalidRequest("measured duration must agree with its runner-issued receipt")
+            if timing.get("duration_method") != "monotonic_ns_v1":
+                raise InvalidRequest("measured duration needs its monotonic clock method")
+        elif (("duration_ms" in timing or "duration_method" in timing)
+              and timing.get("duration_ms") != "unknown"):
+            raise InvalidRequest("unknown duration requires absent historical timing or an explicit "
+                                 "unknown runner-issued receipt duration")
         if self.capture_policy is None:
             # Historical task-10.01 records remain honest and readable. They
             # cannot acquire new capture or supervision facts on decode.
@@ -385,7 +400,7 @@ def finish_execution(book, case_id: TypedID, run: ExecutionRun):
                output_capture="pending" if run.capture_policy is not None else "not_captured",
                stdout=None, stderr=None, pid=None, pgid=None, process_started_at=None,
                process_ended_at=None, signal=None, cancel_signal=None,
-               termination_reason=None, cleanup="not_started") != existing:
+               termination_reason=None, cleanup="not_started", duration_ms=None) != existing:
         raise Conflict("terminal execution does not match its original published start")
     return _with(book, replace(case, executions=tuple(
         run if row.ticket.id == run.ticket.id else row for row in case.executions)))

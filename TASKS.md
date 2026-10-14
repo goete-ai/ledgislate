@@ -2327,7 +2327,7 @@ Move Ledgislate's own qualification evidence into Ledgislate as soon as the CLI 
 
 <a id="todo-22-01"></a>
 
-- [ ] **22.01 — Record gate weights, preferably measured from Ledgislate-run executions**
+- [x] **22.01 — Record gate weights, preferably measured from Ledgislate-run executions**
 
 <!-- task: {"requires": ["10.02", "01.04"], "after": [], "priority": 100, "unit": null, "labels": ["weights"]} -->
 

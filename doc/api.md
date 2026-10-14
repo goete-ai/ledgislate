@@ -17,7 +17,7 @@ Task 09.01 adds the ledger scripting surface to `ledgislate.api.v1`.
 - Reads:
   - `cases(context=, archived=)` lists cases.
   - `qualification(id)` returns a query handle with `snapshot()`, `history()`
-    and `evidence()`.
+    and `evidence()`; task 22.01 adds `weight(gate_id, environment_id=...)`.
 - Writes:
   - `capture_message` and `capture_file` stage evidence; this is a visible
     write that returns an `EvidenceHandle`.
@@ -33,6 +33,12 @@ Every returned value is a frozen, slotted dataclass made only of immutable
 values, so nothing refers to live engine state. The handles refuse
 assignment. Reads never run project code or tests, never change the current
 selection, and never write.
+
+Each `GateSnapshot.weight` is a detached `GateWeight` report with explicitly
+measured, authored or unknown duration, the rule and explanation, contributing
+run identities and separate environment cohorts. `Qualification.weight` selects
+an exact cohort when several environments have measurements. See
+[gate weights](gate-weights.md) for precedence, units and excluded runs.
 `ledgislate.__version__` matches the distribution and CLI version.
 
 The [architecture checks](architecture-checks.md) exercise this delivered factory
