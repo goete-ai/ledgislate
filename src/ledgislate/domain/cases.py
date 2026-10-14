@@ -75,6 +75,7 @@ class Case:
     preparations: tuple = ()  # domain.preparations.Preparation values, in order
     actions: tuple = ()  # domain.action_states.ActionRecord values, in order
     executions: tuple = ()  # domain.executions.ExecutionRun values, one per ticket
+    reports: tuple = ()  # domain.reports.ReportValidation values; never selected implicitly
     # A derived observation, never persisted as a reusable admission/pass bit.
     weight_limit: WeightLimitReport | None = field(default=None, init=False,
                                                   repr=False, compare=False)
@@ -117,6 +118,25 @@ class Case:
                               if str(c.id) == item.ticket.candidate), None)
             if candidate is None or str(candidate.content_id) != item.inputs.content_id:
                 raise InvalidRequest("execution does not bind the ticket's retained candidate")
+        from .reports import ReportValidation, ticket_report_binding
+        from .report_contract import ReportPolicy
+        if (not isinstance(self.reports, tuple)
+                or any(not isinstance(item, ReportValidation) for item in self.reports)
+                or len({item.id for item in self.reports}) != len(self.reports)):
+            raise InvalidRequest("a case holds distinct structured report validations")
+        tickets = {item.id: item for item in self.tickets}
+        for item in self.reports:
+            ticket = tickets.get(item.ticket)
+            if (ticket is None or ticket.qualification != str(self.id)
+                    or item.expected_binding != ticket_report_binding(ticket)
+                    or item.policy != (ticket.report_policy or ReportPolicy())):
+                raise InvalidRequest("report validation does not belong to an issued ticket in this case")
+        reports = {item.id: item for item in self.reports}
+        for result in self.qualification.results:
+            if result.report is not None:
+                validation = reports.get(result.report.validation)
+                if validation is None or validation.proof() != result.report:
+                    raise InvalidRequest("result does not reference an exact valid report in this case")
         from .results import ResultEvidence
         from .satisfaction import Decision, PredicateFact
         for items, kind in ((self.decisions, Decision), (self.predicates, PredicateFact)):

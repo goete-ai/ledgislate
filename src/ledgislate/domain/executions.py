@@ -420,6 +420,8 @@ def claim_execution(book, case_id: TypedID, run: ExecutionRun):
         raise Conflict("execution no longer matches the original ticket and candidate")
     if run.state != "running":
         raise InvalidRequest("claiming an execution needs its running record")
+    if any(row.ticket == ticket.id for row in case.reports):
+        raise Conflict("this ticket already has an imported report; issue a new ticket for execution")
     if any(row.ticket.id == run.ticket.id for row in case.executions):
         raise Conflict("this ticket already has an execution; use its receipt or issue a new ticket")
     return _with(book, replace(case, executions=case.executions + (run,)))

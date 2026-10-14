@@ -733,3 +733,23 @@ See [environment inputs](execution-environment.md) for commands and scope.
 Affected execution, invalidation, qualification, storage, bootstrap and
 architecture regressions remain applicable. Later run/report consumers and
 release platform matrices are not implied by these focused results.
+
+## Structured report coverage checks (10.04)
+
+Run `python3 -B -m unittest discover -s tests -p 'test_execution_reports.py' -v`
+for the [structured report](execution-reports.md) contract and actual owned-import
+publication boundary. The suite constructs independent expected/discovered/
+executed fixtures, including zero cases, duplicate identities, omitted and failed
+cases, required skips, merged shards, stale tickets/candidates, corrupt manifests
+and truncated reports. Positive controls demonstrate a valid merged report can
+qualify only after explicit result recording and selection. Real subprocesses
+show that exit zero with missing cases cannot clear the gate, and that failed or
+source-drifting execution cannot be hidden by an imported passing report.
+
+Run the `test_execution_*.py` family and affected catalogue, policy, qualification,
+readiness, storage, retention and codec regressions when these shared contracts
+change. Validate import-layer dependencies and document links with
+`python3 -B tools/check_architecture.py --root .`. Report tests use synthetic
+matrix names to exercise coverage logic; those names do not stand in for actual
+platform runs. The later public execution workflow and sequence gate retain
+their own implementation and integration obligations.

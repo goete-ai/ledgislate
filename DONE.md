@@ -5242,3 +5242,18 @@ Acceptance (task definition): met.
 Complete task-10.03 implementation at exact payload 703b19ebf829c4361ac76e1dafe77d48418d5f1728d443d3e65d76cf7f0a59e5. Canonical declaration/observation separation, pre-persistence redaction/explicit launch whitelist, unknown dimensions, original-ticket manifests and shared full/indexed/cached projection/publication/refresh paths satisfy the selected scope. 28 task cases pass, and 998 cases pass in 79 affected modules, including all 131 execution and 28 task cases, without missing or skipped cases. Complete journal/case identities and unchanged inputs are independently verified. Architecture, whitespace, sdist-derived wheel bytes and offline install, 13 installed bootstrap cases, 28 installed task cases, the complete source inventory and 28 exact fresh-extraction cases are verified. Variable/toolchain/platform/runner/service/data changes invalidate environment-sensitive gates despite identical source; secret/missing facts stay unknown; drift classification remains distinct from environment equality. All failed attempts are retained and resolved by later passes. No later consumer, sequence gate or project-wide completion is claimed.
 <!-- /task-completion: 10.03 cycle=fb58ba6b943641d093bb0e971bc7b05c 1817b1b484bbe536196d1cad9861d4150784bc50eff9d2e8cdc2b3b88f0af4e4 -->
 
+<a id="todo-10-04"></a>
+## 10.04 — Validate structured reports and required test-instance coverage
+
+### Completion recorded 2026-10-14T10:25:30+00:00
+
+Canonical task: [10.04](TASKS.md#todo-10-04). Recorded at HEAD `956d793baca64b7392bf4a3bb2f8a3a25f5a5c11`.
+
+<!-- task-completion: 10.04 cycle=17b601723bea436ab60a048ae17487a2 69dff94e9ecfeda06c9c8cd812264b16af6045ab6506424850400888c22aabc3 -->
+Completion evidence for 10.04
+
+Acceptance (task definition): met.
+
+Implemented the generic version-1 test-report/plan/policy contract, original ticket/run/candidate/input binding, strict shard manifest and coverage validation, imported provenance, owned-byte validation and shared durable publication/result/readiness enforcement. All 36 new focused cases pass; the final complete 118-module regression row executes and passes all 1598 expected cases with no skips, including installed consumer checks. Independent fixtures and real subprocess controls cover zero/duplicate/missing/failing/skipped cases, required rows, merged shards, stale/wrong bindings, corrupted/truncated reports, unsupported attachments, replay and publication races. A real sdist->wheel->noneditable install verifies all 102 runtime source files. Earlier failures are preserved and resolved.
+<!-- /task-completion: 10.04 cycle=17b601723bea436ab60a048ae17487a2 69dff94e9ecfeda06c9c8cd812264b16af6045ab6506424850400888c22aabc3 -->
+

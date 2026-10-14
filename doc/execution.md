@@ -68,3 +68,11 @@ observations, ticket-bound comparisons and shared gate projection invalidation.
 See [environment and non-file inputs](execution-environment.md) for the internal
 API, exact dimension names, privacy limits, retry compatibility and independent
 workspace drift classification. Missing dimensions are never implicit matches.
+
+## Implemented structured report validation
+
+Task 10.04 adds preissued expected inventories, original-ticket-bound shard
+manifests, no-skips/complete-inventory/required-row policy and explicit durable
+report validation through the shared result path. See [structured test reports](execution-reports.md)
+for the exact version-1 format, import boundary, coverage rules and trust limits.
+A validation does not select a result or upgrade imported provenance to execution.

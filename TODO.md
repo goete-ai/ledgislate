@@ -9,26 +9,26 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 55.
+**Remaining required tasks:** 54.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 136 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 55.
+**Planned pending tasks:** 54.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [10.04](TASKS.md#todo-10-04) — Validate structured reports and required test-instance coverage (ready now).
-2. [10.05](TASKS.md#todo-10-05) — Expose captured execution workflows and explicit result selection (after earlier forecast work).
-3. [G10.1](TASKS.md#todo-g10-1) — Accept explicit execution capture and complete-check policies (after earlier forecast work).
-4. [12.01](TASKS.md#todo-12-01) — Capture the effective commit invocation and supported modes (after earlier forecast work).
-5. [12.02](TASKS.md#todo-12-02) — Wrap Git commit with durable prepare and observation (after earlier forecast work).
-6. [12.03](TASKS.md#todo-12-03) — Verify produced trees, parents and final commit metadata (after earlier forecast work).
-7. [12.04](TASKS.md#todo-12-04) — Handle amend, detached and unborn commits without losing lineage (after earlier forecast work).
-8. [12.05](TASKS.md#todo-12-05) — Qualify reset races and unsupported commit invocation paths (after earlier forecast work).
-9. [G12.1](TASKS.md#todo-g12-1) — Accept qualified commit and amend workflows (after earlier forecast work).
-10. [13.01](TASKS.md#todo-13-01) — Create branch and destination-bound integration cases (after earlier forecast work).
+1. [10.05](TASKS.md#todo-10-05) — Expose captured execution workflows and explicit result selection (ready now).
+2. [G10.1](TASKS.md#todo-g10-1) — Accept explicit execution capture and complete-check policies (after earlier forecast work).
+3. [12.01](TASKS.md#todo-12-01) — Capture the effective commit invocation and supported modes (after earlier forecast work).
+4. [12.02](TASKS.md#todo-12-02) — Wrap Git commit with durable prepare and observation (after earlier forecast work).
+5. [12.03](TASKS.md#todo-12-03) — Verify produced trees, parents and final commit metadata (after earlier forecast work).
+6. [12.04](TASKS.md#todo-12-04) — Handle amend, detached and unborn commits without losing lineage (after earlier forecast work).
+7. [12.05](TASKS.md#todo-12-05) — Qualify reset races and unsupported commit invocation paths (after earlier forecast work).
+8. [G12.1](TASKS.md#todo-g12-1) — Accept qualified commit and amend workflows (after earlier forecast work).
+9. [13.01](TASKS.md#todo-13-01) — Create branch and destination-bound integration cases (after earlier forecast work).
+10. [13.02](TASKS.md#todo-13-02) — Capture and test proposed merge results without mutating the checkout (after earlier forecast work).
 
 ## Deferrals
 
@@ -100,9 +100,8 @@ No remaining items.
 
 ### execution — Optional execution capture and structured test accounting
 
-3/6 complete.
+4/6 complete.
 
-- [10.04](TASKS.md#todo-10-04) — Validate structured reports and required test-instance coverage
 - [10.05](TASKS.md#todo-10-05) — Expose captured execution workflows and explicit result selection
 - [G10.1](TASKS.md#todo-g10-1) — Accept explicit execution capture and complete-check policies
 

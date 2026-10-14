@@ -13,6 +13,7 @@ import re
 import string
 import unicodedata
 
+from .report_contract import ReportPolicy
 from .errors import InvalidRequest
 
 
@@ -48,6 +49,11 @@ class InputContract:
 class EvidencePolicy:
     # None means unspecified. It does not authorize every evidence type.
     accept: tuple[str, ...] | None = None
+    report: ReportPolicy | None = None
+
+    def __post_init__(self) -> None:
+        if self.report is not None and not isinstance(self.report, ReportPolicy):
+            raise InvalidRequest("evidence.report must be a ReportPolicy")
 
 
 @dataclass(frozen=True, slots=True)
@@ -431,11 +437,21 @@ def _definition(kind: str, identity: str, title: str, checked: bool, metadata: d
     satisfaction = tuple(sorted(satisfaction))
     evidence = EvidencePolicy()
     if "evidence" in data:
-        value = _object(data["evidence"], frozenset({"accept"}), "evidence", source, comment.start)
+        value = _object(data["evidence"], frozenset({"accept", "report"}), "evidence", source, comment.start)
         accept = _string_list(value.get("accept"), "evidence.accept", source, comment.start)
         if any(item not in _EVIDENCE_KINDS for item in accept):
             raise _error("unknown evidence acceptance kind", source, comment.start)
-        evidence = EvidencePolicy(accept)
+        report = None
+        if "report" in value:
+            spec = _object(value["report"], frozenset({"no_skips", "complete_inventory", "required_rows"}),
+                           "evidence.report", source, comment.start)
+            rows = _string_list(spec.get("required_rows", []), "evidence.report.required_rows",
+                                source, comment.start)
+            try:
+                report = ReportPolicy(spec.get("no_skips", True), spec.get("complete_inventory", True), rows)
+            except InvalidRequest as error:
+                raise _error(str(error), source, comment.start) from None
+        evidence = EvidencePolicy(accept, report)
     return GateDefinition(**common, template_checked=checked, required=required,
                           inputs=inputs, evidence=evidence, matrix=matrix,
                           satisfaction=satisfaction, weight=weight, **edges)

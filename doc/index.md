@@ -32,6 +32,7 @@ Start with pitch, vision, glossary and architecture. Read reset, invalidation an
 - [Evidence ownership, strength and availability](evidence.md)
 - [Message, stream and file evidence capture](evidence-capture.md)
 - [Optional execution capture](execution.md)
+- [Structured test reports and completeness](execution-reports.md)
 - [Execution environment and non-file inputs](execution-environment.md)
 - [Gate weights and captured duration estimates](gate-weights.md)
 - [Policies with a maximum gate weight](weight-limits.md)

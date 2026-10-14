@@ -1457,7 +1457,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-10-04"></a>
 
-- [ ] **10.04 — Validate structured reports and required test-instance coverage**
+- [x] **10.04 — Validate structured reports and required test-instance coverage**
 
 <!-- task: {"requires": ["10.03"], "after": [], "priority": 110, "unit": null} -->
 

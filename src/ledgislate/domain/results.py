@@ -43,11 +43,12 @@ class ResultEvidence:
     result_id: str
     evidence: tuple[EvidenceRef, ...]
     origin: Origin
+    report_validation: str | None = None
 
 
 def record_result(book: CaseBook, case_id: TypedID, ticket_id: TypedID, *, result_id: str,
                   outcome: str, evidence: tuple[EvidenceRef, ...], origin: Origin,
-                  select: bool = True) -> CaseBook:
+                  select: bool = True, report_validation: str | None = None) -> CaseBook:
     """Record a ticket's outcome with its evidence and provenance.
 
     Recording the identical result again is a no-op; reusing the result ID for
@@ -61,7 +62,7 @@ def record_result(book: CaseBook, case_id: TypedID, ticket_id: TypedID, *, resul
     ticket = next((t for t in case.tickets if t.id == ticket_id), None)
     if ticket is None:
         raise InvalidRequest(f"unknown ticket for this case: {ticket_id}")
-    row = ResultEvidence(result_id, evidence, origin)
+    row = ResultEvidence(result_id, evidence, origin, report_validation)
     existing = next((r for r in case.qualification.results if r.id == result_id), None)
     if existing is not None:
         same = (existing.gate_id, existing.epoch, existing.outcome) == (
@@ -69,6 +70,20 @@ def record_result(book: CaseBook, case_id: TypedID, ticket_id: TypedID, *, resul
         if same:
             return book
         raise Conflict(f"result {result_id} is already recorded differently")
+    proof = None
+    if report_validation is not None:
+        validation = next((r for r in case.reports if r.id == report_validation), None)
+        if validation is None or validation.ticket != ticket_id:
+            raise InvalidRequest("the structured report validation belongs to another or unknown ticket")
+        if validation.origin != origin:
+            raise InvalidRequest("a report result must preserve its imported provenance")
+        if not any(e.capture == validation.capture and e.kind == "file"
+                   and e.availability == "owned_original" for e in evidence):
+            raise InvalidRequest("the validated original report must be attached as owned evidence")
+        if outcome == "passed":
+            proof = validation.proof()
+    if outcome == "passed" and ticket.report_policy is not None and proof is None:
+        raise InvalidRequest("a completeness gate requires a valid structured report")
     unusable = [e for e in evidence if e.availability not in USABLE]
     if outcome == "passed":
         if unusable:
@@ -97,7 +112,7 @@ def record_result(book: CaseBook, case_id: TypedID, ticket_id: TypedID, *, resul
                 raise InvalidRequest("no admissible evidence for this pass: "
                                      + ("; ".join(reasons) or "no report was attached"))
     updated = record_ticket_result(book, case_id, ticket_id, result_id=result_id,
-                                   outcome=outcome, origin=origin.kind, select=select)
+                                   outcome=outcome, origin=origin.kind, select=select, report=proof)
     case = updated.get(case_id)
     return _with(updated, replace(case, evidence=case.evidence + (row,)))
 

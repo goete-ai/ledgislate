@@ -37,6 +37,7 @@ def _encode_case(case: Case, selected_in: tuple[str, ...]) -> bytes:
                            "preparations": encode(case.preparations),
                            "actions": encode(case.actions),
                            "executions": encode(case.executions),
+                           "reports": encode(case.reports),
                            "qualification": encode(case.qualification)})
 
 
@@ -59,7 +60,9 @@ def _execution_references(case: Case, before: Case | None) -> tuple[RecordRef, .
     # A newly attached capture still needs an available object when its bytes
     # happen to deduplicate with an earlier stream. Only unchanged historical
     # capture/object pairs may rely on their earlier publication reference.
-    identities = sorted({identity for _, identity in captures(case) - captures(before)})
+    prior_reports = set() if before is None else {(r.capture, r.object_id) for r in before.reports}
+    new_reports = {(r.capture, r.object_id) for r in case.reports} - prior_reports
+    identities = sorted({identity for _, identity in (captures(case) - captures(before)) | new_reports})
     return tuple(RecordRef("object", identity, parse_digest(identity))
                  for identity in identities)
 
@@ -103,7 +106,8 @@ def _decode_cases(projections) -> CaseBook:
                     tuple(tuple(r) for r in value.get("reset_requests", [])),
                     decode(value.get("preparations", [])),
                     decode(value.get("actions", [])),
-                    decode(value.get("executions", [])))
+                    decode(value.get("executions", [])),
+                    decode(value.get("reports", [])))
         if str(case.id) != qualification:
             raise IntegrityFailure("a case projection is stored under another case's ID")
         cases.append(case)

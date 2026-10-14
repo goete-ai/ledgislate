@@ -96,6 +96,11 @@ class FileLedger:
                        capture_policy=capture_policy, cancel=cancel,
                        duration_clock=duration_clock, environment=environment)
 
+    def validate_report(self, root, case_id, ticket_id, capture_id, *, operation, origin):
+        """Validate an owned imported file against its originally issued test plan."""
+        from ledgislate.execution.reports import validate_import
+        return validate_import(root, case_id, ticket_id, capture_id, operation=operation, origin=origin)
+
     def context(self, root, path, *, index=None):
         from ledgislate.adapters.git.discovery import discover
         from ledgislate.domain.cases import context_name

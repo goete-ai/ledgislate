@@ -11,6 +11,7 @@ from .errors import Conflict, InvalidRequest, NotReady
 from .graphs import Edge, Graph, GraphAnalysis, analyze_graph
 from .policy import PolicyRefresh, PolicySnapshot
 from .population import ProfilePopulation
+from .report_contract import ReportProof
 
 
 def _text(value: object, label: str) -> None:
@@ -107,6 +108,7 @@ class Result:
     contract: str = "v1"
     origin: str = "assertion"
     consumed: tuple[Selection, ...] = ()
+    report: ReportProof | None = None
 
     def __post_init__(self) -> None:
         for label in ("id", "gate_id", "candidate_id", "contract", "origin"):
@@ -116,6 +118,13 @@ class Result:
             raise InvalidRequest("unknown recorded outcome")
         if not isinstance(self.projection, Projection):
             raise InvalidRequest("result projection must be a Projection")
+        if self.report is not None:
+            if not isinstance(self.report, ReportProof):
+                raise InvalidRequest("a result report must be an admitted ReportProof")
+            binding = self.report.binding
+            if (binding.gate, binding.candidate, binding.epoch, binding.contract) != (
+                    self.gate_id, self.candidate_id, self.epoch, self.contract):
+                raise InvalidRequest("result contradicts its structured report binding")
         _tuple(self.consumed, Selection, "consumed selections")
         if len({s.gate_id for s in self.consumed}) != len(self.consumed):
             raise InvalidRequest("duplicate consumed gate")
@@ -398,6 +407,18 @@ def evaluate(qualification: Qualification) -> Evaluation:
                 applicability = "stale"
                 reasons.append("consumed_result_changed")
         ready = applicability == "current" and outcome == "passed"
+        report_policy = next((item.evidence.report for item in qualification.policy.gates
+                              if item.instance_id == name), None) if qualification.policy else None
+        if outcome == "passed" and report_policy is not None and (
+                result.report is None or result.report.policy_digest != report_policy.digest
+                or result.report.binding.qualification != qualification.id):
+            ready = False
+            # Every readiness consumer treats only a current pass as evidence.
+            # Preserve stale/reset/unavailable classifications, but do not leave
+            # an unvalidated completeness claim looking like a current pass.
+            if applicability == "current":
+                applicability = "unknown"
+            reasons.append("structured_report_required")
         if outcome not in (None, "passed"):
             reasons.append(f"outcome:{outcome}")
         readiness_blockers = []

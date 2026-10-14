@@ -105,7 +105,8 @@ Wrong types and explicit `null` never invoke defaults.
 | Gate | `id` matching its heading | `required`: boolean, defaults to `true`; `requires`, `after`, `consumes`: arrays of distinct gate IDs, default empty; `inputs`; `evidence`; `matrix`; `satisfaction`; `weight` |
 | Profile | `id`, nonblank whitespace-free `action`, `gates` array of distinct gate IDs | `requirements`: gate-ID to `required`/`optional`/`disabled` mapping; `allow_empty`: boolean, defaults to `false` |
 | Inputs | `mode`: `candidate`, `declared` or `artifact` | `sets`, `context`, `artifacts`: arrays of distinct nonblank whitespace-free strings, subject to the mode rules below |
-| Evidence | `accept`: array of distinct attachment kinds | None; kinds are `message`, `file`, `directory`, `execution` |
+| Evidence | `accept`: array of distinct attachment kinds | `report`: completeness policy; kinds are `message`, `file`, `directory`, `execution` |
+| Report policy | None | `no_skips`: boolean, default `true`; `complete_inventory`: boolean, default `true`; `required_rows`: distinct nonblank row strings, default empty |
 | Weight | `duration_ms`: nonnegative integer milliseconds | `mode`: `fallback` (default) or `override`; always an authored estimate |
 
 Omitted `inputs` means complete candidate binding. An explicit object must name
@@ -117,6 +118,9 @@ empty arrays and does not resolve any of these names against configuration.
 
 Omitted `evidence` remains unspecified, represented by `accept=None`; it does not
 authorize every evidence kind. Explicit empty acceptance arrays remain empty.
+Optional evidence `report` opts into [structured test completeness](execution-reports.md).
+Absent report policy preserves ordinary evidence semantics; its presence and all
+three field values are semantic gate-contract inputs.
 Profile gate arrays may be empty syntactically, but only an explicit
 `allow_empty=true` permits an empty resolved active population to be ready.
 The profile resolver enforces membership and requirement dispositions; syntax

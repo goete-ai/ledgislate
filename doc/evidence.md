@@ -78,3 +78,12 @@ task 04.05 implements [provenance classes and admission](provenance.md).
 
 See [retention](retention.md), [execution](execution.md),
 [security](security.md) and [storage/recovery](storage-and-recovery.md).
+
+## Structured report imports
+
+[Structured test reports](execution-reports.md) retain their exact owned bytes,
+original run/ticket/candidate claims, and validation assessment separately from a
+result. Unsupported formats remain ordinary attachable evidence. A completeness
+gate requires a valid ticket-bound report proof, not a filename, a successful
+process exit or an import's unverified declaration of success. The shared
+publication references unselected validations' original objects for retention.

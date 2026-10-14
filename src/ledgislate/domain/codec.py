@@ -24,6 +24,9 @@ from .population import ProfileInstance, ProfilePopulation
 from .preparations import Preparation
 from .provenance import ExecutionReceipt, Origin, issue_execution_receipt
 from .results import EvidenceRef, ResultEvidence
+from .report_contract import (ReportBinding, ReportCheck, ReportPlan, ReportPolicy, ReportProof,
+                              ReportShard, ShardPlan, TestInstance, TestOutcome)
+from .reports import ReportValidation
 from .satisfaction import Decision, PredicateFact
 from .tickets import Ticket
 from .weight_limits import WeightLimitEntry, WeightLimitReport
@@ -37,7 +40,9 @@ _TYPES = {cls.__name__: cls for cls in (
     ExecutionReceipt, Decision, PredicateFact, ActionIntent, Preparation,
     ActionRecord, ResultDescriptor, CapturePolicy, Command, ExecutionInputs, ExecutionRun,
     OutputCapture, EnvironmentComparison, EnvironmentDeclarations, EnvironmentFact,
-    EnvironmentSnapshot, WeightLimitEntry, WeightLimitReport)}
+    EnvironmentSnapshot, WeightLimitEntry, WeightLimitReport, ReportBinding, ReportCheck,
+    ReportPlan, ReportPolicy, ReportProof, ReportShard, ShardPlan, TestInstance, TestOutcome,
+    ReportValidation)}
 
 
 def encode(value: object) -> object:
