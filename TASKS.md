@@ -1589,7 +1589,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-12-01"></a>
 
-- [ ] **12.01 — Capture the effective commit invocation and supported modes**
+- [x] **12.01 — Capture the effective commit invocation and supported modes**
 
 <!-- task: {"requires": ["11.03", "03.03", "10.05"], "after": [], "priority": 130, "unit": null} -->
 

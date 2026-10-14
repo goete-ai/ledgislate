@@ -18,8 +18,9 @@ import shutil
 import subprocess
 import tempfile
 
-from ledgislate.domain.candidates import CapturedCandidate
+from ledgislate.domain.candidates import CapturedCandidate, retained_git_blobs
 from ledgislate.domain.errors import InvalidRequest, UnsupportedCapability
+from ledgislate.domain.identity import verify_bytes
 from ledgislate.storage.evidence import colliding
 from ledgislate.storage.files import StateRoot, read_regular
 
@@ -124,6 +125,20 @@ def _source(candidate: CapturedCandidate, store: StateRoot | None, repository: P
         raise UnsupportedCapability("submodule content is not available to materialize: "
                                     + ", ".join(os.fsdecode(p) for p in gitlinks))
     if candidate.kind == "git.commit":
+        if "owned_git_blobs" in dict(candidate.provenance.facts):
+            if store is None:
+                raise UnsupportedCapability("retained commit blobs need their owning state root")
+            owned = dict(retained_git_blobs(candidate))
+            data = {}
+            for entry in entries:
+                digest = owned[entry.identity]
+                path = store.path / "objects" / digest.algorithm / digest.hex
+                if not path.exists():
+                    raise UnsupportedCapability(f"retained commit blob {digest} is unavailable")
+                body = read_regular(path)
+                verify_bytes(digest, body)
+                data[entry.path] = body
+            return data
         if repository is None:
             raise InvalidRequest("a git.commit candidate is materialized from its repository")
         blobs = _git_blobs(repository, sorted({e.identity.split(":", 1)[1] for e in entries}))

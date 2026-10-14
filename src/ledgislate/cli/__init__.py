@@ -30,6 +30,7 @@ _LEDGER_HELP = """
 ledger commands (state root: --state-root or LEDGISLATE_STATE_ROOT):
   init          create a state root outside the source tree
   begin         open a case for a profile and a captured candidate
+  commit-modes  list supported commit argv modes and precise refusals
   select        make a case current in its repository or context
   cases         list cases, or the cases of one context
   attempt       start a ticketed attempt, or finish one with an outcome
@@ -59,6 +60,11 @@ ledger commands (state root: --state-root or LEDGISLATE_STATE_ROOT):
   stage         capture and pin evidence now for later requests
   policy refresh  preview (--dry-run) or apply a catalogue revision to an open case
   completion    print a bash, zsh or fish completion script (reads no state)
+
+Commit capture: begin/refresh accept --commit-args '["--all","-m","message"]'.
+Arguments are exact argv after git commit, relative to --repository; --index
+names an explicit alternate index. Omitted argv on refresh/action preparation
+preserves a captured invocation. No Git commit wrapper is implied.
 
 Text from standard input: '--message -', 'rules test --cases -' or
 'apply --request -' (one '-' per command; never a terminal). '--edit' opens

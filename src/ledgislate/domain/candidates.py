@@ -176,3 +176,26 @@ class CapturedCandidate:
         """The facts the shared evaluator needs; incompleteness is preserved."""
         return Candidate(str(self.id), str(self.content_id), self.inventory.complete,
                          self.inventory.unknown)
+
+
+def retained_git_blobs(candidate: CapturedCandidate) -> tuple[tuple[str, ObjectID], ...]:
+    """Validate owned raw-byte mappings for an invocation's Git blob identities.
+
+    Raw evidence digests and Git blob digests are different namespaces. The
+    mapping is retained with the immutable candidate and referenced by ordinary
+    generation publication; consumers still verify both hashes of actual bytes.
+    """
+    import json
+    from .identity import parse_digest
+    text = dict(candidate.provenance.facts).get("owned_git_blobs")
+    if text is None:
+        return ()
+    try:
+        value = json.loads(text)
+        expected = {e.identity for e in candidate.inventory.entries
+                    if e.type in ("file", "symlink")}
+        if candidate.kind != "git.commit" or not isinstance(value, dict) or set(value) != expected:
+            raise ValueError("mapping does not cover exactly the captured blobs")
+        return tuple((key, parse_digest(value[key])) for key in sorted(value))
+    except (ValueError, TypeError, InvalidRequest) as error:
+        raise InvalidRequest(f"invalid retained Git blob mapping: {error}") from None

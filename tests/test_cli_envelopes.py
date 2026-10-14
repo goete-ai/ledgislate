@@ -28,7 +28,7 @@ ENVELOPE = {"schema", "command", "ok", "outcome", "result", "error", "publicatio
 # Every public ledger command identifier, as scripts name them.
 COMMAND_IDS = ("init", "begin", "select", "cases", "attempt.start", "attempt.finish",
                "run", "attempt.show", "result.evaluate", "result.select", "import-report", "record",
-               "done", "check", "refresh", "reset", "impact", "rules.test", "status",
+               "done", "check", "refresh", "reset", "impact", "rules.test", "status", "commit-modes",
                "history", "evidence", "action.uses", "completion",
                "request.resolve", "apply", "stage", "policy.refresh")
 MUTATIONS = {"begin", "select", "attempt.start", "attempt.finish", "record", "done",
@@ -86,6 +86,7 @@ class Envelopes(RecordingFixture):
         invocations = {
             "init": ("init",),
             "cases": ("cases",),
+            "commit-modes": ("commit-modes",),
             "select": ("select", *here, "--qualification", self.case, "--request-id", "sel"),
             "attempt.start": ("attempt", "start", *here, "--gate", "test/unit",
                               "--request-id", "as"),

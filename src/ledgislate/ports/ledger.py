@@ -59,8 +59,12 @@ class Ledger(Protocol):
         """Read the original published case book for a legacy request receipt."""
 
     def capture(self, root: object, kind: str, candidate: TypedID, path: str, *,
-                index: str | None = None, include: tuple[str, ...] = ()) -> CapturedCandidate:
+                index: str | None = None, include: tuple[str, ...] = (), commit_args: tuple[str, ...] | None = None,
+                retain: bool = True) -> CapturedCandidate:
         """Capture a candidate: staged commit, workspace or file set."""
+
+    def commit_modes(self) -> dict:
+        """Static commit invocation capabilities, without repository discovery."""
 
     def context(self, root: object, path: str, *, index: str | None = None) -> str:
         """Register the repository and worktree at `path` and return its case context."""

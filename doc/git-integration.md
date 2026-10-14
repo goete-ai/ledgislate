@@ -1,6 +1,9 @@
 # Git integration contracts
 
-This document is a proposed adapter design. Git behavior summaries are grounded
+This document describes integration contracts, including future members.
+Task 12.01 implements [effective commit invocation capture](commit-invocations.md)
+through explicit CLI arguments and the shared publication boundary; later wrapper,
+amendment and final-metadata capabilities are not implied. Git behavior summaries are grounded
 in the official references listed in [sources](sources.md); capability support must
 still be tested against the actual executable used by each release.
 

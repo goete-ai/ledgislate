@@ -74,7 +74,19 @@ class FileLedger:
         from ledgislate.storage.cases import load_request_cases
         return load_request_cases(root, operation, request)
 
-    def capture(self, root, kind, candidate, path, *, index=None, include=()):
+    def capture(self, root, kind, candidate, path, *, index=None, include=(),
+                commit_args=None, retain=True):
+        if commit_args is not None:
+            from ledgislate.adapters.git.invocation import capture_invocation
+            from ledgislate.domain.errors import Conflict, InvalidRequest
+            if kind != "git.commit":
+                raise InvalidRequest("commit argv applies only to git.commit candidates")
+            first = capture_invocation(candidate, path, commit_args, index_file=index)
+            second = capture_invocation(candidate, path, commit_args, index_file=index,
+                                        store=root if retain else None)
+            if (first.content_id, first.context) != (second.content_id, second.context):
+                raise Conflict("effective commit inputs changed during capture; capture again")
+            return second
         if kind == "git.commit":
             from ledgislate.adapters.git.staged import capture_staged
             return capture_staged(candidate, path, index_file=index)
@@ -83,6 +95,10 @@ class FileLedger:
             return capture_workspace(candidate, path, untracked=True, store=root)
         from ledgislate.adapters.files.workspace import capture_fileset
         return capture_fileset(candidate, path, tuple(include), store=root)
+
+    def commit_modes(self):
+        from ledgislate.adapters.git.invocation import capabilities
+        return capabilities()
 
     def run_candidate(self, root, case_id, ticket_id, command, *, destination=None,
                       workspace=None, require_immutable=True, capture_policy=None,

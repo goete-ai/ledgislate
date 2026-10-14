@@ -24,8 +24,9 @@ from ledgislate.domain.errors import (IntegrityFailure, InvalidRequest, Ledgisla
 from ledgislate.domain.identity import TypedID, canonical_json, parse_id
 from ledgislate.services.invalidation import gate_projections
 from ledgislate.services.policy import capture_policy, create_qualification
+from ledgislate.services import commit_capture
 
-COMMANDS = ("init", "begin", "select", "cases", "run", "import-report", "result")
+COMMANDS = ("init", "begin", "select", "cases", "run", "import-report", "result", "commit-modes")
 ENVIRONMENT = "LEDGISLATE_STATE_ROOT"
 
 
@@ -126,6 +127,10 @@ def context_of(args, ledger, root) -> str:
 
 def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     """Run one ledger command; returns (result, exit status)."""
+    if command == "commit-modes":
+        parser = _parser(command)
+        parser.parse_args(argv)
+        return ledger.commit_modes(), 0
     if command == "completion":  # Metadata only: no state root, ledger or repository.
         from .completion import script
         parser = _Parser(prog="ledgislate completion", add_help=False, allow_abbrev=False,
@@ -203,6 +208,7 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     parser.add_argument("--qualification")
     parser.add_argument("--no-select", action="store_true")
     parser.add_argument("--successor-of")
+    parser.add_argument("--commit-args")
     _environment_options(parser)
     args = parser.parse_args(argv)
     root = ledger.admit_root(state_root(args.state_root))
@@ -219,13 +225,15 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
                else TypedID("qualification", operation_for("case:" + request).value))
     candidate_id = TypedID("candidate", operation_for("candidate:" + request).value)
     if args.context is not None:
+        if args.commit_args is not None:
+            raise InvalidRequest("--commit-args needs a Git repository")
         if not args.path or not args.include:
             raise InvalidRequest("a non-Git case captures --path DIR with --include relative paths")
         candidate = ledger.capture(root, "fileset", candidate_id, args.path,
                                    include=tuple(args.include))
     else:
-        candidate = ledger.capture(root, "git.commit", candidate_id, args.repository,
-                                   index=args.index)
+        candidate = commit_capture.capture(ledger, root, candidate_id, args.repository,
+                                           index=args.index, document=args.commit_args)
     active = tuple(i.id for i in snapshot.population.instances if i.requirement != "disabled")
     empty = Qualification(str(case_id), candidate.admitted(), "unfrozen",
                           tuple(Gate(name, 0, Projection(complete=False)) for name in active))
@@ -242,7 +250,8 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         opened = open_case(book, qualification, context, case_id=case_id,
                            select=not args.no_select, origin=origin)
         case = replace(opened.get(case_id), candidates=(candidate,))
-        rows = dict(gate_projections(case, candidate, policy, environment=environment))
+        rows = dict(gate_projections(case, candidate, policy, context=candidate.context,
+                                     environment=environment))
         case = replace(case, qualification=replace(case.qualification, gates=tuple(
             replace(g, projection=rows[g.id]) for g in case.qualification.gates)))
         return CaseBook(tuple(case if c.id == case_id else c for c in opened.cases),
@@ -251,7 +260,7 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     book = ledger.transact(root, operation_for(request), canonical_json(
         {"begin": str(case_id), "profile": args.profile, "context": context,
          "candidate": str(candidate.content_id), "successor_of": args.successor_of,
-         **_environment_fields(environment)}), change)
+         **commit_capture.request_fields(candidate), **_environment_fields(environment)}), change)
     case = book.get(case_id)
     return {"qualification": str(case_id), "context": context, "profile": args.profile,
             "policy": case.qualification.policy_id, "candidate": str(candidate.id),
@@ -405,6 +414,7 @@ def run_recording(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     if command in ("attempt start", "attempt finish", "record", "done", "refresh"):
         parser.add_argument("--request-id")
     if command == "refresh":
+        parser.add_argument("--commit-args")
         _environment_options(parser)
         parser.add_argument("--path")
         parser.add_argument("--include", action="append", default=[])
@@ -433,6 +443,8 @@ def run_recording(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         kind = case.candidates[-1].kind if case.candidates else "git.commit"
         candidate_id = TypedID("candidate", operation_for("candidate:" + request).value)
         if kind == "fileset":
+            if args.commit_args is not None:
+                raise InvalidRequest("--commit-args applies only to Git commit cases")
             if not args.path or not args.include:
                 raise InvalidRequest("refreshing a file-set case needs --path and --include")
             candidate = ledger.capture(root, "fileset", candidate_id, args.path,
@@ -440,16 +452,21 @@ def run_recording(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         else:
             if args.repository is None:
                 raise InvalidRequest("refreshing a repository case needs --repository")
-            candidate = ledger.capture(root, kind, candidate_id, args.repository,
-                                       index=args.index)
+            if kind == "git.commit":
+                candidate = commit_capture.capture(ledger, root, candidate_id, args.repository,
+                    index=args.index, document=args.commit_args, previous=case.candidates[-1])
+            else:
+                if args.commit_args is not None:
+                    raise InvalidRequest("--commit-args applies only to Git commit cases")
+                candidate = ledger.capture(root, kind, candidate_id, args.repository, index=args.index)
         policy = input_policy(ledger, root)
         book = ledger.transact(root, operation, canonical_json(
             {"refresh": str(case_id), "candidate": str(candidate.content_id),
-             **_environment_fields(environment)}),
+             **commit_capture.request_fields(candidate), **_environment_fields(environment)}),
             lambda current: refresh_with_policy(
                 current, case_id, candidate, policy,
                 expected_revision=current.get(case_id).qualification.revision,
-                environment=environment))
+                context=candidate.context, environment=environment))
         q = book.get(case_id).qualification
         return {"qualification": str(case_id), "candidate": str(book.get(case_id).candidates[-1].id),
                 "unknown_inputs": list(q.candidate.unknown_inputs), "request_id": request,
@@ -594,7 +611,12 @@ def run_analysis(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         else:
             if args.repository is None:
                 raise InvalidRequest("impact on a repository case needs --repository")
-            observed = ledger.capture(root, kind, observed_id, args.repository, index=args.index)
+            if kind == "git.commit":
+                observed = commit_capture.capture(ledger, root, observed_id, args.repository,
+                    index=args.index, previous=case.candidates[-1] if case.candidates else None,
+                    retain=False)
+            else:
+                observed = ledger.capture(root, kind, observed_id, args.repository, index=args.index)
         rows = explain(book, case_id, observed, input_policy(ledger, root))
         return {"qualification": str(case_id), "recorded": False,
                 "gates": [{"gate": r.gate, "decision": r.decision, "explanation": r.text(),
@@ -875,8 +897,8 @@ def _options(args) -> dict:
             for name in ("repository", "index", "path", "include", "destination", "artifact")}
 
 
-def _capture_current(args, ledger, root, case, request: str):
-    """Capture the case's current candidate: staged commit or file set."""
+def _capture_current(args, ledger, root, case, request: str, *, retain=True):
+    """Recapture the selected invocation, legacy staged commit, or file set."""
     kind = case.candidates[-1].kind if case.candidates else "git.commit"
     candidate_id = TypedID("candidate", operation_for("candidate:" + request).value)
     if kind == "fileset":
@@ -886,6 +908,10 @@ def _capture_current(args, ledger, root, case, request: str):
                               include=tuple(args.include))
     if args.repository is None:
         raise InvalidRequest("a repository case is observed with --repository")
+    if kind == "git.commit":
+        return commit_capture.capture(ledger, root, candidate_id, args.repository,
+            index=args.index, previous=case.candidates[-1] if case.candidates else None,
+            retain=retain)
     return ledger.capture(root, kind, candidate_id, args.repository, index=args.index)
 
 
@@ -928,7 +954,8 @@ def run_preparation(sub: str, argv: list[str], ledger) -> tuple[dict, int]:
 
     if sub == "verify":
         preparation = find(case, args.action)
-        observed = _capture_current(args, ledger, root, case, ledger.new_id("operation").value)
+        observed = _capture_current(args, ledger, root, case, ledger.new_id("operation").value,
+                                    retain=False)
         adapter = ledger.action_adapter(preparation.intent.kind)
         external = adapter.current_state(preparation.intent, observed, _options(args))
         found = problems(case, preparation, now=ledger.now(),
@@ -965,9 +992,11 @@ def run_preparation(sub: str, argv: list[str], ledger) -> tuple[dict, int]:
 
     def change(current):
         c = current.get(case_id)
-        if str(observed.content_id) != c.qualification.candidate.content_id:
+        if (str(observed.content_id) != c.qualification.candidate.content_id
+                or (c.candidates and observed.context != c.candidates[-1].context)):
             current = refresh_with_policy(current, case_id, observed, policy,
-                                          expected_revision=c.qualification.revision)
+                                          expected_revision=c.qualification.revision,
+                                          context=observed.context)
             c = current.get(case_id)
         descriptor = ActionDescriptor(kind, c.qualification.candidate.id,
                                       expected_external_state=external,
@@ -980,7 +1009,8 @@ def run_preparation(sub: str, argv: list[str], ledger) -> tuple[dict, int]:
     try:
         book = ledger.transact(root, operation_for(request), canonical_json(
             {"prepare": str(case_id), "action": args.action, "kind": kind, "ttl": args.ttl,
-             "candidate": str(observed.content_id), "external": [list(p) for p in external]}),
+             "candidate": str(observed.content_id), "external": [list(p) for p in external],
+             **commit_capture.request_fields(observed)}),
             change)
     except LedgislateError:
         if token is not None:

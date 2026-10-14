@@ -7,6 +7,7 @@ case book from one generation.
 """
 
 from ledgislate.domain.cases import Case, CaseBook
+from ledgislate.domain.candidates import retained_git_blobs
 from ledgislate.domain.codec import decode, encode
 from ledgislate.domain.errors import IntegrityFailure, InvalidRequest
 from ledgislate.domain.identity import (TypedID, canonical_json, digest_bytes, parse_canonical,
@@ -64,7 +65,12 @@ def _execution_references(case: Case, before: Case | None) -> tuple[RecordRef, .
     # capture/object pairs may rely on their earlier publication reference.
     prior_reports = set() if before is None else {(r.capture, r.object_id) for r in before.reports}
     new_reports = {(r.capture, r.object_id) for r in case.reports} - prior_reports
-    identities = sorted({identity for _, identity in (captures(case) - captures(before)) | new_reports})
+    prior_candidates = set() if before is None else {c.id for c in before.candidates}
+    candidate_objects = {str(digest) for candidate in case.candidates
+                         if candidate.id not in prior_candidates
+                         for _, digest in retained_git_blobs(candidate)}
+    identities = sorted({identity for _, identity in (captures(case) - captures(before)) | new_reports}
+                        | candidate_objects)
     return tuple(RecordRef("object", identity, parse_digest(identity))
                  for identity in identities)
 

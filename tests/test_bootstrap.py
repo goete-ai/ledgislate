@@ -23,7 +23,7 @@ SOURCE = os.environ.get("LEDGISLATE_TEST_SOURCE", str(ROOT / "src"))
 CAPABILITIES = ["help", "version", "capabilities"]
 # The installed entry points add the ledger commands through the composition root.
 LEDGER_COMMANDS = ["init", "begin", "select", "cases", "run", "import-report", "result",
-                   "attempt", "record", "done", "check",
+                   "commit-modes", "attempt", "record", "done", "check",
                    "refresh", "reset", "impact", "rules", "status", "history",
                    "evidence", "action", "completion", "apply", "request",
                    "stage", "policy"]

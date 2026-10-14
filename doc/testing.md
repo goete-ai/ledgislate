@@ -801,3 +801,18 @@ footers and changed inputs. An installed wheel is built from an extracted sdist,
 not directly from the checkout. The gate's report and nested reports retain actual
 commands, inputs, outcomes and limitations; the command alone is not acceptance
 evidence. Later release/platform obligations remain separate.
+
+## Effective commit invocation checks (12.01)
+
+Run `test_candidate_invocation.py` and `test_action_invocation.py` via unittest
+discovery. The [invocation contract](commit-invocations.md) lists native Git
+oracles, partial staging, path/mode/index coverage, read-only sentinels, race
+refusals and actual hook mismatch checks. Repeat with
+`python3 -B tools/run_commit_invocation_checks.py --output-dir /absolute/new/output`
+for isolated source and installed checks built from the real sdist. Test IDs,
+exact commands, failures, skips and runtime identities are retained in its report.
+Affected candidate, action, CLI, execution/materialization, storage/publication,
+invalidation, domain, API, bootstrap and architecture checks remain applicable.
+Run permission-denial regressions as a non-root user with accessible tool paths;
+root privileges are not proof that unreadable-input handling works. This selected
+member does not close the later commit sequence or infer platform results.

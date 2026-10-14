@@ -5289,3 +5289,18 @@ G10.1 implementation and all runnable verification are delivered. 10.01–10.05 
 Not verified here: test_cli_input.Completion.test_fish and test_zsh, and so a fully unskipped aggregate, because Fish and zsh were not installed in the verification environment. There is no unmet implementation criterion; run those two tests where the shells are available. No later platform/release gate or whole-project completion is inferred.
 <!-- /task-completion: G10.1 cycle=0bebe9bc11a845baa5ecbe8308a1aa43 54ecb9ff0f3352fd678be9b201c8fcd7a5083bb0de58cd0cdc5871c7054be34d -->
 
+<a id="todo-12-01"></a>
+## 12.01 — Capture the effective commit invocation and supported modes
+
+### Completion recorded 2026-10-14T22:54:34+00:00
+
+Canonical task: [12.01](TASKS.md#todo-12-01). Recorded at HEAD `f8dce78dea50704780a2315ec98f1d543bd9d10c`.
+
+<!-- task-completion: 12.01 cycle=e5ee996ccd464436bc9836b11b998787 e568c5a1e984a546981349d9261805762274c25e3e83f72e25578319b5eb94c8 -->
+Completion evidence for 12.01
+
+Acceptance (task definition): met.
+
+Complete 12.01 implementation on payload 53f8324f7a2e31b7eebf7ec10e112e2a0e0278e00a45f014bdae23f4a01c3b3f. All 18 real-Git candidate and 11 public-action/CLI cases pass: staged, --all, positional paths, --only, --include and explicit alternate indexes; native tree/parent/inventory equivalence, partial staging, pathspec magic/quoting, executable modes/symlinks, supported/refused contexts, read-only source/index sentinels, exact invocation binding, retained blobs and atomic publication, recapture races, and actual hook mutation mismatch/no clearance consumption. All 29 cases are independently discovered and executed in source and in an offline sdist-built installed wheel, validating runtime identities and console import origins, with no focused skips. The affected candidate/action/CLI/execution/storage/domain/invalidation/qualification/reset/API/bootstrap and architecture regressions pass. An interrupted CLI run is resolved by its successful rerun. Optional zsh/fish completion bodies were not run because those shells were not installed; no selected implementation criterion remains unmet or unverified. Later wrapper/amend/final-metadata/sequence-gate/platform/whole-project completion is not claimed.
+<!-- /task-completion: 12.01 cycle=e5ee996ccd464436bc9836b11b998787 e568c5a1e984a546981349d9261805762274c25e3e83f72e25578319b5eb94c8 -->
+

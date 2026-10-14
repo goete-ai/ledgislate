@@ -3,7 +3,9 @@
 Task 03.03 adds `adapters.git.staged`: `capture_staged(candidate_id, path,
 index_file=None)` and the `StagedCommitAdapter` for the `git.commit` kind. It
 captures what `git commit` with no pathspec would commit from the selected
-index. Other commit invocation modes (`-a`, pathspecs, `--only`) are 12.01.
+index. Task 12.01 adds an explicit [invocation adapter](commit-invocations.md) for
+`--all`, pathspecs, `--only`, `--include` and alternate-index selection. The
+legacy staged adapter described here retains its original contract.
 
 ## What is captured
 

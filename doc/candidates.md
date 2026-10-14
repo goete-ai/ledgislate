@@ -83,3 +83,13 @@ implements [candidate refresh within a case](cases.md#candidate-refresh). Task
 
 See [Git integration](git-integration.md), [execution](execution.md),
 [invalidation](invalidation.md) and [sources](sources.md).
+
+## Effective Git commit invocation (12.01)
+
+The [invocation adapter](commit-invocations.md) captures supported native staged,
+all, path-only, only and include selection, including explicit alternate indexes.
+It records exact argv and effective tree/parent context. Durable capture retains
+new worktree blobs in the shared object store and verifies them on materialization;
+source deletion cannot silently replace qualified inputs with live contents.
+The legacy staged adapter remains the default unless invocation arguments are
+explicitly supplied. Unsupported selection is refused, never approximated.

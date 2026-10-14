@@ -25,7 +25,10 @@ class GitCommitAction:
 
     def expected_state(self, candidate, options):
         head = discover(_repository(options), index_file=options.get("index")).head
-        return (("head", head.commit or "none"), ("ref", head.ref or "detached"))
+        facts = (("head", head.commit or "none"), ("ref", head.ref or "detached"))
+        if candidate.provenance.adapter == "git.invocation":
+            facts += candidate.context
+        return tuple(sorted(facts))
 
     def current_state(self, intent, candidate, options):
         return self.expected_state(candidate, options)

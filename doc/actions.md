@@ -265,3 +265,12 @@ Writing the destination before the action makes `action verify` report
 `external_state_changed`. No hosted release integration is included.
 `tests/action_conformance.py` is the conformance harness every adapter must
 pass; it runs for both adapters.
+
+## Invocation-aware Git inputs (12.01)
+
+[Effective invocation capture](commit-invocations.md) supplies the existing
+preparation and object-verification operations with a native tree, parents, exact
+argv, directory and index. Preparation recaptures the same selection; preflight
+remains read-only. A real hook changing the produced tree yields an
+observed-unqualified receipt, not successful clearance consumption. This member
+does not add a wrapper or claim final commit metadata/amend qualification.

@@ -77,3 +77,13 @@ original bytes remain available.
 
 See [example inputs](../examples/README.md), [reset](reset.md),
 [Git integration](git-integration.md) and [retention](retention.md).
+
+## Capturing a supported commit invocation (12.01)
+
+Use the [implemented invocation workflow](commit-invocations.md) with explicit
+`begin/refresh --commit-args` JSON, absolute invocation directory and optional
+alternate index. `commit-modes --json` is metadata-only. Refresh, impact and
+action preparation/preflight preserve the selected invocation; use the returned
+qualification ID to continue an alternate-index case without selecting the
+default-index case. This captures and verifies inputs through the shared ledger,
+not an automatic replacement for the user's `git commit` command.
