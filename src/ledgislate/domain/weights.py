@@ -14,6 +14,7 @@ from .catalogue import AuthoredWeight
 from .errors import InvalidRequest
 from .executions import ExecutionRun
 from .identity import digest_value
+from .weight_limits import WeightLimitEntry, WeightLimitReport
 
 
 RULE = "median_last_5_successful_captures_v1"
@@ -204,13 +205,20 @@ def gate_weight(case: Case, gate_id: str, *, environment_id: str | None = None) 
     revision = next((gate for gate in policy.gates if gate.instance_id == gate_id), None)
     if revision is None:
         raise InvalidRequest(f"unknown gate in this case: {gate_id}")
+    return _gate_weight(revision, case.executions, environment_id=environment_id)
+
+
+def _gate_weight(revision, executions: tuple[ExecutionRun, ...], *,
+                 environment_id: str | None = None) -> GateWeight:
+    """Use a target revision, not the old contract, when checking a refresh."""
+    gate_id = revision.instance_id
     if environment_id is not None and (not isinstance(environment_id, str) or not environment_id):
         raise InvalidRequest("weight environment must be an exact reported environment ID")
 
     cohorts: dict[str, EnvironmentWeight] = {}
     eligible: dict[str, list[WeightSample]] = {}
     excluded: list[ExcludedRun] = []
-    for run in case.executions:
+    for run in executions:
         if run.ticket.gate != gate_id:
             continue
         # Domain admission and decoding guard the runner-issued receipt and its
@@ -273,3 +281,42 @@ def gate_weight(case: Case, gate_id: str, *, environment_id: str | None = None) 
     return GateWeight(source, duration, RULE, reason,
                       selected.id if selected is not None else environment_id,
                       authored, samples, environments, tuple(excluded), explanations[reason])
+
+
+def policy_weight_limit(policy, *, executions: tuple[ExecutionRun, ...] = ()) -> WeightLimitReport:
+    """Check the full required population using only admitted capture history.
+
+    No display/environment selector is accepted here: ambiguous cohorts stay
+    unknown. An authored override remains an explicit, receipted policy choice.
+    """
+    from .policy import PolicySnapshot
+    if not isinstance(policy, PolicySnapshot):
+        raise InvalidRequest("weight limits require a frozen policy snapshot")
+    policy.__post_init__()
+    if (not isinstance(executions, tuple)
+            or any(not isinstance(run, ExecutionRun) for run in executions)
+            or len({run.ticket.id for run in executions}) != len(executions)):
+        raise InvalidRequest("weight limits require distinct captured execution records")
+    for run in executions:
+        run.__post_init__()
+    # An unlimited policy has no budget checks, avoiding cost-history work on
+    # ordinary case transitions. Individual gate weights remain inspectable.
+    entries = []
+    if policy.max_gate_weight_ms is not None:
+        for revision in policy.gates:
+            if revision.requirement != "required":
+                continue
+            weight = _gate_weight(revision, executions)
+            entries.append(WeightLimitEntry(
+                revision.instance_id, weight.duration_ms, weight.source, weight.reason,
+                weight.rule, tuple(sample.run_id for sample in weight.samples)
+                if weight.source == "measured" else ()))
+    return WeightLimitReport(policy.population.profile_id, policy.max_gate_weight_ms,
+                             tuple(entries))
+
+
+def case_weight_limit(case: Case) -> WeightLimitReport:
+    """A fresh detached check; a later measurement cannot reuse an old pass bit."""
+    if not isinstance(case, Case):
+        raise InvalidRequest("weight limits require an admitted case")
+    return policy_weight_limit(case.qualification.policy, executions=case.executions)

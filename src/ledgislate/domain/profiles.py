@@ -13,6 +13,7 @@ from .catalogue import Catalogue, GateDefinition, ProfileDefinition, parse_catal
 from .errors import InvalidRequest
 from .graphs import Edge, Graph, analyze_graph
 from .population import ProfileInstance, ProfilePopulation, instance_id
+from .weight_limits import WeightLimitEntry, WeightLimitReport
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,6 +25,7 @@ class ResolvedProfile:
     definitions: tuple[GateDefinition, ...]
     population: ProfilePopulation
     graph: Graph
+    weight_limit: WeightLimitReport
 
 
 def resolve_profile(catalogue: Catalogue, profile_id: str) -> ResolvedProfile:
@@ -94,4 +96,14 @@ def resolve_profile(catalogue: Catalogue, profile_id: str) -> ResolvedProfile:
     graph = Graph(tuple(instance.id for instance in population.instances
                         if instance.requirement != "disabled"), tuple(edges))
     analyze_graph(graph)
-    return ResolvedProfile(catalogue, profile, definitions, population, graph)
+    # Resolution is an inspection, not an implicit authoring change. Preserve
+    # the complete population and explicitly report unsupported cost ceilings.
+    entries = tuple(WeightLimitEntry(
+        row.id, by_id[row.definition_id].weight.duration_ms
+        if by_id[row.definition_id].weight is not None else None,
+        "authored" if by_id[row.definition_id].weight is not None else "unknown",
+        "authored_" + by_id[row.definition_id].weight.mode
+        if by_id[row.definition_id].weight is not None else "no_authored_weight")
+        for row in population.instances if row.requirement == "required")
+    limit = WeightLimitReport(profile.id, profile.max_gate_weight_ms, entries)
+    return ResolvedProfile(catalogue, profile, definitions, population, graph, limit)

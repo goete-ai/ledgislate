@@ -13,8 +13,8 @@ from ledgislate.domain.catalogue import (Catalogue, add_definition, parse_catalo
                                          remove_definition, replace_definition)
 from ledgislate.domain.errors import Conflict, InvalidRequest
 from ledgislate.domain.identity import ObjectID, digest_bytes
-from ledgislate.domain.policy import (Facts, PolicyChange, PolicySnapshot, capture_policy,
-                                      compare_policies)
+from ledgislate.domain.policy import (Facts, PolicyChange, PolicySnapshot,
+                                      compare_policies, _snapshot_policy)
 from ledgislate.domain.profiles import resolve_profile
 
 _ACTIONS = ("add", "edit", "retire")
@@ -73,7 +73,7 @@ class Proposal:
     preview: tuple[ProfilePreview, ...]
 
 
-def validate_catalogue(catalogue: Catalogue) -> None:
+def validate_catalogue(catalogue: Catalogue, *, check_weight_limits: bool = True) -> None:
     """Reject any reference that names a definition the catalogue lacks.
 
     Every gate relationship must name an existing gate, whether or not a
@@ -94,7 +94,9 @@ def validate_catalogue(catalogue: Catalogue) -> None:
         if missing:
             raise InvalidRequest(
                 f"dangling reference: profile {profile.id} names {', '.join(missing)}")
-        resolve_profile(catalogue, profile.id)
+        resolved = resolve_profile(catalogue, profile.id)
+        if check_weight_limits:
+            resolved.weight_limit.require_supported()
 
 
 def _snapshots(catalogue: Catalogue, input_rules: Facts, runners: Facts
@@ -108,7 +110,7 @@ def _snapshots(catalogue: Catalogue, input_rules: Facts, runners: Facts
         used = {name for definition in resolved.definitions if definition.id in active
                 for group in (definition.inputs.sets, definition.inputs.context,
                               definition.inputs.artifacts) for name in group or ()}
-        snapshots[profile.id] = capture_policy(
+        snapshots[profile.id] = _snapshot_policy(
             resolved,
             input_rules=tuple(pair for pair in input_rules if pair[0] in used),
             runners=tuple(pair for pair in runners if pair[0] in members))
@@ -137,7 +139,10 @@ def _preview(before: Catalogue, after: Catalogue, input_rules: Facts, runners: F
 
 def _base(source: bytes, expected: ObjectID | None) -> tuple[Catalogue, ObjectID]:
     before = parse_catalogue(source)
-    validate_catalogue(before)
+    # Permit repair of a structurally valid but overweight catalogue. Only
+    # the final proposal must satisfy every ceiling; preview keeps the old
+    # obligations so removing one cannot disappear from the scope diff.
+    validate_catalogue(before, check_weight_limits=False)
     base = digest_bytes(source)
     if expected is not None:
         if not isinstance(expected, ObjectID):

@@ -728,7 +728,7 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     if command == "status":
         from ledgislate.services.expectations import case_fields
         from ledgislate.domain.revisions import gate_revisions
-        from ledgislate.domain.weights import gate_weight
+        from ledgislate.domain.weights import case_weight_limit, gate_weight
         if args.weight_environment is not None and len(args.gate) != 1:
             raise InvalidRequest("--weight-environment requires exactly one --gate")
         revisions = gate_revisions(case)
@@ -753,6 +753,7 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         matched = [r for r in rows if (not args.gate or r["gate"] in args.gate)
                    and (not args.not_ready or not r["ready"])]
         return {**header, **case_fields(case),
+                "weight_limit": asdict(case_weight_limit(case)),
                 "missing_runtime": list(assessment.missing_runtime),
                 "total": len(rows), "matched": len(matched), "displayed": len(matched),
                 "gates": matched}, 0
@@ -1248,7 +1249,10 @@ def _change_json(change) -> dict:
             "added": [list(a) for a in change.added], "removed": [list(r) for r in change.removed],
             "changed": [{"gate": c.gate_id, "aspects": list(c.aspects),
                          "recertify": c.recertify} for c in change.changed],
-            "narrowings": [f"{n.kind}:{n.subject}" for n in change.narrowings]}
+            "narrowings": [f"{n.kind}:{n.subject}" for n in change.narrowings],
+            "weight_limit_change": (list(change.weight_limit_change)
+                                    if change.weight_limit_change is not None else None),
+            "weight_limit": asdict(change.weight_limit) if change.weight_limit is not None else None}
 
 
 def run_policy(argv: list[str], ledger) -> tuple[dict, int]:
@@ -1273,7 +1277,7 @@ def run_policy(argv: list[str], ledger) -> tuple[dict, int]:
     if source is None:
         raise InvalidRequest("no catalogue: pass --catalogue or add GATES.md to the state root")
     q = case.qualification
-    change = preview_refresh(q, source)
+    change = preview_refresh(q, source, case=case)
     result = {"qualification": str(case_id), "change": _change_json(change),
               "expected_revision": q.revision, "expected_policy": q.policy_id}
     if args.dry_run:
@@ -1295,7 +1299,7 @@ def run_policy(argv: list[str], ledger) -> tuple[dict, int]:
         refreshed = propose_refresh(c.qualification, source, reason=args.reason,
                                     expected_revision=args.expect_revision,
                                     expected_policy_id=args.expect_policy,
-                                    scope_decision=decision)
+                                    scope_decision=decision, case=c)
         updated = replace(c, qualification=refreshed)
         return CaseBook(tuple(updated if x.id == case_id else x for x in current.cases),
                         current.selected)

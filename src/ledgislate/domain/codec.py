@@ -24,6 +24,7 @@ from .provenance import ExecutionReceipt, Origin, issue_execution_receipt
 from .results import EvidenceRef, ResultEvidence
 from .satisfaction import Decision, PredicateFact
 from .tickets import Ticket
+from .weight_limits import WeightLimitEntry, WeightLimitReport
 
 _TYPES = {cls.__name__: cls for cls in (
     Candidate, Gate, Projection, Qualification, ResetEvent, Result, Selection, Edge, Graph,
@@ -33,7 +34,7 @@ _TYPES = {cls.__name__: cls for cls in (
     Inventory, InventoryEntry, Provenance, Ticket, Origin, EvidenceRef, ResultEvidence,
     ExecutionReceipt, Decision, PredicateFact, ActionIntent, Preparation,
     ActionRecord, ResultDescriptor, CapturePolicy, Command, ExecutionInputs, ExecutionRun,
-    OutputCapture)}
+    OutputCapture, WeightLimitEntry, WeightLimitReport)}
 
 
 def encode(value: object) -> object:

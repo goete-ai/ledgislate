@@ -17,6 +17,7 @@ from ledgislate.domain.errors import (
 from ledgislate.domain.runtime import RuntimeInfo
 from ledgislate.domain.catalogue import AuthoredWeight
 from ledgislate.domain.weights import EnvironmentWeight, ExcludedRun, GateWeight, WeightSample
+from ledgislate.domain.weight_limits import WeightLimitEntry, WeightLimitReport
 from ledgislate.services.introspection import runtime_info
 
 from .ledger import (Batch, CandidateHandle, CaseSummary, Effect, Event, EvidenceHandle,
@@ -26,6 +27,7 @@ from .ledger import (Batch, CandidateHandle, CaseSummary, Effect, Event, Evidenc
 __all__ = [
     "AuthoredWeight", "Batch", "CandidateHandle", "CaseSummary", "Conflict", "Effect",
     "EnvironmentWeight", "Event", "EvidenceHandle", "ExcludedRun", "GateWeight", "WeightSample",
+    "WeightLimitEntry", "WeightLimitReport",
     "GateBinding", "GateSnapshot", "IntegrityFailure", "InvalidRequest", "Ledger", "LedgislateError",
     "NotReady", "PendingRecovery", "Preview", "Qualification", "QualificationBinding", "Readiness", "Receipt",
     "ResultSnapshot",

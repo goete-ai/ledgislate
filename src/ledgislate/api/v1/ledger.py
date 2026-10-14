@@ -25,7 +25,8 @@ from ledgislate.services.batches import Effect
 from ledgislate.services.expectations import (GateBinding, QualificationBinding,
                                               bindings_from_json, case_fields)
 from ledgislate.domain.revisions import gate_revisions
-from ledgislate.domain.weights import RULE, GateWeight, gate_weight
+from ledgislate.domain.weights import RULE, GateWeight, case_weight_limit, gate_weight
+from ledgislate.domain.weight_limits import WeightLimitReport
 
 
 
@@ -111,6 +112,7 @@ class Snapshot:
     candidate_epoch: int
     policy_epoch: int
     population_revision: str
+    weight_limit: WeightLimitReport | None = None
 
     def gate(self, gate_id: str) -> GateSnapshot:
         for gate in self.gates:
@@ -296,7 +298,7 @@ class Qualification:
                         assessment.ready, candidate, gates, results,
                         generation,
                         fields["candidate_epoch"], fields["policy_epoch"],
-                        fields["population_revision"])
+                        fields["population_revision"], case_weight_limit(case))
 
     def history(self) -> tuple[Event, ...]:
         case = self._ledger._book().get(parse_id(self.id, "qualification"))
@@ -311,6 +313,11 @@ class Qualification:
         """
         case = self._ledger._book().get(parse_id(self.id, "qualification"))
         return gate_weight(case, gate_id, environment_id=environment_id)
+
+    def weight_limit(self) -> WeightLimitReport:
+        """Inspect the entire required population, without a runtime weight filter."""
+        case = self._ledger._book().get(parse_id(self.id, "qualification"))
+        return case_weight_limit(case)
 
     def evidence(self) -> tuple[EvidenceHandle, ...]:
         return tuple(handle for result in self.snapshot().results for handle in result.evidence)

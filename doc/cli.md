@@ -128,6 +128,14 @@ provenance and exclusions. `--weight-environment ID` selects one reported
 environment cohort and requires exactly one `--gate`. Status and its filters
 remain read-only and do not affect readiness or gate selection.
 
+Task 22.02 adds top-level `weight_limit` diagnostics for the entire required
+population, independent of those display filters. Equality meets the inclusive
+per-instance ceiling; unknown and excessive weights are named explicitly.
+`policy refresh --dry-run` reports the target limit and any relaxation. Applying
+refresh rechecks current weights inside the transaction and refuses unsupported
+targets; exact scope decisions remain required for explicit required-gate removal
+or limit relaxation. See [maximum-weight policies](weight-limits.md).
+
 Task 08.06 adds input conveniences that never prompt:
 
 - `--message -` (on `record`, `done` and `attempt finish`) and

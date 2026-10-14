@@ -5212,3 +5212,18 @@ Acceptance (task definition): met.
 43 weight plus 14 timing checks pass using real captured subprocesses and exact injected-clock observations. All 57 checks also pass against 96 byte-matched installed runtime modules and from a fresh complete source archive. They verify captured-only provenance and exact run references, latest-five successful-claim medians, exclusions for failed/interrupted/timed-out/incomplete/drifted runs, unknown versus zero, authored fallback/override, environment/matrix isolation, status/API explanations, and nonsemantic weight revisions preserving applicability/readiness/reset behavior. Full discovery passes every runnable check; only the native Fish/zsh completion bodies are skipped because those shells were not installed, unrelated to this task. Packaging, architecture, bundle, ownership and installed examples are checked. All 347 baseline leaves and protected files are preserved.
 <!-- /task-completion: 22.01 cycle=f3d81994ec4948f6bd4b1cc9a5149f6f da61dd7220bf836ce6d21c2e4c20036312694421e00c985445bd292921682880 -->
 
+<a id="todo-22-02"></a>
+## 22.02 — Support policies with a maximum gate weight
+
+### Completion recorded 2026-10-14T03:18:00+00:00
+
+Canonical task: [22.02](TASKS.md#todo-22-02). Recorded at HEAD `2735a0019a1f9fd777a84f3dcca078031628cfaf`.
+
+<!-- task-completion: 22.02 cycle=4932bc49bd734a5db5d2f5c819df71e3 256a7f17ad6548b15e07134eabf20c256c2cd678408f0d6a49a9e6d8a6299433 -->
+Completion evidence for 22.02
+
+Acceptance (task definition): met.
+
+Implemented strict optional max_gate_weight_ms as an inclusive per-required-instance ceiling; full populations and unknown costs remain explicit. Resolution reports support, authoring/binding/capture/refresh refuse unsupported targets, case execution changes recompute diagnostics without changing readiness, and transaction-time refresh rechecks measurements. Explicit membership edits and exact removal/limit-relaxation scope decisions are previewed and receipted. On final source 0fa16528a55bcad569e7b14333a9dbf5f82b0ec8554bee4a55c9558cfccab922 all 998 affected cases in 65 modules pass with zero skips/failures, including 22 unit and 12 real-capture/CLI/API acceptance cases. Coverage includes below/equal/above, unknowns, median growth, full matrix/missing runtime instances, refresh with/without scope decisions, history, immutable reports and unchanged readiness. The sdist build verifies new source/tests/docs byte identity, and all 354 baseline leaves, protected bytes and modes and the complete 358-leaf source inventory are verified. Earlier errors are resolved by successful reruns.
+<!-- /task-completion: 22.02 cycle=4932bc49bd734a5db5d2f5c819df71e3 256a7f17ad6548b15e07134eabf20c256c2cd678408f0d6a49a9e6d8a6299433 -->
+

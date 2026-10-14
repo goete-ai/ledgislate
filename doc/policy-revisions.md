@@ -19,8 +19,9 @@ never equals a later bound rule. A fact naming nothing in the profile rejects.
 Each gate revision has a `contract` digest over what a result certifies:
 acceptance prose, inputs, evidence policy, rule identities and runner. The
 snapshot `id` is the semantic revision over profile, action, empty-profile policy,
-every instance disposition, every edge and every contract. `presentation_id`
-covers the profile and gate titles only. Identities are SHA-256 over canonical
+every instance disposition, every edge and every contract. Task 22.02 also
+includes an optional per-required-instance maximum gate weight. `presentation_id`
+covers the profile/gate titles and authored gate weight estimates. Identities are SHA-256 over canonical
 JSON and are rechecked whenever a snapshot is admitted, so an edited snapshot
 cannot keep its old identity. Definition order, member order and profile prose
 are not part of either identity.
@@ -48,7 +49,8 @@ record, reset or refresh conflicts and leaves the supplied value unchanged.
 
 | Change | Effect on existing results |
 | --- | --- |
-| Title only | `presentation` change; every result retained |
+| Title or authored weight estimate only | `presentation` change; every result retained |
+| Maximum gate weight added or changed | Semantic policy change; gate contracts and results retained, target support checked |
 | Acceptance prose, inputs, evidence, input rule or runner | That gate's selection becomes stale |
 | Requirement tightened, or `requires`/`after` edge added | Result retained; readiness follows the new policy |
 | `consumes` edge added or removed | Dependent result stale until it certifies the declared set |
@@ -56,7 +58,8 @@ record, reset or refresh conflicts and leaves the supplied value unchanged.
 | Gate removed or disabled | Runtime row dropped; results stay in history |
 
 Every recorded result is retained verbatim. No history search or relabeling makes
-an older report satisfy a changed contract. An identical revision is a no-op.
+an older report satisfy a changed contract. An identical revision is a no-op only
+after checking that its required weights still support its ceiling.
 A refresh cannot change the profile ID or action; that needs a new case.
 
 ## Scope decisions
@@ -67,7 +70,9 @@ reason and exactly the computed `Narrowing` values, no more and no fewer:
 - `gate_removed`: a required instance left the active population;
 - `requirement_weakened`: a required instance became optional;
 - `relationship_removed`: a surviving gate lost a `requires` or `consumes` edge;
-- `empty_profile_allowed`: the profile newly permits an empty population.
+- `empty_profile_allowed`: the profile newly permits an empty population;
+- `weight_limit_relaxed`: the profile's maximum gate weight is raised or removed
+  (the subject is the exact profile ID).
 
 Removing an optional gate, dropping an `after` edge or tightening a requirement
 needs no decision but is still recorded.
@@ -80,6 +85,15 @@ to-recertify selections, the scope decision and the epoch of every retired gate.
 A gate restored by a later revision resumes one epoch beyond its retired epoch
 with an incomplete projection, so a ticket issued before its removal cannot
 satisfy the restored obligation.
+
+For a bounded target, the receipt also retains its full required weight check,
+including exact durations, provenance, derivation rules and contributing run IDs.
+A scope decision cannot approve a target that still exceeds its limit or has
+unknown required costs. Explicit population/estimate/ceiling changes can make a
+supported target; required instances are never silently filtered. Case-aware
+refresh uses current captured weights and the durable CLI rechecks inside the
+transaction. Later measured growth remains an explicit diagnostic and does not
+change readiness. See [maximum-weight policies](weight-limits.md).
 
 A closed qualification refuses refresh. A prepared action keeps the qualification
 it captured, including its original snapshot, and `validate_preparation`

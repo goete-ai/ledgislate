@@ -38,6 +38,13 @@ weaken or disable a required definition. Disabling an optional definition keeps
 its membership and instances visible with the `disabled` disposition.
 These are requirement rules, not waivers, passes or not-applicable decisions.
 
+Task 22.02 adds optional `max_gate_weight_ms`: an inclusive nonnegative integer
+ceiling for each effective required instance, not the sum. Resolution retains the
+full population and an explicit support report; binding, capture and authoring
+refuse excessive or unknown required weights. Optional/disabled rows do not count;
+missing runtime rows and every required matrix cell do. See
+[maximum-weight policies](weight-limits.md) for exact rules and scope decisions.
+
 Expansion is the complete Cartesian product, independent of the current host,
 installed interpreters and available results. No row is dropped because its
 environment is unavailable. Axes, values and members are sorted deterministically
@@ -57,7 +64,7 @@ that instance ID; policy reconciliation remains a separate explicit operation.
 `services.profiles.resolve_profile(source, profile_id)` parses supplied bytes and
 returns a frozen `domain.profiles.ResolvedProfile`. It retains the source
 catalogue, selected profile and complete selected definitions, plus a frozen
-`ProfilePopulation`. The population contains the profile ID, action, member IDs,
+`ProfilePopulation` and `weight_limit` report. The population contains the profile ID, action, member IDs,
 all `ProfileInstance` values and the explicit `allow_empty` flag. Each instance
 retains its definition ID, dimension pairs and requirement disposition. Mutating
 an input object or editing a later catalogue cannot change that snapshot.

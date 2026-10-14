@@ -33,6 +33,7 @@ Start with pitch, vision, glossary and architecture. Read reset, invalidation an
 - [Message, stream and file evidence capture](evidence-capture.md)
 - [Optional execution capture](execution.md)
 - [Gate weights and captured duration estimates](gate-weights.md)
+- [Policies with a maximum gate weight](weight-limits.md)
 - [Authored and machine file formats](format.md)
 - [Git integration contracts](git-integration.md)
 - [Glossary](glossary.md)

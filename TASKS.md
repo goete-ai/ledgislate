@@ -2343,7 +2343,7 @@ Move Ledgislate's own qualification evidence into Ledgislate as soon as the CLI 
 
 <a id="todo-22-02"></a>
 
-- [ ] **22.02 — Support policies with a maximum gate weight**
+- [x] **22.02 — Support policies with a maximum gate weight**
 
 <!-- task: {"requires": ["22.01", "05.05"], "after": [], "priority": 100, "unit": null, "labels": ["weights"]} -->
 

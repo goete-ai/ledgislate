@@ -7,8 +7,10 @@ implicit zero. An explicitly authored zero or a genuinely measured submillisecon
 duration rounded down to zero is a known estimate.
 
 Weights are advisory policy data. They never select a result, satisfy a gate,
-filter an obligation, change readiness, or reset an epoch. Maximum-weight
-policies remain task 22.02.
+filter an obligation, change readiness, or reset an epoch. Task 22.02 adds
+[maximum-weight policies](weight-limits.md): explicit per-required-instance
+ceilings checked on resolution, authoring, capture, refresh and measured changes.
+Cost support remains separate from readiness; no obligation is filtered.
 
 ## Captured durations
 

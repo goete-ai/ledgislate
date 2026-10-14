@@ -23,7 +23,11 @@ not material to declared checks. Gate/profile definitions remain in GATES.md and
 reference those sets. Avoid two authorities for the same gate membership.
 
 The implemented [profile schema](profile-resolution.md) keeps matrices,
-requirement dispositions and explicit empty-profile policy in `GATES.md`.
+requirement dispositions, explicit empty-profile policy and optional
+`max_gate_weight_ms` in `GATES.md`. The ceiling applies to each required matrix
+instance, not a total or a command timeout. It belongs to frozen policy, not
+`[execution]` or `[output]` configuration. Unknown costs cannot satisfy a ceiling;
+see [maximum-weight policies](weight-limits.md).
 Resolution never filters that population using host capabilities or observed
 results. A missing required environment stays an obligation. This internal
 resolver does not activate repository configuration or refresh existing cases.

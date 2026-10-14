@@ -29,6 +29,8 @@ def freeze_policy(qualification: Qualification, snapshot: PolicySnapshot) -> Qua
     if not isinstance(qualification, Qualification) or not isinstance(snapshot, PolicySnapshot):
         raise InvalidRequest("freezing requires a qualification and a policy snapshot")
     snapshot.__post_init__()
+    from .weights import policy_weight_limit
+    policy_weight_limit(snapshot).require_supported()
     if qualification.policy is not None:
         raise Conflict("qualification already has a frozen policy; use explicit refresh")
     if qualification.results or qualification.closed:
@@ -51,7 +53,8 @@ def freeze_policy(qualification: Qualification, snapshot: PolicySnapshot) -> Qua
 
 def refresh_policy(qualification: Qualification, snapshot: PolicySnapshot, *, reason: str,
                    expected_revision: int, expected_policy_id: str,
-                   scope_decision: ScopeDecision | None = None) -> Qualification:
+                   scope_decision: ScopeDecision | None = None,
+                   executions: tuple = ()) -> Qualification:
     """Propose the successor of an open qualification under a new revision.
 
     Every recorded result is retained verbatim. A gate whose contract changed
@@ -69,7 +72,13 @@ def refresh_policy(qualification: Qualification, snapshot: PolicySnapshot, *, re
         raise Conflict("qualification revision changed")
     if expected_policy_id != qualification.policy.id:
         raise Conflict("qualification policy revision changed")
-    change = compare_policies(qualification.policy, snapshot)
+    from .weights import policy_weight_limit
+    limit = policy_weight_limit(snapshot, executions=executions)
+    if any(run.ticket.qualification != qualification.id for run in executions):
+        raise InvalidRequest("weight measurements belong to another qualification")
+    limit.require_supported()  # Also check an otherwise identical refresh.
+    change = replace(compare_policies(qualification.policy, snapshot),
+                     weight_limit=limit if snapshot.max_gate_weight_ms is not None else None)
     if scope_decision is not None and not isinstance(scope_decision, ScopeDecision):
         raise InvalidRequest("scope decision must be a ScopeDecision")
     decided = scope_decision.narrowings if scope_decision else ()

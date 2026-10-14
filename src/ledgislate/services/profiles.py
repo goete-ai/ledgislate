@@ -30,6 +30,7 @@ def bind_profile(resolved: ResolvedProfile, qualification: Qualification) -> Qua
     if (not hasattr(resolved.profile, "id")
             or _resolve(resolved.catalogue, resolved.profile.id) != resolved):
         raise InvalidRequest("resolved profile does not match its captured catalogue")
+    resolved.weight_limit.require_supported()
     if qualification.population is not None and qualification.population != resolved.population:
         raise Conflict("qualification is already bound to a different profile population")
     if qualification.graph is not None and qualification.graph != resolved.graph:

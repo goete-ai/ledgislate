@@ -33,7 +33,7 @@ expected_exports = {"RuntimeInfo", "runtime_info", "LedgislateError",
                     "GateBinding", "QualificationBinding",
                     # Task 22.01: detached cost and captured-run provenance.
                     "AuthoredWeight", "EnvironmentWeight", "ExcludedRun", "GateWeight",
-                    "WeightSample"}
+                    "WeightSample", "WeightLimitEntry", "WeightLimitReport"}
 assert set(api.__all__) == expected_exports, "public export inventory changed; add report contracts"
 # Every exported value type is a frozen, slotted dataclass; the handles refuse
 # assignment. Dynamic witnesses over real nested values live in tests/test_api_v1.py.
@@ -41,7 +41,7 @@ from dataclasses import is_dataclass
 values = ("Snapshot", "GateSnapshot", "ResultSnapshot", "CandidateHandle", "EvidenceHandle",
           "CaseSummary", "Event", "Effect", "Preview", "Receipt", "Readiness",
           "GateBinding", "QualificationBinding", "AuthoredWeight", "EnvironmentWeight",
-          "ExcludedRun", "GateWeight", "WeightSample")
+          "ExcludedRun", "GateWeight", "WeightSample", "WeightLimitEntry", "WeightLimitReport")
 for name in values:
     cls = getattr(api, name)
     assert is_dataclass(cls) and cls.__dataclass_params__.frozen, name + " is not frozen"

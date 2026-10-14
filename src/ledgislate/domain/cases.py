@@ -10,13 +10,14 @@ context - selects at most one open case as current. Archiving hides a closed
 case from ordinary listings and never deletes evidence or history.
 """
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 from .candidates import CapturedCandidate
 from .contracts import Projection, Qualification
 from .errors import Conflict, InvalidRequest
 from .identity import TypedID, parse_id
 from .repositories import ContextKey
+from .weight_limits import WeightLimitReport
 
 STATES = ("open", "closed_finalized", "abandoned", "unresolved")
 NO_GIT = "none"
@@ -74,6 +75,9 @@ class Case:
     preparations: tuple = ()  # domain.preparations.Preparation values, in order
     actions: tuple = ()  # domain.action_states.ActionRecord values, in order
     executions: tuple = ()  # domain.executions.ExecutionRun values, one per ticket
+    # A derived observation, never persisted as a reusable admission/pass bit.
+    weight_limit: WeightLimitReport | None = field(default=None, init=False,
+                                                  repr=False, compare=False)
 
     def __post_init__(self) -> None:
         if not isinstance(self.id, TypedID) or self.id.kind != "qualification":
@@ -136,6 +140,12 @@ class Case:
                                         or self.origin.kind != "qualification"):
             raise InvalidRequest("a successor names its origin case")
 
+        # Recheck on every admitted successor, including each new terminal
+        # execution and policy refresh. An overrun is reported, not a dropped
+        # obligation, an execution rollback, or a change to readiness.
+        from .weights import case_weight_limit
+        object.__setattr__(self, "weight_limit", case_weight_limit(self))
+
 
 @dataclass(frozen=True, slots=True)
 class CaseBook:
@@ -193,6 +203,8 @@ def open_case(book: CaseBook, qualification: Qualification, context: ContextKey 
         raise Conflict(f"case {case_id} already exists")
     if qualification.results or qualification.closed:
         raise InvalidRequest("a new case starts from a fresh, open qualification")
+    from .weights import policy_weight_limit
+    policy_weight_limit(qualification.policy).require_supported()
     name = context_name(context)
     case = Case(case_id, name, qualification, origin=origin)
     return _with(book, case, select=name if select else None)

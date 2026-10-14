@@ -105,6 +105,7 @@ class ProfileDefinition:
     description_span: SourceSpan
     requirements: tuple[tuple[str, str], ...] = ()
     allow_empty: bool = False
+    max_gate_weight_ms: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -142,7 +143,8 @@ _QUOTE = re.compile(r" {0,3}>[ \t]?(.*)\Z")
 _GATE_FIELDS = frozenset({"id", "required", "requires", "after", "consumes", "inputs", "evidence", "matrix",
                           "satisfaction", "weight"})
 _SATISFACTION_KINDS = frozenset({"waiver", "not_applicable"})
-_PROFILE_FIELDS = frozenset({"id", "action", "gates", "requirements", "allow_empty"})
+_PROFILE_FIELDS = frozenset({"id", "action", "gates", "requirements", "allow_empty",
+                             "max_gate_weight_ms"})
 _EVIDENCE_KINDS = frozenset({"message", "file", "directory", "execution"})
 _REQUIREMENT_KINDS = frozenset({"required", "optional", "disabled"})
 
@@ -407,8 +409,13 @@ def _definition(kind: str, identity: str, title: str, checked: bool, metadata: d
         allow_empty = data.get("allow_empty", False)
         if type(allow_empty) is not bool:
             raise _error("profile allow_empty must be a boolean", source, comment.start)
+        maximum = data.get("max_gate_weight_ms")
+        if "max_gate_weight_ms" in data and (type(maximum) is not int or maximum < 0):
+            raise _error("profile max_gate_weight_ms must be a nonnegative integer",
+                         source, comment.start)
         return ProfileDefinition(**common, action=action, gates=gates,
-                                 requirements=requirements, allow_empty=allow_empty)
+                                 requirements=requirements, allow_empty=allow_empty,
+                                 max_gate_weight_ms=maximum)
     required = data.get("required", True)
     if type(required) is not bool:
         raise _error("gate required must be a boolean", source, comment.start)
@@ -789,4 +796,5 @@ def _meaning(value: GateDefinition | ProfileDefinition) -> tuple:
         return common + (value.template_checked, value.required, value.requires, value.after,
                          value.consumes, value.inputs, value.evidence, value.matrix,
                          value.satisfaction, value.weight)
-    return common + (value.action, value.gates, value.requirements, value.allow_empty)
+    return common + (value.action, value.gates, value.requirements, value.allow_empty,
+                     value.max_gate_weight_ms)

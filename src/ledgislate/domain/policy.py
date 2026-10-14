@@ -16,12 +16,13 @@ from .errors import InvalidRequest
 from .graphs import Edge, Graph
 from .population import ProfilePopulation
 from .profiles import ResolvedProfile, resolve_profile
+from .weight_limits import WeightLimitReport, validate_maximum
 
 
 Facts = tuple[tuple[str, str], ...]
 
 _NARROWINGS = ("gate_removed", "requirement_weakened", "relationship_removed",
-               "empty_profile_allowed", "satisfaction_widened")
+               "empty_profile_allowed", "satisfaction_widened", "weight_limit_relaxed")
 # Aspects that alter what a recorded result certifies, in report order.
 _CONTRACT_ASPECTS = ("description", "inputs", "evidence", "input_rules", "runner")
 
@@ -146,6 +147,7 @@ class PolicySnapshot:
     source_digest: str
     id: str = ""
     presentation_id: str = ""
+    max_gate_weight_ms: int | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.population, ProfilePopulation) or not isinstance(self.graph, Graph):
@@ -167,14 +169,20 @@ class PolicySnapshot:
             raise InvalidRequest("gate revisions must describe exactly the active population")
         if set(self.graph.nodes) != {row[0] for row in active}:
             raise InvalidRequest("policy graph nodes differ from the active population")
-        semantic = _digest("ledgislate.policy.v1", {
+        validate_maximum(self.max_gate_weight_ms)
+        semantic_body = {
             "profile": self.population.profile_id, "action": self.population.action,
             "allow_empty": self.population.allow_empty,
             "instances": [[item.id, item.requirement] for item in self.population.instances],
             "edges": [[edge.dependent, edge.prerequisite, edge.kind] for edge in self.graph.edges],
             "contracts": [[item.instance_id, item.contract] for item in self.gates],
             "satisfaction": [[item.instance_id, list(item.satisfaction)] for item in self.gates
-                             if item.satisfaction]})
+                             if item.satisfaction]}
+        # No ceiling preserves historical semantic identities exactly. The
+        # ceiling is policy, while changing an estimate still is not a contract.
+        if self.max_gate_weight_ms is not None:
+            semantic_body["max_gate_weight_ms"] = self.max_gate_weight_ms
+        semantic = _digest("ledgislate.policy.v1", semantic_body)
         display = {
             "profile": self.profile_title,
             "titles": [[item.instance_id, item.title] for item in self.gates]}
@@ -196,9 +204,13 @@ class PolicySnapshot:
         return tuple((item.instance_id, item.contract) for item in self.gates)
 
 
-def capture_policy(resolved: ResolvedProfile, *, input_rules: Facts = (),
-                   runners: Facts = ()) -> PolicySnapshot:
-    """Freeze the effective revision of a resolved profile and supplied facts.
+def _snapshot_policy(resolved: ResolvedProfile, *, input_rules: Facts = (),
+                     runners: Facts = ()) -> PolicySnapshot:
+    """Build a preview snapshot, including a potentially unsupported ceiling.
+
+    Admission belongs to capture_policy, freeze_policy and refresh_policy.
+    Keeping preview construction separate permits explicit repair of an
+    overweight authored catalogue without silently editing its population.
 
     `input_rules` maps a declared input name to its compiled rule identity and
     `runners` maps a member gate definition to its runner definition identity.
@@ -229,7 +241,17 @@ def capture_policy(resolved: ResolvedProfile, *, input_rules: Facts = (),
         raise InvalidRequest("input rule is not declared by any active gate in the profile")
     return PolicySnapshot(resolved.population, resolved.graph, tuple(gates),
                           resolved.profile.title,
-                          "sha256:" + hashlib.sha256(resolved.catalogue.source).hexdigest())
+                          "sha256:" + hashlib.sha256(resolved.catalogue.source).hexdigest(),
+                          max_gate_weight_ms=resolved.profile.max_gate_weight_ms)
+
+
+def capture_policy(resolved: ResolvedProfile, *, input_rules: Facts = (),
+                   runners: Facts = ()) -> PolicySnapshot:
+    """Admit a new policy using known authored estimates, before any executions."""
+    snapshot = _snapshot_policy(resolved, input_rules=input_rules, runners=runners)
+    from .weights import policy_weight_limit
+    policy_weight_limit(snapshot).require_supported()
+    return snapshot
 
 
 @dataclass(frozen=True, slots=True, order=True)
@@ -292,6 +314,8 @@ class PolicyChange:
     added_edges: tuple[Edge, ...] = ()
     removed_edges: tuple[Edge, ...] = ()
     narrowings: tuple[Narrowing, ...] = ()
+    weight_limit_change: tuple[int | None, int | None] | None = None
+    weight_limit: WeightLimitReport | None = None
 
 
 def compare_policies(old: PolicySnapshot, new: PolicySnapshot) -> PolicyChange:
@@ -337,6 +361,14 @@ def compare_policies(old: PolicySnapshot, new: PolicySnapshot) -> PolicyChange:
                       if edge.dependent in after and edge.kind != "after")
     if new.population.allow_empty and not old.population.allow_empty:
         narrowings.append(Narrowing("empty_profile_allowed", old.population.profile_id))
+    limit_change = (None if old.max_gate_weight_ms == new.max_gate_weight_ms else
+                    (old.max_gate_weight_ms, new.max_gate_weight_ms))
+    if (old.max_gate_weight_ms is not None
+            and (new.max_gate_weight_ms is None
+                 or new.max_gate_weight_ms > old.max_gate_weight_ms)):
+        narrowings.append(Narrowing("weight_limit_relaxed", old.population.profile_id))
+    from .weights import policy_weight_limit
+    limit = policy_weight_limit(new) if new.max_gate_weight_ms is not None else None
     kind = ("semantic" if old.id != new.id else
             "presentation" if old.presentation_id != new.presentation_id else "identical")
     return PolicyChange(
@@ -347,7 +379,7 @@ def compare_policies(old: PolicySnapshot, new: PolicySnapshot) -> PolicyChange:
                      if name not in after)),
         tuple(changed),
         tuple(sorted(new_edges - old_edges, key=lambda e: (e.dependent, e.prerequisite, e.kind))),
-        removed_edges, tuple(sorted(narrowings)))
+        removed_edges, tuple(sorted(narrowings)), limit_change, limit)
 
 
 @dataclass(frozen=True, slots=True)
@@ -376,6 +408,11 @@ class PolicyRefresh:
             raise InvalidRequest("refresh receipt needs its prior snapshot and exact change")
         if self.previous.id != self.change.old_id:
             raise InvalidRequest("refresh receipt change differs from its prior snapshot")
+        if self.change.weight_limit is not None:
+            if (not isinstance(self.change.weight_limit, WeightLimitReport)
+                    or self.change.weight_limit.profile_id != self.previous.population.profile_id):
+                raise InvalidRequest("refresh receipt needs its exact profile weight check")
+            self.change.weight_limit.require_supported()
         if self.scope_decision is not None and not isinstance(self.scope_decision, ScopeDecision):
             raise InvalidRequest("scope decision must be a ScopeDecision")
         decided = self.scope_decision.narrowings if self.scope_decision else ()
