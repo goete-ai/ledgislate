@@ -30,6 +30,15 @@ Task 09.01 adds the ledger scripting surface to `ledgislate.api.v1`.
     nothing, and returns a typed `Receipt`. An identical retry returns the
     original receipt, rebuilt from what was recorded, with state `replayed`.
 
+Task 10.05 adds explicit `Qualification.start_attempt`, `run`, `import_report`,
+`evaluate_result` and `select_result` writes, plus the read-only `attempt` query.
+These use the shared publication protocol as separate recoverable phases, not
+process execution inside a batch lock. `Command`, `CapturePolicy`,
+`EnvironmentDeclarations` and `WorkflowReceipt` are also exported. See
+[captured execution workflows](execution-workflows.md) for exact signatures,
+policy-authorized clearance, and receipt/retry semantics. A workflow receipt's
+`document()` returns a detached JSON copy, not a live engine value.
+
 Every returned value is a frozen, slotted dataclass made only of immutable
 values, so nothing refers to live engine state. The handles refuse
 assignment. Reads never run project code or tests, never change the current

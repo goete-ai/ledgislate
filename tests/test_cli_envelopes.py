@@ -26,12 +26,13 @@ from test_cli_recording import RecordingFixture
 
 ENVELOPE = {"schema", "command", "ok", "outcome", "result", "error", "publication"}
 # Every public ledger command identifier, as scripts name them.
-COMMAND_IDS = ("init", "begin", "select", "cases", "attempt.start", "attempt.finish", "record",
+COMMAND_IDS = ("init", "begin", "select", "cases", "attempt.start", "attempt.finish",
+               "run", "attempt.show", "result.evaluate", "result.select", "import-report", "record",
                "done", "check", "refresh", "reset", "impact", "rules.test", "status",
                "history", "evidence", "action.uses", "completion",
                "request.resolve", "apply", "stage", "policy.refresh")
 MUTATIONS = {"begin", "select", "attempt.start", "attempt.finish", "record", "done",
-             "refresh", "reset", "apply"}
+             "refresh", "reset", "apply", "run", "import-report", "result.evaluate", "result.select"}
 
 
 class FailingStream(io.StringIO):
@@ -50,7 +51,10 @@ class Envelopes(RecordingFixture):
         out = stdout if stdout is not None else io.StringIO()
         err = io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            status = main([*argv, "--state-root", str(self.state), "--json"])
+            # Ledger flags must precede the program argv separator. The child's
+            # argv (including any literal --json) must remain untouched.
+            split = argv.index("--") if "--" in argv else len(argv)
+            status = main([*argv[:split], "--state-root", str(self.state), "--json", *argv[split:]])
         return status, out.getvalue(), err.getvalue()
 
     def envelope(self, *argv, expect=0, stream="out"):
@@ -75,6 +79,10 @@ class Envelopes(RecordingFixture):
         rules.write_text(json.dumps({"gates": {}, "cases": []}))
         other = self.base / "other-state"
         start = None
+        observed = None
+        finished = None
+        report = self.base / "import.json"
+        report.write_text("{}")
         invocations = {
             "init": ("init",),
             "cases": ("cases",),
@@ -82,6 +90,11 @@ class Envelopes(RecordingFixture):
             "attempt.start": ("attempt", "start", *here, "--gate", "test/unit",
                               "--request-id", "as"),
             "attempt.finish": None,
+            "run": None,
+            "attempt.show": None,
+            "result.evaluate": None,
+            "result.select": None,
+            "import-report": None,
             "record": ("record", *here, "--gate", "test/integration", "--outcome", "failed",
                        "--request-id", "rec"),
             "done": ("done", *here, "--gate", "review/diff", "--message", "ok",
@@ -111,6 +124,22 @@ class Envelopes(RecordingFixture):
             if name == "attempt.finish":
                 argv = ("attempt", "finish", *here, "--ticket", start, "--outcome", "passed",
                         "--message", "ok", "--request-id", "af")
+            if name == "run":
+                argv = ("run", *here, "--ticket", start, "--destination", str(self.base / "isolated"),
+                        "--request-id", "captured", "--", sys.executable, "-B", "-c", "print('captured')")
+            if name == "attempt.show":
+                argv = ("attempt", "show", *here, "--ticket", start)
+            if name == "result.evaluate":
+                argv = ("result", "evaluate", *here, "--ticket", start, "--source", "execution",
+                        "--source-id", observed, "--request-id", "interpret")
+            if name == "result.select":
+                ledger = FileLedger()
+                case = ledger.load_cases(ledger.admit_root(str(self.state))).get(parse_id(self.case, "qualification"))
+                argv = ("result", "select", *here, "--result", finished,
+                        "--expect-revision", str(case.qualification.revision), "--request-id", "choose")
+            if name == "import-report":
+                argv = ("import-report", *here, "--ticket", start, "--file", str(report),
+                        "--request-id", "import-negative")
             if name == "apply":
                 request = self.base / "request.json"
                 request.write_text(json.dumps(resolved))
@@ -123,12 +152,12 @@ class Envelopes(RecordingFixture):
                         status = main(["init", "--state-root", str(other), "--json"])
                     envelope = json.loads(buffer.getvalue())
                 else:
-                    envelope = self.envelope(*argv, expect=1 if name == "check" else 0)
+                    envelope = self.envelope(*argv, expect=1 if name in ("check", "import-report") else 0)
                 self.assertEqual(command_id(argv), name)
                 self.assertEqual((envelope["command"], envelope["ok"], envelope["error"]),
                                  (name, True, None))
                 self.assertEqual(envelope["outcome"],
-                                 "not_ready" if name == "check" else "succeeded")
+                                 {"check": "not_ready", "import-report": "not_qualified"}.get(name, "succeeded"))
                 if name in MUTATIONS:
                     publication = envelope["publication"]
                     self.assertEqual(set(publication),
@@ -139,6 +168,25 @@ class Envelopes(RecordingFixture):
                     self.assertIsNone(envelope["publication"])
                 if name == "attempt.start":
                     start = envelope["result"]["ticket"]
+                if name == "attempt.finish":
+                    finished = envelope["result"]["result"]
+                if name == "run":
+                    observed = envelope["result"]["execution"]["request"]
+                    self.assertEqual(envelope["result"]["execution"]["returncode"], 0)
+                    self.assertIsNone(envelope["result"]["evaluation"]["outcome"])
+                    self.assertFalse(envelope["result"]["selection"]["selected"])
+                if name == "attempt.show":
+                    self.assertEqual(envelope["result"]["execution"]["request"], observed)
+                if name == "result.evaluate":
+                    self.assertIsNone(envelope["result"]["evaluation"]["outcome"])
+                    self.assertIsNone(envelope["result"]["result"])
+                if name == "result.select":
+                    self.assertTrue(envelope["result"]["selected"])
+                    self.assertTrue(envelope["result"]["ready"])
+                    self.assertEqual(envelope["result"]["result"], finished)
+                if name == "import-report":
+                    self.assertEqual(envelope["result"]["evaluation"]["outcome"], "failed")
+                    self.assertFalse(envelope["result"]["selection"]["selected"])
                 if name == "request.resolve":
                     resolved = envelope["result"]["request"]
 

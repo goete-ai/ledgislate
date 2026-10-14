@@ -12,6 +12,7 @@ attempt events, recorded independently of any result.
 from dataclasses import dataclass, replace
 
 from .cases import Case, CaseBook, _with
+from .catalogue import EvidencePolicy
 from .contracts import Projection, Result, Selection, record
 from .errors import Conflict, InvalidRequest
 from .environments import PREFIX, dimension, names, sensitive
@@ -37,6 +38,7 @@ class Ticket:
     environment_dimensions: tuple[str, ...] = ()
     report_plan: ReportPlan | None = None
     report_policy: ReportPolicy | None = None
+    evidence_policy: EvidencePolicy | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.id, TypedID) or self.id.kind != "ticket":
@@ -60,6 +62,12 @@ class Ticket:
             raise InvalidRequest("a ticket report plan must be a ReportPlan")
         if self.report_policy is not None and not isinstance(self.report_policy, ReportPolicy):
             raise InvalidRequest("a ticket report policy must be a ReportPolicy")
+        if self.evidence_policy is not None:
+            if not isinstance(self.evidence_policy, EvidencePolicy):
+                raise InvalidRequest("ticket evidence policy must be an EvidencePolicy")
+            self.evidence_policy.__post_init__()
+            if self.evidence_policy.report != self.report_policy:
+                raise InvalidRequest("ticket report and evidence policies disagree")
         dimensions = names(self.environment_dimensions, "ticket environment dimensions")
         for name in dimensions:
             dimension(name)
@@ -103,7 +111,7 @@ def issue_ticket(book: CaseBook, case_id: TypedID, gate_id: str, *, ticket_id: T
                                + tuple(revision.inputs.artifacts or ()) if name.startswith(PREFIX)}))
     ticket = Ticket(ticket_id, qualification.id, qualification.candidate.id, gate.id,
                     gate.epoch, gate.contract, gate.projection, tuple(consumed),
-                    tuple(sorted(environment)), request, dimensions, report_plan, revision.evidence.report)
+                    tuple(sorted(environment)), request, dimensions, report_plan, revision.evidence.report, revision.evidence)
     updated = replace(case, tickets=case.tickets + (ticket,),
                       attempts=case.attempts + ((str(ticket_id), "started", ""),))
     return _with(book, updated), ticket

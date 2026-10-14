@@ -24,7 +24,14 @@ OPTIONS: dict[str, tuple[str, ...]] = {
               "--successor-of"),
     "select": ("--repository", "--index", "--context", "--request-id", "--qualification"),
     "cases": ("--repository", "--index", "--context", "--archived"),
-    "attempt.start": _CASE + ("--gate", "--environment", "--request-id"),
+    "attempt.start": _CASE + ("--gate", "--environment", "--request-id", "--report-plan"),
+    "attempt.show": _CASE + ("--ticket",),
+    "run": _CASE + ("--ticket", "--request-id", "--auto-select", "--destination", "--workspace",
+                    "--allow-workspace", "--cwd", "--env", "--environment-file", "--timeout-ms",
+                    "--max-output-bytes", "--terminate-grace-ms", "--drain-timeout-ms"),
+    "import-report": _CASE + ("--ticket", "--request-id", "--auto-select", "--file", "--actor"),
+    "result.evaluate": _CASE + ("--ticket", "--request-id", "--auto-select", "--source", "--source-id"),
+    "result.select": _CASE + ("--request-id", "--result", "--expect-revision"),
     "attempt.finish": _CASE + ("--ticket", "--outcome") + _EVIDENCE + ("--request-id",),
     "record": _CASE + ("--gate", "--environment", "--outcome") + _EVIDENCE + ("--request-id",),
     "done": _CASE + ("--gate", "--environment") + _EVIDENCE + ("--request-id",),
@@ -53,15 +60,15 @@ OPTIONS: dict[str, tuple[str, ...]] = {
                                "--expect-policy", "--accept-narrowing", "--request-id"),
     "completion": (),
 }
-SUBCOMMANDS = {"attempt": ("start", "finish"), "rules": ("test",), "request": ("resolve",),
+SUBCOMMANDS = {"attempt": ("start", "finish", "show"), "result": ("evaluate", "select"), "rules": ("test",), "request": ("resolve",),
                "policy": ("refresh",),
                "action": ("prepare", "verify", "cancel", "observe", "finalize",
                           "diagnose", "reconcile", "uses")}
 FLAGS = frozenset({"--json", "--allow-inside-source", "--no-select", "--archived", "--edit",
-                   "--all", "--dry-run", "--not-ready", "--preview", "--granular"})
+                   "--all", "--dry-run", "--not-ready", "--preview", "--granular", "--auto-select", "--allow-workspace"})
 PATHS = frozenset({"--state-root", "--source-root", "--repository", "--index", "--catalogue",
                    "--path", "--file", "--directory", "--cases", "--destination",
-                   "--request"})
+                   "--request", "--workspace", "--report-plan", "--environment-file"})
 CHOICES = {"--outcome": ("passed", "failed", "interrupted", "not_run"),
            "--select": ("all", "not-ready", "failed", "missing", "stale")}
 SHELLS = ("bash", "zsh", "fish")

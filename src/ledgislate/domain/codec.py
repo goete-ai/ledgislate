@@ -27,6 +27,7 @@ from .results import EvidenceRef, ResultEvidence
 from .report_contract import (ReportBinding, ReportCheck, ReportPlan, ReportPolicy, ReportProof,
                               ReportShard, ShardPlan, TestInstance, TestOutcome)
 from .reports import ReportValidation
+from .outcomes import OutcomeEvaluation, ResultChoice
 from .satisfaction import Decision, PredicateFact
 from .tickets import Ticket
 from .weight_limits import WeightLimitEntry, WeightLimitReport
@@ -42,7 +43,7 @@ _TYPES = {cls.__name__: cls for cls in (
     OutputCapture, EnvironmentComparison, EnvironmentDeclarations, EnvironmentFact,
     EnvironmentSnapshot, WeightLimitEntry, WeightLimitReport, ReportBinding, ReportCheck,
     ReportPlan, ReportPolicy, ReportProof, ReportShard, ShardPlan, TestInstance, TestOutcome,
-    ReportValidation)}
+    ReportValidation, OutcomeEvaluation, ResultChoice)}
 
 
 def encode(value: object) -> object:

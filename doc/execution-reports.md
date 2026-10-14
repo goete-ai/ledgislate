@@ -199,3 +199,11 @@ subprocess runs. Synthetic matrix labels exercise accounting only; actual
 process behavior is qualified only on the environment executing the tests.
 See [execution](execution.md), [evidence](evidence.md),
 [publication](publication.md) and [verification strategy](testing.md).
+
+## Public adapters
+
+Use [captured execution workflows](execution-workflows.md) to issue a plan through
+`attempt start --report-plan`, import owned bytes with `import-report`, and
+explicitly evaluate or select a result through the CLI or `api.v1`. These
+adapters retain imported provenance and the frozen ticket binding; they do not
+relax this format's coverage rules.

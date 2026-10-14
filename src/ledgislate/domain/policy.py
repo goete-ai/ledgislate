@@ -113,8 +113,10 @@ class GateRevision:
             "description": self.description,
             "inputs": [self.inputs.mode, _names(self.inputs.sets),
                        _names(self.inputs.context), _names(self.inputs.artifacts)],
-            "evidence": (_names(self.evidence.accept) if self.evidence.report is None else
-                         {"accept": _names(self.evidence.accept), "report": self.evidence.report.document()}),
+            "evidence": (_names(self.evidence.accept) if self.evidence.report is None and self.evidence.execution is None else
+                         {"accept": _names(self.evidence.accept),
+                          **({"report": self.evidence.report.document()} if self.evidence.report else {}),
+                          **({"execution": self.evidence.execution} if self.evidence.execution else {})}),
             "input_rules": [list(pair) for pair in self.input_rules],
             "runner": self.runner,
         }

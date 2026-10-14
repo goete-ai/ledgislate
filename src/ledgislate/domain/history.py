@@ -42,6 +42,20 @@ def history(case: Case) -> tuple[Event, ...]:
     events += [Event("attempt", ticket, (("event", event),) + ((("detail", detail),) if detail
                                                                else ()))
                for ticket, event, detail in case.attempts]
+    for run in case.executions:
+        events.append(Event("execution", str(run.ticket.id), (
+            ("state", run.state), ("request", run.request),
+            ("candidate", run.ticket.candidate), ("epoch", str(run.ticket.epoch)),
+            ("returncode", str(run.returncode)), ("consistency", run.inputs.consistency),
+            ("source_binding", run.source_binding), ("output_capture", run.output_capture))))
+    events += [Event("report_validation", r.id, (("ticket", str(r.ticket)),
+               ("status", r.check.status), ("provenance", r.origin.kind))) for r in case.reports]
+    events += [Event("outcome_evaluation", e.id, (("ticket", str(e.ticket)),
+               ("source", e.source), ("source_id", e.source_id),
+               ("rule", e.rule or "none"), ("outcome", e.outcome or "uninterpreted"),
+               ("reasons", "; ".join(e.reasons)))) for e in case.evaluations]
+    events += [Event("result_choice", c.result, (("gate", c.gate), ("epoch", str(c.epoch))),
+                     revision=c.revision) for c in case.result_choices]
     provenance = {row.result_id: row for row in case.evidence}
     for result in q.results:
         row = provenance.get(result.id)

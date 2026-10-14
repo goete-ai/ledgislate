@@ -50,8 +50,13 @@ class EvidencePolicy:
     # None means unspecified. It does not authorize every evidence type.
     accept: tuple[str, ...] | None = None
     report: ReportPolicy | None = None
+    execution: str | None = None
 
     def __post_init__(self) -> None:
+        if self.execution not in (None, "exit_zero"):
+            raise InvalidRequest("evidence.execution must be exit_zero when present")
+        if self.execution is not None and self.report is not None:
+            raise InvalidRequest("choose an execution outcome rule or a structured report rule")
         if self.report is not None and not isinstance(self.report, ReportPolicy):
             raise InvalidRequest("evidence.report must be a ReportPolicy")
 
@@ -437,7 +442,7 @@ def _definition(kind: str, identity: str, title: str, checked: bool, metadata: d
     satisfaction = tuple(sorted(satisfaction))
     evidence = EvidencePolicy()
     if "evidence" in data:
-        value = _object(data["evidence"], frozenset({"accept", "report"}), "evidence", source, comment.start)
+        value = _object(data["evidence"], frozenset({"accept", "report", "execution"}), "evidence", source, comment.start)
         accept = _string_list(value.get("accept"), "evidence.accept", source, comment.start)
         if any(item not in _EVIDENCE_KINDS for item in accept):
             raise _error("unknown evidence acceptance kind", source, comment.start)
@@ -451,7 +456,12 @@ def _definition(kind: str, identity: str, title: str, checked: bool, metadata: d
                 report = ReportPolicy(spec.get("no_skips", True), spec.get("complete_inventory", True), rows)
             except InvalidRequest as error:
                 raise _error(str(error), source, comment.start) from None
-        evidence = EvidencePolicy(accept, report)
+        try:
+            if "execution" in value and value["execution"] != "exit_zero":
+                raise InvalidRequest("evidence.execution must be exit_zero")
+            evidence = EvidencePolicy(accept, report, value.get("execution"))
+        except InvalidRequest as error:
+            raise _error(str(error), source, comment.start) from None
     return GateDefinition(**common, template_checked=checked, required=required,
                           inputs=inputs, evidence=evidence, matrix=matrix,
                           satisfaction=satisfaction, weight=weight, **edges)

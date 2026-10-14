@@ -1473,7 +1473,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-10-05"></a>
 
-- [ ] **10.05 — Expose captured execution workflows and explicit result selection**
+- [x] **10.05 — Expose captured execution workflows and explicit result selection**
 
 <!-- task: {"requires": ["10.04", "07.02"], "after": [], "priority": 110, "unit": null} -->
 

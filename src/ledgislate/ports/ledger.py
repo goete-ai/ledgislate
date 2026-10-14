@@ -117,3 +117,14 @@ class Ledger(Protocol):
 
     def evidence_entries(self, root: object, capture: str) -> dict:
         """Kind, size and (path bytes, kind, size) entries of one owned capture."""
+
+    def run_candidate(self, root, case_id, ticket_id, command, *, destination=None,
+                      workspace=None, require_immutable=True, capture_policy=None,
+                      environment=None):
+        """Explicitly capture a command once for the original ticket; never select."""
+
+    def capture_report(self, root, path):
+        """Capture an owned file, retaining even empty/malformed report bytes."""
+
+    def validate_report(self, root, case_id, ticket_id, capture_id, *, operation, origin):
+        """Validate owned bytes against the frozen ticket without executing code."""

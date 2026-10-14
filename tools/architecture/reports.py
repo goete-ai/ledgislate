@@ -33,7 +33,9 @@ expected_exports = {"RuntimeInfo", "runtime_info", "LedgislateError",
                     "GateBinding", "QualificationBinding",
                     # Task 22.01: detached cost and captured-run provenance.
                     "AuthoredWeight", "EnvironmentWeight", "ExcludedRun", "GateWeight",
-                    "WeightSample", "WeightLimitEntry", "WeightLimitReport"}
+                    "WeightSample", "WeightLimitEntry", "WeightLimitReport",
+                    # Task 10.05: explicit execution workflows and immutable inputs.
+                    "Command", "CapturePolicy", "EnvironmentDeclarations", "WorkflowReceipt"}
 assert set(api.__all__) == expected_exports, "public export inventory changed; add report contracts"
 # Every exported value type is a frozen, slotted dataclass; the handles refuse
 # assignment. Dynamic witnesses over real nested values live in tests/test_api_v1.py.
@@ -41,11 +43,24 @@ from dataclasses import is_dataclass
 values = ("Snapshot", "GateSnapshot", "ResultSnapshot", "CandidateHandle", "EvidenceHandle",
           "CaseSummary", "Event", "Effect", "Preview", "Receipt", "Readiness",
           "GateBinding", "QualificationBinding", "AuthoredWeight", "EnvironmentWeight",
-          "ExcludedRun", "GateWeight", "WeightSample", "WeightLimitEntry", "WeightLimitReport")
+          "ExcludedRun", "GateWeight", "WeightSample", "WeightLimitEntry", "WeightLimitReport",
+          "Command", "CapturePolicy", "EnvironmentDeclarations", "WorkflowReceipt")
 for name in values:
     cls = getattr(api, name)
     assert is_dataclass(cls) and cls.__dataclass_params__.frozen, name + " is not frozen"
     assert "__slots__" in cls.__dict__, name + " exposes an attribute dictionary"
+# Workflow documents are detached even when callers mutate nested JSON arrays.
+receipt = api.WorkflowReceipt('{"execution":{"argv":["example"]}}')
+view = receipt.document()
+view["execution"]["argv"].append("client-edit")
+assert receipt.document() == {"execution": {"argv": ["example"]}}
+command = api.Command(("example",), environment=(("API_TOKEN", "never-retain"), ("LANG", "C")))
+assert command.argv == ("example",)
+assert "never-retain" not in repr(command)
+assert command.environment == (("LANG", "C"),)
+assert "API_TOKEN" in command.redacted_environment
+assert api.CapturePolicy().timeout_ms > 0
+assert api.EnvironmentDeclarations().toolchain == ()
 for name in ("Ledger", "Qualification"):
     assert "__slots__" in getattr(api, name).__dict__, name + " handle is not slotted"
 try:
@@ -85,7 +100,7 @@ assert (fresh.version, fresh.capabilities) == baseline, "client edit reached ser
 print(json.dumps({"schema": 1, "ok": True, "factory": "ledgislate.api.v1.runtime_info",
                   "checks": ["export_inventory", "field_inventory", "immutable_payload", "frozen_fields",
                              "detached_instances", "detached_client_copy", "bypass_isolation",
-                             "ledger_value_types"]}))
+                             "ledger_value_types", "workflow_value_types"]}))
 '''
 
 
@@ -106,7 +121,7 @@ def check_reports(root: Path) -> dict:
             facts = json.loads(Path(result.stdout).read_text(encoding="utf-8"))
         except (ValueError, OSError) as error:
             raise ValueError("Public report probe did not return structured facts") from error
-        if facts.get("schema") != 1 or facts.get("ok") is not True or len(facts.get("checks", [])) != 8:
+        if facts.get("schema") != 1 or facts.get("ok") is not True or len(facts.get("checks", [])) != 9:
             raise ValueError("Public report probe returned incomplete facts")
         return {**facts, "scope": "Runtime reports and public value-type inventory; real ledger and receipt detachment witnesses are in tests/test_api_v1.py and tests/test_batch_expectations.py",
                 "command": list(result.command), "returncode": result.returncode}

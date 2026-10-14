@@ -76,6 +76,8 @@ class Case:
     actions: tuple = ()  # domain.action_states.ActionRecord values, in order
     executions: tuple = ()  # domain.executions.ExecutionRun values, one per ticket
     reports: tuple = ()  # domain.reports.ReportValidation values; never selected implicitly
+    evaluations: tuple = ()  # domain.outcomes.OutcomeEvaluation records
+    result_choices: tuple = ()  # explicit clearance selection history
     # A derived observation, never persisted as a reusable admission/pass bit.
     weight_limit: WeightLimitReport | None = field(default=None, init=False,
                                                   repr=False, compare=False)
@@ -137,6 +139,21 @@ class Case:
                 validation = reports.get(result.report.validation)
                 if validation is None or validation.proof() != result.report:
                     raise InvalidRequest("result does not reference an exact valid report in this case")
+        from .outcomes import OutcomeEvaluation, ResultChoice, prepare_evaluation
+        if (not isinstance(self.evaluations, tuple)
+                or any(not isinstance(e, OutcomeEvaluation) for e in self.evaluations)
+                or len({e.id for e in self.evaluations}) != len(self.evaluations)):
+            raise InvalidRequest("a case holds distinct outcome evaluations")
+        for e in self.evaluations:
+            if prepare_evaluation(self, e.ticket, e.source, e.source_id, e.evidence) != e:
+                raise InvalidRequest("an evaluation contradicts its original observation")
+        if (not isinstance(self.result_choices, tuple)
+                or any(not isinstance(c, ResultChoice) for c in self.result_choices)):
+            raise InvalidRequest("a case holds result choices")
+        for choice in self.result_choices:
+            if not any((r.id, r.gate_id, r.epoch) == (choice.result, choice.gate, choice.epoch)
+                       for r in self.qualification.results):
+                raise InvalidRequest("a result choice names an unknown result")
         from .results import ResultEvidence
         from .satisfaction import Decision, PredicateFact
         for items, kind in ((self.decisions, Decision), (self.predicates, PredicateFact)):

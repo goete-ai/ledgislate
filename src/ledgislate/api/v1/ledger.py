@@ -5,7 +5,8 @@ None, tuples and other frozen API values; nothing refers to live engine state,
 so a script may keep, compare or discard results freely. Reading never runs
 project code or tests, never changes the current selection and never writes.
 Writes happen only through explicit calls: `capture_message`/`capture_file`
-stage evidence (a visible write), and `Batch.apply` publishes one request.
+stage evidence (a visible write), `Batch.apply` publishes one request, and
+qualification execution workflows publish their explicit recoverable phases.
 """
 
 from __future__ import annotations
@@ -21,6 +22,8 @@ from ledgislate.domain.identity import TypedID, parse_id
 from ledgislate.domain.readiness import assess
 from ledgislate.domain.results import EvidenceRef
 from ledgislate.services import batches
+from ledgislate.services import execution as execution_workflows
+from ledgislate.services.execution import WorkflowReceipt
 from ledgislate.services.batches import Effect
 from ledgislate.services.expectations import (GateBinding, QualificationBinding,
                                               bindings_from_json, case_fields)
@@ -250,7 +253,7 @@ class Ledger:
 
 
 class Qualification:
-    """Exact queries for one case; every call reads the current generation."""
+    """One case: fresh queries and explicit recoverable execution workflows."""
 
     __slots__ = ("_ledger", "id")
 
@@ -260,6 +263,51 @@ class Qualification:
 
     def __setattr__(self, name, value):
         raise AttributeError("a Qualification handle is immutable")
+
+    def _workflow(self, operation, *args, **kwargs) -> WorkflowReceipt:
+        data = operation(self._ledger._engine, self._ledger._root,
+                         parse_id(self.id, "qualification"), *args, **kwargs)
+        return WorkflowReceipt(json.dumps(data, sort_keys=True, ensure_ascii=True))
+
+    def start_attempt(self, gate: str, *, request_id: str, environment=(),
+                      report_plan: dict | None = None) -> WorkflowReceipt:
+        """Issue the original ticket, optionally freezing an independent case plan."""
+        return self._workflow(execution_workflows.start, gate, request_id=request_id,
+                              environment=tuple(environment), plan=report_plan)
+
+    def attempt(self, ticket: str) -> WorkflowReceipt:
+        """Inspect recorded facts only; never execute or reinterpret evidence."""
+        return self._workflow(execution_workflows.inspect_attempt, parse_id(ticket, "ticket"))
+
+    def run(self, ticket: str, command, *, request_id: str, destination=None,
+            workspace=None, require_immutable=True, capture_policy=None,
+            environment=None, auto_select=False) -> WorkflowReceipt:
+        """Explicitly capture and evaluate once; auto-selection is policy-gated."""
+        return self._workflow(execution_workflows.run, parse_id(ticket, "ticket"), command,
+            request_id=request_id, destination=None if destination is None else os.fspath(destination),
+            workspace=None if workspace is None else os.fspath(workspace),
+            require_immutable=require_immutable, capture_policy=capture_policy,
+            environment=environment, auto_select=auto_select)
+
+    def import_report(self, ticket: str, path: str, *, request_id: str,
+                      actor="script", auto_select=False) -> WorkflowReceipt:
+        """Capture and validate the original report; imported provenance stays imported."""
+        if not isinstance(path, (str, os.PathLike)) or not os.path.isabs(path):
+            raise InvalidRequest("import_report takes an absolute report path")
+        return self._workflow(execution_workflows.import_report, parse_id(ticket, "ticket"),
+            os.fspath(path), request_id=request_id, actor=actor, auto_select=auto_select)
+
+    def evaluate_result(self, ticket: str, *, source: str, source_id: str,
+                        request_id: str, auto_select=False) -> WorkflowReceipt:
+        """Interpret one retained observation; never rerun its command or reimport its file."""
+        return self._workflow(execution_workflows.evaluate, parse_id(ticket, "ticket"),
+            source=source, source_id=source_id, request_id=request_id, auto_select=auto_select)
+
+    def select_result(self, result: str, *, request_id: str,
+                      expected_revision: int) -> WorkflowReceipt:
+        """Choose an exact result, preserving epoch and later-failure guards."""
+        return self._workflow(execution_workflows.select, result, request_id=request_id,
+                              expected_revision=expected_revision)
 
     def snapshot(self) -> Snapshot:
         ledger = self._ledger
@@ -449,4 +497,4 @@ def apply_request(ledger: Ledger, request: batches.BatchRequest, *,
 __all__ = ["Batch", "CandidateHandle", "CaseSummary", "Effect", "Event", "EvidenceHandle",
            "GateBinding", "GateSnapshot", "Ledger", "Preview", "Qualification",
            "QualificationBinding", "Readiness", "Receipt",
-           "ResultSnapshot", "Snapshot"]
+           "ResultSnapshot", "Snapshot", "WorkflowReceipt"]

@@ -5257,3 +5257,18 @@ Acceptance (task definition): met.
 Implemented the generic version-1 test-report/plan/policy contract, original ticket/run/candidate/input binding, strict shard manifest and coverage validation, imported provenance, owned-byte validation and shared durable publication/result/readiness enforcement. All 36 new focused cases pass; the final complete 118-module regression row executes and passes all 1598 expected cases with no skips, including installed consumer checks. Independent fixtures and real subprocess controls cover zero/duplicate/missing/failing/skipped cases, required rows, merged shards, stale/wrong bindings, corrupted/truncated reports, unsupported attachments, replay and publication races. A real sdist->wheel->noneditable install verifies all 102 runtime source files. Earlier failures are preserved and resolved.
 <!-- /task-completion: 10.04 cycle=17b601723bea436ab60a048ae17487a2 69dff94e9ecfeda06c9c8cd812264b16af6045ab6506424850400888c22aabc3 -->
 
+<a id="todo-10-05"></a>
+## 10.05 — Expose captured execution workflows and explicit result selection
+
+### Completion recorded 2026-10-14T16:46:27+00:00
+
+Canonical task: [10.05](TASKS.md#todo-10-05). Recorded at HEAD `953d9d91801aca7752b5ec4cba06bca9b72c9a9f`.
+
+<!-- task-completion: 10.05 cycle=25fc312b3ac344ed8b34e312fa922dfa 03900d8defe3024e722630a8265abbd2e940399c0a3875cf5f0efb8f97237a62 -->
+Completion evidence for 10.05
+
+Acceptance (task definition): met.
+
+Met for the selected implementation member, not the execution sequence or project. 25 source leaves are modified and 8 added; all 367 baseline tracked leaves and protected bytes/modes are preserved. Run/import-report, ticket start/show, evaluation and explicit result-choice CLI/API adapters use shared domain/publication operations and stable schema-1 receipts. Observations, report validations, frozen-policy evaluations, results and choices remain distinct. Automatic clearance requires an explicit exit_zero or structured-report rule plus current original-ticket/epoch/input/readiness checks. Retained failures/interruption and reimported old successes cannot be laundered. The source run passes 176 outer execution-family entries, including 15 independent real-process public workflows; the installed run builds a wheel from a real extracted sdist, verifies installed runtime bytes and runs all 15 scenarios outside the checkout as an unprivileged user. These include a live late result and report after reset, independent integration-only source changes, report-negative controls, explicit selection, immutable receipts, exact retries, and no execution during inspection. Architecture, storage, CLI, catalogue, policy, qualification, evidence, invalidation, API, batch, bootstrap, domain, candidate, profile, graph, reset and gate-weight checks pass. The CLI has 52 successful cases and two supplementary shell-completion cases not run because Fish and zsh were not installed; they are not task acceptance omissions.
+<!-- /task-completion: 10.05 cycle=25fc312b3ac344ed8b34e312fa922dfa 03900d8defe3024e722630a8265abbd2e940399c0a3875cf5f0efb8f97237a62 -->
+

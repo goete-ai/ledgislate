@@ -242,3 +242,13 @@ path bytes.
 
 See [workflows](workflows.md), [API](api.md), [scripting](scripting.md) and
 [operations](operations.md).
+
+
+## Explicit captured execution
+
+The delivered `run`, `import-report`, `attempt show`, `result evaluate` and
+`result select` commands are documented in [captured execution workflows](execution-workflows.md).
+`attempt start --report-plan` freezes the independent expected inventory. These
+commands share the domain/publication path with `api.v1`; process observation,
+policy evaluation and passing-result selection are distinct records. None is
+implicitly invoked by inspection or a hook.

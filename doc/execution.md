@@ -76,3 +76,11 @@ manifests, no-skips/complete-inventory/required-row policy and explicit durable
 report validation through the shared result path. See [structured test reports](execution-reports.md)
 for the exact version-1 format, import boundary, coverage rules and trust limits.
 A validation does not select a result or upgrade imported provenance to execution.
+
+## Implemented public workflows
+
+Task 10.05 adds explicit CLI and `api.v1` ticket start, run, report import,
+recorded-attempt inspection, outcome evaluation and exact result choice. See
+[captured execution workflows](execution-workflows.md) for acceptance rules,
+receipt fields, retry boundaries, late results and source/installed verification.
+No inspection or hook implicitly invokes these operations.

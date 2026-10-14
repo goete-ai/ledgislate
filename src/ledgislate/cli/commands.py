@@ -25,7 +25,7 @@ from ledgislate.domain.identity import TypedID, canonical_json, parse_id
 from ledgislate.services.invalidation import gate_projections
 from ledgislate.services.policy import capture_policy, create_qualification
 
-COMMANDS = ("init", "begin", "select", "cases")
+COMMANDS = ("init", "begin", "select", "cases", "run", "import-report", "result")
 ENVIRONMENT = "LEDGISLATE_STATE_ROOT"
 
 
@@ -106,6 +106,9 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         parser.add_argument("shell")
         args = parser.parse_args(argv)
         return {"shell": args.shell, "script": script(args.shell)}, 0
+    if command in ("run", "import-report", "result") or (command == "attempt" and argv[:1] == ["show"]):
+        from .execution import dispatch
+        return dispatch(command, argv, ledger)
     if command in RECORDING:
         return run_recording(command, argv, ledger)
     if command in ANALYSIS:
@@ -357,6 +360,8 @@ def run_recording(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     if command in ("attempt start", "record", "done"):
         parser.add_argument("--gate", required=True)
         parser.add_argument("--environment", action="append", default=[])
+    if command == "attempt start":
+        parser.add_argument("--report-plan")
     if command == "attempt finish":
         parser.add_argument("--ticket", required=True)
     if command in ("attempt finish", "record"):
@@ -417,13 +422,11 @@ def run_recording(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         environment = tuple(tuple(item.split("=", 1)) for item in args.environment)
         if any(len(pair) != 2 or not pair[0] for pair in environment):
             raise InvalidRequest("--environment takes KEY=VALUE")
-        book = ledger.transact(root, operation, canonical_json(
-            {"start": str(case_id), "gate": args.gate, "environment": list(map(list, environment))}),
-            lambda current: issue_ticket(current, case_id, args.gate, ticket_id=ticket_id,
-                                         request=request, environment=environment)[0])
-        ticket = next(t for t in book.get(case_id).tickets if t.id == ticket_id)
-        return {"qualification": str(case_id), "ticket": str(ticket_id), "gate": ticket.gate,
-                "epoch": ticket.epoch, "request_id": request}, 0
+        from ledgislate.services import execution
+        plan = (execution.read_document(ledger.read_path(args.report_plan))
+                if args.report_plan else None)
+        return execution.start(ledger, root, case_id, args.gate, request_id=request,
+                               environment=environment, plan=plan), 0
 
     outcome = "passed" if command == "done" else args.outcome
     target = getattr(args, "gate", None) or getattr(args, "ticket", None)

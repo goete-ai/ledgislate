@@ -96,6 +96,14 @@ class FileLedger:
                        capture_policy=capture_policy, cancel=cancel,
                        duration_clock=duration_clock, environment=environment)
 
+    def capture_report(self, root, path):
+        """Capture exact report bytes, including an empty malformed report."""
+        from ledgislate.storage.evidence import capture_file
+        from ledgislate.storage.inspection import evidence_ref
+        capture = self.new_id("capture")
+        capture_file(root, capture, path, allow_empty=True)
+        return evidence_ref(root, capture)
+
     def validate_report(self, root, case_id, ticket_id, capture_id, *, operation, origin):
         """Validate an owned imported file against its originally issued test plan."""
         from ledgislate.execution.reports import validate_import

@@ -98,8 +98,8 @@ def record_result(book: CaseBook, case_id: TypedID, ticket_id: TypedID, *, resul
             if (origin.claimed_candidate, origin.claimed_epoch) != (ticket.candidate,
                                                                    ticket.epoch):
                 raise InvalidRequest("the report belongs to a different candidate or epoch")
-        policy = next(g.evidence for g in case.qualification.policy.gates
-                      if g.instance_id == ticket.gate)
+        policy = ticket.evidence_policy or next(
+            g.evidence for g in case.qualification.policy.gates if g.instance_id == ticket.gate)
         reasons = []
         for item in evidence:
             ok, reason = admissible(policy, item.kind, origin, candidate_id=ticket.candidate,
@@ -138,6 +138,8 @@ def select_result(book: CaseBook, case_id: TypedID, gate_id: str, result_id: str
     if chosen.epoch != gate.epoch:
         raise Conflict(f"result {result_id} belongs to epoch {chosen.epoch}, not {gate.epoch}")
     if chosen.outcome == "passed":
+        from .outcomes import guard_result_choice
+        guard_result_choice(case, result_id)
         later = [r for r in qualification.results
                  if r.gate_id == gate_id and r.epoch == gate.epoch and r.outcome != "passed"
                  and position[r.id] > position[result_id] and r.contract == chosen.contract
@@ -153,4 +155,7 @@ def select_result(book: CaseBook, case_id: TypedID, gate_id: str, result_id: str
                                       selection_revision=g.selection_revision + 1)
                               if g.id == gate_id else g
                               for g in qualification.gates))
-    return _with(book, replace(case, qualification=new))
+    from .outcomes import ResultChoice
+    choice = ResultChoice(gate_id, result_id, gate.epoch, new.revision)
+    return _with(book, replace(case, qualification=new,
+                               result_choices=case.result_choices + (choice,)))

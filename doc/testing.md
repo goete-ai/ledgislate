@@ -753,3 +753,37 @@ change. Validate import-layer dependencies and document links with
 matrix names to exercise coverage logic; those names do not stand in for actual
 platform runs. The later public execution workflow and sequence gate retain
 their own implementation and integration obligations.
+
+
+## Captured execution workflow checks (10.05)
+
+Run `python3 -B -m unittest discover -s tests -p 'test_execution_*.py' -v` and
+`python3 -B tools/check_architecture.py --root .`. The public workflow worker
+(`tests/execution_workflows_worker.py`) exercises the source CLI and `api.v1`
+from outside the checkout: independent report serialization, policy-only
+automatic clearance, explicit result choice, no-rule and report-required exit
+zero, failed/interrupted attempts, original-ticket ordering across reimports,
+late live results and late reports after reset, exact retry after source/report
+path deletion, read-only inspection sentinels and independent integration-only
+source edits. Its matrix names describe synthetic report rows, not inferred
+platform runs. The standalone worker accepts an explicit absolute source path,
+or `-` to use the installed package. Repeat it under an isolated environment
+installed from a wheel built from the actual extracted source distribution.
+
+Affected catalogue, policy, qualification/readiness, invalidation/reset,
+storage/evidence retention, API, CLI and architecture regression tests also
+apply. Document the exact build/install commands, source and installed identities,
+worker outputs and failed attempts. Execution, evaluation and selection are
+separate evidence; none is proof of unrelated later gates or release matrices.
+See [workflow usage and receipts](execution-workflows.md).
+
+The maintained installed check is
+`python3 -B tools/run_execution_workflow_checks.py --output-dir /absolute/new/output`.
+It builds an sdist, extracts it, builds a wheel from that extraction, installs
+without a network into a fresh virtual environment, verifies every installed
+runtime file against source, and runs the standalone worker through the installed
+console script and Python API. Its `report.json` retains exact inner commands,
+working directories, exit statuses and identities; logs remain beside it.
+`test_execution_workflow_domain.py` additionally injects lost replies at each
+publication phase, races exact report imports using the nonblocking writer-lock
+contract, and verifies legacy-ticket and unlaunchable-process behavior.

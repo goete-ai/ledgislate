@@ -219,7 +219,8 @@ class Completion(unittest.TestCase):
         self.assertEqual(seen, {name: options(name) for name in OPTIONS})
         self.assertEqual({name.split(".")[0] for name in OPTIONS}, set(commands.COMMANDS))
         self.assertEqual({k: v for k, v in SUBCOMMANDS.items()},
-                         {"attempt": ("start", "finish"), "rules": ("test",),
+                         {"attempt": ("start", "finish", "show"), "result": ("evaluate", "select"),
+                          "rules": ("test",),
                           "request": ("resolve",), "policy": ("refresh",),
                           "action": ("prepare", "verify", "cancel", "observe",
                                      "finalize", "diagnose", "reconcile", "uses")})
@@ -243,7 +244,7 @@ class Completion(unittest.TestCase):
     @unittest.skipUnless(shutil.which("bash"), "bash is not installed")
     def test_bash(self):
         self.assertEqual(self.bash("ledgislate sta"), ["status", "stage"])
-        self.assertEqual(self.bash("ledgislate attempt ''"), ["start", "finish"])
+        self.assertEqual(self.bash("ledgislate attempt ''"), ["start", "finish", "show"])
         self.assertIn("--ticket", self.bash("ledgislate attempt finish --t"))
         self.assertEqual(self.bash("ledgislate record --outcome ''"),
                          ["passed", "failed", "interrupted", "not_run"])

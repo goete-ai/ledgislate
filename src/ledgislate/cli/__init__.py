@@ -33,6 +33,10 @@ ledger commands (state root: --state-root or LEDGISLATE_STATE_ROOT):
   select        make a case current in its repository or context
   cases         list cases, or the cases of one context
   attempt       start a ticketed attempt, or finish one with an outcome
+  run           capture an explicit argv once against an original ticket
+  import-report validate an owned report against its preissued ticket and plan
+  result evaluate interpret a recorded execution/report without executing it
+  result select choose an exact recorded result with an inspected revision
   record, done  record an outcome (done records a pass) with evidence
   check         report readiness; exit 1 when not ready
   refresh       capture the current candidate and reevaluate applicability
@@ -102,8 +106,10 @@ _FAILURE_CODES = frozenset({"storage_failure", "integrity_failure", "internal_er
                             "pending_recovery"})
 # Commands with a negative but well-formed answer (exit 1) and its outcome name.
 _NEGATIVE = {"check": "not_ready", "rules.test": "mismatch",
-             "action.verify": "invalid"}
-_SUBCOMMANDS = {"attempt": ("start", "finish"), "rules": ("test",), "request": ("resolve",),
+             "action.verify": "invalid", "run": "not_qualified",
+             "import-report": "not_qualified", "result.evaluate": "not_qualified",
+             "result.select": "not_ready"}
+_SUBCOMMANDS = {"attempt": ("start", "finish", "show"), "result": ("evaluate", "select"), "rules": ("test",), "request": ("resolve",),
                 "policy": ("refresh",),
                 "action": ("prepare", "verify", "cancel", "observe", "finalize",
                            "diagnose", "reconcile", "uses")}

@@ -22,7 +22,8 @@ PYTHON = os.environ.get("LEDGISLATE_TEST_PYTHON", sys.executable)
 SOURCE = os.environ.get("LEDGISLATE_TEST_SOURCE", str(ROOT / "src"))
 CAPABILITIES = ["help", "version", "capabilities"]
 # The installed entry points add the ledger commands through the composition root.
-LEDGER_COMMANDS = ["init", "begin", "select", "cases", "attempt", "record", "done", "check",
+LEDGER_COMMANDS = ["init", "begin", "select", "cases", "run", "import-report", "result",
+                   "attempt", "record", "done", "check",
                    "refresh", "reset", "impact", "rules", "status", "history",
                    "evidence", "action", "completion", "apply", "request",
                    "stage", "policy"]
@@ -157,7 +158,7 @@ class Bootstrap(unittest.TestCase):
 
     def test_unsupported_commands_do_not_report_success(self):
         for kind, entry in self.entry_points():
-            for command in ("unknown", "diagnose", "maintenance", "run", "git"):
+            for command in ("unknown", "diagnose", "maintenance", "run-unknown", "git"):
                 cases = ([command], [command, "--help"], ["--help", command],
                          [command, "--version"], ["--version", command])
                 for argv in cases:
@@ -182,7 +183,10 @@ class Bootstrap(unittest.TestCase):
     def test_ledger_commands_need_explicit_arguments_and_write_nothing(self):
         for kind, entry in self.entry_points():
             for argv in (["init"], ["init", "--help"], ["--help", "init"], ["init", "--version"],
-                         ["--version", "init"], ["begin"], ["cases"]):
+                         ["--version", "init"], ["begin"], ["cases"], ["run"],
+                         ["run", "--help"], ["--help", "run"], ["run", "--version"],
+                         ["--version", "run"], ["import-report"], ["result"],
+                         ["result", "evaluate"], ["result", "select"], ["attempt", "show"]):
                 with self.subTest(entry=kind, argv=argv):
                     environment = {k: v for k, v in self.env.items()
                                    if k != "LEDGISLATE_STATE_ROOT"}
