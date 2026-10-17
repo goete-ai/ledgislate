@@ -432,8 +432,8 @@ def run_recording(command: str, argv: list[str], ledger) -> tuple[dict, int]:
                 "missing_runtime": list(result.missing_runtime),
                 "gates": [{"gate": g.gate, "required": g.required, "outcome": g.outcome,
                            "applicability": g.applicability, "satisfied_by": g.satisfied_by,
-                           "ready": g.ready, "reasons": list(g.reasons)} for g in result.gates]
-                }, (0 if result.ready else 1)
+                           "ready": g.ready, "reasons": list(g.reasons)} for g in result.gates],
+                **weight_fields(case)}, (0 if result.ready else 1)
 
     request = _request(args, ledger)
     operation = operation_for(request)
@@ -721,6 +721,18 @@ def _clearance(book, case_id, assessment) -> dict[str, str]:
             if row.satisfied_by == "passed" and gates[row.gate].selected is not None}
 
 
+def weight_fields(case) -> dict:
+    """The current weight limit diagnostic, derived for this response only.
+
+    It is never stored in a receipt: a replayed request shows today's report
+    beside its original receipt. Readiness and exit status do not depend on it.
+    """
+    from ledgislate.domain.weights import case_weight_limit, latest_executions
+    report = case_weight_limit(case)
+    return {"weight_limit": asdict(report),
+            "latest_executions": [asdict(row) for row in latest_executions(case, report)]}
+
+
 def _path_text(path: bytes) -> str:
     return path.decode("utf-8", "backslashreplace")
 
@@ -791,7 +803,7 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     if command == "status":
         from ledgislate.services.expectations import case_fields
         from ledgislate.domain.revisions import gate_revisions
-        from ledgislate.domain.weights import case_weight_limit, gate_weight
+        from ledgislate.domain.weights import gate_weight
         if args.weight_environment is not None and len(args.gate) != 1:
             raise InvalidRequest("--weight-environment requires exactly one --gate")
         revisions = gate_revisions(case)
@@ -816,7 +828,7 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         matched = [r for r in rows if (not args.gate or r["gate"] in args.gate)
                    and (not args.not_ready or not r["ready"])]
         return {**header, **case_fields(case),
-                "weight_limit": asdict(case_weight_limit(case)),
+                **weight_fields(case),
                 "missing_runtime": list(assessment.missing_runtime),
                 "total": len(rows), "matched": len(matched), "displayed": len(matched),
                 "gates": matched}, 0

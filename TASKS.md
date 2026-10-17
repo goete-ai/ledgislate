@@ -2359,7 +2359,7 @@ Move Ledgislate's own qualification evidence into Ledgislate as soon as the CLI 
 
 <a id="todo-22-03"></a>
 
-- [ ] **22.03 — Surface gate-cost overruns in successful command responses**
+- [x] **22.03 — Surface gate-cost overruns in successful command responses**
 
 <!-- task: {"requires": ["22.02", "10.05", "08.05"], "after": [], "priority": 100, "unit": null, "labels": ["cli", "weights"]} -->
 

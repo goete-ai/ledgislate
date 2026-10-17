@@ -136,6 +136,17 @@ refresh rechecks current weights inside the transaction and refuses unsupported
 targets; exact scope decisions remain required for explicit required-gate removal
 or limit relaxation. See [maximum-weight policies](weight-limits.md).
 
+Task 22.03 adds the same `weight_limit` report and `latest_executions` rows to
+`run`, `import-report`, `result evaluate`, `result select` and `check`, beside
+`status`. They are derived for each response and never stored in a receipt, so
+an exact retry shows its original receipt beside the current report. When the
+status is `exceeded`, human mode writes one escaped
+`ledgislate: warning: weight_limit_exceeded: ...` line to stderr after stdout.
+`--json` keeps the diagnostic in the result and leaves successful stderr empty.
+The advisory changes no exit status, readiness or selection. A failed stderr
+write is ignored and nothing reruns. See
+[overruns in command responses](weight-limits.md#overruns-in-command-responses-task-2203).
+
 Task 08.06 adds input conveniences that never prompt:
 
 - `--message -` (on `record`, `done` and `attempt finish`) and

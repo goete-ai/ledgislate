@@ -320,3 +320,34 @@ def case_weight_limit(case: Case) -> WeightLimitReport:
     if not isinstance(case, Case):
         raise InvalidRequest("weight limits require an admitted case")
     return policy_weight_limit(case.qualification.policy, executions=case.executions)
+
+
+@dataclass(frozen=True, slots=True)
+class LatestExecution:
+    """The newest timed capture of one gate instance, whatever its outcome.
+
+    This is an observation, not an estimate: it may be ineligible (failed,
+    timed out, under an old contract) and never changes a derived weight.
+    """
+
+    gate_id: str
+    run_id: str | None
+    duration_ms: int | None
+    state: str | None
+
+
+def latest_executions(case: Case, report: WeightLimitReport) -> tuple[LatestExecution, ...]:
+    """One row per checked gate of a weight limit report, in report order."""
+    if not isinstance(case, Case) or not isinstance(report, WeightLimitReport):
+        raise InvalidRequest("latest executions need an admitted case and its limit report")
+    newest: dict[str, ExecutionRun] = {}
+    for run in case.executions:  # Durable claim order: the last one is the newest.
+        if run.duration_ms is not None:
+            newest[run.ticket.gate] = run
+    rows = []
+    for entry in report.gates:
+        run = newest.get(entry.gate_id)
+        rows.append(LatestExecution(entry.gate_id, None, None, None) if run is None else
+                    LatestExecution(entry.gate_id, str(run.ticket.id), run.duration_ms,
+                                    run.state))
+    return tuple(rows)

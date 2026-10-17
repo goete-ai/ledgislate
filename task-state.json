@@ -392,6 +392,11 @@
       "task": "12.01",
       "reason": "",
       "at_commit": "97e4eb7e83f562d808e10ecf98818cbd77b4eb9e"
+    },
+    {
+      "task": "22.03",
+      "reason": "Begin implementation",
+      "at_commit": "244489727151197643fa1bdffb61769335791116"
     }
   ],
   "removed": {},
@@ -1094,6 +1099,14 @@
         "recorded_at": "2026-10-14T22:54:34+00:00",
         "head": "f8dce78dea50704780a2315ec98f1d543bd9d10c"
       }
+    ],
+    "22.03": [
+      {
+        "cycle": "a37d14b1d75f488289df76ffd29d12d2",
+        "digest": "215b3b138350ddc3fcc63ce15544cc4a0ef662277371f35bacb45f3fa98575b2",
+        "recorded_at": "2026-10-17T23:55:52+00:00",
+        "head": "244489727151197643fa1bdffb61769335791116"
+      }
     ]
   },
   "pending_completion": null,
@@ -1447,6 +1460,30 @@
       "completion_count": 1,
       "lifecycle_count": 0,
       "complete": true
+    },
+    {
+      "operation_id": "a4e1af2db9a24000b7408e081a9543c9",
+      "task": "22.03",
+      "message": "Progress (22.03): implemented response-time weight-limit diagnostics.\n\n- CLI `run`, `import-report`, `result evaluate`, `result select`, `check` (and existing `status`) now include `weight_limit` (asdict of case_weight_limit) and `latest_executions` (new domain `latest_executions`, API `Qualification.latest_executions()` / exported `LatestExecution`). Derived after publication, never stored in receipts; replays show original receipt + current report.\n- Human mode: one escaped `ledgislate: warning: weight_limit_exceeded: ...` stderr line after stdout when status is `exceeded`; best effort, exit unchanged. JSON keeps stderr empty.\n- New tests/test_weight_limit_responses.py; 22.02 fixture `status()` now accepts the expected human advisory.\n- Verification host note: execution capture is Linux-only (macOS raises unsupported_capability, also for the existing 22.02 tests). Focused runs executed in `linux-vm-a` (Ubuntu, Linux 6.8.0-134-generic aarch64, Python 3.12.3) on a scratch copy of the working tree: `python3 -B -m unittest discover -s tests -p \"test_weight_limit*.py\" -v` -> 43 tests; 1 expected 22.02 human-stderr assertion failed before fixture update. Full-suite run in progress.\n",
+      "digest": "778afc9725cd3fd5f92b7535585b008174e193e07bf9df3aebdcc438fe4d8e51",
+      "request_id": null,
+      "recorded_at": "2026-10-17T23:37:22+00:00",
+      "head": "244489727151197643fa1bdffb61769335791116",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "0f0591ba37344f9bb2ee3e65692f4e4e",
+      "task": "22.03",
+      "message": "Verification (22.03), working tree on top of HEAD 2444897.\n\nLinux (required for execution capture). `linux-vm-a`: Ubuntu, Linux 6.8.0-134-generic aarch64, Python 3.12.3, git 2.43.0. The suite ran on a scratch copy of the tracked and untracked files (not a git checkout):\n- `python3 -B -m unittest discover -s tests -p \"test_weight_limit*.py\" -v`: 43 tests, OK after the expected update to the 22.02 human-stderr fixture. New test_weight_limit_responses.py has 9 tests, all OK.\n- Full `python3 -B -m unittest discover -s tests -t tests`: exit 1 with 10 failures/errors. All 10 also reproduce on a pristine `git archive HEAD` copy in the same VM, so this change does not cause them:\n  - test_architecture_links (README icon link vs doc-copy fixture)\n  - test_bootstrap imports probe (Linux `platform` imports `_wmi` guard)\n  - 2x test_candidate_invocation (copy is not a git checkout)\n  - 2x test_foundations_integration\n  - 2x test_scripting_gate installed (LEDGISLATE_INSTALLED_PYTHON unset)\n  - 2x test_scripting_installed\n  Every other module passed, including the CLI, execution, API, scripting-equivalence and weight tests.\n\nmacos-host-a:\n- `python3 -B tools/check_architecture.py`: ok.\n- `tools/validate_bundle.py`: ok.\n- `git diff --check`: clean.\n- test_bootstrap: 13 OK.\n- test_architecture_*: 85 tests, 1 error (test_actual_document_copy_rejects_broken_target). The same error occurs on pristine HEAD (stash check), so it predates this task: it was introduced with the 12.01 README icons.\n- `queuetie check --strict-evidence --generated`: no warnings.\n\nLimitations:\n- Execution-capture tests cannot pass on macOS (unsupported_capability, by design).\n- No installed-wheel or release/platform rows were run; the task does not require them.\n- Gate/profile/qualification IDs cannot contain control characters through the parsers, so escaping is tested on the advisory formatter directly. Human CLI output is escaped as well.\n",
+      "digest": "f8f6f7b9115264ca5430e1f77187b417fe397b753b942ecfc682a97228304df7",
+      "request_id": null,
+      "recorded_at": "2026-10-17T23:54:39+00:00",
+      "head": "244489727151197643fa1bdffb61769335791116",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
     }
   ]
 }

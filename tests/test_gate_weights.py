@@ -136,7 +136,7 @@ class WeightFixture(ExecutionFixture):
             book, case_id, ticket.id, result_id="claimed-" + str(ticket.id), outcome="passed",
             evidence=(), origin=origin))
 
-    def status(self, case_id, *options, human=False, expected=0):
+    def status(self, case_id, *options, human=False, expected=0, warning=""):
         stdout, stderr = io.StringIO(), io.StringIO()
         arguments = ["status", "--state-root", str(self.root.path),
                      "--qualification", str(case_id), *options]
@@ -147,7 +147,8 @@ class WeightFixture(ExecutionFixture):
         self.assertEqual(code, expected, stdout.getvalue() + stderr.getvalue())
         if expected:
             return json.loads(stderr.getvalue()) if not human else stderr.getvalue()
-        self.assertEqual(stderr.getvalue(), "")
+        # Task 22.03: human output adds one advisory line for an exceeded ceiling.
+        self.assertEqual(stderr.getvalue(), warning if human else "")
         return stdout.getvalue() if human else json.loads(stdout.getvalue())["result"]
 
     def assert_frozen(self, value):

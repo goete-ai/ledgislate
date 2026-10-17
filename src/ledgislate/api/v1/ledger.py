@@ -28,7 +28,8 @@ from ledgislate.services.batches import Effect
 from ledgislate.services.expectations import (GateBinding, QualificationBinding,
                                               bindings_from_json, case_fields)
 from ledgislate.domain.revisions import gate_revisions
-from ledgislate.domain.weights import RULE, GateWeight, case_weight_limit, gate_weight
+from ledgislate.domain.weights import (RULE, GateWeight, LatestExecution, case_weight_limit,
+                                       gate_weight, latest_executions)
 from ledgislate.domain.weight_limits import WeightLimitReport
 
 
@@ -366,6 +367,15 @@ class Qualification:
         """Inspect the entire required population, without a runtime weight filter."""
         case = self._ledger._book().get(parse_id(self.id, "qualification"))
         return case_weight_limit(case)
+
+    def latest_executions(self) -> tuple[LatestExecution, ...]:
+        """The newest timed capture of each gate checked by `weight_limit()`.
+
+        These observations explain, but never replace, the derived estimates;
+        the CLI reports the same rows as `latest_executions`.
+        """
+        case = self._ledger._book().get(parse_id(self.id, "qualification"))
+        return latest_executions(case, case_weight_limit(case))
 
     def evidence(self) -> tuple[EvidenceHandle, ...]:
         return tuple(handle for result in self.snapshot().results for handle in result.evidence)

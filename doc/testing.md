@@ -802,6 +802,18 @@ not directly from the checkout. The gate's report and nested reports retain actu
 commands, inputs, outcomes and limitations; the command alone is not acceptance
 evidence. Later release/platform obligations remain separate.
 
+## Weight-limit response checks (22.03)
+
+Run `test_weight_limit_responses.py`, `test_weight_limit*.py`,
+`test_gate_weights.py` and the affected CLI, execution workflow, API and
+architecture regressions. These include `test_cli_*.py`,
+`test_execution_*.py`, `test_api_v1.py`, `test_scripting_*.py` and
+`tools/check_architecture.py`. The response tests use real children through the
+public CLI dispatcher with an injected monotonic duration. They check that an
+advisory comes from recorded facts only. Execution capture requires Linux, so a
+macOS run of these modules is not a pass. Record the Linux environment used.
+See [maximum-weight policies](weight-limits.md#overruns-in-command-responses-task-2203).
+
 ## Effective commit invocation checks (12.01)
 
 Run `test_candidate_invocation.py` and `test_action_invocation.py` via unittest

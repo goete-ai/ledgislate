@@ -170,6 +170,12 @@ integrity failures use exit 3. Output failure retains the existing exit-4 receip
 semantics. Inspect `evaluation`, `selection`, the envelope and `check`, rather
 than treating exit status as a substitute for the receipt.
 
+The CLI result also carries `weight_limit` and `latest_executions`. These
+current cost diagnostics sit beside the receipt and are not part of it. An
+exceeded per-instance ceiling adds one advisory stderr line in human mode
+without changing the exit status. See
+[maximum-weight policies](weight-limits.md#overruns-in-command-responses-task-2203).
+
 Use a unique request ID for each intended operation. Exact retries return their
 original receipt, with publication state `replayed`, even after reset or loss of
 the original external path. This is a historical acknowledgement, not a fresh

@@ -7,7 +7,7 @@ from ledgislate.domain.errors import InvalidRequest
 from ledgislate.domain.executions import CapturePolicy, Command
 from ledgislate.domain.identity import parse_id
 from ledgislate.services import execution
-from .commands import _parser, _case_options, _case_id, _request, state_root
+from .commands import _parser, _case_options, _case_id, _request, state_root, weight_fields
 
 
 def dispatch(command, argv, ledger):
@@ -53,7 +53,7 @@ def dispatch(command, argv, ledger):
         receipt = execution.select(ledger, root, case_id, args.result,
                                    request_id=_request(args, ledger),
                                    expected_revision=args.expect_revision)
-        return receipt, 0 if receipt["ready"] else 1
+        return _with_weights(ledger, root, case_id, receipt), 0 if receipt["ready"] else 1
     ticket_id = parse_id(args.ticket, "ticket")
     if command == "attempt show":
         return execution.inspect_attempt(ledger, root, case_id, ticket_id), 0
@@ -83,4 +83,10 @@ def dispatch(command, argv, ledger):
             auto_select=args.auto_select)
     negative = receipt["evaluation"]["outcome"] in ("failed", "interrupted", "not_run")
     negative = negative or (args.auto_select and not receipt["selection"]["selected"])
-    return receipt, int(negative)
+    return _with_weights(ledger, root, case_id, receipt), int(negative)
+
+
+def _with_weights(ledger, root, case_id, receipt):
+    # Read after publication, outside the receipt: the advisory can never
+    # alter what was recorded, selected or replayed, nor rerun anything.
+    return {**receipt, **weight_fields(ledger.load_cases(root).get(case_id))}

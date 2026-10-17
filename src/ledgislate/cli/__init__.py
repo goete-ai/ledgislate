@@ -224,6 +224,47 @@ class _Observed:
         return {**self.published[-1], "request_id": request}
 
 
+def _weight_source(entry: dict) -> str:
+    if entry["source"] == "measured":
+        count = len(entry["sample_runs"])
+        return (f"measured median of {count} captured run{'s' if count != 1 else ''}, "
+                f"rule {entry['rule']}")
+    kind = {"authored_override": "override", "authored_fallback": "fallback"}
+    return f"authored {kind.get(entry['reason'], entry['reason'])}"
+
+
+def weight_warning(result: dict) -> str | None:
+    """One aggregated advisory line for an exceeded ceiling, or None.
+
+    An estimate (with its measured or authored source) is kept apart from the
+    latest timed execution, which may be ineligible and never sets the estimate.
+    Unknown estimates are listed as unknown, never as exceeded.
+    """
+    report = result.get("weight_limit") if isinstance(result, dict) else None
+    if not isinstance(report, dict) or report.get("status") != "exceeded":
+        return None
+    ceiling = report["max_gate_weight_ms"]
+    entries = {row["gate_id"]: row for row in report["gates"]}
+    latest = {row["gate_id"]: row for row in result.get("latest_executions", ())}
+    parts = []
+    for gate in report["exceeded"]:
+        entry, run = entries[gate], latest.get(gate)
+        seen = ("no timed execution" if not run or run["run_id"] is None else
+                f"latest execution {run['duration_ms']} ms, {run['run_id']} ({run['state']})")
+        parts.append(f"{gate} estimate {entry['duration_ms']} ms "
+                     f"({_weight_source(entry)}; {seen})")
+    count = len(parts)
+    text = (f"ledgislate: warning: weight_limit_exceeded: qualification "
+            f"{result.get('qualification')} profile {report['profile_id']}: {count} required "
+            f"gate instance{'s' if count != 1 else ''} exceed{'' if count != 1 else 's'} the "
+            f"maximum gate weight of {ceiling} ms per instance: " + "; ".join(parts) + ".")
+    if report["unknown"]:
+        text += " Unknown estimates (not exceeded): " + ", ".join(report["unknown"]) + "."
+    text += (" Advisory only: readiness, results and exit status are unchanged; "
+             "see weight_limit in --json output.")
+    return escape(text)
+
+
 def _emit(text: str, stream) -> None:
     stream.write(text + "\n")
     stream.flush()
@@ -314,6 +355,10 @@ def _ledger_command(args: list[str], ledger, json_output: bool) -> int:
                 f" (request {publication['request_id']}: {publication['state']})")
             _report(sys.stderr, f"ledgislate: {failure.code}: {escape(failure.message)}{note}")
         return EXIT_OUTPUT
+    if not json_output:
+        warning = weight_warning(result)
+        if warning is not None:  # Best effort: published work is never repeated for it.
+            _report(sys.stderr, warning)
     return status
 
 

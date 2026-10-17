@@ -19,7 +19,8 @@ from ledgislate.domain.executions import Command, CapturePolicy
 from ledgislate.domain.environments import EnvironmentDeclarations
 from ledgislate.services.execution import WorkflowReceipt
 from ledgislate.domain.catalogue import AuthoredWeight
-from ledgislate.domain.weights import EnvironmentWeight, ExcludedRun, GateWeight, WeightSample
+from ledgislate.domain.weights import (EnvironmentWeight, ExcludedRun, GateWeight, LatestExecution,
+                                       WeightSample)
 from ledgislate.domain.weight_limits import WeightLimitEntry, WeightLimitReport
 from ledgislate.services.introspection import runtime_info
 
@@ -31,7 +32,7 @@ __all__ = [
     "Command", "CapturePolicy", "EnvironmentDeclarations", "WorkflowReceipt",
     "AuthoredWeight", "Batch", "CandidateHandle", "CaseSummary", "Conflict", "Effect",
     "EnvironmentWeight", "Event", "EvidenceHandle", "ExcludedRun", "GateWeight", "WeightSample",
-    "WeightLimitEntry", "WeightLimitReport",
+    "WeightLimitEntry", "WeightLimitReport", "LatestExecution",
     "GateBinding", "GateSnapshot", "IntegrityFailure", "InvalidRequest", "Ledger", "LedgislateError",
     "NotReady", "PendingRecovery", "Preview", "Qualification", "QualificationBinding", "Readiness", "Receipt",
     "ResultSnapshot",

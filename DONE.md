@@ -5304,3 +5304,75 @@ Acceptance (task definition): met.
 Complete 12.01 implementation on payload 53f8324f7a2e31b7eebf7ec10e112e2a0e0278e00a45f014bdae23f4a01c3b3f. All 18 real-Git candidate and 11 public-action/CLI cases pass: staged, --all, positional paths, --only, --include and explicit alternate indexes; native tree/parent/inventory equivalence, partial staging, pathspec magic/quoting, executable modes/symlinks, supported/refused contexts, read-only source/index sentinels, exact invocation binding, retained blobs and atomic publication, recapture races, and actual hook mutation mismatch/no clearance consumption. All 29 cases are independently discovered and executed in source and in an offline sdist-built installed wheel, validating runtime identities and console import origins, with no focused skips. The affected candidate/action/CLI/execution/storage/domain/invalidation/qualification/reset/API/bootstrap and architecture regressions pass. An interrupted CLI run is resolved by its successful rerun. Optional zsh/fish completion bodies were not run because those shells were not installed; no selected implementation criterion remains unmet or unverified. Later wrapper/amend/final-metadata/sequence-gate/platform/whole-project completion is not claimed.
 <!-- /task-completion: 12.01 cycle=e5ee996ccd464436bc9836b11b998787 e568c5a1e984a546981349d9261805762274c25e3e83f72e25578319b5eb94c8 -->
 
+<a id="todo-22-03"></a>
+## 22.03 — Surface gate-cost overruns in successful command responses
+
+### Completion recorded 2026-10-17T23:55:52+00:00
+
+Canonical task: [22.03](TASKS.md#todo-22-03). Recorded at HEAD `244489727151197643fa1bdffb61769335791116`.
+
+<!-- task-completion: 22.03 cycle=a37d14b1d75f488289df76ffd29d12d2 215b3b138350ddc3fcc63ce15544cc4a0ef662277371f35bacb45f3fa98575b2 -->
+22.03 — Surface gate-cost overruns in successful command responses
+
+## Implementation
+
+The CLI now reports weight-limit overruns in the response to the command that was just run.
+
+- **Commands:** `run`, `import-report`, `result evaluate`, `result select` and `check` add two top-level result fields; `status` already had `weight_limit` and gains the second. Code: `cli/commands.py` `weight_fields`, `cli/execution.py` `_with_weights`.
+  - `weight_limit`: the existing full-required-population `WeightLimitReport`. It ignores `--gate`, `--not-ready` and `--weight-environment` filters.
+  - `latest_executions`: per checked gate, the newest timed run's `run_id`, `duration_ms` and `state`.
+- **Domain and API:** new `domain/weights.latest_executions` and exported `LatestExecution`, with public `Qualification.latest_executions()`. API `weight_limit()` and `latest_executions()` return the same data as the CLI fields.
+- **Response-time only:** the fields are derived from recorded policy and execution facts after publication. They are never stored in receipts. An exact retry replays the original receipt (`publication.state: replayed`) beside the current report, with no re-execution. Deriving them runs no command, materializes no candidate and creates no evidence.
+- **Human-mode warning:** for status `exceeded`, one escaped stderr line follows stdout (`ledgislate: warning: weight_limit_exceeded: ...`). It names:
+  - the qualification and profile;
+  - each exceeded gate instance with its estimate in ms and the estimate's source (measured median with rule and sample count, or authored override/fallback);
+  - the separate latest execution duration;
+  - the ceiling in ms per instance.
+  Unknown entries are listed as unknown, never exceeded. Equal/below, unlimited and unknown reports do not warn.
+- **JSON mode:** the diagnostic is only inside the single envelope's result; successful stderr stays empty.
+- **No effect on outcomes:** exit status, readiness, selection, applicability and epochs are unchanged. A timeout stays an interrupted, nonpassing exit-1 outcome. Writing the warning is best effort: a stderr failure leaves the exit status unchanged and re-executes nothing.
+- **Docs:** `doc/weight-limits.md` has a new "Overruns in command responses" section. `doc/cli.md`, `doc/execution-workflows.md`, `doc/api.md` and `doc/testing.md` are updated. The `tools/architecture/reports.py` export inventory adds `LatestExecution`.
+- **Tests:** new `tests/test_weight_limit_responses.py` (9 tests). It covers:
+  - human run: one stderr advisory, stdout/exit unchanged, readiness separate;
+  - immediate JSON run: structured diagnostic with empty stderr, consistent with status, check and API;
+  - exact retry that does not execute again;
+  - failing stderr;
+  - timeout;
+  - equal, below, unlimited and unknown estimates;
+  - a slow individual run that does not move the median;
+  - multiple exceeded gates and matrix cells;
+  - authored override with a slow observed run;
+  - display filters that cannot hide overruns;
+  - terminal-control escaping.
+  The 22.02 fixture `status()` now expects the human advisory.
+
+## Checks actually run
+
+These ran on the final source and test inputs; only docs were edited afterward.
+
+**Linux** (execution capture requires Linux; on macOS it reports `unsupported_capability` by design). `linux-vm-a`: Ubuntu, Linux 6.8.0-134-generic aarch64, Python 3.12.3, git 2.43.0. Runs used a scratch copy of the working tree on HEAD 2444897.
+- `python3 -B -m unittest discover -s tests -p "test_weight_limit*.py" -v`: 43 tests, OK.
+- `python3 -B -m unittest discover -s tests -t tests`: 10 failures/errors. All 10 reproduce identically on a pristine `git archive HEAD` copy in the same VM:
+  - architecture_links doc-copy fixture (README icon link);
+  - bootstrap import probe;
+  - 2x candidate_invocation (copy has no .git);
+  - 2x foundations_integration;
+  - 2x scripting_gate installed (`LEDGISLATE_INSTALLED_PYTHON` unset);
+  - 2x scripting_installed.
+  All other modules passed, including CLI, execution, API, scripting-equivalence and weight modules.
+
+**macos-host-a**, run after the doc edits:
+- `python3 -B tools/check_architecture.py`: ok.
+- `python3 -B tools/validate_bundle.py`: ok.
+- `git diff --check`: clean.
+- test_bootstrap: 13 OK.
+- test_architecture_*: 85 tests, 1 error (`test_actual_document_copy_rejects_broken_target`). The same error occurs on pristine HEAD; it predates this task and came with the 12.01 README icons.
+
+## Limitations
+
+- Installed-wheel scripting equivalence and release/platform rows were not run; this task does not require them.
+- The parsers reject control characters in IDs, so escaping is tested on the advisory formatter directly.
+- `import-report` and `result evaluate` use the same `_with_weights` path as `run`, but their responses are not separately exercised.
+- No Ledgislate evidence-store record was made. The Queuetie notes a4e1af2d… and 0f0591ba… hold the command/outcome detail.
+<!-- /task-completion: 22.03 cycle=a37d14b1d75f488289df76ffd29d12d2 215b3b138350ddc3fcc63ce15544cc4a0ef662277371f35bacb45f3fa98575b2 -->
+

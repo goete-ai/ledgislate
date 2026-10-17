@@ -82,7 +82,13 @@ class MeasuredWeightLimits(LimitFixture):
         filtered = self.status(case_id, "--not-ready")
         self.assertEqual(filtered["gates"], [])
         self.assertEqual(filtered["weight_limit"]["exceeded"], ["check"])
-        self.assertIn("exceeded", self.status(case_id, human=True))
+        self.assertIn("exceeded", self.status(case_id, human=True, warning=(
+            f"ledgislate: warning: weight_limit_exceeded: qualification {case_id} profile "
+            "commit: 1 required gate instance exceeds the maximum gate weight of 10 ms per "
+            "instance: check estimate 20 ms (measured median of 2 captured runs, rule "
+            "median_last_5_successful_captures_v1; latest execution 30 ms, "
+            f"{second.ticket.id} (finished)). Advisory only: readiness, results and exit "
+            "status are unchanged; see weight_limit in --json output.\n")))
         preview = preview_refresh(after.qualification, raw, case=after)
         self.assertEqual((preview.kind, preview.weight_limit.status), ("identical", "exceeded"))
         with self.assertRaisesRegex(InvalidRequest, "check=20 ms"):

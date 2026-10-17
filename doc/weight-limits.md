@@ -127,6 +127,55 @@ print(limit.status, limit.exceeded, limit.unknown)
 values. Reports are checks, not reusable authorization tokens. Admission
 revalidates their derived status rather than trusting a serialized pass flag.
 
+## Overruns in command responses (task 22.03)
+
+Implementors learn about an overrun from the command they just ran, without a
+follow-up status query. `run`, `import-report`, `result evaluate`,
+`result select`, `check` and `status` each add the same two top-level fields to
+their result:
+
+- `weight_limit`: the report described above, for the full required population,
+  independent of display filters. It equals `Qualification.weight_limit()`.
+- `latest_executions`: one row per checked gate instance with `gate_id`,
+  `run_id`, `duration_ms` and `state` of its newest timed capture, in report
+  order (empty when unlimited; null fields when nothing was timed). It equals
+  `Qualification.latest_executions()`. A latest execution is an observation,
+  not an estimate. It may be failed, timed out or outside the measured cohort
+  and never sets the derived weight.
+
+Both are derived at response time from already recorded policy and execution
+facts. Producing them runs no command, materializes no candidate and writes no
+evidence. They are not stored in a receipt. An exact retry returns its original
+receipt (`publication.state: replayed`) beside the *current* report. If later
+captures moved the median, the replayed run shows that current overrun; its
+original execution facts do not change.
+
+With `--json`, the diagnostic is only in the result object of the single
+envelope, and successful stderr stays empty. In human mode, when the status is
+`exceeded`, stdout carries the normal `key: value` rendering, and stderr carries
+exactly one escaped advisory line after it:
+
+```text
+ledgislate: warning: weight_limit_exceeded: qualification qual_... profile commit: 1 required gate instance exceeds the maximum gate weight of 10 ms per instance: check estimate 30 ms (measured median of 1 captured run, rule median_last_5_successful_captures_v1; latest execution 30 ms, tkt_... (finished)). Advisory only: readiness, results and exit status are unchanged; see weight_limit in --json output.
+```
+
+The line names the qualification and profile, each exceeded gate instance, its
+derived estimate, the estimate's source (measured median with rule and sample
+count, or authored override/fallback), the latest timed execution and the
+ceiling in milliseconds. When an exceeded report also has unknown entries, the
+line lists them separately as unknown, never as exceeded. `within_limit`
+(including exact equality), `unlimited` and `unknown` reports produce no
+advisory.
+
+The advisory never changes the exit status, readiness, result selection,
+applicability or reset epochs. An otherwise successful command still exits 0;
+`check` still exits 1 only when not ready. A timed-out run remains an
+`interrupted`, nonpassing exit-1 outcome and is excluded from measurement. No
+required gate is dropped. Writing the advisory is best effort, after the result
+reaches stdout. If stderr fails, the exit status is unchanged and nothing is
+retried. Repeating the exact request replays the receipt without running the
+command again.
+
 ## Verification
 
 From the source root:
@@ -134,6 +183,7 @@ From the source root:
 ```sh
 python3 -B -m unittest discover -s tests -p 'test_weight_limits.py' -v
 python3 -B -m unittest discover -s tests -p 'test_weight_limit_integration.py' -v
+python3 -B -m unittest discover -s tests -p 'test_weight_limit_responses.py' -v
 python3 -B -m unittest discover -s tests -p 'test_profile*.py' -v
 python3 -B -m unittest discover -s tests -p 'test_policy_revisions.py' -v
 python3 -B -m unittest discover -s tests -p 'test_*weights.py' -v
@@ -153,3 +203,11 @@ decisions, completion between preview and publication, immutable receipts,
 read-only status/API reports, cohort/contract/case isolation and unchanged
 readiness. Broader affected execution, storage, profile and API regressions are
 also required; this task does not claim later release or platform gates.
+
+`test_weight_limit_responses.py` (task 22.03) drives the public CLI with real
+child processes and the injected duration seam. It covers the immediate human
+and JSON `run` responses and status/check/API consistency. It also checks exact
+retries that do not execute again, failing stderr, timeouts, equal, below,
+unlimited and unknown estimates, multiple exceeded gates, matrix cells,
+authored overrides beside slow observed runs, display filters and escaping.
+Execution capture needs Linux; these tests cannot pass on another host.

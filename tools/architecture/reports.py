@@ -34,6 +34,8 @@ expected_exports = {"RuntimeInfo", "runtime_info", "LedgislateError",
                     # Task 22.01: detached cost and captured-run provenance.
                     "AuthoredWeight", "EnvironmentWeight", "ExcludedRun", "GateWeight",
                     "WeightSample", "WeightLimitEntry", "WeightLimitReport",
+                    # Task 22.03: latest timed executions beside cost estimates.
+                    "LatestExecution",
                     # Task 10.05: explicit execution workflows and immutable inputs.
                     "Command", "CapturePolicy", "EnvironmentDeclarations", "WorkflowReceipt"}
 assert set(api.__all__) == expected_exports, "public export inventory changed; add report contracts"
@@ -44,7 +46,7 @@ values = ("Snapshot", "GateSnapshot", "ResultSnapshot", "CandidateHandle", "Evid
           "CaseSummary", "Event", "Effect", "Preview", "Receipt", "Readiness",
           "GateBinding", "QualificationBinding", "AuthoredWeight", "EnvironmentWeight",
           "ExcludedRun", "GateWeight", "WeightSample", "WeightLimitEntry", "WeightLimitReport",
-          "Command", "CapturePolicy", "EnvironmentDeclarations", "WorkflowReceipt")
+          "LatestExecution", "Command", "CapturePolicy", "EnvironmentDeclarations", "WorkflowReceipt")
 for name in values:
     cls = getattr(api, name)
     assert is_dataclass(cls) and cls.__dataclass_params__.frozen, name + " is not frozen"

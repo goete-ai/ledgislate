@@ -53,6 +53,10 @@ an exact cohort when several environments have measurements. See
 `WeightLimitReport` containing immutable `WeightLimitEntry` values. This check
 uses every required instance and no selected environment filter; it cannot hide
 unknown or excessive costs. Both report types are exported from `api.v1`.
+Task 22.03 adds `Qualification.latest_executions()`, a tuple of exported
+`LatestExecution` values with the newest timed capture of each checked gate.
+These are observations, kept separate from the estimates. CLI responses
+include the same rows as `latest_executions`.
 See [maximum-weight policies](weight-limits.md) for the exact ceiling semantics.
 `ledgislate.__version__` matches the distribution and CLI version.
 
