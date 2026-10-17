@@ -1,7 +1,18 @@
+# Run with --config /path/to/ledgislate/codette.toml --work-dir /path/to/ledgislate.
+# Add --backend claude to switch agents; Claude uses its own model default.
+# Never use --tracker-backup or the legacy --dry-run Markdown task audit.
+backend = "codex"
+
+[queuetie]
+# Per-task model overrides only; the prompts below own native task tracking.
+enabled = true
+# Codette runs this path from --work-dir and does not expand ~ or shell variables.
+binary = "../queuetie/queuetie"
+
 [codex]
 binary = "codex"
-model = "gpt-6-astra"
-model_reasoning_effort = "ultra"
+model = "gpt-6.1-sol"
+model_reasoning_effort = "xhigh"
 mock_strict = true
 output_mode = "text"
 extra_args = []
@@ -11,16 +22,22 @@ dangerously_bypass_approvals_and_sandbox = true
 sticky_session = true
 resume_last_session = false
 
+[claude]
+output_mode = "text"
+sticky_session = true
+dangerously_skip_permissions = true
+
 [behavior]
 max_keep_going = 200
 stop_on_task_error = true
 yes_values = ["y", "yes"]
 no_values = ["n", "no"]
-none_values = ["", "none", "null", "no_task"]
+none_values = ["no_task"]
 wip_commit_every_n_turns = 5
 
 [series]
-enabled = true
+# Native sequence gates, 20.04 and G20.1 own integration and release acceptance.
+enabled = false
 
 [checkpoint]
 enabled = true
@@ -40,14 +57,26 @@ tool_output_tail_lines = 20
 # Use the external Queuetie checkout; do not vendor or bootstrap a copy here.
 derive_task_id = """
 Read TODO.md and TASKS.md in the current working directory. TASKS.md owns task
-definitions; TODO.md is a generated Queuetie view and may be stale. Run
+definitions; TODO.md is a generated Queuetie view and may be stale. Use the
+external Queuetie checkout from the Ledgislate root. Inspect
+../queuetie/queuetie --root . status --json
+../queuetie/queuetie --root . plan --ready --json
 ../queuetie/queuetie --root . plan --id
-and inspect live status and prerequisites before choosing the next actionable
-item. Respect native sequence ordering, explicit dependencies and deferrals.
+Resume the current unfinished task if it is still eligible; otherwise choose
+the native recommended ready required task that is not deferred. Inspect its
+status ID --context --json before returning its canonical ID. Respect native
+sequence ordering, priorities, explicit dependencies and deferrals. Leave
+unplanned/rejected work outside implementation scope. Selection is recorded by
+the implementation hook; never hand-edit the tracker or generated views.
 
-Before returning no_task, confirm with Queuetie that no actionable items remain;
-do not infer completion from an empty recommendation or a completed sequence.
-Return exactly one token: the task ID, or no_task. Do not include extra text.
+Return no_task only when live Queuetie status confirms no required planned work
+remains. An empty recommendation, completed sequence, deferred task or external
+blocker does not establish completion. If required work remains but none can
+proceed, return an unfinished canonical ID without selecting or undeferring it;
+the work turn must explain the blocker. Tracker errors or a missing checkout
+must be reported as errors, never as no_task or a fabricated task ID.
+For a valid queue response, return exactly the canonical task ID (preserving
+dotted IDs and gate IDs), or no_task. Do not include extra text.
 """
 
 initial = """
@@ -62,8 +91,12 @@ directory. If that checkout is unavailable, report the missing prerequisite; do
 not vendor Queuetie, extract an archive, or recreate its tracker logic here.
 
 Read README.md, the complete task in TASKS.md, its design references and
-../queuetie/queuetie --root . status {task_id} --context
-before starting. Run
+../queuetie/queuetie --root . status {task_id} --context --json
+before starting. Confirm the item is planned, unfinished, prerequisite-ready
+and not deferred. If an external prerequisite or explicit deferral prevents
+progress, record and explain it without selecting the task, waiving acceptance
+or changing its deferral. If already complete, inspect its history and leave
+its completion cycle intact. For eligible work, run
 ../queuetie/queuetie --root . select {task_id} --reason "Begin implementation"
 to record active work. Record meaningful progress, verification outcomes and
 blockers with
@@ -76,9 +109,9 @@ Inspect each command's --help before using unfamiliar options.
 Preserve stable IDs, native sequence membership and history. TASKS.md owns task
 definitions; TODO.md is generated and DONE.md is maintained by Queuetie. Never
 manually edit these tracker files or task-state.json/task-policy.json, maintain
-a competing task list, or rerun the frozen seeder. Complete tasks with Queuetie
-done and an evidence message only after their acceptance criteria pass; validate
-the tracker with check --strict-evidence --generated.
+a competing task list, or rerun the frozen seeder. Leave task completion and
+committing to the later hooks. Do not run done during implementation or reopen
+an already completed task merely to retry a hook.
 
 Follow doc/implementation-strategy.md and doc/testing.md. Use focused tests per
 item, integrated scenarios for sequence acceptance gates, and full frozen-source,
@@ -88,6 +121,18 @@ stubs and passing reference-model checks alone do not qualify production code.
 Record exact commands, inputs, outcomes and limitations; unavailable required
 environments remain blockers rather than passes. Keep development Queuetie
 independent of Ledgislate's Python 3.11+ standard-library runtime.
+Do not claim a supported platform without actual verification or add a license
+without the owner's decision.
+
+When retaining verification output is useful or explicitly required by the task,
+use Ledgislate itself to store the output you already have:
+python3 -B tools/evidence_store.py record {task_id} <absolute-attempt-directory>
+See tools/README.md#self-hosted-evidence for storage outside the checkout.
+A concise command/outcome note is enough unless the task requires more. Do not
+add runs, reports, snapshots or duplicate captures merely to populate the store.
+Do not run store-wide checks as routine task bookkeeping. Optional storage being
+unavailable is not itself a blocker; report it if relevant. Preserve all evidence
+and verification obligations the task explicitly requires.
 """
 
 requires_tests = """
@@ -106,8 +151,11 @@ Use Queuetie as the task tracker through ../queuetie/queuetie --root .
 Run from Ledgislate using that external checkout. If it is unavailable, report
 the missing prerequisite; do not embed a replacement in this repository.
 Read its complete TASKS.md definition and references, inspect live context with
-status {task_id} --context, and record active work with
+status {task_id} --context --json, and confirm it is planned, unfinished,
+prerequisite-ready and not deferred before recording active work with
 select {task_id} --reason "Begin docs-only or no-tests implementation".
+If blocked or deferred, record and explain the prerequisite without selecting
+or undeferring the task. Preserve an already completed cycle on retry.
 Record meaningful progress and blockers with note {task_id} --message-file
 <progress-file>, using an actual UTF-8 note file. Use native add/edit,
 defer/undefer and reopen commands for task lifecycle changes; inspect --help
@@ -115,27 +163,39 @@ for unfamiliar options. Complete its stated non-test acceptance checks and updat
 relevant documentation. Do not invent tests or run unrelated broad suites.
 Preserve tracker IDs, sequences and history. Never manually edit TASKS.md,
 TODO.md, DONE.md, task-state.json or task-policy.json, maintain a competing task
-list, or rerun the frozen seeder. Complete the task with Queuetie done and an
-evidence message, then run check --strict-evidence --generated.
+list, or rerun the frozen seeder. Summarize the checks actually performed. If
+retaining their output is useful or required, use Ledgislate as described in
+tools/README.md#self-hosted-evidence; do not generate extra reports or captures
+for bookkeeping. Leave completion and committing to the later hooks. Do not run
+done or reopen a completed cycle just to retry.
 """
 
 is_done = """
 TODO item {task_id} is substantial. Inspect its complete TASKS.md definition,
-TODO.md, DONE.md, git diff, working tree and retained verification evidence.
-Run ../queuetie/queuetie --root . status {task_id} --context
+TODO.md, DONE.md, git diff, working tree and existing verification results.
+Run ../queuetie/queuetie --root . status {task_id} --context --json
 to inspect live task requirements and prerequisites.
 Is the implementation fully complete in spirit as well as literally, including
 every acceptance and verification obligation? Sequence gates require their real
 integrated public-boundary checks and completed members. A scaffold result or an
 unexecuted required platform row cannot substitute for production verification.
+Look up stored evidence only when it is relevant to assessing these requirements.
+Reuse results only while their relevant inputs remain unchanged; do not rerun
+tests merely to answer this status question. Leave tracker completion to the
+next hook. Keep unresolved obligations pending and explain external prerequisites
+in the work turn and native notes before returning blocked.
 
-Reply with exactly one character: y if complete, n if more item work remains.
+Reply exactly y if complete, n if useful item work remains, or blocked if an
+external prerequisite or explicit deferral prevents further progress. Missing
+required checks or failed tests never establish completion. The blocked token
+stops Codette through its error path with stop_on_task_error = true; it does not
+complete or defer the task.
 """
 
 keep_going = """
 TODO item {task_id}: Enumerate and implement every remaining item-level task.
 Keep tracking work through ../queuetie/queuetie --root .: inspect live
-status {task_id} --context, record meaningful progress and blockers with
+status {task_id} --context --json, record meaningful progress and blockers with
 note {task_id} --message-file <progress-file>, and use native add/edit commands
 for newly discovered work. Use actual UTF-8 note files. Keep unfinished work
 pending; use defer/undefer or reopen when needed. Do not manually edit tracker
@@ -144,7 +204,12 @@ Use focused verification and the cheapest layer with equivalent coverage. Reuse
 evidence only while its relevant inputs remain unchanged. Complete the integrated,
 installed, process, Git, platform or exact-artifact checks this item explicitly
 requires; do not run unrelated release-wide checks for ordinary implementation
-items. Preserve failed attempts and honest limitations in completion evidence.
+items. Report actual failures and limitations. Use Ledgislate for existing output
+you find useful or are required to retain, following
+tools/README.md#self-hosted-evidence. Do not generate extra evidence or run store
+checks just for bookkeeping. If external prerequisites or a deferral
+prevent progress, record and explain the blocker; do not waive checks or
+undefer the task. Leave completion and committing to the later hooks.
 """
 
 wip_commit = """
@@ -153,66 +218,54 @@ progress, verification outcomes and remaining blockers through
 ../queuetie/queuetie --root . note {task_id} --message-file <progress-file>
 using an actual UTF-8 note file. Create a WIP commit for current progress,
 including its native tracker updates, limited to this working directory. Do not
-mark an unfinished task done. If there is nothing to commit, reply with a short
-explanation.
-"""
-
-series_boundary = """
-TODO item {task_id} has just been completed and committed. Inspect TASKS.md,
-TODO.md and live Queuetie status. Reply y only if no required implementation
-items or acceptance gates remain pending and final integration review should
-begin. A completed named sequence or no_task recommendation alone is not enough;
-deferred or blocked required work is still pending. Reply n otherwise. One
-character only.
-"""
-
-series_complete = """
-All required Queuetie items are complete. Perform the final integration review
-against TASKS.md, doc/testing.md and the release contracts. Review the complete
-implementation and retained evidence. Confirm the required source, installed,
-end-to-end, platform and exact-artifact acceptance checks cover the final inputs.
-Reuse trustworthy release-task evidence where relevant inputs are unchanged;
-execute missing or invalidated checks without duplicating unaffected suites.
-
-Do not claim a supported platform without actual verification or add a license
-without the owner's decision. Keep unavailable required rows pending. If defects
-or unmet obligations are discovered, record them through native Queuetie add/edit
-or reopening commands and complete the affected work before claiming readiness.
-Run ../queuetie/queuetie --root . check --strict-evidence --generated.
-"""
-
-series_is_done = """
-Inspect TASKS.md, TODO.md, DONE.md, live Queuetie status, the final implementation
-and verification evidence. Confirm that no required tasks or acceptance gates
-remain pending, tracker validation passes, and all required release checks cover
-the exact final inputs with truthful platform and artifact claims. An empty
-recommendation or passing scaffold validation alone is insufficient.
-Reply y if fully complete, n otherwise. One character only.
-"""
-
-series_keep_going = """
-Complete the remaining final integration work and any recorded defects through
-Queuetie. Do not rerun passing checks unless relevant inputs changed. Complete
-missing required checks and preserve exact-input evidence before claiming the
-final implementation is qualified.
+mark an unfinished task done. Preserve unrelated changes; exclude raw verification
+evidence, Codette state/logs and build output. Use subject {task_id}: WIP.
+Do not rerun tests solely to commit, create empty commits, or push. On retry,
+inspect whether the same progress is already committed. If there is nothing to
+commit, reply with a short explanation.
 """
 
 move_to_done = """
-Record completion of task {task_id} using native Queuetie, not manual Markdown
-edits. Write a truthful completion message with implementation details, exact
-verification commands, inputs, outcomes, evidence locations and limitations to a
-UTF-8 file, then run
+Inspect task {task_id}'s native status/history, full acceptance criteria and
+actual verification outcomes before recording completion. Use
+../queuetie/queuetie --root . status {task_id} --context --json
+and status {task_id} --history --json. On retry, preserve an already completed
+cycle and reuse its recorded evidence; do not reopen it or repeat done just to
+retry the hook. Missing or failed required checks remain unfinished work.
+
+Use existing verification results and notes. Inspect Ledgislate evidence only
+when relevant; no new report, capture or store-wide check is required merely
+to complete a task. Honor any explicit retention requirements in its acceptance
+criteria. Do not rerun tests solely for completion or duplicate already stored
+output. A missing optional store record does not make completed work unfinished.
+
+For an unfinished task whose acceptance criteria all pass, write a truthful
+UTF-8 completion message to an actual file outside the checkout. Summarize the
+implementation, checks actually run, relevant inputs, outcomes and limitations.
+Cite stored evidence if used; include additional detail only as required by the
+task. Then run
 ../queuetie/queuetie --root . done {task_id} --message-file <evidence-file>
-using that file's actual path. Preserve stable task IDs and sequence history.
+using that file's actual path. Complete only this task. Preserve stable IDs and
+sequence history; never manually move Markdown blocks or edit tracker state.
 Run ../queuetie/queuetie --root . check --strict-evidence --generated
-and confirm the generated pending-work view and completion journal are current.
-Then stop.
+and verify success, completed native status, and current generated pending-work
+view/completion journal. A failed completion or validation command must be
+resolved before committing. If blocked, report the failure without claiming
+completion. Then stop.
 """
 
 commit = """
-Create one git commit for completed task {task_id}. Only stage and commit files
-under the current working directory, including the native tracker updates and
-completion evidence belonging to this task. Follow the repository's existing
-commit style and use a concise subject. If there is nothing to commit, reply with
-a short explanation.
+Verify task {task_id} is complete with an accurate completion summary using native
+Queuetie status/history through ../queuetie/queuetie --root . and confirm
+../queuetie/queuetie --root . check --strict-evidence --generated
+passes. Refuse to commit an unfinished task as completed or proceed after a
+failed completion/validation command; explain the blocker instead.
+
+Create one git commit with subject {task_id}: completed. Only stage this task's
+intended changes under the current working directory, including native tracker
+updates and their completion summaries/references. Raw verification evidence
+stays in Ledgislate's external evidence store; exclude it, Codette state/logs
+and build output from Git. Preserve unrelated changes. On retry, inspect whether
+this completion is already committed. Do not rerun tests solely to commit,
+create empty commits, or push. If nothing remains to commit, explain briefly.
 """

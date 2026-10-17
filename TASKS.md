@@ -2357,9 +2357,25 @@ Move Ledgislate's own qualification evidence into Ledgislate as soon as the CLI 
 
 **Design references:** [profile-resolution](doc/profile-resolution.md); [policy-revisions](doc/policy-revisions.md); [configuration](doc/configuration.md).
 
+<a id="todo-22-03"></a>
+
+- [ ] **22.03 — Surface gate-cost overruns in successful command responses**
+
+<!-- task: {"requires": ["22.02", "10.05", "08.05"], "after": [], "priority": 100, "unit": null, "labels": ["cli", "weights"]} -->
+
+**Implementation scope:** Surface exceeded maximum gate weights directly in relevant qualification command responses, at least `run`, `status` and `check`, so implementors do not need a follow-up status query after execution. In human mode, emit one concise aggregated stderr warning when the derived weight exceeds the ceiling, including on otherwise successful commands. In `--json` mode, include the structured weight-limit diagnostic in the same command result and keep successful stderr empty. Document the affected command surface and update the CLI/execution/weight-limit contracts.
+
+**Acceptance criteria:** Warnings escape terminal-control characters and identify the qualification, affected gate instances, derived cost estimates and ceiling in explicit units; they distinguish an estimate (including its measured or authored source) from the latest execution duration. Machine results expose status, ceiling, exceeded IDs and the existing per-gate cost details without parsing prose. Preserve the single-envelope JSON contract and public API consistency. An advisory cost overrun does not alter exit 0 for an otherwise successful command, qualification readiness, result selection, applicability or reset epochs. Required gates are never dropped. Boundary-equal/below-limit and unlimited cases do not warn; unknown cost is not mislabeled as exceeded. Execution timeout remains a distinct interrupted/nonpassing outcome with its existing exit semantics. Use already available policy and execution facts: emitting diagnostics must not run additional verification, materialize candidates or create extra evidence. Preserve exact retry/publication semantics and the distinction between an original receipt and current status.
+
+**Verification and completion evidence:** Use focused public CLI/API regressions for a successful captured run whose derived weight crosses the ceiling, advisory text on stderr with unchanged stdout/exit/readiness, structured JSON in the immediate run response with empty stderr, and status/check consistency. Cover multiple exceeded gates, equal/below/unlimited/unknown costs, matrix instances, authored versus measured estimates (including a slow individual run that does not push the derived estimate over the ceiling), filtering that must not hide required overages, unchanged timeout handling and exact retries. Exercise warning-output failure without re-executing published work. Reuse existing fixtures and captured results where applicable; retain additional output only when useful or explicitly required, without unrelated release-wide runs or report generation for bookkeeping.
+
+**Dependencies and boundaries:** Extends maximum gate weights (22.02), captured execution workflows (10.05) and frozen CLI envelopes/exits (08.05). Keep cost support separate from qualification readiness. This task adds visibility, not an overall agent/session budget, automatic retries, implicit limit increases or acceptance waivers. Preserve completed task history.
+
+**Design references:** [weight-limits](doc/weight-limits.md); [gate-weights](doc/gate-weights.md); [execution-workflows](doc/execution-workflows.md); [execution-capture](doc/execution-capture.md); [cli](doc/cli.md); [testing](doc/testing.md).
+
 ## Sequence weights — Gate weights and weight-limited policies
 
-<!-- sequence: {"items": ["22.01", "22.02"]} -->
+<!-- sequence: {"items": ["22.01", "22.02", "22.03"]} -->
 
 Give gates a weight, measured where possible from executions Ledgislate runs, and let policies declare the maximum weight they support without silently dropping obligations.
 

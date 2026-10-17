@@ -23,9 +23,23 @@ describe the original inputs and commands; see [where evidence lives](../doc/evi
 
 ## Self-hosted evidence
 
-Task evidence is recorded in a Ledgislate state root, not in the repository.
-The store is `~/.local/state/ledgislate/self` unless `LEDGISLATE_EVIDENCE_ROOT`
-names another absolute path outside the checkout. `tools/evidence_store.py`:
+Use Ledgislate when verification output is worth keeping or a task explicitly
+requires retained evidence. Store existing output; do not add test runs, reports,
+snapshots or duplicate captures just for evidence bookkeeping. A concise note of
+the command and outcome is sufficient for routine work unless its task requires
+more. Store-wide checks are maintenance operations, not a per-task prerequisite;
+an unavailable store need not block work that does not require retained evidence.
+
+Retained task evidence belongs in a Ledgislate state root outside the repository.
+The default is `~/.local/state/ledgislate/self`; `LEDGISLATE_EVIDENCE_ROOT` can name
+another absolute path outside the checkout.
+
+`tools/evidence_store.py` uses Ledgislate's production evidence capture and
+transaction publisher: the reports are owned objects in a Ledgislate store. The harness runs
+the checks; the helper captures their output with the task ID. Queuetie owns task
+status and completion summaries, which can cite those stored objects. Recording a
+report or checking store integrity does not by itself mark a qualification ready.
+Run the helper from the repository root:
 
 ```sh
 python3 -B tools/evidence_store.py record 08.02 /path/to/run-directory  # new work
@@ -35,10 +49,12 @@ python3 -B tools/evidence_store.py check            # store structure and record
 python3 -B tools/evidence_store.py backup /path/to/new-copy
 ```
 
-Run the harness with `--output-dir` in a scratch directory outside the
-checkout, record that directory, and put the completion text in the Queuetie
-`done` message. Task 21.02 removed `verification/` from the tree and history; `verify`
-compares the store with a checkout of the pre-rewrite backup. `import` recorded
+When using a harness that produces retained output, use `--output-dir` in a fresh
+scratch directory outside the checkout and record that directory if useful or
+required. Preserve its actual outcomes, including failures, and put the completion
+summary in the Queuetie `done` message. Task 21.02 removed `verification/` from the
+tree and history; `verify` compares the store with a checkout of the pre-rewrite
+backup. `import` recorded
 the historical `verification/` tree once as
 `imported_report` evidence; new runs are `development_evidence`. Records are
 published transactions, so they are never reclaimed, and repeating a command
@@ -51,6 +67,38 @@ required gates stay unknown).
 Back up the store with `backup` (a verified, complete copy) or by copying the
 whole directory while no command is running. `verify` reads every payload and
 checks its digest; `check` verifies structure and record references.
+
+## Codette automation
+
+The root `codette.toml` defaults to Codex with `gpt-6.1-sol` and `xhigh` reasoning;
+`--backend claude` selects Claude with its own model default. Set `--work-dir` to
+this checkout. Native Queuetie tasks and gates own sequencing, integration review
+and release acceptance; Codette's additional series loop is disabled.
+
+Implementation turns select eligible tasks, record progress and run the checks
+the task needs. Use Ledgislate for evidence worth retaining as described above;
+storage is not mandatory for every turn or task. Only the completion hook runs
+Queuetie `done`, after checking actual acceptance and existing results. Only the
+commit hooks create task commits, preserving unrelated changes and excluding raw
+evidence, Codette state/logs and build output. Retrying
+a hook must preserve an existing completion cycle or commit. Status and commit
+turns reuse applicable verification rather than rerunning tests for bookkeeping.
+
+`no_task` means no required planned work remains. Deferred or externally blocked
+work stays pending; an explained `blocked` result deliberately stops Codette
+through its error path. Keep `stop_on_task_error` enabled. Do not use Codette's
+`--tracker-backup` or legacy `--dry-run` Markdown audit with this native tracker.
+
+The `[queuetie]` setting loads task-specific model overrides; it does not replace
+the prompt-driven task lifecycle. Its executable path is used literally, so
+update the absolute path if the external checkout moves. Overrides must match
+the selected backend. The current Codette implementation still has an initial
+`no_task` Markdown fallback and does not mechanically verify the completion
+command's success before advancing to its commit hook. The prompts require
+native validation at both hooks; these runtime limitations require Codette
+changes to eliminate fully.
+
+## Development checks and frozen seed
 
 `plan-seed.json` and `seed_plan.py` reproduce FIRST initialization through native
 CLI calls. The seeder refuses any destination containing tracker files. It creates
