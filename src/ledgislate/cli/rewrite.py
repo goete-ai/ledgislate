@@ -32,12 +32,16 @@ from ledgislate.services.execution import _body, _publish
 
 from .commands import _parser, state_root
 
-SUBCOMMANDS = ("import", "reuse", "suggest")
+SUBCOMMANDS = ("import", "reuse", "suggest", "lineage", "reconcile")
 
 
 def run_rewrite(argv: list[str], ledger) -> tuple[dict, int]:
     if not argv or argv[0] not in SUBCOMMANDS:
-        raise InvalidRequest("use 'rewrite import|reuse|suggest'")
+        raise InvalidRequest("use 'rewrite import|reuse|suggest|lineage|reconcile'")
+    if argv[0] == "lineage":
+        return _lineage(argv[1:], ledger)
+    if argv[0] == "reconcile":
+        return _reconcile(argv[1:], ledger)
     if argv[0] == "reuse":
         return _reuse(argv[1:], ledger)
     if argv[0] == "suggest":
@@ -61,6 +65,24 @@ def run_rewrite(argv: list[str], ledger) -> tuple[dict, int]:
     return import_mapping(ledger, root, args.repository, raw, native=args.native,
                           file_name=None if args.file is None else os.path.basename(args.file),
                           request_id=args.request_id), 0
+
+
+def publish_event(ledger, root, repository_path, event, text: str, digest: str) -> dict:
+    """Validate one event against recorded lineage under the lock and publish it."""
+    # Outside any lock: whether each named object exists now. Nothing is fetched.
+    checked = [verification(relation, lambda o: ledger.object_present(repository_path, o))
+               for relation in event.relations]
+    timeless = {k: v for k, v in encode_event(event).items() if k != "recorded_at"}
+    body = _body("rewrite.import", event.request, event=timeless, input=digest)
+
+    def change(book):
+        # Under the writer lock: the event must agree with every recorded one.
+        record_rewrite(ledger.load_lineage(root), event)
+        return book
+
+    return _publish(ledger, root, body, "import", change, lambda book: {
+        "event": encode_event(event), "input": text, "verification": checked,
+        "shapes": [relation.shape for relation in event.relations]})
 
 
 def default_request(repository: str, source_kind: str, reference: str, digest: str) -> str:
@@ -89,21 +111,7 @@ def import_mapping(ledger, root, repository_path: str, raw: bytes, *, native: st
     request = request_id or default_request(repository, source_kind, reference, digest)
     event = RewriteEvent(request, repository, operation, relations,
                          MappingSource(source_kind, reference, digest), ledger.now())
-    # Outside any lock: whether each named object exists now. Nothing is fetched.
-    checked = [verification(relation, lambda o: ledger.object_present(repository_path, o))
-               for relation in event.relations]
-    timeless = {k: v for k, v in encode_event(event).items() if k != "recorded_at"}
-    body = _body("rewrite.import", request, event=timeless, input=digest)
-
-    def change(book):
-        # Under the writer lock: the event must agree with every recorded one.
-        record_rewrite(ledger.load_lineage(root), event)
-        return book
-
-    receipt = _publish(ledger, root, body, "import", change, lambda book: {
-        "event": encode_event(event), "input": raw.decode("utf-8"),
-        "verification": checked,
-        "shapes": [relation.shape for relation in event.relations]})
+    receipt = publish_event(ledger, root, repository_path, event, raw.decode("utf-8"), digest)
     return {"request_id": request, "repository": repository, "operation": operation,
             "source": receipt["event"]["source"], "relations": receipt["event"]["relations"],
             "shapes": receipt["shapes"], "verification": receipt["verification"],
@@ -174,6 +182,138 @@ def _suggest(argv, ledger) -> tuple[dict, int]:
             "decision": "none: a patch-id match is a correspondence hint only; record a "
                         "mapping with 'rewrite import' and let 'rewrite reuse' compare exact "
                         "input projections"}, 0
+
+
+def _repository_args(name, argv):
+    parser = _parser(f"rewrite {name}")
+    parser.add_argument("--repository", required=True)
+    return parser
+
+
+def _cases_by_commit(ledger, root, repository) -> dict[str, list[str]]:
+    """Historical identity: the commit each case is about, never a current label."""
+    from ledgislate.domain.links import case_commit
+    found: dict[str, list[str]] = {}
+    for case in ledger.load_cases(root).cases:
+        commit = case_commit(case)
+        if commit and case.context.split("/", 1)[0] == repository:
+            found.setdefault(commit, []).append(str(case.id))
+    return found
+
+
+def _lineage(argv, ledger) -> tuple[dict, int]:
+    """Forward and backward lineage of one commit, with current labels (15.04)."""
+    from ledgislate.domain.lineage import object_format, related
+    parser = _repository_args("lineage", argv)
+    parser.add_argument("--commit", required=True)
+    args = parser.parse_args(argv)
+    if not os.path.isabs(args.repository):
+        raise InvalidRequest("--repository is an absolute path")
+    root = ledger.admit_root(state_root(args.state_root))
+    repository, fmt = ledger.rewrite_repository(root, args.repository)
+    commit = args.commit if ":" in args.commit else f"{fmt}:{args.commit}"
+    object_format(commit)
+    lineage = ledger.load_lineage(root)
+    forward = related(lineage, repository, commit, "forward")
+    backward = related(lineage, repository, commit, "backward")
+    commits = list(dict.fromkeys([commit] + [c for e in forward + backward
+                                             for c in [e["from"], *e["to"]]]))
+    names = ledger.commit_labels(args.repository, commits)
+    cases = _cases_by_commit(ledger, root, repository)
+    objects = {c: {"present": ledger.object_present(args.repository, c),
+                   "labels": names[c], "orphaned": not names[c],
+                   "cases": cases.get(c, [])} for c in commits}
+    for edge in forward + backward:
+        edge["verification"] = ("verified" if all(objects[c]["present"] for c in
+                                                  edge["relation"]["originals"]
+                                                  + edge["relation"]["replacements"])
+                                and edge["shape"] != "unknown" else "unknown")
+    return {"repository": repository, "commit": commit, "forward": forward,
+            "backward": backward, "objects": objects,
+            "note": "labels are current presentation only; identity is the commit, and "
+                    "recorded relations and receipts are never relabelled"}, 0
+
+
+REWRITE_MESSAGES = (("commit (amend)", "amend"), ("rebase", "rebase"))
+
+
+def _reconcile(argv, ledger) -> tuple[dict, int]:
+    """Reconcile missed hooks from retained records, object checks and reflog hints."""
+    from ledgislate.domain.lineage import MappingSource, RewriteEvent, RewriteRelation
+    parser = _repository_args("reconcile", argv)
+    parser.add_argument("--apply", action="store_true")
+    args = parser.parse_args(argv)
+    if not os.path.isabs(args.repository):
+        raise InvalidRequest("--repository is an absolute path")
+    root = ledger.admit_root(state_root(args.state_root))
+    repository, _ = ledger.rewrite_repository(root, args.repository)
+    present = lambda c: ledger.object_present(args.repository, c)  # noqa: E731
+    # 1. Retained mapping records: spooled post-rewrite input not yet imported.
+    retained, applied = [], []
+    for entry in ledger.load_spool(root):
+        if entry["hook"] != "post-rewrite" or entry["state"] != "pending":
+            continue
+        retained.append(entry["id"])
+        if args.apply:
+            from .hooks import _import_entry
+            failure = _import_entry(ledger, root, entry)
+            if failure is None:
+                ledger.remove_spool_entry(root, entry["id"])
+                applied.append({"spool": entry["id"], "request": entry["request"]})
+    lineage = ledger.load_lineage(root)
+    # 2. External object verification of everything recorded; claims are kept.
+    relations = [{"request": event.request, "shape": relation.shape,
+                  "originals": list(relation.originals),
+                  "replacements": list(relation.replacements),
+                  "verification": verification(relation, present)}
+                 for event, relation in lineage.relations(repository)]
+    # 3. Reflog hints for commits whose fate is unrecorded and that no label names.
+    fates = {o for _, r in lineage.relations(repository) for o in r.originals}
+    known = set(_cases_by_commit(ledger, root, repository)) | {
+        n for _, r in lineage.relations(repository) for n in r.replacements}
+    unlabelled = [c for c, names in ledger.commit_labels(args.repository,
+                                                         sorted(known - fates)).items()
+                  if not names]
+    history = ledger.reflog_moves(args.repository)
+    available = any(state == "available" for state in history["logs"].values())
+    hints = []
+    for commit in unlabelled:
+        moves = []
+        for move in history["moves"]:
+            operation = next((op for prefix, op in REWRITE_MESSAGES
+                              if move["message"].startswith(prefix)), None)
+            if move["old"] == commit and move["new"] and operation:
+                moves.append({**move, "operation": operation})
+        targets = sorted({m["new"] for m in moves})
+        state = ("ambiguous" if len(targets) > 1 else
+                 "unambiguous" if targets else
+                 "no_hint" if available else "reflog_unavailable")
+        hint = {"original": commit, "candidates": targets, "state": state,
+                "moves": moves, "original_present": present(commit)}
+        if state == "unambiguous":
+            replacement = targets[0]
+            hint["replacement_present"] = present(replacement)
+            if args.apply and hint["replacement_present"]:
+                move = moves[0]
+                text = f"{move['ref']} {commit} {replacement} {move['message']}"
+                digest = "sha256:" + hashlib.sha256(text.encode()).hexdigest()
+                operation = move["operation"] if all(
+                    m["operation"] == move["operation"] for m in moves) else "unknown"
+                request = "reflog-" + hashlib.sha256(canonical_json(
+                    ["ledgislate.reflog-hint.v1", repository, commit, replacement])
+                ).hexdigest()[:32]
+                event = RewriteEvent(request, repository, operation,
+                                     (RewriteRelation((commit,), (replacement,)),),
+                                     MappingSource("reflog", f"reflog:{move['ref']}", digest),
+                                     ledger.now())
+                publish_event(ledger, root, args.repository, event, text, digest)
+                applied.append({"hint": commit, "request": request})
+        hints.append(hint)
+    return {"repository": repository, "retained": retained, "relations": relations,
+            "reflogs": history["logs"], "hints": hints, "applied": applied,
+            "note": "reflogs are optional recovery hints: only an unambiguous hint whose "
+                    "objects exist is recorded, and only with --apply, as a claimed "
+                    "relation; ambiguous or unverifiable hints stay unresolved"}, 0
 
 
 def _stdin() -> bytes:

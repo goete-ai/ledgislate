@@ -781,7 +781,11 @@
         },
         {
           "id": "tests/test_rewrite_reuse.py::MetadataAndBases.test_message_only_amend_keeps_source_checks_but_not_the_message_gate",
-          "scope": "Results are reused across a recorded rewrite only where exact projections match; metadata, base, squash/split and reset rows; reconciliation remains 15.04"
+          "scope": "Results are reused across a recorded rewrite only where exact projections match; metadata, base, squash/split and reset rows"
+        },
+        {
+          "id": "tests/test_rewrite_reconcile.py::Reconcile.test_a_missed_amend_is_recovered_only_from_an_unambiguous_applied_hint",
+          "scope": "Reconciliation uses retained records, object checks and explicit reflog hints without fabricated continuity; lineage views keep labels separate from identity"
         }
       ]
     },

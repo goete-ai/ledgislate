@@ -907,6 +907,20 @@ Git's actual input to the importer and keeps a copy of the bytes. It covers:
 - mapping-file version and shape refusals;
 - an interrupted publication that is recovered and finished once.
 
+## Reconciliation and lineage view checks (15.04)
+
+Run `test_rewrite_reconcile.py` with real Git. It covers:
+
+- forward and backward views, with labels through a branch rename and
+  deletion, and receipts unchanged;
+- object loss after `gc --prune=now`;
+- a missed amend recovered only from an applied, unambiguous reflog hint, then
+  reused;
+- expired reflogs producing nothing;
+- ambiguous multiple mappings staying unresolved;
+- retained spool records reconciled;
+- conflicting concurrent imports recording exactly one relation.
+
 ## Rewrite reuse checks (15.03)
 
 Run `test_rewrite_reuse.py` with real Git. Its catalogue has four gates:

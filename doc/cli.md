@@ -198,6 +198,10 @@ Task 15.03 adds `rewrite reuse` (per-gate reuse across a recorded rewrite,
 decided by exact input projections) and `rewrite suggest` (patch-id hints
 only); see
 [reevaluating results](lineage.md#reevaluating-results-across-rewritten-objects-1503).
+Task 15.04 adds `rewrite lineage` (forward and backward views with current
+labels) and `rewrite reconcile [--apply]` (retained records, object checks and
+reflog hints); see
+[reconciliation and lineage views](lineage.md#reconciliation-and-lineage-views-1504).
 
 Task 08.06 adds input conveniences that never prompt:
 

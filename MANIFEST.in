@@ -44,6 +44,7 @@ include tests/test_hooks_pre_commit.py
 include tests/test_hooks_reference_transaction.py
 include tests/test_hooks_rewrite_checkout.py
 include tests/test_rewrite_import.py
+include tests/test_rewrite_reconcile.py
 include tests/test_rewrite_reuse.py
 include tools/run_merge_gate_checks.py
 include tools/run_hooks_gate_checks.py

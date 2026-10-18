@@ -99,3 +99,51 @@ def patch_ids(path: str, commits: tuple[str, ...]) -> dict[str, str | None]:
         value = identity.stdout.decode().split()
         found[commit] = value[0] if value else None
     return found
+
+
+def labels(path: str, commits: tuple[str, ...]) -> dict[str, list[str]]:
+    """The refs (and a detached HEAD) naming each commit now: presentation only."""
+    context = discover(path)
+    cwd = Path(context.observed.worktree or context.observed.git_dir)
+    algorithm = context.observed.object_format
+    listed = run_git(("for-each-ref", "--format=%(objectname) %(refname)"), cwd).stdout
+    by_commit: dict[str, list[str]] = {}
+    for line in listed.decode().splitlines():
+        oid, _, ref = line.partition(" ")
+        by_commit.setdefault(f"{algorithm}:{oid}", []).append(ref)
+    head = context.head
+    if head.ref is None and head.commit:
+        by_commit.setdefault(head.commit, []).append("HEAD (detached)")
+    return {commit: sorted(by_commit.get(commit, [])) for commit in commits}
+
+
+def reflog_moves(path: str) -> dict:
+    """Recorded ref movements from Git's reflogs, with explicit availability.
+
+    Reflogs are local, expire and may be disabled; an absent log is reported as
+    unavailable, never read as "no rewrite happened". Each move is the old and
+    new value Git logged and its message; nothing here decides a relation.
+    """
+    context = discover(path)
+    cwd = Path(context.observed.worktree or context.observed.git_dir)
+    algorithm = context.observed.object_format
+    refs = ["HEAD"] + run_git(("for-each-ref", "--format=%(refname)", "refs/heads"),
+                              cwd).stdout.decode().split()
+    logs, moves = {}, []
+    for ref in refs:
+        log = Path(run_git(("rev-parse", "--path-format=absolute", "--git-path", f"logs/{ref}"),
+                           cwd).stdout.decode().strip())
+        if not log.is_file() or log.stat().st_size == 0:
+            logs[ref] = "unavailable"
+            continue
+        logs[ref] = "available"
+        for line in log.read_text(errors="replace").splitlines():
+            head, _, message = line.partition("\t")
+            fields = head.split(" ")
+            if len(fields) < 2:
+                continue
+            old, new = fields[0], fields[1]
+            moves.append({"ref": ref, "old": None if set(old) <= {"0"} else f"{algorithm}:{old}",
+                          "new": None if set(new) <= {"0"} else f"{algorithm}:{new}",
+                          "message": message})
+    return {"logs": logs, "moves": moves}

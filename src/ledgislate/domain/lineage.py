@@ -48,7 +48,9 @@ OPERATIONS = {
 # Where a mapping came from. `observed` sources were seen by Ledgislate itself
 # (a verified action, Git's post-rewrite input); `claimed` ones were supplied.
 SOURCES = {"verified_action": "observed", "post-rewrite": "observed",
-           "mapping-import": "claimed", "caller": "claimed"}
+           "mapping-import": "claimed", "caller": "claimed",
+           # 15.04: an explicitly accepted reflog recovery hint; never authority.
+           "reflog": "claimed"}
 VERIFICATION = ("verified", "unknown", "unchecked")
 _OBJECT = re.compile(r"(sha1|sha256):([0-9a-f]+)\Z")
 _LENGTH = {"sha1": 40, "sha256": 64}
@@ -358,6 +360,38 @@ def reuse_basis(lineage: Lineage, repository: str, new: str) -> dict:
                            else [])}
 
 
+def related(lineage: Lineage, repository: str, commit: str, direction: str) -> list[dict]:
+    """Every recorded relation reachable from `commit`, forward or backward (15.04).
+
+    Forward follows originals to replacements (what became of the commit);
+    backward follows replacements to originals (where it came from). Each
+    edge names the event it was recorded by, so the view shows every witness
+    and its source without relabelling the past.
+    """
+    object_format(commit)
+    if direction not in ("forward", "backward"):
+        raise InvalidRequest("a lineage view is forward or backward")
+    edges, frontier, seen = [], [commit], {commit}
+    relations = lineage.relations(repository)
+    while frontier:
+        current = frontier.pop(0)
+        for event, relation in relations:
+            sides = relation.originals if direction == "forward" else relation.replacements
+            if current not in sides:
+                continue
+            following = relation.replacements if direction == "forward" else relation.originals
+            edges.append({"from": current, "to": list(following), "shape": relation.shape,
+                          "operation": event.operation, "request": event.request,
+                          "source": event.source.kind, "status": event.status,
+                          "relation": {"originals": list(relation.originals),
+                                       "replacements": list(relation.replacements)}})
+            for item in following:
+                if item not in seen:
+                    seen.add(item)
+                    frontier.append(item)
+    return edges
+
+
 # --- native and explicit mapping input (15.02) ---------------------------------
 #
 # Version policy. Git documents post-rewrite input as `<old> SP <new> [SP
@@ -515,4 +549,5 @@ def amend_event(rewrite: dict, repository: str, request: str, recorded_at: int) 
 __all__ = ["Lineage", "MappingSource", "OPERATIONS", "RewriteEvent", "RewriteRelation",
            "SHAPES", "SOURCES", "amend_event", "decode_event", "encode_event",
            "object_format", "parse_mapping_file", "parse_post_rewrite", "record_rewrite",
+           "related",
            "reuse_basis", "verification"]

@@ -53,9 +53,10 @@ the prepared outcome. `ledgislate rewrite import` and the owned `post-rewrite`
 hook record validated rewrite lineage from Git's post-rewrite input or a
 versioned mapping file, without copying any clearance. An owned
 `post-checkout` hook records label and tip hints. `ledgislate rewrite reuse`
-reuses a related case's passes only where exact inputs still match. Lineage
-reconciliation and views, author/signature qualification, retention and
-broader maintenance remain planned work. Full product and release-platform qualification
+reuses a related case's passes only where exact inputs still match, and
+`rewrite lineage`/`rewrite reconcile` show and reconcile lineage without
+inventing continuity. Author/signature qualification, retention and broader
+maintenance remain planned work. Full product and release-platform qualification
 are also pending. Platform icon files do not imply runtime support on that platform.
 Use `ledgislate capabilities --json` for the installed command surface and
 [TASKS.md](TASKS.md) for implementation and acceptance status. Some design documents

@@ -1261,7 +1261,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-15-04"></a>
 
-- [ ] **15.04 — Reconcile missing observations and maintain inspectable lineage**
+- [x] **15.04 — Reconcile missing observations and maintain inspectable lineage**
 
 <!-- task: {"requires": ["15.03"], "after": [], "priority": 160, "unit": null} -->
 

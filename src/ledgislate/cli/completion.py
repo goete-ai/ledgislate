@@ -55,6 +55,8 @@ OPTIONS: dict[str, tuple[str, ...]] = {
     "rewrite.import": ("--repository", "--post-rewrite", "--file", "--request-id"),
     "rewrite.reuse": ("--qualification", "--from", "--gate", "--request-id"),
     "rewrite.suggest": ("--repository", "--original", "--candidate"),
+    "rewrite.lineage": ("--repository", "--commit"),
+    "rewrite.reconcile": ("--repository", "--apply"),
     "rules.test": ("--cases",),
     "status": _CASE + ("--gate", "--not-ready", "--weight-environment"),
     "history": _CASE + ("--gate",) + _PAGE + ("--kind",),
@@ -82,7 +84,7 @@ OPTIONS: dict[str, tuple[str, ...]] = {
 SUBCOMMANDS = {"attempt": ("start", "finish", "show"), "result": ("evaluate", "select"), "rules": ("test",), "request": ("resolve",),
                "policy": ("refresh",), "git": ("commit", "merge"),
                "hooks": ("install", "uninstall", "status", "forward", "spool", "replay", "discard"),
-               "rewrite": ("import", "reuse", "suggest"),
+               "rewrite": ("import", "reuse", "suggest", "lineage", "reconcile"),
                "action": ("prepare", "verify", "cancel", "observe", "finalize",
                           "diagnose", "reconcile", "uses")}
 FLAGS = frozenset({"--json", "--allow-inside-source", "--no-select", "--archived", "--edit",

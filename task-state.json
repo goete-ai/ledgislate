@@ -502,6 +502,11 @@
       "task": "15.03",
       "reason": "Begin implementation",
       "at_commit": "f868e8edac86dffb33ac3684f9d6597a870fa317"
+    },
+    {
+      "task": "15.04",
+      "reason": "Begin implementation",
+      "at_commit": "6bdb60556ba7b42177ba2d7e9bdf0275a8d57ac0"
     }
   ],
   "removed": {},
@@ -1380,6 +1385,14 @@
         "recorded_at": "2026-10-18T07:44:58+00:00",
         "head": "f868e8edac86dffb33ac3684f9d6597a870fa317"
       }
+    ],
+    "15.04": [
+      {
+        "cycle": "b78a10aa2215420980eb31a8488a8fab",
+        "digest": "16a0e90b845407bf47cc7658b6a611c009ef6cd38a72088bc62b3bb24c7f6d52",
+        "recorded_at": "2026-10-18T08:02:25+00:00",
+        "head": "6bdb60556ba7b42177ba2d7e9bdf0275a8d57ac0"
+      }
     ]
   },
   "pending_completion": null,
@@ -2126,6 +2139,30 @@
       "request_id": null,
       "recorded_at": "2026-10-18T07:43:53+00:00",
       "head": "f868e8edac86dffb33ac3684f9d6597a870fa317",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "b499a7b0688c46e7be8e67089f295847",
+      "task": "15.04",
+      "message": "Implemented reconciliation of missed observations and inspectable lineage.\n\nChanges:\n- domain/lineage.py:\n  - `related(lineage, repo, commit, forward|backward)`: transitive edges naming the event, operation, source and status.\n  - New claimed MappingSource kind `reflog` for explicitly accepted reflog hints.\n- adapters/git/verify.py:\n  - `labels`: refs, plus a detached HEAD, naming each commit now.\n  - `reflog_moves`: per-ref reflog availability plus logged movements; an empty or absent log is unavailable.\n  - Wiring and port updated.\n- cli/rewrite.py:\n  - `publish_event` factored out of import (shared locked validation and publication).\n  - `rewrite lineage --repository P --commit C`: forward/backward edges with read-time verification; objects with present, labels, orphaned and the cases whose historical identity they are.\n  - `rewrite reconcile --repository P [--apply]`: retained pending post-rewrite spool records; object verification of every recorded relation; reflog hints for unlabelled commits whose fate is unrecorded.\n  - Hint rules: only `commit (amend)` and `rebase` movements count. States are unambiguous, ambiguous, no_hint and reflog_unavailable. --apply imports retained records and records only unambiguous hints whose objects exist, as claimed `reflog` relations.\n- Registered in help, completion and test_cli_input.\n\nDocs: lineage.md 15.04 section, cli.md, testing.md, README scope, R26 reference, MANIFEST.in.\n\nVerification (macOS, git 2.54.0, Python 3.14.5):\n- test_rewrite_reconcile: 7 OK. Forward/backward views and labels through a branch rename and deletion, with case receipts unchanged; object loss after reflog expire plus gc --prune=now (verification unknown, claim kept); a missed amend recovered only from an applied unambiguous hint and then reused; expired reflogs giving nothing; two amends of one original being ambiguous and unresolved; a retained spool record reconciled; conflicting concurrent imports recording exactly one relation, with the loser's retry refused (the concurrent row ran 3 times, all OK).\n- Also OK: test_rewrite_* 23, test_domain_lineage 14, test_hooks_rewrite_checkout 7, test_cli_input 15, test_bootstrap 13, test_integration_cases 6.\n- Architecture, bundle and diff checks pass.\n- Linux full suite pending.\n",
+      "digest": "70aa777f50880877dc277503b13197f58ec323492273732321de48ec1f16e7da",
+      "request_id": null,
+      "recorded_at": "2026-10-18T07:52:18+00:00",
+      "head": "6bdb60556ba7b42177ba2d7e9bdf0275a8d57ac0",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "15a95139e3f04e1b90069d1aeaa19015",
+      "task": "15.04",
+      "message": "Linux full-suite verification for 15.04. Environment: linux-vm-a, Ubuntu aarch64, Python 3.12.3, git 2.43.0, working-tree copy including untracked files, via $TMPDIR/l2203-run.sh.\n\n`python3 -B -m unittest discover -s tests -t tests`: Ran 1841 tests, failures=8, errors=1, skipped=1.\n- 8 are the known pristine-HEAD baseline: architecture doc-copy, bootstrap import probe, 2 foundations_integration, and 4 installed scripting tests.\n- The 9th is the known intermittent test_candidate_workspace ABA timing test: unrelated file-set code, which also failed on pristine earlier commits.\n- test_rewrite_reconcile (7) passes on git 2.43.0, including gc/reflog-expiry object loss, reflog hints and conflicting concurrent imports, as do all other rewrite, lineage and hook modules.\n",
+      "digest": "9d6866e57b7a5b083f9ff46f36b8bd2f132ce55a7e87c90bfe2f7a25105bda6c",
+      "request_id": null,
+      "recorded_at": "2026-10-18T08:01:24+00:00",
+      "head": "6bdb60556ba7b42177ba2d7e9bdf0275a8d57ac0",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

@@ -197,6 +197,42 @@ ledgislate rewrite suggest --repository /abs/repo --original REV... --candidate 
   --stable` correspondences. They ignore whitespace, so different content can
   match. It records nothing and never makes a reuse decision.
 
+## Reconciliation and lineage views (15.04)
+
+```sh
+ledgislate rewrite lineage --repository /abs/repo --commit C
+ledgislate rewrite reconcile --repository /abs/repo [--apply]
+```
+
+- **Lineage views.** `rewrite lineage` follows recorded relations forward
+  (what became of `C`) and backward (where it came from), transitively. Each
+  edge names the event, operation, source and status. Its verification is
+  computed now from object presence: `unknown` when an object is gone. For
+  each commit the view lists:
+  - its current labels (refs, or a detached HEAD naming it);
+  - `orphaned` when no ref names it;
+  - the cases whose historical identity it is.
+
+  Labels are presentation only. A rename or deletion changes the labels and
+  nothing else. Relations, case identities and receipts are never relabelled.
+- **Reconciliation.** `rewrite reconcile` reports three things:
+  1. retained mapping records, meaning pending `post-rewrite` spool entries;
+  2. the current object verification of every recorded relation;
+  3. reflog hints for commits whose fate is unrecorded and that no label names
+     any more.
+
+  Reflogs are local and expire, and their per-ref availability is reported.
+  Only `commit (amend)` and `rebase` movements count as hints, never resets
+  or checkouts. A hint is `unambiguous` (one replacement), `ambiguous`
+  (several), `no_hint`, or `reflog_unavailable`.
+- **Applying.** With `--apply`, retained spool records are imported as in
+  `hooks replay`. An unambiguous hint whose objects both exist is recorded as
+  a claimed relation with source `reflog`. Ambiguous, unavailable or
+  unverifiable hints stay unresolved. Garbage-collected objects and expired
+  reflogs therefore never produce continuity. Recording goes through the same
+  locked validation as every import, so of two conflicting concurrent imports
+  exactly one is recorded and the other is refused.
+
 The owned `post-rewrite` forwarder (14.06) spools Git's input and imports it
 through this same path; see
 [checkout and rewrite observations](hooks.md#checkout-and-rewrite-observations-1406).

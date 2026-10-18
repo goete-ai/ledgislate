@@ -6459,3 +6459,57 @@ Limitations:
 - No evidence-store record was made; the notes carry the command outcomes.
 <!-- /task-completion: 15.03 cycle=8fc3d9f39bdb4bd4a7b94c96a566f9dd 4dbdf9055a116b0476f8d8b166b2ea7d608d6adab1af1a069acd68865bd9dfc1 -->
 
+<a id="todo-15-04"></a>
+## 15.04 — Reconcile missing observations and maintain inspectable lineage
+
+### Completion recorded 2026-10-18T08:02:25+00:00
+
+Canonical task: [15.04](TASKS.md#todo-15-04). Recorded at HEAD `6bdb60556ba7b42177ba2d7e9bdf0275a8d57ac0`.
+
+<!-- task-completion: 15.04 cycle=b78a10aa2215420980eb31a8488a8fab 16a0e90b845407bf47cc7658b6a611c009ef6cd38a72088bc62b3bb24c7f6d52 -->
+15.04: missed observations reconciled and lineage made inspectable.
+
+Implementation:
+- domain/lineage.py:
+  - `related(lineage, repository, commit, forward|backward)`: transitive edges, each naming its recording event, operation, shape, source and status.
+  - New claimed MappingSource kind `reflog`, used only for explicitly accepted reflog hints; never authority.
+- adapters/git/verify.py (with wiring and port):
+  - `labels`: refs and a detached HEAD naming each commit now; presentation only.
+  - `reflog_moves`: per-ref reflog availability (an absent or empty log is "unavailable", never "no rewrite") plus the logged old/new/message movements.
+- cli/rewrite.py:
+  - `publish_event`: factored shared locked validation and publication for every recorded event.
+  - `ledgislate rewrite lineage --repository P --commit C`:
+    - forward and backward edges, with verification computed now from object presence;
+    - per commit: present, current labels, orphaned when no ref names it, and the cases whose historical identity it is;
+    - labels never rebind identity, relations or receipts.
+  - `ledgislate rewrite reconcile --repository P [--apply]`:
+    - retained mapping records (pending post-rewrite spool entries);
+    - external object verification of every recorded relation (claims kept even when objects are gone);
+    - reflog hints for commits whose fate is unrecorded and that no label names. Only `commit (amend)` and `rebase` movements count; resets and checkouts never do. States are unambiguous, ambiguous, no_hint and reflog_unavailable, with per-ref log availability.
+    - --apply imports retained records and records only unambiguous hints whose objects both exist, as claimed `reflog` relations. Ambiguous, unavailable or unverifiable hints stay unresolved.
+- Registered in help, completion and test_cli_input.
+- Docs: lineage.md "Reconciliation and lineage views (15.04)", cli.md, testing.md, README scope, the R26 reference in spec/requirements.json and doc/requirements.md, and MANIFEST.in.
+
+Verification: tests/test_rewrite_reconcile.py, 7 tests, with real Git.
+- Branch deletion and rename: forward and backward views across an amend and a rebase. The original and intermediate commits are orphaned, the tip is labelled. After a rename only the label changes; after deletion the tip is orphaned and the relations are unchanged. The branch case's stored receipts are byte-for-byte equal throughout.
+- Object loss: a recorded replacement is made unreachable, then `git reflog expire --expire=now --all` and `git gc --prune=now`. View and reconcile verification are `unknown`, the object is not present, and the single recorded claim stands.
+- Missed hook: an amend with no hook or mapping yields an unambiguous hint. Without --apply nothing is recorded; with --apply one claimed `reflog` amend relation is recorded, `rewrite reuse` then works, and a further --apply does nothing.
+- Reflog expiry: after a missed amend and expired reflogs, the hint is reflog_unavailable/no_hint and nothing is recorded even with --apply.
+- Multiple possible mappings: one original amended twice (with a reset between) is ambiguous with both candidates; nothing is recorded with --apply.
+- Retained records: a pending post-rewrite spool entry is reported, imported by --apply as a post-rewrite event, and removed from the spool.
+- Conflicting concurrent imports: two simultaneous processes map one original to different commits. Exactly one relation is recorded, the other fails with `conflict`, and the loser's retry is refused with `conflict`. This row ran 3 times, all OK.
+
+Results:
+- macos-host-a (Python 3.14.5, git 2.54.0): test_rewrite_reconcile 7 OK. Also OK: test_rewrite_* 23, test_domain_lineage 14, test_hooks_rewrite_checkout 7, test_cli_input 15, test_bootstrap 13, test_integration_cases 6. check_architecture ok, validate_bundle ok, git diff --check clean.
+- Linux (linux-vm-a, Ubuntu aarch64, Python 3.12.3, git 2.43.0, working-tree copy): the full suite ran 1841 tests with 8 failures, 1 error and 1 skipped.
+  - 8 are the known pristine-HEAD baseline.
+  - The 9th is the known intermittent test_candidate_workspace ABA timing test, which is unrelated and also failed on pristine commits.
+  - test_rewrite_reconcile passes on git 2.43.0.
+
+Limitations:
+- Reflog hints cover branch and HEAD logs only, and are recorded solely on explicit --apply as claimed relations.
+- Multi-commit rebases are hinted tip-to-tip only; intermediate commits need native or explicit mappings.
+- The G15.1 sequence gate is not claimed.
+- No evidence-store record was made; the notes carry the command outcomes.
+<!-- /task-completion: 15.04 cycle=b78a10aa2215420980eb31a8488a8fab 16a0e90b845407bf47cc7658b6a611c009ef6cd38a72088bc62b3bb24c7f6d52 -->
+

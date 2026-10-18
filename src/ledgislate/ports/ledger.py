@@ -101,6 +101,12 @@ class Ledger(Protocol):
     def rewrite_repository(self, root: object, path: str) -> tuple[str, str]:
         """The registered repository identity and object format of a worktree."""
 
+    def commit_labels(self, path: str, commits: tuple[str, ...]) -> dict:
+        """Refs naming each commit now (15.04); presentation, never identity."""
+
+    def reflog_moves(self, path: str) -> dict:
+        """Reflog movements with explicit per-ref availability; hints only."""
+
     def patch_ids(self, path: str, commits: tuple[str, ...]) -> dict:
         """Patch-id correspondence hints for commits; never an applicability decision."""
 

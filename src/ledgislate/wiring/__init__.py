@@ -268,6 +268,14 @@ class FileLedger:
         context = self.context(root, path)
         return context.split("/", 1)[0], discover(path).observed.object_format
 
+    def commit_labels(self, path, commits):
+        from ledgislate.adapters.git.verify import labels
+        return labels(path, tuple(commits))
+
+    def reflog_moves(self, path):
+        from ledgislate.adapters.git.verify import reflog_moves
+        return reflog_moves(path)
+
     def patch_ids(self, path, commits):
         from ledgislate.adapters.git.verify import patch_ids
         return patch_ids(path, tuple(commits))
