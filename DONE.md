@@ -5660,3 +5660,72 @@ Build tool: both used a scratch venv with setuptools 84.0.0 installed offline fr
 - Detail: Queuetie note c1340f59….
 <!-- /task-completion: G12.1 cycle=494e4e6d4a7746e3b98cd68d42493729 531d5511554939a952e3d5f1fb68a6666bb8cc0abb105bf114e4aaa97fc8b6c7 -->
 
+<a id="todo-13-01"></a>
+## 13.01 — Create branch and destination-bound integration cases
+
+### Completion recorded 2026-10-18T02:54:39+00:00
+
+Canonical task: [13.01](TASKS.md#todo-13-01). Recorded at HEAD `96dafeee88d3b1a2613017b29c8b9d8fb98b3c7c`.
+
+<!-- task-completion: 13.01 cycle=f1a456e6f0a7453ebb37949c8c483073 65138cc4ea036f2c8d402224a0f0c54d530a524167ab8d70ffb3dc3a5a83262c -->
+13.01 — Create branch and destination-bound integration cases
+
+## Implementation
+
+**Label-independent identity.** The git.integration adapter is now version 2.
+- A branch candidate's context is source_tip and tree.
+- An integration candidate's context is mode, strategy_options, source and destination tips, every merge base, result_tree and result_parents.
+- Ref names are provenance labels only.
+- Strategy options use a closed `-X` grammar passed to `merge-tree`. renormalize, subtree and unknown options are refused, and options with fast-forward are refused.
+
+**Cases.**
+- `begin --branch REF` or `begin --integrate SOURCE --into DESTINATION [--mode merge|squash|fast-forward] [--strategy-option X]` opens a branch or integration case through the composition-root capture.
+- These cases are never the worktree's selected commit case.
+- `refresh` and `impact` re-find the subject through the recorded labels, mode and options unless new ones are given; a renamed or deleted label must be named explicitly.
+
+**Explicit source-evidence links.**
+- New domain/links.py (ResultLink, link_result) and `link --qualification TARGET --from SOURCE --gate G`.
+- The source's currently clearing pass is recorded in the target with its original candidate, projection, contract, evidence and provenance, plus a durable link record (history kind `link`).
+- A link is refused unless:
+  - the result is current at the source;
+  - the contracts are equal;
+  - the result consumed nothing from its own case;
+  - the target gate epoch is 0 (old evidence cannot clear a reset epoch);
+  - the link is current for the target's own projection.
+- Applicability afterwards is the ordinary projection comparison.
+
+**Storage and inventories.** Case.links is persisted through the codec allowlist and storage encoder (written only when non-empty, so earlier projections keep their bytes). This fixes a defect found by the focused test: the encoder had dropped the new field. Completion metadata, help, the ledger port and the bootstrap/envelope command inventories are updated; the envelope test exercises a real `link`.
+
+**Docs.** integration-candidates (13.01 section), cli, workflows, git-integration, testing. The R05 crosswalk references the new tests; MANIFEST updated.
+
+## Required verification
+
+tests/test_integration_cases.py (6 tests, real Git):
+- **Branch rename/delete.** A rename leaves content, context, gates and candidates unchanged, and refreshing with the new name records nothing. A deleted label must be named explicitly, while the case and its results stay intact.
+- **Tip movement.** Changes source_tip and stales test/unit.
+- **Integration-bound gate on a branch case.** A pass recorded there is never current (applicability unknown).
+- **Integration binding.** Exact tips, merge bases, mode and strategy options; squash and merge differ in parents; invalid options and an impossible fast-forward are refused.
+- **Source-only evidence reuse.**
+  - Nothing flows across by itself.
+  - test/unit is linked current with its original result, candidate and provenance, and an exact replay changes nothing.
+  - Whole-candidate review is refused because the destination changed the result tree.
+  - The integration-bound gate is refused, so source branch checks alone never qualify the integration case; it becomes ready only after its own bound gate passes.
+  - The history shows the link.
+- **Target advancement.**
+  - A docs change on the destination stales review/diff and the bound gate, while the linked unit result stays current.
+  - A unit-test change on the destination stales the linked unit result.
+- **Reset gate.** A link into a reset gate is refused.
+- **Distinct worktrees.** Both produce an identical subject and content in different case contexts; integration capture does not move the worktree's HEAD, index or status.
+
+## Checks actually run (inputs unchanged since)
+
+- **macos-host-a** (git 2.54.0, Python 3.14.5): test_integration_cases, test_candidate_integration, test_cli_input, test_bootstrap, test_cli_inspection, test_cli_recording, test_cli_analysis, test_action_invocation, test_git_commit_wrapper and test_domain_replay ran 91 tests, OK. Two loader errors came only from nonexistent module names passed on the command line. tools/check_architecture.py ok; git diff --check clean.
+- **Linux**, linux-vm-a (Ubuntu aarch64, Python 3.12.3, git 2.43.0), full discover on a scratch copy of the final tree: exactly the 8 known baseline failures, all present on pristine HEAD and outside this change (README-icon link fixture, bootstrap import probe, 2 foundations integration, 4 installed-scripting tests needing LEDGISLATE_INSTALLED_PYTHON). Nothing new; the envelope test including `link` passed.
+
+## Limitations
+
+- Merge-result testing and merge actions/wrappers, conflict-resolution commits, ff/squash action outcomes and requalification explanations belong to 13.02–13.05 and G13.1.
+- No platform claims beyond the runs above.
+- No evidence-store record; Queuetie note 44bfc7f6… holds the detail.
+<!-- /task-completion: 13.01 cycle=f1a456e6f0a7453ebb37949c8c483073 65138cc4ea036f2c8d402224a0f0c54d530a524167ab8d70ffb3dc3a5a83262c -->
+

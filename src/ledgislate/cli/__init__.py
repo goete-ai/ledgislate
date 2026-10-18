@@ -60,6 +60,7 @@ ledger commands (state root: --state-root or LEDGISLATE_STATE_ROOT):
   stage         capture and pin evidence now for later requests
   policy refresh  preview (--dry-run) or apply a catalogue revision to an open case
   git commit    prepare, run 'git commit ARGS' once, then observe and finalize it
+  link          explicitly link another case's current pass for one gate into a case
   completion    print a bash, zsh or fish completion script (reads no state)
 
 Commit capture: begin/refresh accept --commit-args '["--all","-m","message"]'.
@@ -67,6 +68,10 @@ Arguments are exact argv after git commit, relative to --repository; --index
 names an explicit alternate index. Omitted argv on refresh/action preparation
 preserves a captured invocation. 'git commit [case options] -- ARGS' runs the
 real Git once per request ID; its output goes to stderr, the receipt to stdout.
+
+Branch and integration cases: begin --branch REF, or --integrate SOURCE --into
+DESTINATION [--mode merge|squash|fast-forward] [--strategy-option X]. Identity
+is the exact tips, merge bases and options, never the ref names.
 
 Text from standard input: '--message -', 'rules test --cases -' or
 'apply --request -' (one '-' per command; never a terminal). '--edit' opens

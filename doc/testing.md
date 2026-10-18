@@ -814,6 +814,26 @@ advisory comes from recorded facts only. Execution capture requires Linux, so a
 macOS run of these modules is not a pass. Record the Linux environment used.
 See [maximum-weight policies](weight-limits.md#overruns-in-command-responses-task-2203).
 
+## Branch and integration case checks (13.01)
+
+Run `test_integration_cases.py` and `test_candidate_integration.py` with real
+Git. They cover:
+
+- branch rename and delete (identity and results unchanged; labels named
+  explicitly);
+- tip movement (context change and staleness);
+- integration binding of tips, merge bases, mode and strategy options,
+  including refused options;
+- explicit links only where inputs match: unit reused, whole-candidate review
+  and integration-bound gates refused;
+- destination advancement (bound and changed inputs stale, unchanged linked
+  inputs current);
+- refusing links into a reset gate;
+- distinct worktrees sharing subject identity, untouched by capture.
+
+Affected storage/codec, CLI, completion, envelope and bootstrap regressions
+also apply.
+
 ## Commit sequence gate checks (G12.1)
 
 Run `python3 -B tools/run_commit_gate_checks.py --output-dir /absolute/new/output`.

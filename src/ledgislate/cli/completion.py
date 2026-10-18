@@ -21,7 +21,8 @@ OPTIONS: dict[str, tuple[str, ...]] = {
     "init": ("--source-root", "--allow-inside-source", "--exclude"),
     "begin": ("--repository", "--index", "--context", "--request-id", "--profile",
               "--catalogue", "--path", "--include", "--qualification", "--no-select",
-              "--successor-of", "--env", "--environment-file", "--commit-args"),
+              "--successor-of", "--env", "--environment-file", "--commit-args",
+              "--branch", "--integrate", "--into", "--mode", "--strategy-option"),
     "select": ("--repository", "--index", "--context", "--request-id", "--qualification"),
     "cases": ("--repository", "--index", "--context", "--archived"),
     "commit-modes": (),
@@ -37,10 +38,12 @@ OPTIONS: dict[str, tuple[str, ...]] = {
     "record": _CASE + ("--gate", "--environment", "--outcome") + _EVIDENCE + ("--request-id",),
     "done": _CASE + ("--gate", "--environment") + _EVIDENCE + ("--request-id",),
     "check": _CASE,
-    "refresh": _CASE + ("--request-id", "--path", "--include", "--env", "--environment-file", "--commit-args"),
+    "refresh": _CASE + ("--request-id", "--path", "--include", "--env", "--environment-file", "--commit-args",
+                        "--branch", "--integrate", "--into", "--mode", "--strategy-option"),
     "reset": _CASE + ("--gate", "--all", "--reason", "--dry-run", "--expect-revision",
                       "--expect-policy", "--request-id"),
     "impact": _CASE + ("--path", "--include"),
+    "link": _CASE + ("--from", "--gate", "--request-id"),
     "rules.test": ("--cases",),
     "status": _CASE + ("--gate", "--not-ready", "--weight-environment"),
     "history": _CASE + ("--gate",) + _PAGE + ("--kind",),
@@ -72,6 +75,7 @@ PATHS = frozenset({"--state-root", "--source-root", "--repository", "--index", "
                    "--path", "--file", "--directory", "--cases", "--destination",
                    "--request", "--workspace", "--report-plan", "--environment-file"})
 CHOICES = {"--outcome": ("passed", "failed", "interrupted", "not_run"),
+           "--mode": ("merge", "squash", "fast-forward"),
            "--select": ("all", "not-ready", "failed", "missing", "stale")}
 SHELLS = ("bash", "zsh", "fish")
 

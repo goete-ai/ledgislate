@@ -60,8 +60,13 @@ class Ledger(Protocol):
 
     def capture(self, root: object, kind: str, candidate: TypedID, path: str, *,
                 index: str | None = None, include: tuple[str, ...] = (), commit_args: tuple[str, ...] | None = None,
-                retain: bool = True) -> CapturedCandidate:
-        """Capture a candidate: staged commit, workspace or file set."""
+                retain: bool = True, ref: str | None = None,
+                integration: tuple | None = None) -> CapturedCandidate:
+        """Capture a candidate: staged commit, workspace, file set, branch or integration.
+
+        `ref` names a `git.branch` tip; `integration` is the exact
+        (source, destination, mode, strategy options) of a `git.integration`.
+        """
 
     def commit_modes(self) -> dict:
         """Static commit invocation capabilities, without repository discovery."""

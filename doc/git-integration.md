@@ -53,6 +53,10 @@ must be reevaluated. Unborn and detached commits have explicit parent/ref contex
 
 ## Merge modes
 
+Task 13.01 implements branch and destination-bound integration cases with
+label-independent identity and explicit source-evidence links
+([details](integration-candidates.md#branch-and-integration-cases-1301)).
+
 Capture source, destination, merge base(s), strategy/options and proposed result.
 A conflict has no complete final result until resolution is captured. An integration
 case is distinct from source-branch qualification. Test result materialization in a

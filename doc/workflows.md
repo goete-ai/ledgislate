@@ -78,6 +78,22 @@ original bytes remain available.
 See [example inputs](../examples/README.md), [reset](reset.md),
 [Git integration](git-integration.md) and [retention](retention.md).
 
+## Branch to integration, implemented (13.01)
+
+```sh
+ledgislate begin --repository /abs/repo --profile commit --branch feature --request-id b1
+ledgislate begin --repository /abs/repo --profile commit \
+  --integrate feature --into main --mode merge --request-id i1
+ledgislate link --qualification INTEGRATION --from BRANCH --gate test/unit --request-id l1
+```
+
+Each `begin` returns its qualification ID. A link succeeds only where the
+proposed integration keeps the inputs the branch result qualified.
+Integration-bound gates are qualified in the integration case itself. After
+the destination moves, `refresh --qualification INTEGRATION --repository
+/abs/repo` stales what changed. See
+[branch and integration cases](integration-candidates.md#branch-and-integration-cases-1301).
+
 ## Capturing a supported commit invocation (12.01)
 
 Use the [implemented invocation workflow](commit-invocations.md) with explicit

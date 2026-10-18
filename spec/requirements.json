@@ -125,7 +125,16 @@
         "G13.1",
         "19.03"
       ],
-      "test_references": []
+      "test_references": [
+        {
+          "id": "tests/test_integration_cases.py::IntegrationCases.test_destination_advancement_stales_bound_and_changed_inputs_only",
+          "scope": "Destination movement stales integration-bound and changed inputs; merge result construction tests remain 13.02"
+        },
+        {
+          "id": "tests/test_integration_cases.py::IntegrationCases.test_source_evidence_is_linked_explicitly_and_only_where_inputs_match",
+          "scope": "Source branch evidence is linked explicitly and never alone qualifies integration"
+        }
+      ]
     },
     {
       "id": "R06",

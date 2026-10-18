@@ -75,7 +75,15 @@ class FileLedger:
         return load_request_cases(root, operation, request)
 
     def capture(self, root, kind, candidate, path, *, index=None, include=(),
-                commit_args=None, retain=True):
+                commit_args=None, retain=True, ref=None, integration=None):
+        if kind == "git.branch":
+            from ledgislate.adapters.git.integration import capture_branch
+            return capture_branch(candidate, path, ref)
+        if kind == "git.integration":
+            from ledgislate.adapters.git.integration import capture_integration
+            source, destination, mode, options = integration
+            return capture_integration(candidate, path, source, destination, mode,
+                                       options=tuple(options))
         if commit_args is not None:
             from ledgislate.adapters.git.invocation import capture_invocation
             from ledgislate.domain.errors import Conflict, InvalidRequest

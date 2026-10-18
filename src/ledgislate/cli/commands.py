@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import asdict
 import hashlib
+import json
 import os
 import sys
 
@@ -113,6 +114,71 @@ def input_policy(ledger, root) -> InputPolicy:
     return parse_input_policy(config)
 
 
+SUBJECTS = ("git.branch", "git.integration")
+MODES = ("merge", "squash", "fast-forward")
+
+
+def _subject_options(parser) -> None:
+    """Branch and integration subjects (13.01); identity is tips, never labels."""
+    parser.add_argument("--branch")
+    parser.add_argument("--integrate")
+    parser.add_argument("--into")
+    parser.add_argument("--mode", choices=MODES)
+    parser.add_argument("--strategy-option", action="append", default=[])
+
+
+def subject_of(args, previous=None) -> tuple[str, dict] | None:
+    """The explicit branch/integration subject, defaulting to a previous capture's.
+
+    A refresh without labels reuses the recorded ref names, mode and options
+    only to find the subject again; a renamed or deleted label must be named.
+    """
+    branch, source = getattr(args, "branch", None), getattr(args, "integrate", None)
+    into, mode = getattr(args, "into", None), getattr(args, "mode", None)
+    options = tuple(getattr(args, "strategy_option", None) or ())
+    kind = previous.kind if previous is not None and previous.kind in SUBJECTS else None
+    if branch and (source or into or mode or options):
+        raise InvalidRequest("--branch and --integrate/--into describe different subjects")
+    if branch or kind == "git.branch":
+        if kind not in (None, "git.branch"):
+            raise InvalidRequest("this case qualifies an integration, not a branch")
+        recorded = dict(previous.provenance.facts) if previous is not None else {}
+        return "git.branch", {"ref": branch or recorded["source_ref"]}
+    if source or into or mode or options or kind == "git.integration":
+        if kind not in (None, "git.integration"):
+            raise InvalidRequest("this case qualifies a branch, not an integration")
+        recorded = dict(previous.provenance.facts) if previous is not None else {}
+        context = dict(previous.context) if previous is not None else {}
+        source = source or recorded.get("source_ref")
+        into = into or recorded.get("destination_ref")
+        if not source or not into:
+            raise InvalidRequest("an integration names --integrate SOURCE and --into DESTINATION")
+        if previous is not None and not options and not getattr(args, "strategy_option", None):
+            options = tuple(json.loads(context.get("strategy_options", "[]")))
+        return "git.integration", {"integration": (source, into, mode or context.get("mode")
+                                                   or "merge", options)}
+    return None
+
+
+def capture_subject(ledger, root, args, candidate_id, previous=None):
+    found = subject_of(args, previous)
+    if found is None:
+        raise InvalidRequest("name --branch, or --integrate with --into")
+    if args.repository is None:
+        raise InvalidRequest("a branch or integration is captured from --repository")
+    kind, options = found
+    try:
+        return ledger.capture(root, kind, candidate_id, args.repository, **options)
+    except InvalidRequest as error:
+        raise InvalidRequest(error.message + "; a renamed or deleted label must be named "
+                             "explicitly (--branch, --integrate, --into)") from None
+
+
+def subject_fields(candidate) -> dict:
+    return ({"subject": [candidate.kind, [list(pair) for pair in candidate.context]]}
+            if candidate.kind in SUBJECTS else {})
+
+
 def context_of(args, ledger, root) -> str:
     if (args.repository is None) == (args.context is None):
         raise InvalidRequest("name exactly one of --repository PATH or --context none:NAME")
@@ -156,6 +222,8 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     if command == "git":
         from .git import run_git
         return run_git(argv, ledger)
+    if command == "link":
+        return run_link(argv, ledger)
     parser = _parser(command)
     if command == "init":
         parser.add_argument("--state-root")
@@ -212,8 +280,12 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     parser.add_argument("--no-select", action="store_true")
     parser.add_argument("--successor-of")
     parser.add_argument("--commit-args")
+    _subject_options(parser)
     _environment_options(parser)
     args = parser.parse_args(argv)
+    subject = subject_of(args)
+    if subject is not None and (args.commit_args is not None or args.path or args.context):
+        raise InvalidRequest("a branch or integration case is captured from --repository only")
     root = ledger.admit_root(state_root(args.state_root))
     environment = _input_environment(args, ledger)
     context = context_of(args, ledger, root)
@@ -234,9 +306,14 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
             raise InvalidRequest("a non-Git case captures --path DIR with --include relative paths")
         candidate = ledger.capture(root, "fileset", candidate_id, args.path,
                                    include=tuple(args.include))
+    elif subject is not None:
+        candidate = capture_subject(ledger, root, args, candidate_id)
     else:
         candidate = commit_capture.capture(ledger, root, candidate_id, args.repository,
                                            index=args.index, document=args.commit_args)
+    # A branch or integration case is addressed by its qualification ID; it never
+    # becomes the worktree's current commit case.
+    select = not args.no_select and subject is None
     active = tuple(i.id for i in snapshot.population.instances if i.requirement != "disabled")
     empty = Qualification(str(case_id), candidate.admitted(), "unfrozen",
                           tuple(Gate(name, 0, Projection(complete=False)) for name in active))
@@ -251,7 +328,7 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
             if book.get(origin).context != context:
                 raise InvalidRequest("a successor case belongs to its predecessor's context")
         opened = open_case(book, qualification, context, case_id=case_id,
-                           select=not args.no_select, origin=origin)
+                           select=select, origin=origin)
         case = replace(opened.get(case_id), candidates=(candidate,))
         rows = dict(gate_projections(case, candidate, policy, context=candidate.context,
                                      environment=environment))
@@ -263,13 +340,15 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     book = ledger.transact(root, operation_for(request), canonical_json(
         {"begin": str(case_id), "profile": args.profile, "context": context,
          "candidate": str(candidate.content_id), "successor_of": args.successor_of,
-         **commit_capture.request_fields(candidate), **_environment_fields(environment)}), change)
+         **commit_capture.request_fields(candidate), **subject_fields(candidate),
+         **_environment_fields(environment)}), change)
     case = book.get(case_id)
     return {"qualification": str(case_id), "context": context, "profile": args.profile,
             "policy": case.qualification.policy_id, "candidate": str(candidate.id),
             "candidate_content": str(candidate.content_id),
-            "gates": [g.id for g in case.qualification.gates],
-            "selected": not args.no_select, "request_id": request,
+            "gates": [g.id for g in case.qualification.gates], "kind": candidate.kind,
+            "subject": dict(candidate.context) if candidate.kind in SUBJECTS else None,
+            "selected": select, "request_id": request,
             **_environment_fields(environment)}, 0
 
 
@@ -418,6 +497,7 @@ def run_recording(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         parser.add_argument("--request-id")
     if command == "refresh":
         parser.add_argument("--commit-args")
+        _subject_options(parser)
         _environment_options(parser)
         parser.add_argument("--path")
         parser.add_argument("--include", action="append", default=[])
@@ -452,6 +532,10 @@ def run_recording(command: str, argv: list[str], ledger) -> tuple[dict, int]:
                 raise InvalidRequest("refreshing a file-set case needs --path and --include")
             candidate = ledger.capture(root, "fileset", candidate_id, args.path,
                                        include=tuple(args.include))
+        elif kind in SUBJECTS:
+            if args.commit_args is not None:
+                raise InvalidRequest("--commit-args applies only to Git commit cases")
+            candidate = capture_subject(ledger, root, args, candidate_id, case.candidates[-1])
         else:
             if args.repository is None:
                 raise InvalidRequest("refreshing a repository case needs --repository")
@@ -465,7 +549,8 @@ def run_recording(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         policy = input_policy(ledger, root)
         book = ledger.transact(root, operation, canonical_json(
             {"refresh": str(case_id), "candidate": str(candidate.content_id),
-             **commit_capture.request_fields(candidate), **_environment_fields(environment)}),
+             **commit_capture.request_fields(candidate), **subject_fields(candidate),
+             **_environment_fields(environment)}),
             lambda current: refresh_with_policy(
                 current, case_id, candidate, policy,
                 expected_revision=current.get(case_id).qualification.revision,
@@ -611,6 +696,8 @@ def run_analysis(command: str, argv: list[str], ledger) -> tuple[dict, int]:
                 raise InvalidRequest("a file-set case is observed with --path and --include")
             observed = ledger.capture(root, "fileset", observed_id, args.path,
                                       include=tuple(args.include))
+        elif kind in SUBJECTS:
+            observed = capture_subject(ledger, root, args, observed_id, case.candidates[-1])
         else:
             if args.repository is None:
                 raise InvalidRequest("impact on a repository case needs --repository")
@@ -921,6 +1008,8 @@ def _capture_current(args, ledger, root, case, request: str, *, retain=True):
             raise InvalidRequest("a file-set case is observed with --path and --include")
         return ledger.capture(root, "fileset", candidate_id, args.path,
                               include=tuple(args.include))
+    if kind in SUBJECTS:
+        return capture_subject(ledger, root, args, candidate_id, case.candidates[-1])
     if args.repository is None:
         raise InvalidRequest("a repository case is observed with --repository")
     if kind == "git.commit":
@@ -1429,6 +1518,46 @@ def run_policy(argv: list[str], ledger) -> tuple[dict, int]:
          "narrowings": sorted(args.accept_narrowing)}), change_book)
     q = book.get(case_id).qualification
     return {**result, "applied": True, "policy": q.policy_id, "revision": q.revision,
+            "request_id": request}, 0
+
+
+# --- 13.01: explicitly linking source evidence ---------------------------------
+
+COMMANDS = COMMANDS + ("link",)
+
+
+def run_link(argv: list[str], ledger) -> tuple[dict, int]:
+    """Link a source case's clearing pass for one gate into the named case."""
+    from ledgislate.domain.links import link_result
+    parser = _parser("link")
+    _case_options(parser)
+    parser.add_argument("--from", dest="source", required=True)
+    parser.add_argument("--gate", required=True)
+    parser.add_argument("--request-id")
+    args = parser.parse_args(argv)
+    root = ledger.admit_root(state_root(args.state_root))
+    book = ledger.load_cases(root)
+    case_id = _case_id(args, ledger, root, book)
+    source_id = parse_id(args.source, "qualification")
+    source = book.get(source_id)
+    request = _request(args, ledger)
+    result_id = "result:" + operation_for("link:" + request).value
+    captures = tuple(sorted({e.capture for row in source.evidence for e in row.evidence}))
+    statuses = ledger.evidence_status(root, captures)
+    now = ledger.now()
+    book = ledger.transact(root, operation_for(request), canonical_json(
+        {"link": str(case_id), "from": str(source_id), "gate": args.gate}),
+        lambda current: link_result(current, case_id, source_id, args.gate,
+                                    result_id=result_id, request=request, now=now,
+                                    evidence=statuses))
+    case = book.get(case_id)
+    link = next(item for item in case.links if item.request == request)
+    gate = next(row for row in assess(book, case_id, now=ledger.now(), evidence=statuses).gates
+                if row.gate == args.gate)
+    return {"qualification": str(case_id), "gate": link.gate, "result": link.result,
+            "source_case": link.source_case, "source_result": link.source_result,
+            "source_candidate": link.source_candidate, "source_epoch": link.source_epoch,
+            "applicability": gate.applicability, "ready": gate.ready,
             "request_id": request}, 0
 
 

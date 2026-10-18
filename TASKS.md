@@ -1687,7 +1687,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-13-01"></a>
 
-- [ ] **13.01 — Create branch and destination-bound integration cases**
+- [x] **13.01 — Create branch and destination-bound integration cases**
 
 <!-- task: {"requires": ["12.03", "03.07"], "after": [], "priority": 140, "unit": null} -->
 

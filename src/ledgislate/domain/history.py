@@ -66,6 +66,11 @@ def history(case: Case) -> tuple[Event, ...]:
         if row:
             facts.append(("evidence", ",".join(item.capture for item in row.evidence)))
         events.append(Event("result", result.id, tuple(facts)))
+    events += [Event("link", link.result, (("gate", link.gate), ("source_case", link.source_case),
+                     ("source_result", link.source_result),
+                     ("source_candidate", link.source_candidate),
+                     ("source_epoch", str(link.source_epoch)), ("request", link.request)))
+               for link in case.links]
     events += [Event("reset", f"reset@{r.revision}", (("reason", r.reason), ("epochs", ",".join(
         f"{gate}={epoch}" for gate, epoch in r.epochs))), revision=r.revision)
                for r in q.reset_events]

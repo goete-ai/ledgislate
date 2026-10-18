@@ -422,6 +422,11 @@
       "task": "G12.1",
       "reason": "Begin implementation",
       "at_commit": "88b47a0fe17c520766e605a600854a4a7a7a0e2e"
+    },
+    {
+      "task": "13.01",
+      "reason": "Begin implementation",
+      "at_commit": "96dafeee88d3b1a2613017b29c8b9d8fb98b3c7c"
     }
   ],
   "removed": {},
@@ -1172,6 +1177,14 @@
         "recorded_at": "2026-10-18T02:24:46+00:00",
         "head": "88b47a0fe17c520766e605a600854a4a7a7a0e2e"
       }
+    ],
+    "13.01": [
+      {
+        "cycle": "f1a456e6f0a7453ebb37949c8c483073",
+        "digest": "65138cc4ea036f2c8d402224a0f0c54d530a524167ab8d70ffb3dc3a5a83262c",
+        "recorded_at": "2026-10-18T02:54:39+00:00",
+        "head": "96dafeee88d3b1a2613017b29c8b9d8fb98b3c7c"
+      }
     ]
   },
   "pending_completion": null,
@@ -1618,6 +1631,18 @@
       "request_id": null,
       "recorded_at": "2026-10-18T02:23:36+00:00",
       "head": "88b47a0fe17c520766e605a600854a4a7a7a0e2e",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "44bfc7f6727c492d891a98fa320c9c15",
+      "task": "13.01",
+      "message": "13.01 implementation and verification (working tree on HEAD 96dafee).\n\nImplementation:\n- adapters/git/integration.py (adapter v2):\n  - branch/integration ref names moved from candidate context to provenance, so identity is tips, trees, bases, mode, options and result only;\n  - closed `-X` strategy-option grammar passed to merge-tree and bound in context `strategy_options`;\n  - renormalize/subtree/unknown options refused; options refused with fast-forward.\n- Ledger port and wiring: `capture(..., ref=, integration=)` for git.branch / git.integration.\n- CLI:\n  - `begin --branch REF` or `--integrate S --into D [--mode] [--strategy-option]`. These cases are never the worktree's selected case.\n  - `refresh` and `impact` re-find the subject via recorded labels/mode/options unless new ones are given; a lost label must be named.\n  - `subject` appears in the begin output and in request bodies.\n- New domain/links.py: ResultLink + link_result, plus `link --qualification T --from S --gate G`.\n  - A link copies the source's currently clearing pass with its original candidate, projection, contract, evidence and provenance, plus a durable link record (history kind `link`).\n  - Refused unless the result is current at the source, the contracts are equal, nothing was consumed, the target gate epoch is 0 (no reset), and the link is current for the target's own projection.\n- Case.links field, codec allowlist, storage encode/decode. Bug found by the focused test: the storage encoder dropped the new field. It is now persisted, written only when non-empty so earlier projections keep their bytes.\n- Completion metadata, help, bootstrap/envelope command inventories (envelope test has a real `link` row).\n- Docs: integration-candidates (13.01 section), cli, workflows, git-integration, testing. R05 crosswalk references the new tests. MANIFEST.\n\nNew tests/test_integration_cases.py (6 tests, real Git):\n- branch rename (refresh with the new name records nothing; results unchanged), deleted label (must be named; case and results intact), tip movement (source_tip changes, test/unit stale);\n- an integration-bound gate passed on a branch case is never current;\n- integration binding of exact tips, merge bases, mode and options; squash vs merge parents; renormalize, ff+options and impossible ff refused;\n- explicit linking: unit linked current with its original result, candidate and provenance; exact replay; whole-candidate review refused (destination changed the tree); integration-bound gate refused (no current pass at the source); the integration case is not ready until its own bound gate passes; history link event;\n- destination advancement: a docs change stales review and the bound gate while linked unit stays current; a unit-test change on the destination stales the linked unit result;\n- link into a reset gate refused;\n- distinct worktrees: identical subject and content from both, different case contexts, integration capture leaves the worktree, HEAD and status untouched.\n\nResults:\n- macOS (git 2.54.0, Python 3.14.5): test_integration_cases, test_candidate_integration, test_cli_input, test_bootstrap, test_cli_inspection, test_cli_recording, test_cli_analysis, test_action_invocation, test_git_commit_wrapper and test_domain_replay ran 91 tests, OK. Two extra loader errors came from nonexistent module names I passed (test_storage_cases, test_candidate_cases), not tests. check_architecture ok; git diff --check clean.\n- Linux, linux-vm-a (Ubuntu aarch64, Python 3.12.3, git 2.43.0), full discover on a scratch copy: exactly the 8 known baseline failures (README-icon link fixture, bootstrap import probe, 2 foundations, 4 installed-scripting needing LEDGISLATE_INSTALLED_PYTHON). Nothing new; the envelope test including the link row passed.\n\nLimits:\n- Merge actions/wrappers, conflict-resolution commits, ff/squash outcomes and requalification explanations are 13.02–13.05.\n- Only the tests above were run; no platform claims.\n",
+      "digest": "e69e30287135a2e316740bcb4b7ee1897ed4cb7a8fd2439d2d590df515d352c6",
+      "request_id": null,
+      "recorded_at": "2026-10-18T02:53:25+00:00",
+      "head": "96dafeee88d3b1a2613017b29c8b9d8fb98b3c7c",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

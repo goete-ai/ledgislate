@@ -9,26 +9,26 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 46.
+**Remaining required tasks:** 45.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 137 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 46.
+**Planned pending tasks:** 45.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [13.01](TASKS.md#todo-13-01) — Create branch and destination-bound integration cases (ready now).
-2. [13.02](TASKS.md#todo-13-02) — Capture and test proposed merge results without mutating the checkout (after earlier forecast work).
-3. [13.03](TASKS.md#todo-13-03) — Wrap merge commits and resumed conflict-resolution commits (after earlier forecast work).
-4. [13.04](TASKS.md#todo-13-04) — Handle fast-forward and squash as different action outcomes (after earlier forecast work).
-5. [13.05](TASKS.md#todo-13-05) — Explain and requalify merge-context changes (after earlier forecast work).
-6. [G13.1](TASKS.md#todo-g13-1) — Accept branch and merge qualification modes (after earlier forecast work).
-7. [14.01](TASKS.md#todo-14-01) — Install and remove owned hook components without clobbering others (after earlier forecast work).
-8. [14.02](TASKS.md#todo-14-02) — Check effective commit candidates in pre-commit integration (after earlier forecast work).
-9. [14.03](TASKS.md#todo-14-03) — Observe post-commit outcomes and persist recovery spools (after earlier forecast work).
-10. [14.04](TASKS.md#todo-14-04) — Integrate pre-merge-commit and post-merge with mode-specific semantics (after earlier forecast work).
+1. [13.02](TASKS.md#todo-13-02) — Capture and test proposed merge results without mutating the checkout (ready now).
+2. [13.03](TASKS.md#todo-13-03) — Wrap merge commits and resumed conflict-resolution commits (after earlier forecast work).
+3. [13.04](TASKS.md#todo-13-04) — Handle fast-forward and squash as different action outcomes (after earlier forecast work).
+4. [13.05](TASKS.md#todo-13-05) — Explain and requalify merge-context changes (after earlier forecast work).
+5. [G13.1](TASKS.md#todo-g13-1) — Accept branch and merge qualification modes (after earlier forecast work).
+6. [14.01](TASKS.md#todo-14-01) — Install and remove owned hook components without clobbering others (after earlier forecast work).
+7. [14.02](TASKS.md#todo-14-02) — Check effective commit candidates in pre-commit integration (after earlier forecast work).
+8. [14.03](TASKS.md#todo-14-03) — Observe post-commit outcomes and persist recovery spools (after earlier forecast work).
+9. [14.04](TASKS.md#todo-14-04) — Integrate pre-merge-commit and post-merge with mode-specific semantics (after earlier forecast work).
+10. [14.05](TASKS.md#todo-14-05) — Add narrowly scoped reference-transaction verification (after earlier forecast work).
 
 ## Deferrals
 
@@ -118,9 +118,8 @@ No remaining items.
 
 ### git-merge — Branch and merge-result qualification
 
-0/6 complete.
+1/6 complete.
 
-- [13.01](TASKS.md#todo-13-01) — Create branch and destination-bound integration cases
 - [13.02](TASKS.md#todo-13-02) — Capture and test proposed merge results without mutating the checkout
 - [13.03](TASKS.md#todo-13-03) — Wrap merge commits and resumed conflict-resolution commits
 - [13.04](TASKS.md#todo-13-04) — Handle fast-forward and squash as different action outcomes

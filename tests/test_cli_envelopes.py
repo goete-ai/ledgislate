@@ -30,10 +30,10 @@ COMMAND_IDS = ("init", "begin", "select", "cases", "attempt.start", "attempt.fin
                "run", "attempt.show", "result.evaluate", "result.select", "import-report", "record",
                "done", "check", "refresh", "reset", "impact", "rules.test", "status", "commit-modes",
                "history", "evidence", "action.uses", "completion",
-               "request.resolve", "apply", "stage", "policy.refresh", "git.commit")
+               "request.resolve", "apply", "stage", "policy.refresh", "link", "git.commit")
 MUTATIONS = {"begin", "select", "attempt.start", "attempt.finish", "record", "done",
              "refresh", "reset", "apply", "run", "import-report", "result.evaluate", "result.select",
-             "git.commit"}
+             "link", "git.commit"}
 
 
 class FailingStream(io.StringIO):
@@ -118,6 +118,7 @@ class Envelopes(RecordingFixture):
             "stage": ("stage", "--message", "staged note"),
             "policy.refresh": ("policy", "refresh", *here, "--reason", "same", "--dry-run"),
             "begin": ("begin", *here, "--profile", "commit", "--no-select", "--request-id", "b2"),
+            "link": None,
             "git.commit": ("git", "commit", *here, "--request-id", "wrapped", "--",
                            "--quiet", "-m", "enveloped"),
         }
@@ -144,6 +145,9 @@ class Envelopes(RecordingFixture):
             if name == "import-report":
                 argv = ("import-report", *here, "--ticket", start, "--file", str(report),
                         "--request-id", "import-negative")
+            if name == "link":  # The second, unselected case has the same candidate.
+                argv = ("link", "--qualification", second, "--from", self.case,
+                        "--gate", "review/diff", "--request-id", "linked")
             if name == "git.commit":  # Last: it closes the case. Clear every gate first.
                 for gate in ("test/unit", "test/integration", "review/diff"):
                     self.envelope("done", *here, "--gate", gate, "--message", "ok",
@@ -197,6 +201,11 @@ class Envelopes(RecordingFixture):
                     self.assertFalse(envelope["result"]["selection"]["selected"])
                 if name == "request.resolve":
                     resolved = envelope["result"]["request"]
+                if name == "begin":
+                    second = envelope["result"]["qualification"]
+                if name == "link":
+                    self.assertEqual((envelope["result"]["applicability"],
+                                      envelope["result"]["source_case"]), ("current", self.case))
 
     def test_outcomes_are_distinguishable_without_reading_text(self):
         first = self.envelope("done", *self.here(), "--gate", "test/unit", "--message", "ok",

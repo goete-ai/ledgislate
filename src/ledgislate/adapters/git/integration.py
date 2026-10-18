@@ -9,6 +9,7 @@ file objects; its relation to any source exists only if a receipt states it.
 """
 
 import hashlib
+import json
 from pathlib import Path
 
 from ledgislate.domain.candidates import (CapturedCandidate, Inventory, InventoryEntry,
@@ -24,8 +25,30 @@ from .discovery import discover, run_git
 from .staged import _TYPES
 
 ADAPTER = "git.integration"
-VERSION = "1"
+VERSION = "2"  # 13.01: ref labels are provenance, not identity; strategy options.
 MODES = ("merge", "fast-forward", "squash")
+# Content-affecting `merge-tree -X` options with no attribute or external input.
+STRATEGY_OPTIONS = ("ours", "theirs", "ignore-space-change", "ignore-all-space",
+                    "ignore-space-at-eol", "ignore-cr-at-eol", "no-renames", "find-renames")
+STRATEGY_VALUES = ("find-renames=", "rename-threshold=", "diff-algorithm=")
+DIFF_ALGORITHMS = ("myers", "minimal", "patience", "histogram")
+
+
+def strategy_options(values) -> tuple[str, ...]:
+    """A closed `-X` grammar; renormalize, subtree and unknown options are refused."""
+    if not isinstance(values, tuple) or any(not isinstance(v, str) for v in values):
+        raise InvalidRequest("strategy options are a tuple of strings")
+    for value in values:
+        name, equals, setting = value.partition("=")
+        if value in STRATEGY_OPTIONS:
+            continue
+        if equals and name + "=" in STRATEGY_VALUES and setting:
+            if name == "diff-algorithm" and setting in DIFF_ALGORITHMS:
+                continue
+            if name != "diff-algorithm" and setting.rstrip("%").isdigit():
+                continue
+        raise UnsupportedCapability(f"unsupported merge strategy option: {value}")
+    return values
 
 
 def _commit(cwd: Path, name: str, git: str) -> str:
@@ -50,7 +73,12 @@ def _tree_inventory(cwd: Path, tree: str, algorithm: str, git: str) -> Inventory
 
 def capture_branch(candidate_id: TypedID, path: object, ref: str, *,
                    git: str = "git") -> CapturedCandidate:
-    """Capture the tree of one branch tip as a `git.branch` candidate."""
+    """Capture the tree of one branch tip as a `git.branch` candidate.
+
+    The tip commit and its tree are the identity. The ref name is only the label
+    used to find it, kept as provenance: renaming the branch changes nothing,
+    and a deleted label leaves the captured subject intact.
+    """
     context = discover(path, git=git)
     cwd = Path(path)
     algorithm = context.observed.object_format
@@ -58,16 +86,24 @@ def capture_branch(candidate_id: TypedID, path: object, ref: str, *,
     tree = run_git(("rev-parse", f"{tip}^{{tree}}"), cwd, git=git).stdout.decode().strip()
     return CapturedCandidate(
         candidate_id, "git.branch", _tree_inventory(cwd, tree, algorithm, git),
-        Provenance(ADAPTER, VERSION, "immutable", (("git_dir", context.observed.git_dir),)),
-        (("source_ref", ref), ("source_tip", f"{algorithm}:{tip}"),
-         ("tree", f"{algorithm}:{tree}")), "git.tree")
+        Provenance(ADAPTER, VERSION, "immutable", (("git_dir", context.observed.git_dir),
+                                                   ("source_ref", ref))),
+        (("source_tip", f"{algorithm}:{tip}"), ("tree", f"{algorithm}:{tree}")), "git.tree")
 
 
 def capture_integration(candidate_id: TypedID, path: object, source: str, destination: str,
-                        mode: str, *, git: str = "git") -> CapturedCandidate:
-    """Capture a proposed integration of `source` into `destination`."""
+                        mode: str, *, options: tuple[str, ...] = (),
+                        git: str = "git") -> CapturedCandidate:
+    """Capture a proposed integration of `source` into `destination`.
+
+    Identity is the exact tips, every merge base, the mode, the strategy options
+    and the proposed result; ref names are provenance labels only.
+    """
     if mode not in MODES:
         raise InvalidRequest(f"integration mode is one of {', '.join(MODES)}")
+    options = strategy_options(options)
+    if mode == "fast-forward" and options:
+        raise InvalidRequest("a fast-forward performs no merge; strategy options do not apply")
     context = discover(path, git=git)
     cwd = Path(path)
     algorithm = context.observed.object_format
@@ -76,7 +112,7 @@ def capture_integration(candidate_id: TypedID, path: object, source: str, destin
                     check=False).stdout.decode().split()
     if not bases:
         raise UnsupportedCapability("source and destination share no history")
-    facts = [("source_ref", source), ("destination_ref", destination), ("mode", mode),
+    facts = [("mode", mode), ("strategy_options", json.dumps(list(options))),
              ("source_tip", f"{algorithm}:{source_tip}"),
              ("destination_tip", f"{algorithm}:{destination_tip}"),
              ("merge_bases", " ".join(f"{algorithm}:{b}" for b in sorted(bases)))]
@@ -88,7 +124,8 @@ def capture_integration(candidate_id: TypedID, path: object, source: str, destin
         inventory = _tree_inventory(cwd, tree, algorithm, git)
     else:
         merged = run_git(("merge-tree", "--write-tree", "--name-only", "--no-messages", "-z",
-                          destination_tip, source_tip), cwd, git=git, check=False)
+                          *(f"-X{o}" for o in options), destination_tip, source_tip),
+                         cwd, git=git, check=False)
         if merged.returncode not in (0, 1):
             raise InvalidRequest("git merge-tree could not compute the proposed result")
         parts = merged.stdout.split(b"\0")
@@ -109,7 +146,9 @@ def capture_integration(candidate_id: TypedID, path: object, source: str, destin
     facts.append(("result_parents", " ".join(parents)))
     return CapturedCandidate(
         candidate_id, "git.integration", inventory,
-        Provenance(ADAPTER, VERSION, "immutable", (("git_dir", context.observed.git_dir),)),
+        Provenance(ADAPTER, VERSION, "immutable", (("git_dir", context.observed.git_dir),
+                                                   ("source_ref", source),
+                                                   ("destination_ref", destination))),
         tuple(facts), "git.tree")
 
 
@@ -123,6 +162,7 @@ def integration_projection(candidate: CapturedCandidate) -> Projection:
         raise InvalidRequest("integration projections apply to integration candidates")
     context = dict(candidate.context)
     entries = [("result_tree", context["result_tree"]), ("mode", context["mode"]),
+               ("strategy_options", context.get("strategy_options", "[]")),
                ("destination_tip", context["destination_tip"]),
                ("merge_bases", context["merge_bases"])]
     return Projection(tuple(entries), candidate.inventory.complete)

@@ -156,6 +156,12 @@ abort. Exit 1 (`not_finalized`) covers aborted, unqualified, unresolved and
 pending outcomes. An exact retry never reruns Git. See
 [wrapped commit](commit-wrapper.md).
 
+Task 13.01 adds branch and integration cases (`begin --branch REF`, or
+`--integrate SOURCE --into DESTINATION [--mode M] [--strategy-option X]`) and
+`link --qualification Q --from SOURCE --gate G` for explicitly linking a
+source case's current pass. See
+[branch and integration cases](integration-candidates.md#branch-and-integration-cases-1301).
+
 Task 08.06 adds input conveniences that never prompt:
 
 - `--message -` (on `record`, `done` and `attempt finish`) and

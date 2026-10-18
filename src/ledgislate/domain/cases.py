@@ -78,6 +78,7 @@ class Case:
     reports: tuple = ()  # domain.reports.ReportValidation values; never selected implicitly
     evaluations: tuple = ()  # domain.outcomes.OutcomeEvaluation records
     result_choices: tuple = ()  # explicit clearance selection history
+    links: tuple = ()  # domain.links.ResultLink values: explicitly linked source results
     # A derived observation, never persisted as a reusable admission/pass bit.
     weight_limit: WeightLimitReport | None = field(default=None, init=False,
                                                   repr=False, compare=False)
@@ -154,6 +155,17 @@ class Case:
             if not any((r.id, r.gate_id, r.epoch) == (choice.result, choice.gate, choice.epoch)
                        for r in self.qualification.results):
                 raise InvalidRequest("a result choice names an unknown result")
+        from .links import ResultLink
+        if (not isinstance(self.links, tuple)
+                or any(not isinstance(link, ResultLink) for link in self.links)
+                or len({link.result for link in self.links}) != len(self.links)):
+            raise InvalidRequest("a case holds distinct result links")
+        results = {r.id: r for r in self.qualification.results}
+        for link in self.links:
+            linked = results.get(link.result)
+            if linked is None or (linked.gate_id, linked.candidate_id) != (
+                    link.gate, link.source_candidate):
+                raise InvalidRequest("a result link names its exact linked result")
         from .results import ResultEvidence
         from .satisfaction import Decision, PredicateFact
         for items, kind in ((self.decisions, Decision), (self.predicates, PredicateFact)):

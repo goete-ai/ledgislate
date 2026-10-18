@@ -31,6 +31,60 @@ gate: result tree, mode, destination tip and merge bases. Evidence about the
 source alone, or about an older destination, therefore goes stale when the
 destination advances or the source moves.
 
+## Branch and integration cases (13.01)
+
+Since adapter version 2, ref names are provenance labels, not identity:
+
+- **Branch identity.** A branch candidate's context is `source_tip` and `tree`.
+- **Integration identity.** An integration's context is `mode`,
+  `strategy_options`, both tips, every merge base, `result_tree` and
+  `result_parents`.
+- **Strategy options.** The closed `-X` grammar accepts `ours`, `theirs`,
+  `ignore-space-change`, `ignore-all-space`, `ignore-space-at-eol`,
+  `ignore-cr-at-eol`, `no-renames`, `find-renames[=N]`, `rename-threshold=N`
+  and `diff-algorithm=myers|minimal|patience|histogram`. These are passed to
+  `merge-tree`. `renormalize`, `subtree` and unknown options are refused, and
+  a fast-forward takes none.
+
+Open cases with `begin --repository ABS --profile P` plus one of:
+
+- `--branch REF` for a branch case;
+- `--integrate SOURCE --into DESTINATION [--mode merge|squash|fast-forward]
+  [--strategy-option X]...` for an integration case.
+
+Such a case belongs to the repository's worktree/index context but never
+becomes its selected commit case; name it with `--qualification`. `refresh`
+finds the subject again through the recorded labels, mode and options unless
+new ones are given.
+
+- **Rename.** After a rename, refreshing with the new name records nothing,
+  because the subject is unchanged.
+- **Deleted label.** A deleted label must be named explicitly. The case, its
+  results and its history are unaffected.
+- **Tip movement.** A moved source or destination tip changes the candidate
+  context, so gates whose inputs changed become stale.
+
+An integration-bound gate names the context keys it certifies, for example
+`"context":["destination_tip","merge_bases","mode","strategy_options"]`. A
+branch case lacks those values, so a pass recorded there is never current.
+
+Source evidence enters an integration case only through `link --qualification
+INTEGRATION --from SOURCE --gate G`. The link records the source's currently
+clearing pass as a new result in the target, with its original candidate,
+projection, contract, evidence and provenance. It also stores a durable link
+record (`history --kind link`). It is refused when:
+
+- the source result does not clear the gate now;
+- the contracts differ;
+- the result consumed results of its own case;
+- the target gate was reset (old evidence cannot clear a reset epoch);
+- the result is not current for the target's own projection, for example a
+  whole-candidate review of a branch tree that the destination changed.
+
+A linked declared-input result therefore stays current exactly while the
+integration result keeps its inputs, and goes stale when the destination
+changes them. Merge actions and their wrappers are later members.
+
 ## Artifact candidates
 
 `capture_artifact(id, root, files, receipt=())` captures named files into owned
