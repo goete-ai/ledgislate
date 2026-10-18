@@ -289,6 +289,51 @@ provenance. `verify` checks import markers against receipts. It reports
 payloads that an import declared absent under `declared_absent`, not as
 missing, while their evidence stays honestly `missing` for present use.
 
+## Backups, restore and rebinding (17.04)
+
+`ledgislate.storage.backups` creates and restores coherent backups. For the
+operational guidance, see
+[backups and disaster recovery](operations.md#backups-and-disaster-recovery-1704).
+
+**`backup --output DIR`.** The output directory must be new. Backup holds the
+collection guard shared, so maintenance waits while captures and
+publications continue. It reads `root.json` once and copies:
+
+- every transaction and generation manifest back to the first;
+- every projection any generation names, and the retained policy revisions;
+- the capture records and append-only annotations (`staging`, `tombstones`,
+  `derivations`, `withdrawals`, `references`, `imports`);
+- the hook `spool`;
+- configuration (`ledgislate.toml`, `GATES.md`, `retention-pins.json`,
+  `hooks.json`, `registrations.json`, `format.json`);
+- every payload a retained capture, directory manifest or published record
+  needs, written as verified original bytes, so a packed object becomes loose.
+
+The copy is checked with `verify --payloads` at the backed-up generation.
+Only then is `BACKUP.json` written: the format, the source (store, path,
+generation, sequence, time), the pending work at backup time, the excluded
+data with reasons, and the SHA-256 and size of every copied file. Leases,
+views, pending intents, pack intents and maintenance intents are excluded.
+Any failure, including an object removed while copying, deletes the partial
+copy.
+
+**`restore --backup DIR`.** The destination is the new state root given by
+`--state-root`, and it must not exist. Restore accepts only a directory whose
+files exactly match its `BACKUP.json` inventory (no missing, unlisted or
+altered files, and no links). It copies those files, re-runs
+`verify --payloads`, and requires the backed-up generation. It then:
+
+- writes `restored.json`, listing the restored repository registrations;
+- publishes one `backup.restore` transaction through the ordinary publisher,
+  which cancels every preparation active at backup time with the shared
+  domain `cancel`.
+
+**`rebind --repository PATH`.** This confirms a restored registration whose
+location still matches by path and filesystem identity. With
+`--relocate REPOSITORY`, it applies the domain `relocate` to a moved
+repository. Until a restored repository is rebound, every command that
+resolves it by path refuses.
+
 ## External action boundary
 
 Preparation and observation have durable IDs. Do not hold ledger locks over Git,

@@ -971,6 +971,22 @@ forwarder. Process barriers come from the 12.05 race fixture. It covers:
   then replays);
 - nested callbacks inside a wrapped commit.
 
+## Backup checks (17.04)
+
+Run `test_storage_backups.py`. It covers:
+
+- backup and restore to a new path, with epochs, reset barriers, results,
+  evidence and transactions byte-identical, the restore recorded and the
+  stale preparation cancelled;
+- explicit rebinding, including strangers, new repositories and relocation;
+- a pending publication that is recorded, not copied;
+- writers publishing during a paused backup, which keeps its generation;
+- collection waiting for a running backup;
+- an object removed mid-copy, which fails the backup with no partial copy;
+- refused restores: a live directory copy, a tampered, extended or
+  incomplete backup, a consistently re-inventoried backup missing an object
+  (detected by integrity checking), and an existing destination.
+
 ## Portable record checks (17.03)
 
 Run `test_portable_records.py`. It covers:

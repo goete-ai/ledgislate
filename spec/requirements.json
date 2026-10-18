@@ -946,12 +946,16 @@
       ],
       "test_references": [
         {
+          "id": "tests/test_storage_backups.py::RoundTrip.test_restore_keeps_epochs_records_itself_and_cancels_stale_permission",
+          "scope": "Coherent backups while writers and collection run, verified restores to new paths that keep epochs and receipts, cancel stale preparations and require explicit rebinding; live copies and damaged backups are refused"
+        },
+        {
           "id": "tests/test_portable_records.py::RoundTrips.test_a_full_export_round_trips_identities_resets_and_action_history",
           "scope": "Full and metadata-only exports with declared scope and integrity inventory round-trip identities, reset barriers and action history; imported cases stay imported and read-only, attachment is explicit, conflicts and hostile archives are refused"
         },
         {
           "id": "tests/test_storage_integrity.py::OneDamageAtATime.test_semantically_wrong_generations_are_detected",
-          "scope": "Integrity checking of generation chains, record references, manifests, projections, policy revisions, result bindings, epoch monotonicity and payloads; one damage at a time is detected, deleted-by-policy bytes are not missing, and partial checks state their scope; export, import and backup remain 17.03-17.04"
+          "scope": "Integrity checking of generation chains, record references, manifests, projections, policy revisions, result bindings, epoch monotonicity and payloads; one damage at a time is detected, deleted-by-policy bytes are not missing, and partial checks state their scope; export, import and backup are covered by the 17.03-17.04 references"
         }
       ]
     },

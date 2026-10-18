@@ -279,6 +279,10 @@ def _run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     if command in ("export", "import"):
         from .portable import run_export, run_import
         return (run_export if command == "export" else run_import)(argv, ledger)
+    if command in ("backup", "restore", "rebind"):
+        from .backups import run_backup, run_rebind, run_restore
+        return {"backup": run_backup, "restore": run_restore,
+                "rebind": run_rebind}[command](argv, ledger)
     parser = _parser(command)
     if command == "init":
         parser.add_argument("--state-root")
@@ -1642,7 +1646,8 @@ def run_policy(argv: list[str], ledger) -> tuple[dict, int]:
 # --- 13.01: explicitly linking source evidence ---------------------------------
 
 COMMANDS = COMMANDS + ("link", "hooks", "rewrite", "retention", "maintenance", "verify",
-                         "diagnose", "recover", "rebuild", "export", "import")
+                         "diagnose", "recover", "rebuild", "export", "import",
+                         "backup", "restore", "rebind")
 
 
 def run_link(argv: list[str], ledger) -> tuple[dict, int]:

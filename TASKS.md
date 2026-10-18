@@ -1555,7 +1555,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-17-04"></a>
 
-- [ ] **17.04 — Create and restore consistent backups with operational guidance**
+- [x] **17.04 — Create and restore consistent backups with operational guidance**
 
 <!-- task: {"requires": ["17.03"], "after": [], "priority": 180, "unit": null} -->
 

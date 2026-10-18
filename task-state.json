@@ -562,6 +562,11 @@
       "task": "17.03",
       "reason": "Begin implementation",
       "at_commit": "c958f8a8cdf2b3e1169508709a771d013ab03b94"
+    },
+    {
+      "task": "17.04",
+      "reason": "Begin implementation",
+      "at_commit": "d97f64f19a45c5e4fdf585831be3e44fa11eda7a"
     }
   ],
   "removed": {},
@@ -1535,6 +1540,14 @@
         "digest": "825dc7e94bda3fbc3943cb0867d0a683a11b706281fa17d36312d6b82cf18ead",
         "recorded_at": "2026-10-18T12:58:41+00:00",
         "head": "c958f8a8cdf2b3e1169508709a771d013ab03b94"
+      }
+    ],
+    "17.04": [
+      {
+        "cycle": "0049ec9dd60545b6bba0bce50f7ee74b",
+        "digest": "5acf3029cd3a478741ec0b0eedbbde5ce9fd6a495c0946cd4fd3a84ae7c210ca",
+        "recorded_at": "2026-10-18T13:16:17+00:00",
+        "head": "d97f64f19a45c5e4fdf585831be3e44fa11eda7a"
       }
     ]
   },
@@ -2546,6 +2559,30 @@
       "request_id": null,
       "recorded_at": "2026-10-18T12:58:00+00:00",
       "head": "c958f8a8cdf2b3e1169508709a771d013ab03b94",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "d94adbe34c0f41d191eb36682f17ff5f",
+      "task": "17.04",
+      "message": "17.04 progress: consistent backups, verified restores and explicit rebinding implemented.\n\nImplemented:\n- src/ledgislate/storage/backups.py\n  - create_backup:\n    - holds the collection guard shared (maintenance and GC wait; captures and publications continue) and reads root.json once;\n    - copies the whole transaction/manifest chain, every projection any generation names, policy revisions, capture records and append-only annotations (staging, tombstones, derivations, withdrawals, references, imports), the hook spool, configuration (ledgislate.toml, GATES.md, retention-pins.json, hooks.json, registrations.json, format.json) and every needed payload as verified original bytes (packed members become loose);\n    - verifies the copy with integrity.verify(payloads=True) at the backed-up generation, then writes BACKUP.json last: format, source, pending work at backup time, exclusions with reasons, and a SHA-256/size inventory;\n    - any failure (including an object removed mid-copy) removes the partial copy;\n    - pending intents, packs and maintenance applies are recorded, not copied.\n  - read_backup/restore_backup:\n    - refuse anything whose files differ from the inventory: a missing BACKUP.json (live copies), missing, unlisted or altered files, symlinks;\n    - copy into a new state root (must not exist), re-verify with payloads at the backed-up generation, and remove the copy on failure.\n  - mark_restored/require_rebound/mark_rebound: restored.json lists the restored repository registrations; wiring.context refuses a restored repository until it is explicitly rebound.\n- CLI:\n  - `backup --output DIR`;\n  - `restore --backup DIR --state-root NEW`: publishes a backup.restore receipt and cancels every preparation active at backup time via domain cancel (imported cases excepted, as they are read-only); epochs, reset barriers and receipts stay byte-identical;\n  - `rebind --repository PATH [--relocate REPOSITORY]`: confirms an exact match or applies domain relocate; strangers register as new.\n  - Registered in commands, help, completion, ports, wiring and the bootstrap/envelope tests (restore is a mutation).\n\nTests: tests/test_storage_backups.py, 7 tests:\n- round trip with identical gates, epochs, reset events, results, evidence and transactions, a recorded restore, the stale preparation cancelled (action verify reports cancelled), --repository refused until rebind, and verify --payloads ok;\n- a pending publication recorded and not copied;\n- writers publishing during a paused backup, with the backup keeping its generation;\n- an exclusive collection guard (maintenance/GC) refused while a backup runs;\n- an object removed mid-copy, which fails with no partial directory;\n- refused restores: a live copytree, a tampered, extended or incomplete backup, a consistently re-inventoried backup missing an object (integrity detects it), and an existing destination;\n- rebind refusing strangers, registering a new repository, and requiring --relocate for a moved one.\n\nVerification:\n- macOS: test_storage_backups, test_storage_versions, test_portable_records, test_storage_repair, test_cli_input, test_bootstrap and test_self_hosting — 71 OK.\n- Linux VM: test_cli_envelopes and test_storage_backups, 16 OK. Full suite (1925 tests): only the 8 known baselines plus the known intermittent test_candidate_workspace aba_change.\n- check_architecture, validate_bundle and git diff --check pass; test_architecture_links has only the known doc-copy error.\n\nDocs:\n- operations.md: a new \"Backups and disaster recovery\" section covering coherent backups vs live copies, local-state loss, restore semantics, rebinding, retention behavior, unsupported filesystems (network and cloud-synced) and a disaster-recovery procedure;\n- storage-and-recovery.md (17.04 section), cli.md, testing.md, R31 crosswalk.\n\nLimitation: storage/versions.backup (the older generation-only copy used by tools/evidence_store.py backup) is left unchanged; the new complete backup is the CLI command.\n",
+      "digest": "06d20e83cc53da0512c1643eb48e3976c85f2ac375c9ac707e2af171b7027d42",
+      "request_id": null,
+      "recorded_at": "2026-10-18T13:13:40+00:00",
+      "head": "d97f64f19a45c5e4fdf585831be3e44fa11eda7a",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "81f95c0952f6461393c7a27b27e910a5",
+      "task": "17.04",
+      "message": "17.04 follow-up: the documented evidence-store backup is now a complete, coherent backup.\n\nGap found in review: `tools/evidence_store.py backup`, documented in tools/README.md as \"a verified, complete copy\", still used storage/versions.backup. That copy reaches only what records name (transactions, manifests, current projections, policies, envelope-referenced objects). It omits capture records and evidence payloads, so restoring it would lose the self-hosted evidence.\n\nChanges:\n- tools/evidence_store.py do_backup now calls storage.backups.create_backup: verified, with a BACKUP.json inventory, under the shared collection guard. It prints the backup path, generation and file count.\n- tools/README.md describes the complete backup, restore with `ledgislate restore --backup DIR --state-root NEW`, and states that a quiescent directory copy is a usable root but not a verified backup (restore refuses it).\n- The storage/versions.py docstring now says its backup is the format engine's generation copy and points to storage.backups for the operational backup.\n- tests/test_self_hosting.py: after `backup`, assert BACKUP.json exists, restore into a new store through the public CLI, check that all 4 evidence records and the 02.01 captures are present, and that `verify --payloads` passes. With the old tool the test fails (no BACKUP.json).\n\nVerification:\n- macOS: test_self_hosting, 3 OK.\n- Linux VM: test_self_hosting, test_storage_versions and test_storage_backups, 26 OK.\n- git diff --check and validate_bundle pass.\n",
+      "digest": "270df1eec4d1dd9032d9a08f42bd2bcfe7ac8d339d1fa8139e8a070bfcbc1bc9",
+      "request_id": null,
+      "recorded_at": "2026-10-18T13:15:32+00:00",
+      "head": "d97f64f19a45c5e4fdf585831be3e44fa11eda7a",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

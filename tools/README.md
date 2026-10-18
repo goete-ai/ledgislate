@@ -64,8 +64,13 @@ created with `ledgislate begin --profile task` from `tools/self/GATES.md` and
 `ledgislate.toml`; without an input policy every change is unclassified and
 required gates stay unknown).
 
-Back up the store with `backup` (a verified, complete copy) or by copying the
-whole directory while no command is running. `verify` reads every payload and
+Back up the store with `backup`. It writes a verified, complete copy with a
+`BACKUP.json` inventory: transactions, every projection, capture records,
+annotations and payloads (see
+[backups](../doc/operations.md#backups-and-disaster-recovery-1704)). Restore it
+with `ledgislate restore --backup DIR --state-root NEW`. Copying the directory
+while no command runs gives a usable state root, but it is not a verified
+backup, and `restore` refuses it. `verify` reads every payload and
 checks its digest; `check` verifies structure and record references.
 
 ## Codette automation

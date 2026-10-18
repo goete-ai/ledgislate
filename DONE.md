@@ -7010,3 +7010,54 @@ Limitations:
 - An imported case's clearance is informational locally.
 <!-- /task-completion: 17.03 cycle=3c473293a2704a03a5e3c094dc9313e8 825dc7e94bda3fbc3943cb0867d0a683a11b706281fa17d36312d6b82cf18ead -->
 
+<a id="todo-17-04"></a>
+## 17.04 — Create and restore consistent backups with operational guidance
+
+### Completion recorded 2026-10-18T13:16:17+00:00
+
+Canonical task: [17.04](TASKS.md#todo-17-04). Recorded at HEAD `d97f64f19a45c5e4fdf585831be3e44fa11eda7a`.
+
+<!-- task-completion: 17.04 cycle=0049ec9dd60545b6bba0bce50f7ee74b 5acf3029cd3a478741ec0b0eedbbde5ce9fd6a495c0946cd4fd3a84ae7c210ca -->
+17.04 — Create and restore consistent backups with operational guidance: completed.
+
+Implementation (src/ledgislate/storage/backups.py, cli/backups.py, ports and wiring):
+- `ledgislate backup --output DIR` copies one reachable generation (root.json read once) while writers continue. It holds the collection guard shared, so GC and maintenance wait. It copies:
+  - the full transaction and manifest chain;
+  - every projection any generation names, and policy revisions;
+  - capture records and append-only annotations, and the hook spool;
+  - configuration and registrations;
+  - every needed payload as verified original bytes.
+  It verifies the copy with verify --payloads, then writes the BACKUP.json inventory last (source, pending work at backup time, exclusions with reasons, SHA-256 and size of every file). Pending publications, packs and maintenance applies are recorded, not copied. Any failure (including an object removed mid-copy) removes the partial copy.
+- `ledgislate restore --backup DIR --state-root NEW`:
+  - refuses live copies (no BACKUP.json) and backups with missing, unlisted, altered or linked files;
+  - restores into a new path only, re-verifies with payloads at the backed-up generation, and requires that generation;
+  - publishes a recorded backup.restore transaction, keeping epochs, reset barriers, results and receipts byte-identical, and cancelling every preparation active at backup time (stale external observations are not permission);
+  - marks the restored registrations for explicit rebinding.
+- `ledgislate rebind --repository PATH [--relocate REPOSITORY]` explicitly confirms or relocates a restored registration. Path resolution refuses unrebound restored repositories.
+- tools/evidence_store.py backup now uses the complete backup; tools/README.md and the storage/versions.py docstring are updated.
+- Docs: operations.md "Backups and disaster recovery" covers coherent backups vs live copies, local-state loss, restore semantics, rebinding, retention behavior, unsupported filesystems (network and cloud-synced) and a disaster-recovery procedure. Also storage-and-recovery.md (17.04 section), cli.md, testing.md, R31 crosswalk.
+
+Verification:
+- tests/test_storage_backups.py, 7 tests:
+  - round trip with byte-identical gates, epochs, reset events, results, evidence and transactions; the recorded restore; the stale preparation cancelled; --repository refused until rebind;
+  - a pending publication recorded, not copied;
+  - writers publishing during a paused backup, which keeps its generation;
+  - GC's exclusive collection guard refused while a backup runs;
+  - an object removed mid-copy, which fails cleanly;
+  - restores refused for a live copy and for tampered, extended and incomplete backups;
+  - a consistently re-inventoried backup missing an object, which verify detects;
+  - an existing destination refused;
+  - explicit rebinding, including strangers and relocation.
+- tests/test_self_hosting.py: the evidence-store backup restores through the CLI with all records present and verify --payloads passing; it fails with the old tool.
+- macOS: affected suites, 71 OK; test_self_hosting, 3 OK.
+- Linux VM (Ubuntu aarch64, Python 3.12.3):
+  - full suite of 1925 tests: only the 8 known baselines plus the known intermittent aba_change;
+  - envelope and backup suites, 16 OK;
+  - self_hosting, storage_versions and storage_backups, 26 OK.
+- check_architecture, validate_bundle and git diff --check pass.
+
+Limitations:
+- Supported filesystems are local ones with atomic rename, fsync and flock; network and cloud-synced folders are not supported.
+- Cases keep their recorded context after a relocation and are addressed by --qualification.
+<!-- /task-completion: 17.04 cycle=0049ec9dd60545b6bba0bce50f7ee74b 5acf3029cd3a478741ec0b0eedbbde5ce9fd6a495c0946cd4fd3a84ae7c210ca -->
+

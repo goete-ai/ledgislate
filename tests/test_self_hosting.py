@@ -63,6 +63,23 @@ class EvidenceStore(GitFixture):
         self.assertEqual((check["coherent"], check["evidence_records"]), (True, 4))
         copy = json.loads(self.tool("backup", str(self.base / "backup")))
         self.assertTrue(Path(copy["backup"], "root.json").exists())
+        self.assertTrue(Path(copy["backup"], "BACKUP.json").exists())
+        # The backup restores into a new store that keeps every record and payload.
+        restored = self.base / "restored store"
+        result = subprocess.run(
+            [sys.executable, "-B", "-m", "ledgislate", "restore", "--backup", copy["backup"],
+             "--state-root", str(restored), "--json"], capture_output=True, text=True,
+            timeout=120, env={**self.env, "PYTHONPATH": str(ROOT / "src")})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.store = restored
+        self.assertEqual(json.loads(self.tool("check"))["evidence_records"], 4)
+        self.assertEqual([r["capture"] for r in json.loads(self.tool("show", "02.01"))],
+                         [r["capture"] for r in shown] + [grown["capture"]])
+        verified = subprocess.run(
+            [sys.executable, "-B", "-m", "ledgislate", "verify", "--payloads", "--state-root",
+             str(restored), "--json"], capture_output=True, text=True, timeout=120,
+            env={**self.env, "PYTHONPATH": str(ROOT / "src")})
+        self.assertEqual(verified.returncode, 0, verified.stdout)
 
     def test_verify_detects_changed_and_missing_tracked_evidence(self):
         self.tool("import", "--source", str(self.source))

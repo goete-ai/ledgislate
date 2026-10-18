@@ -150,6 +150,8 @@ class FileLedger:
         updated, repository, worktree = register(
             registrations, found.observed, repository_id=self.new_id("repository"),
             worktree_id=self.new_id("worktree"))
+        from ledgislate.storage.backups import require_rebound
+        require_rebound(root, str(repository.id))  # A restored root rebinds explicitly (17.04).
         if updated != registrations:
             save_registrations(root, updated, digest)
         return context_name(found.key(repository, worktree))
@@ -297,6 +299,44 @@ class FileLedger:
     def delete_payloads(self, root, captures, policy, revalidate=None):
         from ledgislate.storage.deletion import delete_payloads
         return delete_payloads(root, captures, policy=policy, revalidate=revalidate)
+
+    def create_backup(self, root, output):
+        from ledgislate.storage.backups import create_backup
+        return create_backup(root, output, now=self.now())
+
+    def restore_backup(self, source, destination):
+        from ledgislate.storage.backups import restore_backup
+        return restore_backup(source, destination)
+
+    def mark_restored(self, root, manifest):
+        from ledgislate.storage.backups import mark_restored
+        return mark_restored(root, manifest)
+
+    def restore_receipt(self, manifest, cancelled):
+        from ledgislate.storage.backups import restore_receipt
+        return restore_receipt(manifest, cancelled)
+
+    def rebind_repository(self, root, path, relocate):
+        from ledgislate.adapters.git.discovery import discover
+        from ledgislate.domain.errors import InvalidRequest
+        from ledgislate.domain.repositories import relocate as move, resolve
+        from ledgislate.storage.backups import mark_rebound
+        from ledgislate.storage.registrations import load_registrations, save_registrations
+        found = discover(path)
+        registrations, digest = load_registrations(root)
+        if relocate is not None:
+            save_registrations(root, move(registrations, relocate, found.observed), digest)
+            repository = str(relocate)
+        else:
+            known, _ = resolve(registrations, found.observed)  # A moved one conflicts.
+            if known is None:
+                raise InvalidRequest(f"{path} matches no restored registration; it registers "
+                                     "as a new repository without rebinding")
+            repository = str(known.id)
+        marker = mark_rebound(root, repository)
+        return {"repository": repository, "path": path, "relocated": relocate is not None,
+                "rebound": marker["rebound"],
+                "remaining": sorted(set(marker["repositories"]) - set(marker["rebound"]))}
 
     def imported_cases(self, root):
         from ledgislate.storage.cases import imported_cases

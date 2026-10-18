@@ -203,9 +203,12 @@ def do_check(args) -> int:
 
 
 def do_backup(args) -> int:
-    from ledgislate.storage.versions import backup
-    copy = backup(open_store(), Path(args.destination).resolve())
-    print(json.dumps({"backup": str(copy.path)}))
+    """A complete, verified backup (17.04): records, captures, payloads and BACKUP.json."""
+    import time
+    from ledgislate.storage.backups import create_backup
+    made = create_backup(open_store(), Path(args.destination).resolve(), now=int(time.time()))
+    print(json.dumps({"backup": made["output"], "generation": made["source"]["generation"],
+                      "files": made["files"]}))
     return 0
 
 

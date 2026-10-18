@@ -32,11 +32,12 @@ COMMAND_IDS = ("init", "begin", "select", "cases", "attempt.start", "attempt.fin
                "history", "evidence", "action.uses", "completion",
                "request.resolve", "apply", "stage", "policy.refresh", "link", "hooks.status",
                "rewrite.import", "retention.holds", "maintenance.plan", "verify",
-               "diagnose", "recover", "rebuild", "export", "import",
+               "diagnose", "recover", "rebuild", "export", "import", "backup", "restore",
+               "rebind",
                "git.commit")
 MUTATIONS = {"begin", "select", "attempt.start", "attempt.finish", "record", "done",
              "refresh", "reset", "apply", "run", "import-report", "result.evaluate", "result.select",
-             "link", "rewrite.import", "git.commit", "import"}
+             "link", "rewrite.import", "git.commit", "import", "restore"}
 
 
 class FailingStream(io.StringIO):
@@ -139,6 +140,9 @@ class Envelopes(RecordingFixture):
             "export": ("export", "--all", "--metadata-only", "--output",
                        str(self.base / "enveloped.tar")),
             "import": ("import", "--archive", str(self.base / "enveloped.tar")),
+            "backup": ("backup", "--output", str(self.base / "enveloped-backup")),
+            "restore": ("restore", "--backup", str(self.base / "enveloped-backup")),
+            "rebind": ("rebind", *here),
             "git.commit": ("git", "commit", *here, "--request-id", "wrapped", "--",
                            "--quiet", "-m", "enveloped"),
         }
@@ -182,6 +186,13 @@ class Envelopes(RecordingFixture):
                     buffer = io.StringIO()
                     with contextlib.redirect_stdout(buffer):
                         status = main(["init", "--state-root", str(other), "--json"])
+                    envelope = json.loads(buffer.getvalue())
+                elif name in ("restore", "rebind"):  # They act on the restored root.
+                    buffer = io.StringIO()
+                    with contextlib.redirect_stdout(buffer):
+                        status = main([*argv, "--state-root", str(self.base / "restored"),
+                                       "--json"])
+                    self.assertEqual(status, 0, buffer.getvalue())
                     envelope = json.loads(buffer.getvalue())
                 else:
                     envelope = self.envelope(*argv, expect=1 if name in ("check", "import-report") else 0)

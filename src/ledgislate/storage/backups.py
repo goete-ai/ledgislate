@@ -1,0 +1,344 @@
+"""Consistent backups, verified restores and explicit workspace rebinding (17.04).
+
+`create_backup` copies one reachable generation into a new directory while
+writers keep publishing. It holds the collection guard shared, so destructive
+maintenance waits but captures and publications continue. It reads
+`root.json` once and copies:
+
+- every transaction and generation manifest back to the first;
+- every projection any generation names, and retained policy revisions;
+- the append-only capture records and annotations (tombstones, derivations,
+  withdrawals, references, import markers);
+- hook spool entries;
+- configuration (policy, gates, pins, hook manifest, registrations, format);
+- every payload a capture, directory manifest or published record needs, as
+  verified original bytes.
+
+Interrupted publications, packs and maintenance applies are recorded in the
+backup manifest as pending at backup time; their partial files are not
+copied. Staging leases and views are excluded and named. `BACKUP.json`, an
+inventory of every copied file with its SHA-256 and size, is written last,
+after the copy verifies completely (17.01 `verify --payloads`). Any missing,
+altered or concurrently removed file fails the backup and removes the
+partial copy. A directory without a matching `BACKUP.json`, such as a live
+copy taken with ordinary file tools, is never treated as a coherent backup.
+
+`restore_backup` accepts only a backup whose every file matches its
+inventory, copies it into a new state root and verifies it again. It then
+publishes one `backup.restore` transaction through the ordinary publisher:
+
+- epochs, reset barriers, results and receipts stay exactly as backed up, and
+  the restore itself is recorded, never silent;
+- every preparation that was active at backup time is cancelled, because its
+  external observations are stale and no longer permission to act.
+
+Restored repository registrations then need an explicit `rebind` (or a
+relocation) before any command may resolve them by path.
+"""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from ledgislate.domain.errors import Conflict, IntegrityFailure, InvalidRequest, LedgislateError
+from ledgislate.domain.identity import (canonical_json, digest_bytes, parse_canonical,
+                                        parse_digest)
+
+from .files import FileOps, StateRoot, _OS, admit_root, create_root, read_regular, write_durable
+from .publication import ROOT_NAME, _exists, _manifest, _object_path, pending_intents, read_root
+
+BACKUP = "BACKUP.json"
+FORMAT = "ledgislate.backup.v1"
+RESTORED = "restored.json"
+RESTORE_WORKFLOW = "backup.restore"
+ANNOTATIONS = ("staging", "tombstones", "derivations", "withdrawals", "references", "imports",
+               "spool")
+CONFIG = ("ledgislate.toml", "GATES.md", "retention-pins.json", "hooks.json",
+          "registrations.json", "format.json")
+EXCLUDED = {"holds": "staging leases are transient and expire",
+            "views": "rendered views are not authoritative",
+            "pending": "interrupted publications are recorded, not copied",
+            "maintenance": "interrupted maintenance applies are recorded, not copied",
+            "packs/*.intent.json": "interrupted packs are recorded, not copied"}
+_NEVER = {BACKUP, "lock", "collect.lock"}
+
+
+def create_backup(root: StateRoot, destination, *, now: int, ops: FileOps = _OS,
+                  checkpoint=None) -> dict:
+    """Copy one coherent generation into a new directory; see the module docstring."""
+    from .files import collection_guard
+    from .integrity import verify
+    from .recovery import diagnose
+    if not isinstance(root, StateRoot):
+        raise InvalidRequest("backup needs an admitted state root")
+    hit = checkpoint or (lambda name: None)
+    with collection_guard(root, ops=ops):
+        head = read_root(root, ops=ops)
+        if head is None:
+            raise InvalidRequest("an empty store has nothing to back up")
+        target = create_root(destination, ops=ops)
+        try:
+            copied: dict[str, bytes] = {}
+            _copy_generation(root, head, copied, ops)
+            hit("after:generation")
+            _copy_annotations(root, copied, ops)
+            _copy_objects(root, head, copied, ops)
+            hit("after:objects")
+            for name, data in sorted(copied.items()):
+                _write(target, name, data, ops)
+            write_durable(target.path, ROOT_NAME, canonical_json(head.encoded()),
+                          token="backup", ops=ops)
+            report = verify(admit_root(target.path, ops=ops), payloads=True, ops=ops)
+            if not report["ok"] or report["generation"] != str(head.generation):
+                first = (report["problems"] or [{"kind": "pending", "subject": "", "name": "",
+                                                  "detail": "pending work"}])[0]
+                raise IntegrityFailure(
+                    "the copy is not coherent (the source changed or is damaged): "
+                    f"{first['kind']} {first['subject']} {first['name']}: {first['detail']}")
+            pending = {"publication": diagnose(root, ops=ops).state,
+                       "intents": list(pending_intents(root)),
+                       "packs": _listing(root.path / "packs", ".intent.json"),
+                       "maintenance": _listing(root.path / "maintenance", ".json")}
+            copied[ROOT_NAME] = canonical_json(head.encoded())
+            manifest = {
+                "schema": 1, "format": FORMAT,
+                "source": {"store": _first_generation(root, ops), "path": str(root.path),
+                           "generation": str(head.generation), "sequence": head.sequence,
+                           "backed_up_at": now},
+                "pending_at_backup": pending, "excluded": EXCLUDED,
+                "inventory": {name: {"sha256": digest_bytes(data).hex, "size": len(data)}
+                              for name, data in sorted(copied.items())},
+                "note": "a coherent backup of one generation; ordinary live file copies "
+                        "are not backups"}
+            write_durable(target.path, BACKUP, canonical_json(manifest), token="backup",
+                          ops=ops)
+        except BaseException:
+            _remove_tree(target.path)
+            raise
+    return {"output": str(target.path), "source": manifest["source"],
+            "files": len(manifest["inventory"]), "pending_at_backup": pending,
+            "excluded": EXCLUDED, "integrity": report["scope"]}
+
+
+def _copy_generation(root, head, copied, ops) -> None:
+    from .integrity import _generations, _Report
+    report = _Report()
+    envelopes, manifests = _generations(root, head, report, ops)
+    if report.problems or len(envelopes) != head.sequence:
+        first = report.problems[0] if report.problems else {"detail": "history has a gap"}
+        raise IntegrityFailure(f"backup refused: the history is not intact ({first['detail']})")
+    from .publication import _transaction_name
+    for envelope, manifest in zip(envelopes, manifests):
+        name = _transaction_name(envelope.sequence, envelope.operation)
+        copied[f"transactions/{name}"] = read_regular(root.path / "transactions" / name, ops=ops)
+        copied[f"generations/{manifest['generation']}.json"] = read_regular(
+            root.path / "generations" / f"{manifest['generation']}.json", ops=ops)
+        for text in manifest["projections"].values():
+            _verified(root, "projections", parse_digest(text), copied, ops)
+        for text in manifest["policies"]:
+            _verified(root, "policy", parse_digest(text), copied, ops)
+
+
+def _verified(root, folder, digest, copied, ops) -> None:
+    key = f"{folder}/{digest.hex}.json"
+    if key in copied:
+        return
+    path = root.path / folder / f"{digest.hex}.json"
+    if not _exists(path, ops):
+        raise IntegrityFailure(f"backup refused: {key} is missing")
+    data = read_regular(path, ops=ops)
+    if digest_bytes(data) != digest:
+        raise IntegrityFailure(f"backup refused: {key} differs from its digest")
+    copied[key] = data
+
+
+def _copy_annotations(root, copied, ops) -> None:
+    for folder in ANNOTATIONS:
+        for name in _listing(root.path / folder, ".json"):
+            copied[f"{folder}/{name}"] = read_regular(root.path / folder / name, ops=ops)
+    for name in CONFIG:
+        if _exists(root.path / name, ops):
+            copied[name] = read_regular(root.path / name, ops=ops)
+
+
+def _copy_objects(root, head, copied, ops) -> None:
+    """Every payload a retained capture or published record needs, as original bytes."""
+    from .evidence import parse_capture_record
+    from .representations import read_object
+    from .snapshots import transactions
+    needed = set()
+    for name in list(copied):
+        if name.startswith("staging/"):
+            capture = name[8:-5]
+            if f"tombstones/{capture}.json" in copied:
+                continue
+            from ledgislate.domain.identity import parse_id
+            record = parse_capture_record(copied[name], parse_id(capture, "capture"))
+            needed.add(record.object)
+            if record.kind == "directory":
+                data = read_object(root, record.object, ops=ops)
+                if data is None:
+                    raise IntegrityFailure(f"backup refused: the manifest of {capture} is "
+                                           "missing")
+                needed |= {parse_digest(e[3]) for e in parse_canonical(data)["entries"]
+                           if e[1] == "file"}
+    for envelope in transactions(root, ops=ops):
+        for record in envelope.records:
+            needed |= {r.digest for r in record.references if r.kind == "object"}
+    from .portable import import_provenance
+    absent = import_provenance(transactions(root, ops=ops))["absent_payloads"]
+    for digest in sorted(needed, key=str):
+        try:
+            data = read_object(root, digest, ops=ops)
+        except LedgislateError as error:
+            raise IntegrityFailure(f"backup refused: object {digest} is damaged: "
+                                   f"{error.message}") from None
+        if data is None:
+            if str(digest) in absent:
+                continue  # Declared absent by an import (17.03), and verified as such.
+            raise IntegrityFailure(f"backup refused: object {digest} is missing (it may have "
+                                   "been removed while copying; run the backup again)")
+        copied[f"objects/sha256/{digest.hex}"] = data
+
+
+def _write(target: StateRoot, name: str, data: bytes, ops) -> None:
+    folder = target.path.joinpath(*name.split("/")[:-1])
+    os.makedirs(folder, 0o700, exist_ok=True)
+    write_durable(folder, name.split("/")[-1], data, token="backup", ops=ops)
+
+
+def _listing(folder: Path, suffix: str) -> list[str]:
+    if not folder.is_dir():
+        return []
+    return sorted(n for n in os.listdir(folder) if n.endswith(suffix) and not n.startswith("."))
+
+
+def _first_generation(root, ops) -> str:
+    from .snapshots import transactions
+    return str(transactions(root, ops=ops)[0].generation)
+
+
+def _remove_tree(path: Path) -> None:
+    import shutil
+    shutil.rmtree(path, ignore_errors=True)
+
+
+# --- restore ----------------------------------------------------------------------
+
+def read_backup(source) -> tuple[dict, dict[str, bytes]]:
+    """A backup's manifest and files, only if every file matches its inventory."""
+    source = Path(source)
+    path = source / BACKUP
+    if not path.is_file() or path.is_symlink():
+        raise InvalidRequest(f"{source} has no {BACKUP}: it is not a coherent backup (an "
+                             "ordinary copy of a live state root is never treated as one)")
+    try:
+        manifest = parse_canonical(path.read_bytes())
+    except LedgislateError as error:
+        raise InvalidRequest(f"{BACKUP} is malformed: {error.message}") from None
+    if type(manifest) is not dict or manifest.get("format") != FORMAT or manifest.get(
+            "schema") != 1 or type(manifest.get("inventory")) is not dict:
+        raise InvalidRequest("unknown backup format or schema; it is not interpreted")
+    files: dict[str, bytes] = {}
+    for folder, names, leaves in os.walk(source):
+        for name in names + leaves:
+            full = Path(folder) / name
+            if full.is_symlink():
+                raise InvalidRequest(f"the backup contains a symbolic link: "
+                                     f"{full.relative_to(source)}")
+        for name in leaves:
+            relative = (Path(folder) / name).relative_to(source).as_posix()
+            if relative in _NEVER or name.startswith(".tmp"):
+                continue
+            files[relative] = (Path(folder) / name).read_bytes()
+    inventory = manifest["inventory"]
+    missing = sorted(set(inventory) - set(files))
+    extra = sorted(set(files) - set(inventory))
+    if missing or extra:
+        raise IntegrityFailure("the backup differs from its inventory: "
+                               + "; ".join(filter(None, [
+                                   missing and f"missing {', '.join(missing[:3])}",
+                                   extra and f"unlisted {', '.join(extra[:3])}"])))
+    for name, entry in inventory.items():
+        data = files[name]
+        if (type(entry) is not dict or entry.get("size") != len(data)
+                or entry.get("sha256") != digest_bytes(data).hex):
+            raise IntegrityFailure(f"backup file {name} differs from its inventory")
+    if ROOT_NAME not in files:
+        raise IntegrityFailure("the backup has no root.json")
+    return manifest, files
+
+
+def restore_backup(source, destination, *, ops: FileOps = _OS) -> tuple[StateRoot, dict]:
+    """Copy a verified backup into a new state root and verify it; nothing is published."""
+    from .integrity import verify
+    manifest, files = read_backup(source)
+    target = create_root(destination, ops=ops)
+    try:
+        for name, data in sorted(files.items()):
+            if name != ROOT_NAME:
+                _write(target, name, data, ops)
+        write_durable(target.path, ROOT_NAME, files[ROOT_NAME], token="restore", ops=ops)
+        root = admit_root(target.path, ops=ops)
+        report = verify(root, payloads=True, ops=ops)
+        if not report["ok"] or report["generation"] != manifest["source"]["generation"]:
+            first = (report["problems"] or [{"kind": "", "subject": "", "name": "",
+                                              "detail": "unexpected generation"}])[0]
+            raise IntegrityFailure(f"the restored state does not verify: {first['kind']} "
+                                   f"{first['subject']} {first['name']}: {first['detail']}")
+    except BaseException:
+        _remove_tree(target.path)
+        raise
+    return root, manifest
+
+
+def restore_receipt(manifest: dict, cancelled: list[str]) -> dict:
+    return {"workflow": RESTORE_WORKFLOW, "backup": manifest["source"],
+            "pending_at_backup": manifest["pending_at_backup"],
+            "cancelled_preparations": cancelled,
+            "note": "epochs, reset barriers and receipts are exactly as backed up; history "
+                    "after the backup is not here, and every preparation active at backup "
+                    "time was cancelled"}
+
+
+def mark_restored(root: StateRoot, manifest: dict, *, ops: FileOps = _OS) -> list[str]:
+    """Record which restored repository registrations still need explicit rebinding."""
+    from .registrations import load_registrations
+    registrations, _ = load_registrations(root, ops=ops)
+    repositories = sorted(str(r.id) for r in registrations.repositories)
+    write_durable(root.path, RESTORED, canonical_json({
+        "schema": 1, "backup": manifest["source"], "repositories": repositories,
+        "rebound": []}), replace=True, token="restore", ops=ops)
+    return repositories
+
+
+def restored(root: StateRoot, *, ops: FileOps = _OS) -> dict | None:
+    path = root.path / RESTORED
+    return parse_canonical(read_regular(path, ops=ops)) if _exists(path, ops) else None
+
+
+def require_rebound(root: StateRoot, repository: str, *, ops: FileOps = _OS) -> None:
+    marker = restored(root, ops=ops)
+    if marker and repository in marker["repositories"] and repository not in marker["rebound"]:
+        raise Conflict(f"this state root was restored from a backup: repository {repository} "
+                       "must be rebound explicitly ('ledgislate rebind --repository PATH', "
+                       "or '--relocate ID' if it moved) before it is used")
+
+
+def mark_rebound(root: StateRoot, repository: str, *, ops: FileOps = _OS) -> dict:
+    marker = restored(root, ops=ops)
+    if marker is None:
+        raise InvalidRequest("this state root was not restored from a backup; nothing to rebind")
+    if repository not in marker["repositories"]:
+        raise InvalidRequest(f"repository {repository} was not restored from the backup; it "
+                             "registers as new without rebinding")
+    if repository not in marker["rebound"]:
+        marker = {**marker, "rebound": sorted(marker["rebound"] + [repository])}
+        write_durable(root.path, RESTORED, canonical_json(marker), replace=True,
+                      token="rebind", ops=ops)
+    return marker
+
+
+__all__ = ["create_backup", "mark_rebound", "mark_restored", "read_backup", "require_rebound",
+           "restore_backup", "restore_receipt", "restored"]

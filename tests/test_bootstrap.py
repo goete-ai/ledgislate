@@ -28,7 +28,7 @@ LEDGER_COMMANDS = ["init", "begin", "select", "cases", "run", "import-report", "
                    "evidence", "action", "completion", "apply", "request",
                    "stage", "policy", "git", "link", "hooks", "rewrite", "retention",
                    "maintenance", "verify", "diagnose", "recover", "rebuild",
-                   "export", "import"]
+                   "export", "import", "backup", "restore", "rebind"]
 ENTRY_CAPABILITIES = CAPABILITIES + LEDGER_COMMANDS
 ENVELOPE = {"schema", "command", "ok", "outcome", "result", "error", "publication"}
 

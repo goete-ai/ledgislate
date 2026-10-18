@@ -215,6 +215,11 @@ derivatives that never count as original evidence); see
 Task 16.05 adds `retention delete` (tombstones before reclamation, shared
 objects kept) and the separate, explicit `retention purge-metadata`; see
 [payload deletion](retention.md#payload-deletion-and-metadata-purge-1605).
+Task 17.04 adds `backup --output DIR` (a coherent, verified backup of one
+generation), `restore --backup DIR` (into a new `--state-root`; refuses live
+copies and damaged backups, and cancels stale preparations) and
+`rebind --repository PATH [--relocate ID]` (explicit workspace rebinding). See
+[backups](storage-and-recovery.md#backups-restore-and-rebinding-1704).
 Task 17.03 adds `export` (a portable archive with declared scope and an
 integrity inventory; `--metadata-only` states every payload it leaves out) and
 `import`. Import validates everything first, keeps imported cases read-only

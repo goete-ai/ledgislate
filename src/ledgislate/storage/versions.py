@@ -5,8 +5,12 @@ schemas. A root without `format.json` is format 1, the layout first shipped.
 Reads never upgrade. An upgrade is an explicit, previewable, resumable request
 that may add or replace derived files but must leave the root pointer, every
 transaction, projection, policy and evidence object byte-identical, so it has
-no way to add a result, reset or completion. A backup copies exactly what one
-generation can reach and fails if any of it is missing.
+no way to add a result, reset or completion. `backup` here copies exactly what
+one generation's records reach (transactions, manifests, current projections,
+policies and referenced objects) and fails if any of it is missing. It is the
+format engine's generation copy. The complete operational backup, with
+capture records, evidence payloads and a verified inventory, is
+`storage.backups.create_backup` (17.04).
 """
 
 from collections.abc import Callable

@@ -83,6 +83,9 @@ ledger commands (state root: --state-root or LEDGISLATE_STATE_ROOT):
   rebuild       republish the projections records derive; lost ones need --restore-earlier
   export        write a portable archive of cases, evidence and an integrity inventory
   import        validate and import an archive; imported cases stay imported and read-only
+  backup        write a coherent, verified copy of one generation into a new directory
+  restore       build a new state root from a verified backup; stale preparations are cancelled
+  rebind        explicitly confirm or relocate a restored repository registration
   git merge     merge a qualified integration; --no-commit/conflicts hand off to --continue
   completion    print a bash, zsh or fish completion script (reads no state)
 

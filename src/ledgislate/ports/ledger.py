@@ -107,6 +107,21 @@ class Ledger(Protocol):
         before any tombstone; named captures are skipped (16.06).
         """
 
+    def create_backup(self, root: object, output: str) -> dict:
+        """Write a coherent, verified backup of one generation into a new directory (17.04)."""
+
+    def restore_backup(self, source: str, destination: str) -> tuple[object, dict]:
+        """Build and verify a new state root from a verified backup; publishes nothing."""
+
+    def mark_restored(self, root: object, manifest: dict) -> list:
+        """Record the restored registrations that need explicit rebinding."""
+
+    def restore_receipt(self, manifest: dict, cancelled: list) -> dict:
+        """The receipt a restore publishes."""
+
+    def rebind_repository(self, root: object, path: str, relocate: object) -> dict:
+        """Explicitly confirm (or relocate) one restored repository registration."""
+
     def imported_cases(self, root: object) -> frozenset:
         """Cases imported from another state root; read-only locally (17.03)."""
 

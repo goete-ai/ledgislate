@@ -43,9 +43,72 @@ current epochs to old reports.
 Restore backups into a new local location, verify full reachability/integrity and
 explicitly rebind repository/worktree identity. Do not assume restored preparations
 are still valid against the current external repository. Imported receipts remain
-imported and cannot automatically enforce current local actions. `export` and
+imported and cannot automatically enforce current local actions. `backup`,
+`restore` and `rebind` (17.04) implement the backup part; `export` and
 `import` (17.03) implement this; see
 [portable export and import](storage-and-recovery.md#portable-export-and-import-1703).
+
+## Backups and disaster recovery (17.04)
+
+```sh
+ledgislate backup --output /new/backup/dir
+ledgislate restore --backup /new/backup/dir --state-root /new/state/root
+ledgislate rebind --repository PATH [--relocate REPOSITORY]
+```
+
+- **What a backup is.** `backup` copies one generation that writers had
+  published, while they continue. Collection and retention maintenance wait
+  for it. It copies everything that generation needs (see
+  [backups](storage-and-recovery.md#backups-restore-and-rebinding-1704)),
+  verifies the copy completely, and only then writes `BACKUP.json`. A copy
+  of a live state root made with `cp`, `rsync` or a sync client is **not** a
+  backup: it can mix files from different moments, and `restore` refuses it.
+  If the source changes destructively while copying, the backup fails and
+  removes its partial copy; run it again.
+- **Local-state loss.** The state root is the only record of local
+  qualification. A Git clone, branch names or CI logs do not contain it.
+  Losing the state root loses that accounting. Do not reconstruct passing
+  claims from memory or branch names. Restore the newest backup, or export
+  cases you need elsewhere (17.03).
+- **What restore does.** It restores into a new path only, and re-verifies
+  every payload. Epochs, reset barriers, results and receipts are exactly as
+  they were at backup time. History after the backup is not there, and the
+  restore is recorded as its own transaction. Every preparation that was
+  active at backup time is cancelled: its external observation is stale and
+  is no longer permission to commit or merge. Diagnose the repository and
+  prepare again. Interrupted publications, packs and maintenance applies at
+  backup time are listed in the backup manifest rather than copied. Repeat
+  them in the restored root if they still matter.
+- **Rebinding.** Restored repository registrations are not trusted
+  implicitly. Run `rebind --repository PATH` for each one. If a repository
+  moved, run `--relocate REPOSITORY` with its restored identity. Until then,
+  commands that resolve it by path refuse. A repository that was never
+  registered registers as new. Cases keep their recorded context: after a
+  move to a new path, address them with `--qualification`.
+- **Retention behavior.** A backup copies the payloads that the backed-up
+  generation still retains. Payloads already deleted by policy stay deleted
+  (their tombstones are copied), and payloads an import declared absent stay
+  absent. Live-root retention never reaches into a backup. Backups follow
+  their own keep-or-discard policy, so an old backup may hold payloads that
+  live retention has since deleted.
+- **Filesystems.** Backup and restore rely on the same primitives as the
+  state root: atomic rename, `fsync` of files and directories, and advisory
+  `flock` locks on a local filesystem. Network filesystems, cloud-synced
+  folders and filesystems without these guarantees are not supported for
+  state roots, backups or restores. Store backups on separate storage, and
+  copy the finished backup directory as a whole; `restore` re-verifies it
+  wherever it lands.
+- **Disaster recovery.**
+  1. Stop writers on the damaged root.
+  2. Run `ledgislate diagnose` and `verify --payloads` on it.
+  3. Restore the newest backup to a new path.
+  4. Run `verify --payloads` on the restored root.
+  5. Rebind each repository.
+  6. Inspect `diagnose` for unsettled actions, then reconcile or prepare
+     them again against the real repository.
+  7. Re-run the checks whose evidence was produced after the backup.
+
+  Never copy files from the damaged root into the restored one.
 
 ## Maintenance
 
