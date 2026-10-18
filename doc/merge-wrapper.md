@@ -76,6 +76,45 @@ outside Ledgislate, `--continue` refuses, and an explicit `action observe` of
 that commit is `observed-unqualified`. Fast-forward and squash are separate
 actions (13.04). Requalification explanations are 13.05.
 
+## Fast-forward, squash and no action (13.04)
+
+The integration's mode selects the action kind, and the case's profile action
+must match it:
+
+- **`merge` → `git.merge`.** As above.
+- **`fast-forward` → `git.fast_forward`.** One step:
+  `git merge --ff-only <source tip>`. No commit is created or expected.
+  - The result facts are the destination `ref` and its `old` and `new` values.
+  - It is observed only when `new` is the source tip; any other value is
+    `observed-unqualified` (`new_differs`).
+  - A destination that diverged since qualification is refused before Git by
+    the preparation's recapture.
+  - If the destination moves after the last check, Git's own `--ff-only`
+    refusal is recorded `unresolved` (`ref_moved_after_git_failure`). The
+    other commit is not attributed.
+  - `--no-commit`, `--message`, `--continue` and `--abort` do not apply.
+- **`squash` → `git.squash`.** `git merge --squash` only stages content.
+  - The start is always a non-consuming handoff: nothing is prepared and the
+    case stays open, with SQUASH_MSG and no MERGE_HEAD.
+  - Edits are captured with `refresh --resolution` and requalified as for a
+    merge.
+  - `--continue` prepares `git.squash` and commits with Git's squash message.
+    It finalizes only a commit whose tree is the qualified result and whose
+    *only* parent is the destination tip.
+  - Source and destination context stay in the candidate.
+  - Git cannot abort a staged squash. Restore the index yourself (for example
+    `git reset --merge`); `--abort` then records the abandonment, and it
+    refuses while the index still differs from HEAD.
+  - A destination that moves while a squash is staged blocks `--continue`.
+
+When the destination already contains the source, the start is recorded as
+`no_action` (exit 0, `external_outcome` `not_run`) without running Git:
+
+- for a merge or squash, the source tip is a merge base;
+- for a fast-forward, the tips are equal.
+
+The receipt replays, nothing is prepared and the case stays open.
+
 ## Verification
 
 `tests/test_merge_wrapper.py` runs every wrapper call as a separate process
@@ -90,3 +129,15 @@ with real Git. It covers:
   the action;
 - interrupted continue and start, both finalized once by the exact retry;
 - refusals before Git for the wrong checkout or the wrong action kind.
+
+`tests/test_ff_squash.py` (13.04) covers:
+
+- a fast-forward with old/new ref facts and no new commit;
+- an impossible fast-forward refused before Git;
+- `--ff-only` failing under a destination race, recorded `unresolved` and not
+  attributed;
+- no action for up-to-date fast-forward and merge integrations;
+- a staged squash that stays open, then edit, requalify and a single-parent
+  commit;
+- a squash blocked by a destination move;
+- recording an abandoned squash.

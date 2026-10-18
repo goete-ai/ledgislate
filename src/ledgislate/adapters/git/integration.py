@@ -282,7 +282,9 @@ def merge_state(path: object, *, git: str = "git") -> dict:
     unmerged = run_git(("ls-files", "-u", "-z"), cwd, git=git).stdout
     paths = sorted({row.split(b"\t", 1)[1].decode("utf-8", "backslashreplace")
                     for row in unmerged.split(b"\0") if b"\t" in row})
+    squash = run_git(("rev-parse", "--git-path", "SQUASH_MSG"), cwd, git=git).stdout.decode().strip()
     return {"head": context.head.commit,  # Discovery already tags the object format.
+            "squash": (cwd / squash).exists(),
             "ref": context.head.ref,
             "merge_head": (f"{algorithm}:{found.stdout.decode().strip()}"
                            if found.returncode == 0 else None),
@@ -310,13 +312,17 @@ def capture_resolution(candidate_id: TypedID, path: object, previous: CapturedCa
     is written from a copy of the index, which is never refreshed or changed.
     Gates whose inputs the resolution edited become stale on refresh.
     """
-    if previous.kind != "git.integration" or dict(previous.context).get("mode") != "merge":
-        raise InvalidRequest("a resolution belongs to a captured merge integration")
+    mode = dict(previous.context).get("mode")
+    if previous.kind != "git.integration" or mode not in ("merge", "squash"):
+        raise InvalidRequest("a resolution belongs to a captured merge or squash integration")
     facts = dict(previous.context)
     state = merge_state(path, git=git)
-    if state["merge_head"] != facts["source_tip"] or state["head"] != facts["destination_tip"]:
-        raise Conflict("the repository is not stopped in the captured merge (HEAD at the "
-                       "destination tip, MERGE_HEAD at the source tip)")
+    stopped = (state["merge_head"] == facts["source_tip"] if mode == "merge"
+               else state["squash"] and state["merge_head"] is None)
+    if not stopped or state["head"] != facts["destination_tip"]:
+        raise Conflict(f"the repository is not stopped in the captured {mode} (HEAD at the "
+                       "destination tip, with MERGE_HEAD at the source tip for a merge or "
+                       "a staged squash)")
     if state["unmerged"]:
         raise InvalidRequest("unresolved conflicts remain: " + ", ".join(state["unmerged"]))
     cwd = Path(state["cwd"])

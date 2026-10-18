@@ -437,6 +437,11 @@
       "task": "13.03",
       "reason": "Begin implementation",
       "at_commit": "37decb39495a749997ad25c022ad54fb04d9faa7"
+    },
+    {
+      "task": "13.04",
+      "reason": "Begin implementation",
+      "at_commit": "b2177acaed294930c0861568be033ec7b4619c1c"
     }
   ],
   "removed": {},
@@ -1211,6 +1216,14 @@
         "recorded_at": "2026-10-18T03:42:37+00:00",
         "head": "37decb39495a749997ad25c022ad54fb04d9faa7"
       }
+    ],
+    "13.04": [
+      {
+        "cycle": "816cecf1adf746b58d97b7a6fea865fb",
+        "digest": "38d7b057fb84715c0861b8d6fd27d47c5fd42346ef5d634931d9f3b293f51771",
+        "recorded_at": "2026-10-18T04:04:01+00:00",
+        "head": "b2177acaed294930c0861568be033ec7b4619c1c"
+      }
     ]
   },
   "pending_completion": null,
@@ -1693,6 +1706,18 @@
       "request_id": null,
       "recorded_at": "2026-10-18T03:41:24+00:00",
       "head": "37decb39495a749997ad25c022ad54fb04d9faa7",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "f7d62fa8475749eda7be85f466e01bd6",
+      "task": "13.04",
+      "message": "13.04 implementation and verification (working tree on HEAD b2177ac).\n\nImplementation:\n- Adapters (merge_action.py):\n  - GitMergeAction is generalized by mode.\n  - New GitSquashAction (`git.squash`): the later single-parent commit, verified against the squash result tree and the destination tip as its only parent.\n  - New GitFastForwardAction (`git.fast_forward`): verified by destination ref old/new values with no commit expected; observed only when new == source tip, otherwise `new_differs`.\n  - RESULT_FACTS gains git.squash; git.fast_forward (ref/old/new) already existed. Wiring selects both adapters.\n- integration.py:\n  - merge_state reports a staged squash (SQUASH_MSG via `git rev-parse --git-path`);\n  - capture_resolution accepts a staged squash (no MERGE_HEAD).\n- cli/merge.py:\n  - Integration mode selects the action kind (merge→git.merge, squash→git.squash, fast-forward→git.fast_forward) and must match the profile action.\n  - ff runs `git merge --ff-only <tip>` (no message/--no-commit/--continue/--abort).\n  - squash always hands off (`git merge --squash`, never consuming); continue commits with Git's squash message; abort records abandonment only after the person restored the index (Git has no squash abort).\n  - Up-to-date integrations (source tip is a merge base; equal tips for ff) are recorded as `no_action` without running Git, replayably, with nothing prepared.\n- Docs: merge-wrapper (13.04 section + verification), actions result table, testing, cli; R25 crosswalk; MANIFEST.\n\nNew tests/test_ff_squash.py (7 tests, real Git):\n- fast-forward: main moves to the source tip; the set of commits is unchanged; result facts are ref/old/new; kind git.fast_forward;\n- impossible ff (destination diverged after qualification): conflict before Git, nothing recorded;\n- ff-only failure under race: the destination moves after the last check (in-process interleave), Git refuses, the outcome is unresolved (ref_moved_after_git_failure), record result null, main stays at the racing commit;\n- no-op: a ff of main into main and a merge of an older ancestor both give no_action, exit 0, HEAD unchanged, case open, nothing prepared, replayed;\n- squash then edit/commit: staging gives handed_off with SQUASH_MSG and no MERGE_HEAD, case open with no preparations or uses; continue refused while the index differs; refresh --resolution stales test/unit; requalified; finalized as git.squash with a single parent (main tip), the edit, a \"Squashed commit\" message, and the source/destination context retained;\n- destination movement during a staged squash: continue refused, nothing recorded;\n- abandoned squash: abort refused until `git reset --merge`, then recorded aborted, case open.\n\nResults:\n- macOS (git 2.54.0, Python 3.14.5): test_ff_squash, test_merge_wrapper, test_integration_results, test_integration_cases, test_candidate_integration, test_action_invocation/observation/reconcile/conformance/states, test_git_commit_wrapper and test_cli_input ran 116 tests, 115 OK. The 1 failure is the 13.02 Linux-only private-run row (by design). check_architecture ok; git diff --check clean.\n- Linux, linux-vm-a (Ubuntu aarch64, Python 3.12.3, git 2.43.0), full discover: exactly the 8 known baseline failures; nothing new.\n\nLimits: requalification explanations (13.05) and G13.1 remain.\n",
+      "digest": "a7b12a0d0b81d8175d996fe42720aeea70f4f8be7e92da247cf75a577b0e5da7",
+      "request_id": null,
+      "recorded_at": "2026-10-18T04:02:55+00:00",
+      "head": "b2177acaed294930c0861568be033ec7b4619c1c",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

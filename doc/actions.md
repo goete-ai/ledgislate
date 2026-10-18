@@ -121,6 +121,7 @@ kind:
 |---|---|
 | `git.commit` | `commit`, `parents`, `tree`, `ref` |
 | `git.merge` | `commit`, `parents`, `tree`, `ref` (13.03) |
+| `git.squash` | `commit`, `parents`, `tree`, `ref` (13.04; single parent) |
 | `git.fast_forward` | `ref`, `old`, `new` |
 | `artifact.publish` | `destination`, `digest`, `size` |
 

@@ -814,6 +814,20 @@ advisory comes from recorded facts only. Execution capture requires Linux, so a
 macOS run of these modules is not a pass. Record the Linux environment used.
 See [maximum-weight policies](weight-limits.md#overruns-in-command-responses-task-2203).
 
+## Fast-forward and squash checks (13.04)
+
+Run `test_ff_squash.py` with real Git. It covers:
+
+- a fast-forward verified by old/new refs, with no commit;
+- an impossible fast-forward refused before Git;
+- an `--ff-only` failure under a destination race (in-process interleave after
+  the last check), recorded `unresolved` with nothing attributed;
+- no action for up-to-date merges;
+- a squash that stages without consuming, then edit, requalify and a
+  single-parent commit;
+- a destination move blocking a staged squash;
+- recording an abandoned squash.
+
 ## Wrapped merge checks (13.03)
 
 Run `test_merge_wrapper.py` (real Git, separate wrapper processes). It covers:

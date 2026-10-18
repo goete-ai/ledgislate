@@ -1735,7 +1735,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-13-04"></a>
 
-- [ ] **13.04 — Handle fast-forward and squash as different action outcomes**
+- [x] **13.04 — Handle fast-forward and squash as different action outcomes**
 
 <!-- task: {"requires": ["13.03"], "after": [], "priority": 140, "unit": null} -->
 

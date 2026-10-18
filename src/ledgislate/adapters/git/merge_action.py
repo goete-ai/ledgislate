@@ -24,10 +24,11 @@ def _repository(options: dict) -> str:
 
 class GitMergeAction:
     kind = "git.merge"
+    mode = "merge"
 
     def _state(self, candidate, options):
-        if candidate.kind != "git.integration" or dict(candidate.context).get("mode") != "merge":
-            raise InvalidRequest("a git.merge action needs a captured merge integration")
+        if candidate.kind != "git.integration" or dict(candidate.context).get("mode") != self.mode:
+            raise InvalidRequest(f"a {self.kind} action needs a captured {self.mode} integration")
         head = discover(_repository(options)).head
         return head, tuple(sorted((("head", head.commit or "none"),
                                    ("ref", head.ref or "detached")) + candidate.context))
@@ -71,3 +72,37 @@ class GitMergeAction:
                  ("ref", ref or ""), ("tree", inspected["tree"] or ""))
         return Verification("present", inspected["commit"], facts, tuple(mismatches),
                             notes=notes, metadata=(("message", inspected["message"]),))
+
+
+class GitSquashAction(GitMergeAction):
+    """The single-parent commit that follows `git merge --squash` (13.04).
+
+    Staging the squash is not this action; only the later commit is, verified
+    against the squash result tree and the destination tip as its only parent.
+    """
+
+    kind = "git.squash"
+    mode = "squash"
+
+
+class GitFastForwardAction(GitMergeAction):
+    """A fast-forward moves the destination ref to the source tip; no commit is made."""
+
+    kind = "git.fast_forward"
+    mode = "fast-forward"
+
+    def verify(self, intent, prepared, options, claim, *, explicit):
+        repository = _repository(options)
+        external = dict(intent.expected_external_state)
+        ref, old = external.get("ref"), external.get("head")
+        new = ref_value(repository, ref)
+        if new is None:
+            return Verification("absent", reason="ref_missing")
+        if claim is not None and inspect_commit(repository, claim, ref) is None:
+            return Verification("absent", reason="object_missing")
+        if new == old:
+            return Verification("not_performed", reason="ref_unchanged")
+        target = (dict(prepared.context) if prepared is not None else {}).get("source_tip")
+        mismatches = () if new == target else ("new_differs",)
+        return Verification("present", new, (("new", new), ("old", old), ("ref", ref)),
+                            mismatches)

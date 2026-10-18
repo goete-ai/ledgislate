@@ -216,6 +216,12 @@ class FileLedger:
         if kind == "git.merge":
             from ledgislate.adapters.git.merge_action import GitMergeAction
             return GitMergeAction()
+        if kind == "git.squash":
+            from ledgislate.adapters.git.merge_action import GitSquashAction
+            return GitSquashAction()
+        if kind == "git.fast_forward":
+            from ledgislate.adapters.git.merge_action import GitFastForwardAction
+            return GitFastForwardAction()
         from ledgislate.domain.errors import UnsupportedCapability
         raise UnsupportedCapability(f"no action adapter for {kind!r}")
 

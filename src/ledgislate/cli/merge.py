@@ -44,7 +44,11 @@ MERGE_ADVICE = {
                   "run 'refresh --resolution', requalify, then 'git merge --continue "
                   "--action ACTION' (or '--abort')",
     "merge_aborted": "the merge was abandoned; the case stays open",
+    "no_action": "nothing to do: the destination already contains the source; no action "
+                 "was taken and the case stays open",
 }
+# Each integration mode is a different action outcome (13.04).
+KINDS = {"merge": "git.merge", "squash": "git.squash", "fast-forward": "git.fast_forward"}
 
 
 def run_merge(argv: list[str], ledger) -> tuple[dict, int]:
@@ -79,16 +83,20 @@ def run_merge(argv: list[str], ledger) -> tuple[dict, int]:
     case = book.get(case_id)
     kinds = (case.qualification.population.action if case.qualification.population else None,
              case.candidates[-1].kind if case.candidates else None)
-    if kinds != ("git.merge", "git.integration"):
-        raise InvalidRequest("the merge wrapper performs a git.merge action for a git.integration "
-                             f"case; this case is {kinds[0]} / {kinds[1]}")
-    candidate = case.candidates[-1]
-    context = dict(candidate.context)
-    if context.get("mode") != "merge":
-        raise UnsupportedCapability(f"{context.get('mode')} integrations are separate actions")
-    if "merge_base" in context:
+    context = dict(case.candidates[-1].context) if case.candidates else {}
+    mode = context.get("mode")
+    if kinds[1] != "git.integration" or kinds[0] != KINDS.get(mode):
+        raise InvalidRequest(f"the merge wrapper performs the git.merge action of a merge, "
+                             f"git.squash of a squash or git.fast_forward of a fast-forward "
+                             f"integration; this case is {kinds[0]} / {kinds[1]} ({mode})")
+    if "merge_base" in context and mode != "fast-forward":
         raise UnsupportedCapability("git merge cannot use an explicitly chosen merge base; this "
                                     "integration cannot be performed by the wrapper")
+    if mode == "fast-forward" and (args.no_commit or args.message or args.resume or args.abort):
+        raise InvalidRequest("a fast-forward is one step: no message, --no-commit, "
+                             "--continue or --abort")
+    if mode == "squash" and (args.no_commit or args.message):
+        raise InvalidRequest("a squash only stages; its commit uses Git's squash message")
     request = _request(args, ledger)
     action = args.action or "git-merge-" + hashlib.sha256(
         canonical_json(["ledgislate.git-merge.v1", request])).hexdigest()[:24]
@@ -98,6 +106,22 @@ def run_merge(argv: list[str], ledger) -> tuple[dict, int]:
     body = _body("git.merge", request, qualification=str(case_id), action=action, phase=phase,
                  repository=args.repository, message=args.message, no_commit=args.no_commit,
                  ttl=args.ttl)
+    if phase == "start":
+        up_to_date = (context["source_tip"] == context["destination_tip"] if mode == "fast-forward"
+                      else context["source_tip"] in context["merge_bases"].split())
+        if up_to_date:
+            # Git would report "Already up to date" and change nothing: record that
+            # explicitly as no action; nothing is prepared or consumed.
+            completed = _found(ledger, root, body, "complete")
+            if completed is not None:
+                return completed, 0
+            facts = {"qualification": str(case_id), "action": action, "request_id": request,
+                     "phase": phase, "mode": mode, "git": None, "commit": None,
+                     "external_outcome": "not_run", "ledger_outcome": "no_action",
+                     "source_tip": context["source_tip"],
+                     "destination_tip": context["destination_tip"],
+                     "advice": MERGE_ADVICE["no_action"]}
+            return _publish(ledger, root, body, "complete", lambda b: b, lambda b: facts), 0
     wrapper = _MergeWrapper(ledger, root, state, case_id, action, request, body, args, phase)
     return wrapper.run()
 
@@ -110,8 +134,12 @@ class _MergeWrapper(_Wrapper):
         self.git_args = []
         case = ledger.load_cases(root).get(case_id)
         self.context = dict(case.candidates[-1].context)
+        self.mode = self.context["mode"]
         self.complete = case.candidates[-1].inventory.complete
-        self.handoff_mode = phase == "start" and (args.no_commit or not self.complete)
+        # A squash only stages; a merge stops when asked to or when it conflicts.
+        self.handoff_mode = phase == "start" and (
+            self.mode == "squash" or (self.mode == "merge" and (args.no_commit
+                                                                or not self.complete)))
 
     # The preparation belongs to the action, so every --continue reuses it.
     def _prepare_request(self) -> str:
@@ -122,7 +150,7 @@ class _MergeWrapper(_Wrapper):
                 "--repository", self.args.repository, "--action", self.action]
 
     def _prepare(self) -> None:
-        commands.run_preparation("prepare", [*self._common(), "--kind", "git.merge",
+        commands.run_preparation("prepare", [*self._common(), "--kind", KINDS[self.mode],
                                              "--ttl", str(self.args.ttl),
                                              "--request-id", self._prepare_request()],
                                  self.ledger)
@@ -137,13 +165,25 @@ class _MergeWrapper(_Wrapper):
     def _command(self, git: str) -> list[str]:
         if self.phase == "continue":
             return [git, "commit", "--no-edit"]
+        tip = self.context["source_tip"].split(":", 1)[1]
+        if self.mode == "fast-forward":
+            return [git, "merge", "--ff-only", tip]
         config = [part for key, value in self.ledger.merge_config()
                   for part in ("-c", f"{key}={value}")]
         options = [f"-X{o}" for o in json.loads(self.context.get("strategy_options", "[]"))]
         message = ["-m", self.args.message] if self.args.message else ["--no-edit"]
+        if self.mode == "squash":
+            return [git, *config, "merge", "--squash", *options, tip]
         stop = ["--no-commit"] if self.handoff_mode else []
-        return [git, *config, "merge", "--no-ff", *stop, *options, *message,
-                self.context["source_tip"].split(":", 1)[1]]
+        return [git, *config, "merge", "--no-ff", *stop, *options, *message, tip]
+
+    def _stopped(self, merge) -> bool:
+        """The repository is stopped in this integration, before its commit."""
+        if merge["head"] != self.context["destination_tip"]:
+            return False
+        if self.mode == "squash":
+            return merge["squash"] and merge["merge_head"] is None
+        return self.mode == "merge" and merge["merge_head"] == self.context["source_tip"]
 
     # -- phases -------------------------------------------------------------------
 
@@ -172,8 +212,8 @@ class _MergeWrapper(_Wrapper):
         merge = self.ledger.merge_state(self.args.repository)
         case = self.ledger.load_cases(self.root).get(self.case_id)
         if self.phase == "start":
-            if merge["merge_head"] is not None:
-                raise Conflict("a merge is already in progress in this repository")
+            if merge["merge_head"] is not None or merge["squash"]:
+                raise Conflict("a merge or staged squash is already in progress in this repository")
             if merge["head"] != self.context["destination_tip"] or merge["ref"] is None:
                 raise Conflict("check out the destination branch at its captured tip first")
             if self.handoff_mode:
@@ -188,9 +228,10 @@ class _MergeWrapper(_Wrapper):
         handoff = handoff_of(case, self.action)
         if handoff is None or handoff.state != "in_progress":
             raise Conflict(f"merge action {self.action} is not a merge in progress")
-        if merge["merge_head"] != handoff.source_tip or merge["head"] != handoff.destination_tip:
-            raise Conflict("the repository is no longer stopped in this merge (MERGE_HEAD or HEAD "
-                           "moved); abort it rather than committing something else")
+        if not self._stopped(merge):
+            raise Conflict("the repository is no longer stopped in this merge (MERGE_HEAD, the "
+                           "staged squash or HEAD moved); abort it rather than committing "
+                           "something else")
         if merge["unmerged"]:
             raise InvalidRequest("unresolved conflicts remain: " + ", ".join(merge["unmerged"]))
         if not self.complete:
@@ -203,8 +244,7 @@ class _MergeWrapper(_Wrapper):
 
     def _before_settle(self, exit_facts):
         merge = self.ledger.merge_state(self.args.repository)
-        stopped = (merge["merge_head"] == self.context["source_tip"]
-                   and merge["head"] == self.context["destination_tip"])
+        stopped = self._stopped(merge)
         if self.handoff_mode or (self.phase == "start" and stopped):
             if stopped:
                 case = self.ledger.load_cases(self.root).get(self.case_id)
@@ -280,7 +320,14 @@ def _abort(ledger, root, state, case_id, action, request, args) -> tuple[dict, i
         raise Conflict(f"merge action {action} is not a merge in progress")
     merge = ledger.merge_state(args.repository)
     exit_status = None
-    if merge["merge_head"] is not None:
+    squash = dict(case.candidates[-1].context).get("mode") == "squash"
+    if squash:
+        # Git cannot abort a staged squash; the person restores the index (for
+        # example `git reset --merge`) and this records the abandonment.
+        if merge["head"] != handoff.destination_tip or _index_dirty(ledger, args):
+            raise Conflict("restore the index to the destination (for example 'git reset "
+                           "--merge') before recording the squash as abandoned")
+    elif merge["merge_head"] is not None:
         if merge["merge_head"] != handoff.source_tip:
             raise Conflict("another merge is in progress in this repository")
         _publish(ledger, root, body, "launch", lambda b: b, lambda b: {"phase": "launched"})
@@ -307,6 +354,14 @@ def _abort(ledger, root, state, case_id, action, request, args) -> tuple[dict, i
              "external_outcome": "aborted", "ledger_outcome": "merge_aborted",
              "advice": MERGE_ADVICE["merge_aborted"]}
     return _publish(ledger, root, body, "complete", lambda b: b, lambda b: facts), 0
+
+
+def _index_dirty(ledger, args) -> bool:
+    """Whether the index still differs from HEAD's tree (a staged squash remains)."""
+    head = subprocess.run([shutil.which("git") or "git", "rev-parse", "HEAD^{tree}"],
+                          cwd=args.repository, capture_output=True, text=True)
+    tree = ledger.index_tree(args.repository).split(":", 1)[1]
+    return head.returncode != 0 or head.stdout.strip() != tree
 
 
 __all__ = ["run_merge"]

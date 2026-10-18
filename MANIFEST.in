@@ -34,6 +34,7 @@ include tests/test_candidate_*.py
 include tests/test_integration_cases.py
 include tests/test_integration_results.py
 include tests/test_merge_wrapper.py
+include tests/test_ff_squash.py
 include tests/test_execution_*.py
 include tests/execution_workflows_worker.py
 include tools/run_execution_workflow_checks.py

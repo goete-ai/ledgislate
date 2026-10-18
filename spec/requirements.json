@@ -706,7 +706,15 @@
       "test_references": [
         {
           "id": "tests/test_merge_wrapper.py::Conflicts.test_conflict_resolution_requalification_and_commit_carry_one_action",
-          "scope": "Conflicted merge handed off, resolution captured and requalified, then one merge action finalized; amend, ff and squash rows remain with their own tasks"
+          "scope": "Conflicted merge handed off, resolution captured and requalified, then one merge action finalized"
+        },
+        {
+          "id": "tests/test_ff_squash.py::FastForwards.test_fast_forward_moves_the_ref_without_creating_a_commit",
+          "scope": "Fast-forward verified by old/new destination refs without a new commit"
+        },
+        {
+          "id": "tests/test_ff_squash.py::Squashes.test_squash_stages_without_closing_then_edit_requalify_and_single_parent_commit",
+          "scope": "Squash staging is a non-consuming handoff; the later single-parent commit is the action"
         }
       ]
     },

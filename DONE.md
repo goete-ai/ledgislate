@@ -5849,3 +5849,53 @@ tests/test_merge_wrapper.py has 9 tests. Every wrapper call is a separate proces
 - No evidence-store record; Queuetie note e0b41de8… holds the detail.
 <!-- /task-completion: 13.03 cycle=0d6d8cccdd24470a916a47ff591b41de b478a173bb3aabdb5924ecb5b0ddfa05ff9b8522b5fe17e6383ff9578c8bbdf6 -->
 
+<a id="todo-13-04"></a>
+## 13.04 — Handle fast-forward and squash as different action outcomes
+
+### Completion recorded 2026-10-18T04:04:01+00:00
+
+Canonical task: [13.04](TASKS.md#todo-13-04). Recorded at HEAD `b2177acaed294930c0861568be033ec7b4619c1c`.
+
+<!-- task-completion: 13.04 cycle=816cecf1adf746b58d97b7a6fea865fb 38d7b057fb84715c0861b8d6fd27d47c5fd42346ef5d634931d9f3b293f51771 -->
+13.04 — Handle fast-forward and squash as different action outcomes
+
+## Implementation
+
+- **Distinct action kinds.** An integration's mode selects its action kind, which must equal the profile action: merge→git.merge, squash→git.squash, fast-forward→git.fast_forward (cli/merge.py, adapters/git/merge_action.py, wiring).
+- **Fast-forward.** One step, `git merge --ff-only <exact source tip>`.
+  - GitFastForwardAction verifies the destination ref's old/new values with no newly created commit expected: observed only when new == source tip, otherwise `new_differs`.
+  - Result facts are ref/old/new.
+  - A diverged destination is refused before Git by the preparation's recapture. A destination that moves after the last check makes Git's own --ff-only refusal unresolved, with nothing attributed.
+- **Squash.** `git merge --squash` only stages, so it is always a non-consuming MergeHandoff: nothing is prepared, nothing consumed, the case stays open (SQUASH_MSG present, no MERGE_HEAD).
+  - Edits are captured with `refresh --resolution`, which merge_state and capture_resolution now accept for a staged squash, and requalified.
+  - `--continue` prepares `git.squash` (GitSquashAction, new RESULT_FACTS entry) and commits with Git's squash message. It finalizes only the single-parent commit (parent = destination tip) with the qualified tree.
+  - Source and destination context are retained in the candidate.
+  - Git has no squash abort, so `--abort` records abandonment only after the person restores the index.
+- **No action.** When the destination already contains the source (the source tip is a merge base, or equal tips for ff), the start is recorded as `no_action` (exit 0, external not_run) without running Git. It replays, nothing is prepared, and the case stays open.
+- **Docs.** merge-wrapper (13.04 section), actions result table, testing, cli; R25 crosswalk; MANIFEST.
+
+## Required verification
+
+tests/test_ff_squash.py has 7 tests using real Git.
+- **Fast-forward.** main moves to the source tip, no commit is created (the set of commits is unchanged), and the record facts are ref/old/new with kind git.fast_forward.
+- **ff-only failure.**
+  - Impossible ff: the destination diverged after qualification, so the merge is refused before Git and nothing is recorded.
+  - Racing destination: the destination moves after the last check (in-process interleave). Git refuses, the record is unresolved (`ref_moved_after_git_failure`) with no result, and main stays at the racing commit.
+- **No-op merge.** An up-to-date ff and an already-contained merge both give no_action, exit 0, HEAD unchanged, case open, nothing prepared, and the receipt replays.
+- **Squash then edit/commit.**
+  - Staging is handed off with the case open and no preparations or action uses; this is the squash-only-stages acceptance.
+  - Continue is refused while the index differs; refresh --resolution stales test/unit; after requalification the squash finalizes as git.squash.
+  - The commit has a single parent (the main tip), contains the edit and Git's "Squashed commit" message, and the context keeps the source and destination tips.
+- **Destination movement races.** A move during a staged squash blocks continue with nothing recorded; the ff race is as above. An abandoned squash is recorded only after `git reset --merge`.
+
+## Checks actually run (inputs unchanged since)
+
+- **macos-host-a** (git 2.54.0, Python 3.14.5): test_ff_squash, test_merge_wrapper, test_integration_results, test_integration_cases, test_candidate_integration, test_action_invocation/observation/reconcile/conformance/states, test_git_commit_wrapper and test_cli_input ran 116 tests, 115 OK. The 1 failure is the 13.02 private-run row, which requires Linux execution capture (by design). check_architecture ok; git diff --check clean.
+- **Linux**, linux-vm-a (Ubuntu aarch64, Python 3.12.3, git 2.43.0), full discover of the final tree: exactly the 8 known baseline failures, all pre-existing and outside this change; nothing new.
+
+## Limitations
+
+- Requalification explanations for merge-context changes (13.05) and G13.1 remain.
+- No evidence-store record; Queuetie note f7d62fa8… holds the detail.
+<!-- /task-completion: 13.04 cycle=816cecf1adf746b58d97b7a6fea865fb 38d7b057fb84715c0861b8d6fd27d47c5fd42346ef5d634931d9f3b293f51771 -->
+
