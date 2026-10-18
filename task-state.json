@@ -547,6 +547,11 @@
       "task": "G16.1",
       "reason": "Begin implementation",
       "at_commit": "d553496eb6ab5720e74ad9d30fa45d1e7abcab17"
+    },
+    {
+      "task": "17.01",
+      "reason": "Begin implementation",
+      "at_commit": "614b49f161fa44a5d99e6984c1f221391c2ee274"
     }
   ],
   "removed": {},
@@ -1496,6 +1501,14 @@
         "digest": "71666d460faec9b40dde77f72c03fbfe30b2625dabb5c976c0b20d363c63cf6b",
         "recorded_at": "2026-10-18T11:34:30+00:00",
         "head": "d553496eb6ab5720e74ad9d30fa45d1e7abcab17"
+      }
+    ],
+    "17.01": [
+      {
+        "cycle": "fc245c35e1f44ad28f2e905383ef5ebb",
+        "digest": "f7fb9961ff9e03e409c2fe19bb6f3a6c3c3fb7c21a7c2f6b26d79bb7a4ec4b5b",
+        "recorded_at": "2026-10-18T12:10:34+00:00",
+        "head": "614b49f161fa44a5d99e6984c1f221391c2ee274"
       }
     ]
   },
@@ -2447,6 +2460,30 @@
       "request_id": null,
       "recorded_at": "2026-10-18T11:33:33+00:00",
       "head": "d553496eb6ab5720e74ad9d30fa45d1e7abcab17",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "14f38e309cff45dd9c8eccad96cd71f4",
+      "task": "17.01",
+      "message": "17.01 progress: full structural and payload integrity checking implemented.\n\nImplemented:\n- src/ledgislate/storage/integrity.py: verify(root, payloads=False), read-only (no locks, writes or repair).\n  - Generation chain: every transaction back to sequence 1 is present, digest-matched and linked. Each historical manifest agrees with its transaction and predecessor and keeps earlier policy revisions. A gap makes the history scope partial.\n  - Records: no repeated record identities; non-object references resolve with equal digests; each qualification record's projection matches its generation's manifest (this is what binds historical manifests).\n  - Projections and policies: every projection named by any generation, and every retained policy revision, is digest-checked. Unknown schemas are reported as unknown_schema and not interpreted.\n  - Cases: current cases decode through the shared domain types (refused values are reported as undecodable). Further checks: selected result belongs to its gate at the current epoch; no future-epoch results; evidence rows bind recorded results; owned evidence names retained capture records; case revision, gate epoch and selection revision never decrease across generations.\n  - Evidence: capture records parse; directory manifests parse, members are present and sizes add up. Tombstoned objects are listed as deleted_by_policy, not missing; tombstoned captures with bytes as awaiting_reclamation.\n  - Payloads (optional): every loose object and every packed member is read (packed members even when a loose copy exists), and capture sizes are checked. Without payloads, scope.complete is false and `partial` states that evidence integrity is not established. The note says it is never test execution evidence.\n- CLI `ledgislate verify [--payloads]`: exit 0 when ok, 1 with outcome integrity_problems. Registered in commands, help, completion, ports, wiring, and the bootstrap/cli_input/envelope tests.\n\nBug found and fixed:\n- storage/lifetimes.reclaim treated capture records of recorded case evidence as abandoned staging once past the grace period. Case evidence is named in projections, not envelope object references. reclaim now keeps every capture a case names (domain.holds.case_references).\n- reclaim has no production caller, but test_retention_derivatives' reclaim call was deleting published evidence records.\n- Regression test: CleanStores.test_reclamation_keeps_every_capture_a_case_names. It fails without the fix and passes with it.\n- Also corrected the 16.06 adoption race test, which had fabricated an evidence row bound to another case's result (verify flagged it). It now binds the adopting case's own result.\n\nTests: tests/test_storage_integrity.py, 11 tests.\n- A clean real store (message, file, directory, reset, pack, policy deletion), read-only, with scope reported.\n- Partial-scope reporting without payloads, and a clean check that leaves an unqualified case unready.\n- One damage at a time in fresh copies:\n  - corrupt or missing transaction;\n  - historical manifest edited or truncated;\n  - historical projection corrupt or missing;\n  - policy revision;\n  - capture size (undetected without payloads, by design);\n  - missing capture record;\n  - loose blob (undetected without payloads, by design);\n  - packed member, directory member and directory manifest.\n- Hash-consistent semantic damage published through the ordinary publisher: unknown selection, future-epoch result, policy mismatch, unbound evidence row, stale selection, epochs decreasing across generations, dangling reference, qualification record naming another projection, unknown schema.\n- 80-generation reference chains, a wrong digest deep in the chain, and a history gap.\n\nFalse-positive sweep: verify --payloads was run over the state roots left by about 40 existing suites (actions, resets, links, refresh, merges, rewrites, holds, retention, CLI). The only flags were tests that deliberately damage state (missing or corrupt evidence, a corrupt projection, a pending publication) — true positives.\n\nVerification:\n- test_storage_integrity: 11 OK on macOS and on Linux.\n- Affected macOS suites: evidence_lifetimes, storage_files, retention_derivatives, retention_maintenance, cli_input, bootstrap — 96 OK.\n- Linux VM full suite (Ubuntu aarch64, Python 3.12.3, git 2.43.0), 1896 tests: only the 8 known baseline failures.\n- check_architecture, validate_bundle and git diff --check pass; test_architecture_links has only the known doc-copy error.\n\nDocs: storage-and-recovery.md (17.01 section), operations.md, cli.md, testing.md, R31 crosswalk (doc/requirements.md + spec/requirements.json).\n",
+      "digest": "0acfa2b13f7cd756fae5ded16f93a5c41eaec35280c5f2fdb1cf57fc36e2ca13",
+      "request_id": null,
+      "recorded_at": "2026-10-18T12:03:40+00:00",
+      "head": "614b49f161fa44a5d99e6984c1f221391c2ee274",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "86be41225f854ec08bdd146a2649a470",
+      "task": "17.01",
+      "message": "17.01 follow-up: remaining integrity obligations implemented.\n\nGaps found on review, now closed in src/ledgislate/storage/integrity.py:\n- Tombstones were trusted unchecked, so a malformed one could make missing evidence look deleted_by_policy. A tombstone must now be schema 1 and name exactly its deleting policy. A malformed or unknown-schema tombstone deletes nothing, and the bytes it claimed are reported missing.\n- Unknown schemas are now reported as unknown_schema (not just \"corrupt\") for transactions, generation manifests, capture records, tombstones and derivation records.\n- Derivation records must name retained derivative and original capture records.\n- Policy revision history:\n  - refresh receipts strictly increase in revision and none is after the case's revision;\n  - each receipt leads to the next captured policy revision, and the last to the current one;\n  - across generations earlier receipts never change or disappear.\n  A first version assumed receipt revision == index; the false-positive sweep over test_reset_actions and test_batch_* showed that a receipt's revision is the case revision at refresh, so the check was corrected before the tests were written.\n\nTests: tests/test_storage_integrity.py, now 15 tests. New class AnnotationsAndPolicies covers:\n- blank and garbage tombstones (corrupt tombstone, then missing object, nothing deleted_by_policy);\n- unknown-schema tombstone, capture record and historical manifest;\n- a derivation without its original;\n- a broken refresh successor and dropped refresh receipts, each detected by its specific policy check.\n\nVerification:\n- macOS: test_storage_integrity 15 OK.\n- Linux VM: test_storage_integrity, test_retention_maintenance, test_retention_derivatives and test_evidence_lifetimes, 43 OK; test_cli_envelopes and test_cli_input, 24 OK (1 skipped).\n- Since the earlier 1896-test Linux full suite, only integrity.py (consumed solely by the verify command) and tests have changed.\n- False-positive sweep over the refresh and retention suites: no flags.\n- check_architecture, validate_bundle and git diff --check pass.\n- Docs updated: storage-and-recovery.md, testing.md.\n",
+      "digest": "9bef6f4da8e0876e05a2a618117f6ef099a3f37d74bb41a1dd14b8de3d7f3a75",
+      "request_id": null,
+      "recorded_at": "2026-10-18T12:09:46+00:00",
+      "head": "614b49f161fa44a5d99e6984c1f221391c2ee274",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

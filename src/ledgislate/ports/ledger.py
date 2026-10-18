@@ -107,6 +107,9 @@ class Ledger(Protocol):
         before any tombstone; named captures are skipped (16.06).
         """
 
+    def verify_integrity(self, root: object, payloads: bool) -> dict:
+        """A read-only structural (and optionally payload) integrity report (17.01)."""
+
     def collection_guard(self, root: object):
         """A context holding off captures and pins during maintenance (16.06)."""
 

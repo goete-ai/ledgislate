@@ -251,7 +251,10 @@ class Revalidation(MaintenanceFixture):
             row = next(r for r in book.get(first).evidence
                        if any(e.capture == log_capture for e in r.evidence))
             target = book.get(second)
-            updated = replace(target, evidence=target.evidence + (row,))
+            # Bound to the adopting case's own recorded test/unit result, as a
+            # link would bind its copy; the row then holds the closed case's capture.
+            own = {g.id: g.selected for g in target.qualification.gates}["test/unit"]
+            updated = replace(target, evidence=target.evidence + (replace(row, result_id=own),))
             return CaseBook(tuple(updated if c.id == second else c for c in book.cases),
                             book.selected)
 

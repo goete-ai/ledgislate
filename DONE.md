@@ -6868,3 +6868,46 @@ Limitations:
 - The linux-vm-b disk is full, so evidence was streamed out rather than archived in the VM.
 <!-- /task-completion: G16.1 cycle=210f86d9df314578b2cc96841f7c2c36 71666d460faec9b40dde77f72c03fbfe30b2625dabb5c976c0b20d363c63cf6b -->
 
+<a id="todo-17-01"></a>
+## 17.01 — Implement full structural and payload integrity checking
+
+### Completion recorded 2026-10-18T12:10:34+00:00
+
+Canonical task: [17.01](TASKS.md#todo-17-01). Recorded at HEAD `614b49f161fa44a5d99e6984c1f221391c2ee274`.
+
+<!-- task-completion: 17.01 cycle=fc245c35e1f44ad28f2e905383ef5ebb f7fb9961ff9e03e409c2fe19bb6f3a6c3c3fb7c21a7c2f6b26d79bb7a4ec4b5b -->
+17.01 — Implement full structural and payload integrity checking: completed.
+
+Implementation:
+- src/ledgislate/storage/integrity.py verify(root, payloads=False) and CLI `ledgislate verify [--payloads]` (exit 0 ok; exit 1 with outcome integrity_problems). Read-only: no locks, writes or repair. What it checks:
+  - Generation chain: every transaction back to sequence 1 is digest-checked and linked; historical manifests agree with their transactions and predecessors and retain earlier policy revisions; a gap makes the history scope partial.
+  - Records: no repeated identities; references resolve with equal digests; qualification records match their generation's manifest projection, which binds historical manifests.
+  - Projections and policies: every projection named by any generation, and every retained policy revision, is digest-checked. Unknown schemas are reported as unknown_schema and never interpreted. This applies to projections, transactions, manifests, capture records, tombstones and derivation records.
+  - Cases: decoded through the shared domain types (refused values are reported as undecodable). Result bindings: a selected result belongs to its gate at the current epoch; no future-epoch results; evidence rows bind recorded results; owned evidence names retained capture records. Policy refresh receipts are continuous and increasing and lead to the current revision. Across generations, case revisions, gate epochs and selection revisions never decrease, and refresh receipts are append-only.
+  - Evidence and manifests: capture records parse; directory manifests parse, members are present and sizes add up; derivation records name both captures. Missing retained objects are distinguished from legitimate deletions:
+    - valid tombstones whose bytes are gone are reported as deleted_by_policy;
+    - tombstones whose bytes remain are reported as awaiting_reclamation;
+    - malformed or unknown-schema tombstones delete nothing.
+  - Payloads (optional): every loose object and packed member is read and capture sizes are checked. Without payloads, scope.complete is false and `partial` states that evidence integrity is not established. Every report notes it is storage evidence only, never test execution evidence.
+- Bug fixed: lifetimes.reclaim removed capture records of recorded case evidence as abandoned staging past the grace period, because case evidence is named in projections, not envelope object references. reclaim now keeps every capture a case names. reclaim has no production caller. A regression test fails without the fix and passes with it. The 16.06 adoption race test was corrected to bind a recorded result (verify flagged its fabricated row).
+- Docs: storage-and-recovery.md (17.01 section), operations.md, cli.md, testing.md, R31 crosswalk.
+
+Verification:
+- tests/test_storage_integrity.py, 15 tests:
+  - a clean real store (message, file, directory, reset, pack, policy deletion), read-only, with its scope reported;
+  - partial scope without payloads; a clean check does not make an unqualified case ready;
+  - one damage at a time in fresh copies: transaction, historical manifest, historical projection, policy revision, capture size and schema, missing capture record, loose blob, packed member, directory member and manifest, tombstones, derivation;
+  - hash-consistent semantic damage published through the ordinary publisher: unknown, stale and future-epoch selections and results, policy mismatch, unbound evidence row, decreasing epochs, broken or dropped refresh receipts, dangling reference, mismatched qualification record, unknown schema;
+  - 80-generation reference chains with a bad digest deep in the chain and a history gap.
+- Results:
+  - macOS: 15 OK.
+  - Linux VM (Ubuntu aarch64, Python 3.12.3): integrity, maintenance, derivatives and evidence-lifetime suites 43 OK; cli_envelopes and cli_input 24 OK.
+  - Linux full suite (1896 tests, run before the final integrity.py refinements, which only the verify command uses): only the 8 known baseline failures.
+  - A false-positive sweep of verify --payloads over the state roots of about 45 existing suites flagged only deliberately damaged stores.
+  - check_architecture, validate_bundle and git diff --check pass.
+
+Limitations:
+- Diagnosis, recovery and rebuild commands are 17.02; export, import and backups are 17.03-17.04.
+- Historical manifests are bound only through their transactions and qualification records, which is what the check verifies.
+<!-- /task-completion: 17.01 cycle=fc245c35e1f44ad28f2e905383ef5ebb f7fb9961ff9e03e409c2fe19bb6f3a6c3c3fb7c21a7c2f6b26d79bb7a4ec4b5b -->
+

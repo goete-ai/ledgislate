@@ -256,6 +256,8 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     if command == "maintenance":
         from .maintenance import run_maintenance
         return run_maintenance(argv, ledger)
+    if command == "verify":
+        return run_verify(argv, ledger)
     parser = _parser(command)
     if command == "init":
         parser.add_argument("--state-root")
@@ -1590,7 +1592,7 @@ def run_policy(argv: list[str], ledger) -> tuple[dict, int]:
 
 # --- 13.01: explicitly linking source evidence ---------------------------------
 
-COMMANDS = COMMANDS + ("link", "hooks", "rewrite", "retention", "maintenance")
+COMMANDS = COMMANDS + ("link", "hooks", "rewrite", "retention", "maintenance", "verify")
 
 
 def run_link(argv: list[str], ledger) -> tuple[dict, int]:
@@ -1626,6 +1628,22 @@ def run_link(argv: list[str], ledger) -> tuple[dict, int]:
             "source_candidate": link.source_candidate, "source_epoch": link.source_epoch,
             "applicability": gate.applicability, "ready": gate.ready,
             "request_id": request}, 0
+
+
+# --- 17.01: structural and payload integrity ------------------------------------
+
+def run_verify(argv: list[str], ledger) -> tuple[dict, int]:
+    """Read-only integrity check; exit 1 when anything does not hold.
+
+    Without --payloads only object presence is checked and the result says it
+    is partial. Either way it is storage evidence, never test evidence.
+    """
+    parser = _parser("verify")
+    parser.add_argument("--payloads", action="store_true")
+    args = parser.parse_args(argv)
+    root = ledger.admit_root(state_root(args.state_root))
+    report = ledger.verify_integrity(root, args.payloads)
+    return report, 0 if report["ok"] else 1
 
 
 __all__ = ["COMMANDS", "run"]

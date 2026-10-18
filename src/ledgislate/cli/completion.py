@@ -68,6 +68,7 @@ OPTIONS: dict[str, tuple[str, ...]] = {
     "retention.purge-metadata": ("--capture", "--confirm-history-loss"),
     "maintenance.plan": ("--at",),
     "maintenance.apply": ("--plan", "--request-id"),
+    "verify": ("--payloads",),
     "rules.test": ("--cases",),
     "status": _CASE + ("--gate", "--not-ready", "--weight-environment"),
     "history": _CASE + ("--gate",) + _PAGE + ("--kind",),

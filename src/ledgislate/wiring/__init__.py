@@ -296,6 +296,10 @@ class FileLedger:
         from ledgislate.storage.deletion import delete_payloads
         return delete_payloads(root, captures, policy=policy, revalidate=revalidate)
 
+    def verify_integrity(self, root, payloads):
+        from ledgislate.storage.integrity import verify
+        return verify(root, payloads=payloads)
+
     def collection_guard(self, root):
         from ledgislate.storage.files import collection_guard
         return collection_guard(root, exclusive=True)

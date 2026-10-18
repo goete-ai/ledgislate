@@ -940,7 +940,12 @@
         "G17.1",
         "19.04"
       ],
-      "test_references": []
+      "test_references": [
+        {
+          "id": "tests/test_storage_integrity.py::OneDamageAtATime.test_semantically_wrong_generations_are_detected",
+          "scope": "Integrity checking of generation chains, record references, manifests, projections, policy revisions, result bindings, epoch monotonicity and payloads; one damage at a time is detected, deleted-by-policy bytes are not missing, and partial checks state their scope; export, import and backup remain 17.03-17.04"
+        }
+      ]
     },
     {
       "id": "R32",

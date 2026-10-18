@@ -76,6 +76,8 @@ ledger commands (state root: --state-root or LEDGISLATE_STATE_ROOT):
   retention purge-metadata  explicitly erase an unreferenced deleted capture's metadata
   maintenance plan   list retention steps the policy allows now (read-only)
   maintenance apply  revalidate a plan under the collection guard and apply what still holds
+  verify        check generations, records, cases and evidence (read-only); --payloads
+                reads every retained representation; never test evidence
   git merge     merge a qualified integration; --no-commit/conflicts hand off to --continue
   completion    print a bash, zsh or fish completion script (reads no state)
 
@@ -138,7 +140,7 @@ _NEGATIVE = {"check": "not_ready", "rules.test": "mismatch",
              "action.verify": "invalid", "run": "not_qualified",
              "import-report": "not_qualified", "result.evaluate": "not_qualified",
              "result.select": "not_ready", "git.commit": "not_finalized",
-             "git.merge": "not_finalized"}
+             "git.merge": "not_finalized", "verify": "integrity_problems"}
 _SUBCOMMANDS = {"attempt": ("start", "finish", "show"), "result": ("evaluate", "select"), "rules": ("test",), "request": ("resolve",),
                 "policy": ("refresh",), "git": ("commit", "merge"),
                 "hooks": ("install", "uninstall", "status", "forward", "spool", "replay", "discard"),

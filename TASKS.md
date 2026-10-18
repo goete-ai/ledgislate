@@ -1507,7 +1507,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-17-01"></a>
 
-- [ ] **17.01 — Implement full structural and payload integrity checking**
+- [x] **17.01 — Implement full structural and payload integrity checking**
 
 <!-- task: {"requires": ["16.05", "02.06"], "after": [], "priority": 180, "unit": null} -->
 

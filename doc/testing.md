@@ -971,6 +971,41 @@ forwarder. Process barriers come from the 12.05 race fixture. It covers:
   then replays);
 - nested callbacks inside a wrapped commit.
 
+## Integrity checks (17.01)
+
+Run `test_storage_integrity.py`. It covers:
+
+- a real state root (messages, a file, a directory, a reset, a pack and a
+  policy deletion) that verifies clean, read-only, with its scope reported;
+- a check without payloads that states it is partial;
+- a clean check that leaves an unqualified case unready;
+- one damage at a time, each in a fresh copy:
+  - transactions: corrupt or missing;
+  - historical manifests: edited or truncated;
+  - historical projections: corrupt or missing;
+  - policy revisions;
+  - capture sizes;
+  - missing capture records;
+  - loose and packed payloads;
+  - directory members and manifests;
+- hash-consistent but wrong generations published through the ordinary
+  publisher:
+  - an unknown selection, a stale or future-epoch result, a policy mismatch
+    and an unbound evidence row;
+  - decreasing epochs;
+  - a dangling reference and a qualification record that names another
+    projection;
+  - an unknown schema;
+- malformed or unknown-schema tombstones, which delete nothing, so their
+  bytes are reported missing;
+- unknown capture-record and manifest schemas;
+- derivation records without their original;
+- refresh receipts that break continuity or disappear across generations;
+- `reclaim` keeping every capture a case names (a regression found by these
+  checks);
+- 80-generation histories with reference chains, a wrong digest deep in the
+  chain, and a gap that makes the history partial.
+
 ## Staged retention sequence gate checks (G16.1)
 
 Run `python3 -B tools/run_retention_gate_checks.py --output-dir /absolute/new/output`

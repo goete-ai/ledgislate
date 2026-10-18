@@ -138,6 +138,12 @@ def _listing(directory) -> list[str]:
         raise StorageFailure(f"cannot list {directory}: {error.strerror}") from None
 
 
+def _case_captures(root: StateRoot) -> set[str]:
+    from ledgislate.domain.holds import case_references
+    from .cases import load_cases
+    return set(case_references(load_cases(root)))
+
+
 def reclaim(root: StateRoot, *, now: float | None = None, grace: float = DEFAULT_GRACE,
             dry_run: bool = False, ops: FileOps = _OS) -> Reclamation:
     """Remove expired holds, abandoned captures and objects nothing can need.
@@ -181,6 +187,10 @@ def reclaim(root: StateRoot, *, now: float | None = None, grace: float = DEFAULT
                 held.update(capture for capture, _ in value["attachments"])
         # A recorded derivative (16.04) is retained evidence, not abandoned staging.
         derived = {name[:-5] for name in _listing(root.path / "derivations")}
+        # So is any capture a case names: evidence rows, execution outputs and
+        # reports describe captures in projections, not as envelope object
+        # references, so their records must not be taken for staging (17.01).
+        named = _case_captures(root)
         abandoned = []
         for name in _listing(root.path / "staging"):
             path = root.path / "staging" / name
@@ -188,7 +198,8 @@ def reclaim(root: StateRoot, *, now: float | None = None, grace: float = DEFAULT
             value = parse_canonical(read_regular(path, ops=ops))
             # A capture whose content a published transaction references is
             # part of history, not abandoned staging, whatever its age.
-            if (capture in held or capture in derived or parse_digest(value["object"]) in published
+            if (capture in held or capture in derived or capture in named
+                    or parse_digest(value["object"]) in published
                     or now - os.lstat(path).st_mtime < grace):
                 live.add(parse_digest(value["object"]))
                 _expand(root, parse_digest(value["object"]), live, ops)

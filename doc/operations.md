@@ -28,6 +28,10 @@ do not generate a fresh successful-looking event.
 
 ## Integrity and repair
 
+`verify [--payloads]` (17.01) checks structure and, with `--payloads`, every
+retained payload; see [integrity checking](storage-and-recovery.md#integrity-checking-1701).
+A check without payloads reports itself as partial.
+
 `diagnose` is read-only and explains missing objects, corrupt projections, mismatched
 policy and pending publications. Explicit reconciliation/rebuild handles only
 recognized states. Missing/corrupt evidence is not the same as deleted-by-policy;

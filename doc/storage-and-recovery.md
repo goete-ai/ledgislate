@@ -105,6 +105,75 @@ minimal accounting facts from deletable payloads and define what metadata ordina
 retention intentionally leaves. Explicit full metadata purge is a different
 operation with stronger scope warnings.
 
+## Integrity checking (17.01)
+
+```sh
+ledgislate verify [--payloads]
+```
+
+`verify` (`ledgislate.storage.integrity`) is read-only: it never locks,
+writes or repairs. It exits 0 when everything holds and 1, with outcome
+`integrity_problems`, when anything does not. Each problem names its kind
+(`missing`, `corrupt`, `unreadable` or `unknown_schema`), its subject and the
+exact file, record or capture.
+
+- **Generation chain.** Every transaction from the head back to sequence 1 is
+  present, matches its digest and names its predecessor. Every generation
+  manifest agrees with its transaction and predecessor and keeps every earlier
+  policy revision. A gap makes the history scope `partial`.
+- **Records.** Record identities never repeat. Every non-object reference
+  resolves to an earlier or same-transaction record with the same digest.
+  Every `qualification` record's projection is the one its generation's
+  manifest names. This is how an edited historical manifest is found: only
+  the head manifest is bound by `root.json`.
+- **Projections and policy revisions.** Every projection that any generation
+  names is checked against its digest, not only the current ones. So is every
+  retained policy revision. A projection with an unknown schema is reported
+  as `unknown_schema` and is not interpreted.
+- **Cases.** Every current case decodes through the shared domain types. Values
+  the domain refuses are reported as undecodable: for example a selection of
+  an unrecorded result, or a policy snapshot that differs from `policy_id`.
+  Checks beyond the domain constructors:
+  - a selected result must belong to its gate and to the gate's current epoch;
+  - no result may be from a future epoch;
+  - every evidence row must bind a recorded result;
+  - owned evidence must name a retained capture record;
+  - across all generations, case revisions, gate epochs and selection
+    revisions never decrease.
+- **Policy revisions.** Refresh receipts follow one another in strictly
+  increasing revisions, none after the case's revision. Each leads to the
+  next captured policy revision, and the last leads to the current one.
+  Across generations, earlier receipts never change or disappear.
+- **Annotations.** A tombstone must name exactly its deleting policy. A
+  malformed or unknown-schema tombstone deletes nothing, so the bytes it
+  claims to cover are reported as missing. A derivation record must name
+  retained derivative and original capture records.
+- **Unknown schemas.** A transaction, generation manifest, capture record,
+  tombstone or derivation record that names another integer schema is
+  reported as `unknown_schema` and is not interpreted.
+- **Evidence.** Every capture record parses. Directory manifests parse, their
+  members are present, and their file sizes add up to the record's size. An
+  object whose every storing capture carries a retention tombstone is
+  reported under `deleted_by_policy`, not as missing. A tombstoned capture
+  whose bytes remain is reported under `awaiting_reclamation`. A missing
+  object that a live capture or a published record needs is a problem.
+- **Payloads.** `--payloads` reads every retained representation: each loose
+  object against its digest, each packed member decompressed and checked even
+  when a loose copy also exists, and each capture's recorded size. Without
+  it, objects are checked for presence only. The result's `scope.complete`
+  is then false and `partial` says that evidence integrity is not
+  established.
+
+A successful check is storage evidence only. It is never test execution
+evidence: it records nothing and makes no gate ready. Diagnosis, recovery
+and rebuild commands are 17.02, and export, import and backups are
+17.03–17.04.
+
+Task 17.01 also fixed `lifetimes.reclaim`. Case evidence names captures in
+projections rather than as envelope object references, so reclaim used to
+treat the capture records of recorded evidence as abandoned staging once they
+passed the grace period. It now keeps every capture that a case names.
+
 ## External action boundary
 
 Preparation and observation have durable IDs. Do not hold ledger locks over Git,
