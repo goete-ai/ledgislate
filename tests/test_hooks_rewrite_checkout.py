@@ -176,7 +176,8 @@ class Boundaries(RewriteHooks):
         self.assertEqual((self.transactions(), self.hints()), (before, []))
 
     def test_forwarders_cannot_reach_checks_or_compaction(self):
-        source = ROOT / "src/ledgislate/cli/hooks.py"
+        import ledgislate.cli.hooks as forwarders  # The runtime under test, source or installed.
+        source = Path(forwarders.__file__)
         imported = set()
         for node in ast.walk(ast.parse(source.read_text())):
             if isinstance(node, ast.ImportFrom) and node.module:

@@ -944,6 +944,15 @@ forwarder. Process barriers come from the 12.05 race fixture. It covers:
   then replays);
 - nested callbacks inside a wrapped commit.
 
+## Optional hooks sequence gate checks (G14.1)
+
+Run `python3 -B tools/run_hooks_gate_checks.py --output-dir /absolute/new/output`
+with an interpreter that has `setuptools>=77`. The [hooks gate](hooks-gate.md)
+runs `test_hooks_gate.py` (install, use, faults, coverage and uninstall in one
+repository, plus a merge row), every 14.01–14.06 focused module, and the
+affected wrapper and rewrite regressions. Each runs from source and from an
+installed wheel built from the extracted sdist.
+
 ## Branch and merge sequence gate checks (G13.1)
 
 Run `python3 -B tools/run_merge_gate_checks.py --output-dir /absolute/new/output`.

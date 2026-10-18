@@ -1881,7 +1881,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-g14-1"></a>
 
-- [ ] **G14.1 — Accept optional hooks and honest enforcement coverage**
+- [x] **G14.1 — Accept optional hooks and honest enforcement coverage**
 
 <!-- task: {"requires": [], "after": [], "priority": 159, "unit": null} -->
 

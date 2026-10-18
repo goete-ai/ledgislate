@@ -9,26 +9,26 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 32.
+**Remaining required tasks:** 31.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 137 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 32.
+**Planned pending tasks:** 31.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [G14.1](TASKS.md#todo-g14-1) — Accept optional hooks and honest enforcement coverage (ready now).
-2. [15.03](TASKS.md#todo-15-03) — Reevaluate result applicability across related objects (ready now).
-3. [15.04](TASKS.md#todo-15-04) — Reconcile missing observations and maintain inspectable lineage (after earlier forecast work).
-4. [G15.1](TASKS.md#todo-g15-1) — Accept rewrite lineage without false requalification (after earlier forecast work).
-5. [16.01](TASKS.md#todo-16-01) — Implement retention policy classes, stages and injectable clocks (ready now).
-6. [16.02](TASKS.md#todo-16-02) — Compute live references and retention holds across cases/actions (after earlier forecast work).
-7. [16.03](TASKS.md#todo-16-03) — Implement reversible lossless compression and packing (after earlier forecast work).
-8. [16.04](TASKS.md#todo-16-04) — Create explicit lossy derivatives without laundering their authority (after earlier forecast work).
-9. [16.05](TASKS.md#todo-16-05) — Delete eligible payloads with tombstones and retained minimal receipts (after earlier forecast work).
-10. [16.06](TASKS.md#todo-16-06) — Make reclamation race-safe, resumable and policy-visible (after earlier forecast work).
+1. [15.03](TASKS.md#todo-15-03) — Reevaluate result applicability across related objects (ready now).
+2. [15.04](TASKS.md#todo-15-04) — Reconcile missing observations and maintain inspectable lineage (after earlier forecast work).
+3. [G15.1](TASKS.md#todo-g15-1) — Accept rewrite lineage without false requalification (after earlier forecast work).
+4. [16.01](TASKS.md#todo-16-01) — Implement retention policy classes, stages and injectable clocks (ready now).
+5. [16.02](TASKS.md#todo-16-02) — Compute live references and retention holds across cases/actions (after earlier forecast work).
+6. [16.03](TASKS.md#todo-16-03) — Implement reversible lossless compression and packing (after earlier forecast work).
+7. [16.04](TASKS.md#todo-16-04) — Create explicit lossy derivatives without laundering their authority (after earlier forecast work).
+8. [16.05](TASKS.md#todo-16-05) — Delete eligible payloads with tombstones and retained minimal receipts (after earlier forecast work).
+9. [16.06](TASKS.md#todo-16-06) — Make reclamation race-safe, resumable and policy-visible (after earlier forecast work).
+10. [G16.1](TASKS.md#todo-g16-1) — Accept staged retention and safe evidence reclamation (after earlier forecast work).
 
 ## Deferrals
 
@@ -124,9 +124,9 @@ No remaining items.
 
 ### hooks — Optional cooperative Git hook integration
 
-6/7 complete.
+7/7 complete.
 
-- [G14.1](TASKS.md#todo-g14-1) — Accept optional hooks and honest enforcement coverage
+No remaining items.
 
 ### lineage — Rebase and history-rewrite lineage
 

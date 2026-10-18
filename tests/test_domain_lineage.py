@@ -293,7 +293,8 @@ class Validation(unittest.TestCase):
             decode_event(encode_event(amend) | {"schema": 2})
 
     def test_lineage_never_touches_cases_or_gate_selections(self):
-        tree = ast.parse((ROOT / "src/ledgislate/domain/lineage.py").read_text())
+        import ledgislate.domain.lineage as lineage  # The runtime under test.
+        tree = ast.parse(Path(lineage.__file__).read_text())
         imported = {node.module for node in ast.walk(tree)
                     if isinstance(node, ast.ImportFrom) and node.module}
         # Pure relations: no case book, result or readiness module is reachable.

@@ -492,6 +492,11 @@
       "task": "14.06",
       "reason": "Begin implementation",
       "at_commit": "e7ae026cf95521dfa4c79c0db35b8055c061e8ad"
+    },
+    {
+      "task": "G14.1",
+      "reason": "Begin implementation",
+      "at_commit": "31fe98ae9aa03c37778bfb10e4e750455fe82291"
     }
   ],
   "removed": {},
@@ -1354,6 +1359,14 @@
         "recorded_at": "2026-10-18T06:50:08+00:00",
         "head": "e7ae026cf95521dfa4c79c0db35b8055c061e8ad"
       }
+    ],
+    "G14.1": [
+      {
+        "cycle": "1bee194d81e64a238eb5b1727b28c78f",
+        "digest": "d53a6b64c2ed605b92f60946a3b62117f03b74c85e124f8c4aebc948824bdcfe",
+        "recorded_at": "2026-10-18T07:15:56+00:00",
+        "head": "31fe98ae9aa03c37778bfb10e4e750455fe82291"
+      }
     ]
   },
   "pending_completion": null,
@@ -2052,6 +2065,30 @@
       "request_id": null,
       "recorded_at": "2026-10-18T06:49:08+00:00",
       "head": "e7ae026cf95521dfa4c79c0db35b8055c061e8ad",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "a84356d147ee49be8818c2b88beb5481",
+      "task": "G14.1",
+      "message": "G14.1 gate assets added; members 14.01-14.06 are all complete (status --context).\n\n- tests/test_hooks_gate.py, integrated sequence with real Git and processes. Sequence row:\n  - install beside the user's pre-push/commit-msg, with refusal of the existing commit-msg;\n  - pre-commit fault (candidate_changed);\n  - wrapped commit checked by pre-commit, the reference-transaction and post-commit, with the record equal to the receipt;\n  - a rogue token-inheriting update-ref refused;\n  - a plain commit under a held ledger lock, spooled and then replayed (no deadlock);\n  - amend lineage and a checkout hint with unchanged evidence;\n  - status coverage claiming only owned, unchanged hooks;\n  - uninstall keeping the edited and user hooks and the local config.\n  Merge row: wrapped automatic merge through pre-merge-commit, the ref check and post-merge.\n- tools/run_hooks_gate_checks.py uses the shared check(): the gate module, the six focused modules (test_hooks_install, test_hooks_pre_commit, test_hooks_post_commit, test_hooks_merge, test_hooks_reference_transaction, test_hooks_rewrite_checkout) and the affected regressions (test_git_commit_wrapper, test_git_commit_races, test_merge_wrapper, test_rewrite_import). Each runs from source, then from a wheel built from the extracted sdist and installed offline.\n- doc/hooks-gate.md, doc/index.md, doc/testing.md, MANIFEST.in, R24 test reference (production_status stays pending until 19.03).\n\nLocal check: `python3 -B -m unittest discover -s tests -t tests -p test_hooks_gate.py`: 2 OK (macOS, git 2.54.0). check_architecture, validate_bundle and git diff --check pass.\n\nGate attempts running:\n- macOS: $TMPDIR/g121-build-venv/bin/python (setuptools 84.0.0), output $TMPDIR/g141-macos-001.\n- Linux linux-vm-b (Ubuntu aarch64, Python 3.12.3, git 2.43.0): $TMPDIR/g121-build-venv/bin/python, output $TMPDIR/g141-linux-001.\n",
+      "digest": "80b960cbb7629a647d32fe721602683f1c5cb226af07b88dea7d5b7eed91f6c3",
+      "request_id": null,
+      "recorded_at": "2026-10-18T06:53:53+00:00",
+      "head": "31fe98ae9aa03c37778bfb10e4e750455fe82291",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "dacec7755c2042f5ab7ca8ccfcea3ab8",
+      "task": "G14.1",
+      "message": "G14.1 gate attempts (all preserved in the self-hosted evidence store: capture cap_c9c8f06d05d999e2753effac454f48e5, object sha256:3dcd566af7bd8d6e5b0afd2723617b407e517701c0ff9ce1a124859cfcc98fb6, generation 107; reports, logs and distributions; venvs and snapshots excluded):\n\n- linux-001 (linux-vm-b) and macos-001: FAILED. test_hooks_rewrite_checkout.Boundaries.test_forwarders_cannot_reach_checks_or_compaction read ROOT/src/ledgislate/cli/hooks.py, which does not exist when the gate copies tests outside the checkout. Source pass 95/96 on each; the installed pass was not reached.\n- Fix: that test, and the same static check in test_domain_lineage, now read the imported runtime module's own file, which works from source or installed.\n- linux-002: PASSED. linux-vm-b, Ubuntu aarch64 (Linux 6.8.0, glibc 2.39), Python 3.12.3, git 2.43.0 /usr/bin/git, build venv $TMPDIR/g121-build-venv with setuptools 84.0.0. Source 96/96, then sdist/wheel build, offline install, installed identity verified, installed console, installed 96/96; source and installed inventories identical. sdist sha256 d57bafd8…9cf1, wheel sha256 46bd2b93…887a.\n- macos-002: PASSED. macos-host-a, git 2.54.0, $TMPDIR/g121-build-venv (setuptools 84.0.0). Source 96/96, installed 96/96 from the sdist-built wheel.\n\nModules (96 tests): test_hooks_gate (sequence install/use/faults/coverage/uninstall plus merge row), the 14.01-14.06 focused modules, and the affected regressions test_git_commit_wrapper, test_git_commit_races, test_merge_wrapper and test_rewrite_import.\nNo required row is unexecuted on the two platforms run. No other platform is claimed.\n",
+      "digest": "71cd425e699e7af059e825e3b7520190446fb3e1a4211fae950d8a852f671435",
+      "request_id": null,
+      "recorded_at": "2026-10-18T07:14:48+00:00",
+      "head": "31fe98ae9aa03c37778bfb10e4e750455fe82291",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

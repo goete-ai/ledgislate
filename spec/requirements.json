@@ -703,6 +703,10 @@
         {
           "id": "tests/test_hooks_rewrite_checkout.py::Rewrites.test_a_lost_callback_is_spooled_and_replayed_through_the_lineage_service",
           "scope": "Owned post-rewrite and post-checkout forwarders record lineage and hints only, spool lost callbacks for replay and leave evidence unchanged"
+        },
+        {
+          "id": "tests/test_hooks_gate.py::Sequence.test_install_use_faults_coverage_and_uninstall",
+          "scope": "G14.1 integrated install/use/fault/coverage/uninstall sequence through the public boundary with real Git"
         }
       ]
     },

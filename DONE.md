@@ -6372,3 +6372,45 @@ Limitations:
 - No evidence-store record was made; the notes carry the command outcomes.
 <!-- /task-completion: 14.06 cycle=12507c9ec7194105a39178c8cc98066b 7050308058bacd29fac075f44269b75f298a7fd19408adbbadf59e36ea55eaa3 -->
 
+<a id="todo-g14-1"></a>
+## G14.1 — Accept optional hooks and honest enforcement coverage
+
+### Completion recorded 2026-10-18T07:15:56+00:00
+
+Canonical task: [G14.1](TASKS.md#todo-g14-1). Recorded at HEAD `31fe98ae9aa03c37778bfb10e4e750455fe82291`.
+
+<!-- task-completion: G14.1 cycle=1bee194d81e64a238eb5b1727b28c78f d53a6b64c2ed605b92f60946a3b62117f03b74c85e124f8c4aebc948824bdcfe -->
+G14.1: optional hooks and honest enforcement coverage accepted through the public boundary.
+
+Members: 14.01, 14.02, 14.03, 14.04, 14.05 and 14.06 are complete (native status --context shows every group implementation prerequisite complete).
+
+Gate assets:
+- tests/test_hooks_gate.py.
+  - Sequence row, one repository with real Git and real processes:
+    - install beside the user's own pre-push and commit-msg hooks; a request naming the existing commit-msg is refused whole with composition instructions, then all seven forwarders are installed;
+    - pre-commit fault: a post-qualification index change is refused (candidate_changed);
+    - wrapped commit checked by pre-commit, then at the ref update by reference-transaction, then finalized by post-commit, with the record equal to the wrapper receipt;
+    - ref fault: a rogue token-inheriting update-ref is refused and the branch does not move;
+    - post fault and lock ordering: a plain commit of a prepared action made while another process holds the ledger writer lock completes; accounting spools and `hooks replay` finalizes it (no deadlock);
+    - amend lineage and a checkout hint, with evidence unchanged;
+    - coverage: `hooks status` claims only owned, unchanged hooks (an edited one is not claimed), lists the uncovered paths and the spool counts;
+    - uninstall removes only unchanged owned files; the edited hook, the user's hooks and the local Git config remain, and later commits are not accounted.
+  - Merge row: a wrapped automatic merge with all forwarders, checked by pre-merge-commit and at the ref update, and finalized by post-merge.
+- tools/run_hooks_gate_checks.py uses the shared commit-gate check(): source pass, sdist build, wheel built from the extracted sdist, offline install outside source trees, installed runtime identity, installed console, then the installed pass with identical test bytes.
+  - Modules (96 tests): test_hooks_gate; the focused test_hooks_install, test_hooks_pre_commit, test_hooks_post_commit, test_hooks_merge, test_hooks_reference_transaction and test_hooks_rewrite_checkout; and the affected regressions test_git_commit_wrapper, test_git_commit_races, test_merge_wrapper and test_rewrite_import.
+- doc/hooks-gate.md, doc/index.md, doc/testing.md, MANIFEST.in, and the R24 test reference in spec/requirements.json and doc/requirements.md (production_status stays pending until 19.03).
+
+Attempts, all preserved in the self-hosted evidence store (capture cap_c9c8f06d05d999e2753effac454f48e5, object sha256:3dcd566af7bd8d6e5b0afd2723617b407e517701c0ff9ce1a124859cfcc98fb6, generation 107; reports, logs, consoles and distributions):
+- linux-001 and macos-001: FAILED. test_hooks_rewrite_checkout's static boundary test read ROOT/src/ledgislate/cli/hooks.py, which is absent once tests are copied outside the checkout. Source 95/96; the installed pass was not reached. Fixed by reading the imported runtime module's own file; the same correction was made in test_domain_lineage.
+- linux-002: PASSED. linux-vm-b, Ubuntu aarch64 (Linux 6.8.0, glibc 2.39), Python 3.12.3, git 2.43.0 (/usr/bin/git), setuptools 84.0.0 build venv. Source 96/96 and installed 96/96 with identical inventories. sdist sha256 d57bafd8b344458fc0e29ca6e51e68b52f74c20714b57bbc7d3ddac81d829cf1, wheel sha256 46bd2b93e63224b98e5d76281e72313a7f37c414d83a66d393694dde0951887a.
+- macos-002: PASSED. macos-host-a, git 2.54.0, setuptools 84.0.0 build venv. Source 96/96 and installed 96/96.
+- After both passing runs, the working tree's runtime manifest and every gate build input still equal the tested ones.
+
+Further checks: check_architecture ok and git diff --check clean. test_domain_lineage (14) and test_hooks_rewrite_checkout (7) pass locally after the fix.
+
+Limitations:
+- Only the two recorded platforms and Git versions were executed; no other platform is claimed.
+- Coverage is cooperative: --no-verify, disabled hooks, other tools and other clones are outside it, and status reports this.
+- Rewrite result reevaluation (15.03) and lineage reconciliation/views (15.04) are not claimed.
+<!-- /task-completion: G14.1 cycle=1bee194d81e64a238eb5b1727b28c78f d53a6b64c2ed605b92f60946a3b62117f03b74c85e124f8c4aebc948824bdcfe -->
+
