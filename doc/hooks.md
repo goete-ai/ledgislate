@@ -40,7 +40,9 @@ that has not been established. Removal deletes only unchanged owned components;
 edited files and unrelated configuration are retained.
 
 Forward action/request IDs and effective index context as explicit parameters or
-carefully scoped environment values. Quote paths safely. Do not concatenate
+carefully scoped environment values. The [wrapped commit](commit-wrapper.md)
+(12.02) already exports `LEDGISLATE_ACTION` and related names to the hooks of
+the Git it runs. Quote paths safely. Do not concatenate
 repository-controlled text into a shell command. Avoid recursive invocations and
 never hold the ledger writer lock around Git, because callbacks may re-enter it.
 

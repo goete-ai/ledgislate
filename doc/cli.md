@@ -147,6 +147,15 @@ The advisory changes no exit status, readiness or selection. A failed stderr
 write is ignored and nothing reruns. See
 [overruns in command responses](weight-limits.md#overruns-in-command-responses-task-2203).
 
+Task 12.02 adds `git commit [--qualification Q] --repository ABS [--index ABS]
+[--action ID] [--request-id ID] [--ttl S] -- GIT-COMMIT-ARGS`. It prepares the
+action for exactly those arguments, then runs the real Git once with no ledger
+lock held. Git's stdout and stderr both go to stderr; stdout carries only the
+receipt. Then it observes and finalizes the commit, or records a verified
+abort. Exit 1 (`not_finalized`) covers aborted, unqualified, unresolved and
+pending outcomes. An exact retry never reruns Git. See
+[wrapped commit](commit-wrapper.md).
+
 Task 08.06 adds input conveniences that never prompt:
 
 - `--message -` (on `record`, `done` and `attempt finish`) and

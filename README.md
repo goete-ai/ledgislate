@@ -34,9 +34,12 @@ already support local qualification workflows:
   retryable request IDs.
 - Prepare, observe and reconcile external actions, including verified local
   artifact publication.
+- Wrap one real `git commit` as one prepared, observed and finalized action
+  (`ledgislate git commit ... -- ARGS`), recoverable without committing twice.
 
-Git commit/merge wrappers, optional hooks, rewrite lineage, retention and broader
-maintenance remain planned work. Full product and release-platform qualification
+Final commit metadata and amend qualification, merge wrappers, optional hook
+installation, rewrite lineage, retention and broader maintenance remain planned
+work. Full product and release-platform qualification
 are also pending. Platform icon files do not imply runtime support on that platform.
 Use `ledgislate capabilities --json` for the installed command surface and
 [TASKS.md](TASKS.md) for implementation and acceptance status. Some design documents

@@ -48,6 +48,7 @@ include tests/test_invalidation_*.py
 include tests/test_reset_*.py
 include tests/test_cli_*.py
 include tests/test_action_*.py
+include tests/test_git_commit_*.py
 include tests/action_conformance.py
 include tests/gate_processes.py
 include tests/test_api_*.py

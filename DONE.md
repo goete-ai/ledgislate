@@ -5376,3 +5376,82 @@ These ran on the final source and test inputs; only docs were edited afterward.
 - No Ledgislate evidence-store record was made. The Queuetie notes a4e1af2d… and 0f0591ba… hold the command/outcome detail.
 <!-- /task-completion: 22.03 cycle=a37d14b1d75f488289df76ffd29d12d2 215b3b138350ddc3fcc63ce15544cc4a0ef662277371f35bacb45f3fa98575b2 -->
 
+<a id="todo-12-02"></a>
+## 12.02 — Wrap Git commit with durable prepare and observation
+
+### Completion recorded 2026-10-18T00:26:36+00:00
+
+Canonical task: [12.02](TASKS.md#todo-12-02). Recorded at HEAD `c2752473b6d9845f9d328779e77757ca3e2f7f8d`.
+
+<!-- task-completion: 12.02 cycle=22c4bd4e632b4f6087bdc28be6976fea e89e9cae3e7fe0c73307455921cde7d76c725bc050c37f347e2f79a194a68164 -->
+12.02 — Wrap Git commit with durable prepare and observation
+
+## Implementation
+
+New command (src/ledgislate/cli/git.py):
+
+    ledgislate git commit [--qualification Q] --repository ABS [--index ABS] [--action ID] [--request-id ID] [--ttl S] -- GIT-COMMIT-ARGS
+
+It composes the shared action operations and the publication protocol. There is no separate wrapper ledger. Steps:
+
+1. `action prepare` with new explicit `--commit-args`. The preparation binds exactly the argv that will run. Readiness, pins and the expected HEAD/ref are frozen. Not-ready or unsupported argv (for example `--amend`) refuses before Git.
+2. A durable `launch` publication under the wrapper's request ID, before Git starts.
+3. The real Git (the capture's recorded executable) runs with no ledger lock held. stdin and stderr are inherited; Git's stdout goes to stderr, so stdout carries only the machine receipt and real Git output is kept separate from it.
+4. A durable `exit` publication with the exit status or signal. SIGINT/SIGTERM waits for Git to end.
+5. Settle from the prepared ref:
+   - commit present: `action observe` then `action finalize`; a mismatch stays observed-unqualified;
+   - ref unchanged and Git failed: action `aborted` (`git-exit:N`), preparation cancelled, pins released, case open;
+   - otherwise `pending` with a reason and any `ledger_error`; no final receipt, and the exact retry settles.
+6. A `complete` receipt that replays exactly.
+
+Behavior:
+- One wrapper invocation = one action ID (derived from the request ID) = one receipt.
+- Git never runs twice for a request.
+- Hook handoff variables: LEDGISLATE_STATE_ROOT, _QUALIFICATION, _ACTION, _REQUEST_ID, _REPOSITORY and _WRAPPER_PID. A nested wrapper is refused (LEDGISLATE_GIT_WRAPPER).
+- The receipt has separate `external_outcome` and `ledger_outcome`. Exit 0 means finalized; otherwise exit 1 with outcome `not_finalized`.
+
+Also updated:
+- CLI help, `git.commit` command id, completion metadata (including `--commit-args` on action prepare/verify);
+- docs: new doc/commit-wrapper.md; updates to cli, actions, git-integration, commit-invocations, workflows, hooks, testing, index, README;
+- MANIFEST.in and the R22 crosswalk (production status stays pending for G12.1);
+- the command-inventory tests (bootstrap, cli_envelopes with a real `git.commit` row, cli_input completion).
+
+## Required verification
+
+tests/test_git_commit_wrapper.py has 13 tests. Every wrapper call is a separate real process around real Git with real hooks/editors. Rows:
+- commit success with an exact replay that does not run Git;
+- handoff variables and human-mode output separation;
+- hook rejection (pre-commit exit 1), then a new request commits;
+- editor failure (GIT_EDITOR=false);
+- cancellation: an emptied message, and SIGINT to the wrapper during the editor;
+- signing failure (commit.gpgSign with gpg.program=false);
+- refusals before launch: not ready, --amend, nested wrapper;
+- nested hook callbacks: pre-commit status read and a refused nested wrapper; post-commit `action observe` and `action finalize` converging with the wrapper's own settle (one record, one observation);
+- crash-after-commit: post-commit `kill -9` of the wrapper; diagnose reports external_succeeded_ledger_pending; the exact retry finalizes; still 2 commits;
+- crash before exit with no commit: pending, Git not rerun;
+- Git success with a ledger write failure: the transactions dir is made read-only from post-commit; the receipt is pending with ledger_error; then explicit storage.recovery.recover and the exact retry finalize with no second commit.
+
+## Checks actually run
+
+These ran on the final inputs; src/ledgislate/cli/git.py and the test file have not changed since.
+
+macos-host-a (git 2.54.0 /opt/homebrew/bin/git, Python 3.14.5):
+- test_git_commit_wrapper: 13 OK.
+- test_cli_input: 15 OK.
+- test_bootstrap, test_action_reconcile, test_action_conformance, test_action_states, test_actions_gate, test_reset_actions, test_domain_actions: 70 OK.
+- Earlier run of test_action_invocation/observation/preparation, test_cli_*, test_candidate_invocation: the only failures were the command-inventory expectations, since updated.
+- test_cli_envelopes every_public: the git.commit subtest passes; run/result subtests fail on macOS by design (Linux-only execution capture).
+- tools/check_architecture.py ok; git diff --check clean.
+
+Linux, linux-vm-a (Ubuntu aarch64, Linux 6.8.0, Python 3.12.3, git 2.43.0), on a scratch copy of the working tree:
+- Full discover: failures equal the known baseline (also failing on pristine HEAD, recorded in 22.03), plus bootstrap/envelope inventory tests that were then fixed.
+- Rerun of test_bootstrap, test_cli_envelopes, test_cli_input, test_git_commit_wrapper and test_action_invocation on the final tree: 61 tests, 1 failure, the known baseline bootstrap import probe.
+
+## Limitations
+
+- Storage recovery has no CLI yet; the test uses the documented storage.recovery API.
+- Capture-based `action verify` inside hooks refuses Git's ambient index override; pre-commit candidate checks are 14.02.
+- Out of scope here: final message/author/signature qualification (12.03), amend/detached/unborn (12.04), the reset-race audit (12.05), hook installation (sequence 14), installed-wheel runs and G12.1.
+- No Ledgislate evidence-store record was made. Queuetie notes ead1e77e… and 994f1745… hold the command and outcome detail.
+<!-- /task-completion: 12.02 cycle=22c4bd4e632b4f6087bdc28be6976fea e89e9cae3e7fe0c73307455921cde7d76c725bc050c37f347e2f79a194a68164 -->
+

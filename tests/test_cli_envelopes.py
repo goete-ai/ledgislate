@@ -30,9 +30,10 @@ COMMAND_IDS = ("init", "begin", "select", "cases", "attempt.start", "attempt.fin
                "run", "attempt.show", "result.evaluate", "result.select", "import-report", "record",
                "done", "check", "refresh", "reset", "impact", "rules.test", "status", "commit-modes",
                "history", "evidence", "action.uses", "completion",
-               "request.resolve", "apply", "stage", "policy.refresh")
+               "request.resolve", "apply", "stage", "policy.refresh", "git.commit")
 MUTATIONS = {"begin", "select", "attempt.start", "attempt.finish", "record", "done",
-             "refresh", "reset", "apply", "run", "import-report", "result.evaluate", "result.select"}
+             "refresh", "reset", "apply", "run", "import-report", "result.evaluate", "result.select",
+             "git.commit"}
 
 
 class FailingStream(io.StringIO):
@@ -117,6 +118,8 @@ class Envelopes(RecordingFixture):
             "stage": ("stage", "--message", "staged note"),
             "policy.refresh": ("policy", "refresh", *here, "--reason", "same", "--dry-run"),
             "begin": ("begin", *here, "--profile", "commit", "--no-select", "--request-id", "b2"),
+            "git.commit": ("git", "commit", *here, "--request-id", "wrapped", "--",
+                           "--quiet", "-m", "enveloped"),
         }
         self.assertEqual(set(invocations), set(COMMAND_IDS))
         self.assertEqual({i.split(".")[0] for i in COMMAND_IDS}, set(COMMANDS))
@@ -141,6 +144,10 @@ class Envelopes(RecordingFixture):
             if name == "import-report":
                 argv = ("import-report", *here, "--ticket", start, "--file", str(report),
                         "--request-id", "import-negative")
+            if name == "git.commit":  # Last: it closes the case. Clear every gate first.
+                for gate in ("test/unit", "test/integration", "review/diff"):
+                    self.envelope("done", *here, "--gate", gate, "--message", "ok",
+                                  "--request-id", "clear-" + gate)
             if name == "apply":
                 request = self.base / "request.json"
                 request.write_text(json.dumps(resolved))

@@ -814,6 +814,25 @@ advisory comes from recorded facts only. Execution capture requires Linux, so a
 macOS run of these modules is not a pass. Record the Linux environment used.
 See [maximum-weight policies](weight-limits.md#overruns-in-command-responses-task-2203).
 
+## Wrapped commit checks (12.02)
+
+Run `test_git_commit_wrapper.py`. Each wrapper invocation is a real process
+around the actual Git, with real hooks, editors and a failing signing program.
+The tests cover:
+
+- success and exact replay;
+- cancellation (an emptied message and an interrupt), signing failure, editor
+  failure and hook rejection;
+- nested hook callbacks re-entering the ledger;
+- crash-after-commit, by killing the wrapper from `post-commit`;
+- a ledger failure after Git success, recovered by an exact retry without a
+  second commit.
+
+Affected `test_action_*.py`, `test_cli_*.py` (including completion metadata),
+`test_candidate_invocation.py`, bootstrap and architecture checks also apply.
+Record the Git version used. These focused rows do not close G12.1 or later
+commit members. See the [wrapped commit contract](commit-wrapper.md).
+
 ## Effective commit invocation checks (12.01)
 
 Run `test_candidate_invocation.py` and `test_action_invocation.py` via unittest

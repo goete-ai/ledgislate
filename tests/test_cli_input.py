@@ -221,7 +221,7 @@ class Completion(unittest.TestCase):
         self.assertEqual({k: v for k, v in SUBCOMMANDS.items()},
                          {"attempt": ("start", "finish", "show"), "result": ("evaluate", "select"),
                           "rules": ("test",),
-                          "request": ("resolve",), "policy": ("refresh",),
+                          "request": ("resolve",), "policy": ("refresh",), "git": ("commit",),
                           "action": ("prepare", "verify", "cancel", "observe",
                                      "finalize", "diagnose", "reconcile", "uses")})
 

@@ -87,3 +87,11 @@ action preparation/preflight preserve the selected invocation; use the returned
 qualification ID to continue an alternate-index case without selecting the
 default-index case. This captures and verifies inputs through the shared ledger,
 not an automatic replacement for the user's `git commit` command.
+
+## Wrapping the commit itself (12.02)
+
+`ledgislate git commit --repository ABS --request-id ID -- ARGS` prepares the
+action for exactly `ARGS` and runs the real Git once. It then verifies and
+finalizes the produced commit, or records a verified abort. After a crash,
+repeat the same request ID: Git is not run again. See the
+[wrapped commit](commit-wrapper.md).

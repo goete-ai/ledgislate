@@ -59,12 +59,14 @@ ledger commands (state root: --state-root or LEDGISLATE_STATE_ROOT):
   request resolve  turn a selector into an exact request without applying it
   stage         capture and pin evidence now for later requests
   policy refresh  preview (--dry-run) or apply a catalogue revision to an open case
+  git commit    prepare, run 'git commit ARGS' once, then observe and finalize it
   completion    print a bash, zsh or fish completion script (reads no state)
 
 Commit capture: begin/refresh accept --commit-args '["--all","-m","message"]'.
 Arguments are exact argv after git commit, relative to --repository; --index
 names an explicit alternate index. Omitted argv on refresh/action preparation
-preserves a captured invocation. No Git commit wrapper is implied.
+preserves a captured invocation. 'git commit [case options] -- ARGS' runs the
+real Git once per request ID; its output goes to stderr, the receipt to stdout.
 
 Text from standard input: '--message -', 'rules test --cases -' or
 'apply --request -' (one '-' per command; never a terminal). '--edit' opens
@@ -114,9 +116,9 @@ _FAILURE_CODES = frozenset({"storage_failure", "integrity_failure", "internal_er
 _NEGATIVE = {"check": "not_ready", "rules.test": "mismatch",
              "action.verify": "invalid", "run": "not_qualified",
              "import-report": "not_qualified", "result.evaluate": "not_qualified",
-             "result.select": "not_ready"}
+             "result.select": "not_ready", "git.commit": "not_finalized"}
 _SUBCOMMANDS = {"attempt": ("start", "finish", "show"), "result": ("evaluate", "select"), "rules": ("test",), "request": ("resolve",),
-                "policy": ("refresh",),
+                "policy": ("refresh",), "git": ("commit",),
                 "action": ("prepare", "verify", "cancel", "observe", "finalize",
                            "diagnose", "reconcile", "uses")}
 

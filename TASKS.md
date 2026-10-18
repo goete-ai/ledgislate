@@ -1605,7 +1605,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-12-02"></a>
 
-- [ ] **12.02 — Wrap Git commit with durable prepare and observation**
+- [x] **12.02 — Wrap Git commit with durable prepare and observation**
 
 <!-- task: {"requires": ["12.01"], "after": [], "priority": 130, "unit": null} -->
 

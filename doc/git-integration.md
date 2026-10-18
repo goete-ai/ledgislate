@@ -2,8 +2,10 @@
 
 This document describes integration contracts, including future members.
 Task 12.01 implements [effective commit invocation capture](commit-invocations.md)
-through explicit CLI arguments and the shared publication boundary; later wrapper,
-amendment and final-metadata capabilities are not implied. Git behavior summaries are grounded
+through explicit CLI arguments and the shared publication boundary. Task 12.02
+adds the [wrapped commit](commit-wrapper.md): one real `git commit` per request,
+prepared, observed and finalized through the action operations with no lock held
+around Git. Amendment and final-metadata capabilities are not implied. Git behavior summaries are grounded
 in the official references listed in [sources](sources.md); capability support must
 still be tested against the actual executable used by each release.
 

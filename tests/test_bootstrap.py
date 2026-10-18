@@ -26,7 +26,7 @@ LEDGER_COMMANDS = ["init", "begin", "select", "cases", "run", "import-report", "
                    "commit-modes", "attempt", "record", "done", "check",
                    "refresh", "reset", "impact", "rules", "status", "history",
                    "evidence", "action", "completion", "apply", "request",
-                   "stage", "policy"]
+                   "stage", "policy", "git"]
 ENTRY_CAPABILITIES = CAPABILITIES + LEDGER_COMMANDS
 ENVELOPE = {"schema", "command", "ok", "outcome", "result", "error", "publication"}
 
@@ -158,7 +158,7 @@ class Bootstrap(unittest.TestCase):
 
     def test_unsupported_commands_do_not_report_success(self):
         for kind, entry in self.entry_points():
-            for command in ("unknown", "diagnose", "maintenance", "run-unknown", "git"):
+            for command in ("unknown", "diagnose", "maintenance", "run-unknown", "merge"):
                 cases = ([command], [command, "--help"], ["--help", command],
                          [command, "--version"], ["--version", command])
                 for argv in cases:

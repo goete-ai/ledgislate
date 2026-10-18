@@ -158,7 +158,9 @@ produced object's tree and parents against the prepared candidate. A hook-edited
 object is observed-unqualified; finalization refuses and does not consume the
 case's clearance. Renew qualification and prepare an appropriate action rather
 than relabeling the mismatched object. Final message/author/signature-sensitive
-qualification and automatic wrapper/hook handoff remain later members.
+qualification remains a later member. The [wrapped commit](commit-wrapper.md)
+(12.02) runs Git for exactly the captured invocation and hands its action
+identity to hooks.
 
 ## Verification
 

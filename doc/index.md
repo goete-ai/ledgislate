@@ -38,6 +38,7 @@ Start with pitch, vision, glossary and architecture. Read reset, invalidation an
 - [Policies with a maximum gate weight](weight-limits.md)
 - [Authored and machine file formats](format.md)
 - [Git integration contracts](git-integration.md)
+- [Wrapped Git commit](commit-wrapper.md)
 - [Glossary](glossary.md)
 - [Optional Git hooks](hooks.md)
 - [Identities, digests and transaction envelopes](identities-and-records.md)

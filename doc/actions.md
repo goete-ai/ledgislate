@@ -274,3 +274,15 @@ argv, directory and index. Preparation recaptures the same selection; preflight
 remains read-only. A real hook changing the produced tree yields an
 observed-unqualified receipt, not successful clearance consumption. This member
 does not add a wrapper or claim final commit metadata/amend qualification.
+
+## Wrapped commit (12.02)
+
+`ledgislate git commit -- ARGS` composes `action prepare` (with explicit
+`--commit-args`), one real Git run with no lock held, then `action observe` and
+`action finalize`. Durable `launch` and `exit` records under the wrapper's
+request ID mean Git runs at most once per request. A Git failure with the ref
+unchanged records `aborted` and cancels the preparation. Git success followed
+by a ledger failure is reported as `pending`, and the exact retry settles it.
+The receipt keeps `external_outcome` and `ledger_outcome` separate. `action
+prepare` and `action verify` accept `--commit-args` to bind an explicit
+invocation. See the [wrapped commit contract](commit-wrapper.md).

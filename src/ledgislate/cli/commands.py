@@ -153,6 +153,9 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         return run_request(command, argv, ledger)
     if command == "policy":
         return run_policy(argv, ledger)
+    if command == "git":
+        from .git import run_git
+        return run_git(argv, ledger)
     parser = _parser(command)
     if command == "init":
         parser.add_argument("--state-root")
@@ -921,9 +924,11 @@ def _capture_current(args, ledger, root, case, request: str, *, retain=True):
     if args.repository is None:
         raise InvalidRequest("a repository case is observed with --repository")
     if kind == "git.commit":
+        # Explicit argv binds exactly the invocation about to run (the 12.02
+        # wrapper); omission preserves the recorded invocation, as before.
         return commit_capture.capture(ledger, root, candidate_id, args.repository,
-            index=args.index, previous=case.candidates[-1] if case.candidates else None,
-            retain=retain)
+            index=args.index, document=getattr(args, "commit_args", None),
+            previous=case.candidates[-1] if case.candidates else None, retain=retain)
     return ledger.capture(root, kind, candidate_id, args.repository, index=args.index)
 
 
@@ -947,6 +952,7 @@ def run_preparation(sub: str, argv: list[str], ledger) -> tuple[dict, int]:
     if sub in ("prepare", "verify"):
         parser.add_argument("--path")
         parser.add_argument("--include", action="append", default=[])
+        parser.add_argument("--commit-args")
     if sub == "prepare":
         parser.add_argument("--kind")
         parser.add_argument("--ttl", type=int, default=DEFAULT_TTL)
@@ -1324,7 +1330,7 @@ def run_request(command: str, argv: list[str], ledger) -> tuple[dict, int]:
 from ledgislate.domain.policy import Narrowing, ScopeDecision  # noqa: E402
 from ledgislate.services.policy import preview_refresh, propose_refresh  # noqa: E402
 
-COMMANDS = COMMANDS + ("policy",)
+COMMANDS = COMMANDS + ("policy", "git")
 
 
 def _change_json(change) -> dict:

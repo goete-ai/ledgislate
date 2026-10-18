@@ -397,6 +397,11 @@
       "task": "22.03",
       "reason": "Begin implementation",
       "at_commit": "244489727151197643fa1bdffb61769335791116"
+    },
+    {
+      "task": "12.02",
+      "reason": "Begin implementation",
+      "at_commit": "c2752473b6d9845f9d328779e77757ca3e2f7f8d"
     }
   ],
   "removed": {},
@@ -1107,6 +1112,14 @@
         "recorded_at": "2026-10-17T23:55:52+00:00",
         "head": "244489727151197643fa1bdffb61769335791116"
       }
+    ],
+    "12.02": [
+      {
+        "cycle": "22c4bd4e632b4f6087bdc28be6976fea",
+        "digest": "e89e9cae3e7fe0c73307455921cde7d76c725bc050c37f347e2f79a194a68164",
+        "recorded_at": "2026-10-18T00:26:36+00:00",
+        "head": "c2752473b6d9845f9d328779e77757ca3e2f7f8d"
+      }
     ]
   },
   "pending_completion": null,
@@ -1481,6 +1494,30 @@
       "request_id": null,
       "recorded_at": "2026-10-17T23:54:39+00:00",
       "head": "244489727151197643fa1bdffb61769335791116",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "ead1e77eb2404036893307b4be938448",
+      "task": "12.02",
+      "message": "12.02 implementation and verification (working tree on HEAD c275247).\n\nImplemented `ledgislate git commit [case options] [--action] [--request-id] [--ttl] -- ARGS` (src/ledgislate/cli/git.py). It composes the existing operations:\n1. `action prepare` with new explicit `--commit-args`, binding exactly ARGS;\n2. a durable `launch` record before Git starts;\n3. the real Git (the capture's executable), with no ledger lock held;\n4. a durable `exit` record;\n5. `action observe` and `action finalize`, or a verified abort (ref unchanged + Git failure: action `aborted`, preparation cancelled, pins released, case open);\n6. a final `complete` receipt that replays exactly.\n\nBehavior:\n- Retries never rerun Git once `launch` exists. Git success followed by a ledger failure returns `pending` with `ledger_error`, and the exact retry settles it.\n- Git stdin/stderr are inherited and Git stdout goes to stderr; stdout carries only the receipt, with separate `external_outcome` and `ledger_outcome`.\n- Hook handoff variables: LEDGISLATE_STATE_ROOT, _QUALIFICATION, _ACTION, _REQUEST_ID, _REPOSITORY and _WRAPPER_PID. A nested wrapper is refused via LEDGISLATE_GIT_WRAPPER.\n- `action verify` also accepts `--commit-args`.\n- Completion metadata, help, the `not_finalized` outcome, and the bootstrap/envelope test inventories are updated.\n- Docs: new doc/commit-wrapper.md; updates to cli, actions, git-integration, commit-invocations, workflows, hooks, testing, index, README. MANIFEST and R22 crosswalk updated.\n\nNew tests/test_git_commit_wrapper.py: 13 tests, each running the wrapper as a real process around real Git. Rows:\n- success and exact replay;\n- handoff variables;\n- human mode;\n- hook rejection followed by a new request;\n- editor failure (GIT_EDITOR=false);\n- cancellation: an emptied message, and SIGINT to the wrapper while the editor runs;\n- signing failure (commit.gpgSign plus gpg.program=false);\n- refusals before launch: not ready, --amend, nested wrapper;\n- nested hook callbacks: pre-commit status read and a refused nested wrapper; post-commit observe+finalize converging with the wrapper;\n- crash-after-commit (post-commit `kill -9` of the wrapper; exact retry finalizes, still 2 commits);\n- crash before exit with no commit (pending, never reruns);\n- ledger write failure after Git success (transactions dir made read-only by post-commit; storage.recovery.recover; exact retry finalizes, no second commit).\n\nResults:\n- macos-host-a (git 2.50.1 (Apple Git-155), Python 3.14):\n  - test_git_commit_wrapper: 13 OK.\n  - test_cli_input: 15 OK.\n  - test_bootstrap and the test_action_*/test_reset_actions/test_domain_actions set: 70 OK.\n  - test_action_invocation, test_action_observation, test_action_preparation and test_cli_* earlier run: only failures were the bootstrap/envelope inventory expectations, which are now fixed.\n  - test_cli_envelopes::every_public: the git.commit row passes; run/result rows fail on macOS by design (Linux-only capture).\n  - check_architecture ok; git diff --check clean.\n- Linux, linux-vm-a (Ubuntu aarch64, Python 3.12.3, git 2.43.0), scratch copy:\n  - Full discover before the inventory test fixes: every failure matches the known 22.03 baseline, plus the bootstrap capability/unsupported and envelope inventory tests, since updated.\n  - Rerun of test_bootstrap, test_cli_envelopes, test_cli_input, test_git_commit_wrapper and test_action_invocation on the final tree: 61 tests, 1 failure, the known baseline bootstrap import probe.\n",
+      "digest": "085e09066860d1f7f94684a61a2796e9faf60ab07d20492405d321ef618ba456",
+      "request_id": null,
+      "recorded_at": "2026-10-18T00:25:07+00:00",
+      "head": "c2752473b6d9845f9d328779e77757ca3e2f7f8d",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "994f174516ac4a149a8ec4f70b4b1cff",
+      "task": "12.02",
+      "message": "Correction to note ead1e77e: the macOS runs used git version 2.54.0 (/opt/homebrew/bin/git) and Python 3.14.5, not \"git 2.50.1 (Apple Git-155)\".\n",
+      "digest": "5a532027ab4d063457b8f77192e15de5003564e750b97cb72546ba9366c67de6",
+      "request_id": null,
+      "recorded_at": "2026-10-18T00:25:14+00:00",
+      "head": "c2752473b6d9845f9d328779e77757ca3e2f7f8d",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false
