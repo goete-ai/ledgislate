@@ -88,13 +88,17 @@ def _content(path, digest: ObjectID, subject: str, name: str, ops: FileOps,
     return data
 
 
-def _chain(root: StateRoot, head: RootPointer, ops: FileOps, problems: list[Problem]
-           ) -> tuple[tuple[RootPointer, ...], tuple[Envelope, ...]]:
-    """Walk the published history newest first, verifying each binding."""
+def _chain(root: StateRoot, head: RootPointer, ops: FileOps, problems: list[Problem],
+           limit: int | None = None) -> tuple[tuple[RootPointer, ...], tuple[Envelope, ...]]:
+    """Walk the published history newest first, verifying each binding.
+
+    `limit` stops after that many transactions (18.02): reading the current
+    generation needs only its head, so ordinary reads do not grow with history.
+    """
     receipts, envelopes = [], []
     pointer: RootPointer | None = head
     following: Envelope | None = None
-    while pointer is not None:
+    while pointer is not None and (limit is None or len(envelopes) < limit):
         name = _transaction_name(pointer.sequence, pointer.operation)
         data = _content(root.path / "transactions" / name, pointer.transaction, "transaction",
                         name, ops, problems)
@@ -189,9 +193,7 @@ def snapshot(root: StateRoot, *, history: bool = True, verify_objects: bool = Tr
         digest = parse_digest(text)
         policies.append((digest, _content(root.path / "policy" / f"{digest.hex}.json", digest,
                                           "policy", text, ops, problems)))
-    receipts, envelopes = _chain(root, pointer, ops, problems)
-    if not history:
-        receipts, envelopes = receipts[:1], envelopes[:1]
+    receipts, envelopes = _chain(root, pointer, ops, problems, None if history else 1)
     if verify_objects:
         seen, deleted = set(), _deleted_by_policy(root)
         for envelope in envelopes:

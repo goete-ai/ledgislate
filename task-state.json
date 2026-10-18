@@ -577,6 +577,11 @@
       "task": "18.01",
       "reason": "Begin implementation",
       "at_commit": "a721451bbd499210306e0a225ad8a9c3a6834260"
+    },
+    {
+      "task": "18.02",
+      "reason": "Begin implementation",
+      "at_commit": "703b5b06ab7552355e0acd4fd87761b6407de240"
     }
   ],
   "removed": {},
@@ -1574,6 +1579,14 @@
         "digest": "e0786378ac2079fd009b613c75ca0c0609e94cfa812c44e74be3b7712321f2d4",
         "recorded_at": "2026-10-18T13:48:11+00:00",
         "head": "a721451bbd499210306e0a225ad8a9c3a6834260"
+      }
+    ],
+    "18.02": [
+      {
+        "cycle": "5629977f6ae94014ae9cc756e03072b3",
+        "digest": "bd49e7e109e5643c26acd34789e7ad4c8c800973a0a0bd89a2d781354f96e57e",
+        "recorded_at": "2026-10-18T14:27:46+00:00",
+        "head": "703b5b06ab7552355e0acd4fd87761b6407de240"
       }
     ]
   },
@@ -2633,6 +2646,30 @@
       "request_id": null,
       "recorded_at": "2026-10-18T13:47:15+00:00",
       "head": "a721451bbd499210306e0a225ad8a9c3a6834260",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "b979854da4a34b7791ef41d804c07f3a",
+      "task": "18.02",
+      "message": "18.02 progress: storage, projection and query work measured and optimized against semantic oracles.\n\nMeasurement: tools/measure_storage.py (new, in MANIFEST) builds real state roots and runs ordinary commands in-process with a cold projection cache, as a fresh CLI process would. It counts file opens by state-root directory, bytes read, writes and listed entries, with peak traced memory, wall time and environment (Python, platform, Git, CPUs).\n\nBefore, on macos-host-a, Python 3.14.5, git 2.54.0:\n- every ordinary command, even `cases`, walked and verified the whole transaction chain;\n- at 1 case and 200 results: check/status opened 202 transactions, 202 manifests, 603 capture records and 402 objects (~1.0 s); done opened 404 transactions and 405 manifests (1.25 s); cases opened 202 and 202 (368 ms);\n- at 120 cases, done read 242 projections (1.7 s).\n\nChanges:\n1. snapshots._chain takes a limit. snapshot(history=False) reads only the head transaction, and recovery._published (replays) walks back only to the candidate's sequence.\n2. cases.load_cases_snapshot reads only the root pointer, its manifest and the named projections, through a process-local decode cache keyed by projection digest. The cache is revalidated on every use by (device, inode, size, mtime_ns, mode), so a changed file is re-read and verified. History and policy verification belong to `verify`.\n3. readiness.clearing_captures: check, status, history and the pre/post-commit hook readiness inspect only the evidence of selected results and the results they consume.\n4. The evidence view inspects only the displayed page, or every matching row when --availability must count exactly.\n5. transact skips encoding cases that are the same object with the same selections; only changed projections are written.\n\nAfter:\n- at 1 case and 200 results: check 0/1/6/4 opens (176 ms), status 231 ms, evidence page 156/104 (298 ms), cases 92 ms, done 2/5/7/5 (480 ms), all independent of history length;\n- at 120 cases: done reads 122 projections (698 ms).\n- Remaining measured cost, documented: each command still reads every case projection (~8.7 KB each), because --repository resolution and `cases` need the selections inside them. The transaction directory is listed (not read) for idempotency lookups.\n\nOracles: an in-process sweep over the state roots of about 50 suites compared assess() with clearing captures against all captures for 296 cases, with 0 differences. Tests keep the oracle comparisons.\n\nTests: tests/test_storage_performance.py, 8 tests, with deterministic counts and no time thresholds:\n- history independence of transaction, manifest, projection, capture and object opens for six commands;\n- snapshot and replay bounds (these fail on the old code with 31/31 opens);\n- one projection written per publication among 9 cases;\n- clearing-capture readiness equal to full readiness, after deleting superseded and then clearing evidence;\n- evidence pages and --availability counts equal to a full model;\n- cache revalidation after a file change;\n- a 120-level, 2,500-file directory captured completely;\n- the 64 MiB stdin budget refusing typed with unchanged state, then a successful retry.\n\nRegressions fixed:\n- test_scripting_equivalence's interleaving test patched cases.snapshot as its seam, which case loading no longer uses. Its seam moved to cases._manifest, so the competing reset now publishes between the root/manifest read and the projection reads. The test passes, proving the book stays paired with its own generation.\n\nVerification:\n- macOS: performance and storage/CLI/hook/batch suites, 104 OK; test_scripting_equivalence 6 OK.\n- Linux VM full suite (1943 tests): the 8 known baselines, plus the intermittent aba_change, plus test_scripting_equivalence (fixed as above). After the fix, the equivalence and performance suites passed on Linux (14 OK).\n- check_architecture, validate_bundle and git diff --check pass.\n\nDocs: performance.md \"Measured work (18.02)\" (before/after table with environment, changes, remaining cost, explicit budgets), testing.md, R33 crosswalk.\n",
+      "digest": "d96f5801896eb2f359db51441bac24fb03f2a892d2f436b549eaa7c1d3a82770",
+      "request_id": null,
+      "recorded_at": "2026-10-18T14:24:09+00:00",
+      "head": "703b5b06ab7552355e0acd4fd87761b6407de240",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "cc29f2a827a94d1bbf6551d039bdded3",
+      "task": "18.02",
+      "message": "18.02 follow-up: many gates and dependencies measured and held to a simple model.\n\nGap found in review: the scope says to measure many cases/gates/results, and the acceptance requires that no maximum number of checks or dependencies silently changes readiness. Cases, results and evidence inventories were covered; many gates and deep or wide dependency graphs were not.\n\nAdded ManyGates.test_every_gate_counts_and_failures_follow_a_simple_model to tests/test_storage_performance.py. Through the public CLI it uses a generated 302-gate catalogue (a 150-gate requires chain plus a 150-wide diamond between a root and a sink):\n- all 302 passes are recorded in one `apply` batch;\n- `check` reports all 302 gates and is ready;\n- recording failures at the chain tail, the chain head and the diamond root makes the not-ready set equal an iterative transitive-closure model each time (1, then 150, then all 302 gates), and all 302 rows are still reported.\n\nObserved on macOS arm64 (Python 3.14.5): check over 302 gates took 0.22 s; one apply of 302 records with message evidence took 10.4 s, dominated by durable per-capture writes.\n\nVerification:\n- macOS: ManyGates 1 OK.\n- Linux VM: test_storage_performance 9 OK.\n- git diff --check clean.\n- Docs: performance.md and testing.md updated.\n",
+      "digest": "acdc675679e88e0b54c02ff311df49d4129ae141f753150b69f8c9f85a8f9d2e",
+      "request_id": null,
+      "recorded_at": "2026-10-18T14:26:58+00:00",
+      "head": "703b5b06ab7552355e0acd4fd87761b6407de240",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

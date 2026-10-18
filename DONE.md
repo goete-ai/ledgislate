@@ -7151,3 +7151,57 @@ Limitations:
 - The positive-controlled sentinel audit is 18.04.
 <!-- /task-completion: 18.01 cycle=05477437063d444d98ca6b1314332dcd e0786378ac2079fd009b613c75ca0c0609e94cfa812c44e74be3b7712321f2d4 -->
 
+<a id="todo-18-02"></a>
+## 18.02 — Measure and optimize storage, projection and query work
+
+### Completion recorded 2026-10-18T14:27:46+00:00
+
+Canonical task: [18.02](TASKS.md#todo-18-02). Recorded at HEAD `703b5b06ab7552355e0acd4fd87761b6407de240`.
+
+<!-- task-completion: 18.02 cycle=5629977f6ae94014ae9cc756e03072b3 bd49e7e109e5643c26acd34789e7ad4c8c800973a0a0bd89a2d781354f96e57e -->
+18.02 — Measure and optimize storage, projection and query work: completed.
+
+Measurement: tools/measure_storage.py (new) builds real state roots and runs ordinary commands with a cold projection cache, as a fresh process would. It reports file opens by state-root directory, bytes read, writes, listed entries, peak traced memory, time and environment (Python, platform, Git, CPUs).
+
+Environment: macos-host-a, Python 3.14.5, git 2.54.0. Before and after, opens are transactions/manifests/captures/objects:
+- 1 case, 200 results:
+  - check: 202/202/603/402 in 1026 ms → 0/1/6/4 in 176 ms;
+  - status: 984 → 231 ms;
+  - evidence page: 969 → 298 ms (page-bounded);
+  - cases: 202/202 in 368 ms → 0/1 in 92 ms;
+  - done: 404/405 in 1247 ms → 2/5 in 480 ms.
+- 120 cases: done read 242 → 122 projections (1699 → 698 ms).
+- 302 gates (a 150-deep requires chain plus a 150-wide diamond): check 0.22 s; one apply of 302 records 10.4 s (durable captures).
+
+Changes:
+- snapshot(history=False) and case loading read only the root pointer, manifest, head and named projections; replays walk back only to their own transaction; history and policy checks belong to `verify`.
+- readiness.clearing_captures: check, status, history and commit hooks inspect only the evidence of selected results and what they consume.
+- The evidence view inspects only the shown page, or all matching rows for --availability.
+- A process-local projection decode cache keyed by digest, revalidated by file identity, size, mtime and mode on every use.
+- Unchanged cases are not re-encoded or rewritten.
+- No limits added: directory capture, gate populations and graph walks remain uncapped. The explicit budgets (64 MiB stdin, 1 GiB capture, 8 MiB report, 100,000 archive members) refuse typed work with no publication.
+
+Oracles: a sweep over the state roots of about 50 suites found readiness from clearing captures identical to readiness over all captures for 296 cases.
+
+Verification:
+- tests/test_storage_performance.py, 9 tests, with deterministic work counts and no time thresholds:
+  - history independence of transaction, manifest, projection, capture and object opens for check, status, history, evidence, cases and done;
+  - snapshot and replay bounds (failing on the old code with 31/31);
+  - one projection written per publication;
+  - clearing readiness equal to full readiness after deleting superseded and clearing evidence;
+  - evidence pages and --availability counts equal to a full model;
+  - cache revalidation;
+  - a 120-level, 2,500-file directory captured completely;
+  - the 302-gate catalogue fully reported, with failures equal to a transitive-closure model;
+  - the stdin budget refusing typed with unchanged state, then a successful retry.
+- macOS: the performance suite plus storage/CLI/hook/batch suites (104 OK); test_scripting_equivalence 6 OK.
+- Linux VM (Ubuntu aarch64, Python 3.12.3), full suite of 1943 tests: the 8 known baselines plus the intermittent aba_change, plus test_scripting_equivalence, whose interleaving seam patched cases.snapshot. The seam moved to cases._manifest (a tighter interleaving), and it now proves the book stays paired with its generation. The equivalence and performance suites then passed on Linux (14 OK); after the many-gate addition the performance suite passed on Linux (9 OK).
+- check_architecture, validate_bundle and git diff --check pass.
+
+Docs: performance.md "Measured work (18.02)", testing.md, R33 crosswalk, MANIFEST.in (the tool).
+
+Limitations:
+- Each command still reads every case projection (~8.7 KB each), because --repository resolution and `cases` need their selections. This is measured and documented; a selection index could remove it.
+- Timings are observations from one machine; the work counts are the comparable measure.
+<!-- /task-completion: 18.02 cycle=5629977f6ae94014ae9cc756e03072b3 bd49e7e109e5643c26acd34789e7ad4c8c800973a0a0bd89a2d781354f96e57e -->
+

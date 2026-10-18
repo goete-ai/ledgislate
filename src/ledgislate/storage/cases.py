@@ -89,14 +89,62 @@ def load_cases_snapshot(root: StateRoot) -> tuple[CaseBook, str | None]:
     A second root read could name a concurrent writer's newer generation while
     these projections still describe the previous one. Return the identity of
     the view used to decode the cases instead of a separately observed head.
+    Only the root pointer, its manifest and the projections it names are read
+    (18.02): history and policies are verified by `verify`, not by every read.
     """
-    view = snapshot(root, history=False, verify_objects=False)
-    if view.problems:
-        raise IntegrityFailure(f"cannot read cases: {view.problems[0].kind} "
-                               f"{view.problems[0].subject} {view.problems[0].name}")
-    book = _decode_cases((projection.qualification, projection.value())
-                        for projection in view.projections)
-    return book, str(view.pointer.generation) if view.pointer is not None else None
+    from .publication import read_root
+    pointer = read_root(root)
+    if pointer is None:
+        return CaseBook(), None
+    try:
+        manifest = _manifest(root, pointer, _OS)
+    except (IntegrityFailure, InvalidRequest) as error:
+        raise IntegrityFailure(f"cannot read cases: corrupt manifest {pointer.generation}: "
+                               f"{error.message}") from None
+    return _book(root, manifest), str(pointer.generation)
+
+
+# Decoded projections by digest, revalidated by file identity on every use (18.02).
+# Projections are content-addressed and immutable; a file changed or replaced since
+# it was decoded no longer matches and is read and verified again.
+_DECODED: dict[str, tuple[tuple, Case, tuple[str, ...]]] = {}
+_DECODED_LIMIT = 4096
+
+
+def _book(root: StateRoot, manifest: dict) -> CaseBook:
+    cases, selected = [], []
+    for name, text in sorted(manifest["projections"].items()):
+        case, contexts = _projection(root, name, text)
+        cases.append(case)
+        selected += [(context, case.id) for context in contexts]
+    return CaseBook(tuple(cases), tuple(selected))
+
+
+def _projection(root: StateRoot, name: str, text: str) -> tuple[Case, tuple[str, ...]]:
+    import os
+    digest = parse_digest(text)
+    path = root.path / "projections" / f"{digest.hex}.json"
+    try:
+        info = os.lstat(path)
+    except FileNotFoundError:
+        raise IntegrityFailure(f"cannot read cases: missing projection {name}") from None
+    signature = (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_mode)
+    cached = _DECODED.get(text)
+    if cached is not None and cached[0] == signature and str(cached[1].id) == name:
+        return cached[1], cached[2]
+    try:
+        data = read_regular(path)
+        verify_bytes(digest, data)
+        value = parse_canonical(data)
+    except (IntegrityFailure, InvalidRequest) as error:
+        raise IntegrityFailure(f"cannot read cases: corrupt projection {name}: "
+                               f"{error.message}") from None
+    book = _decode_cases(((name, value),))
+    case, contexts = book.cases[0], tuple(context for context, _ in book.selected)
+    if len(_DECODED) >= _DECODED_LIMIT:
+        _DECODED.clear()
+    _DECODED[text] = (signature, case, contexts)
+    return case, contexts
 
 
 def _decode_cases(projections) -> CaseBook:
@@ -132,14 +180,7 @@ def _decode_cases(projections) -> CaseBook:
 
 def _load_cases_at(root: StateRoot, pointer: RootPointer) -> CaseBook:
     """Read immutable case projections from an already verified request receipt."""
-    manifest = _manifest(root, pointer, _OS)
-    projections = []
-    for name, text in sorted(manifest["projections"].items()):
-        digest = parse_digest(text)
-        data = read_regular(root.path / "projections" / f"{digest.hex}.json")
-        verify_bytes(digest, data)
-        projections.append((name, parse_canonical(data)))
-    return _decode_cases(projections)
+    return _book(root, _manifest(root, pointer, _OS))
 
 
 def lookup_request(root: StateRoot, operation: TypedID, request: bytes
@@ -267,14 +308,25 @@ def transact(root: StateRoot, operation: TypedID, request: bytes,
             raise InvalidRequest("a case change returns a CaseBook")
         _refuse_imported_changes(root, before, after)
         result["book"] = after
-        old = {c.id: _encode_case(c, tuple(ctx for ctx, cid in before.selected if cid == c.id))
-               for c in before.cases}
         prior_cases = {case.id: case for case in before.cases}
+        old_selected, new_selected = {}, {}
+        for ctx, cid in before.selected:
+            old_selected.setdefault(cid, []).append(ctx)
+        for ctx, cid in after.selected:
+            new_selected.setdefault(cid, []).append(ctx)
         changed = []
         references = {}
         for case in after.cases:
-            data = _encode_case(case, tuple(ctx for ctx, cid in after.selected if cid == case.id))
-            if old.get(case.id) != data:
+            prior = prior_cases.get(case.id)
+            selection = tuple(new_selected.get(case.id, ()))
+            # The same unchanged object with the same selections encodes to the
+            # same bytes; skip encoding it (18.02: no per-case rewrite work).
+            if prior is case and selection == tuple(old_selected.get(case.id, ())):
+                continue
+            data = _encode_case(case, selection)
+            old = None if prior is None else _encode_case(
+                prior, tuple(old_selected.get(case.id, ())))
+            if old != data:
                 changed.append((str(case.id), data))
                 references[str(case.id)] = _execution_references(case, prior_cases.get(case.id))
         # An import may declare payloads its archive left out (17.03); those are

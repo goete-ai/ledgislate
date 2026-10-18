@@ -403,20 +403,21 @@ class SemanticEquivalence(unittest.TestCase):
         qualification = api.Ledger.open(str(fixture.state)).qualification(fixture.case)
         old = qualification.snapshot()
         request = fixture.request("snapshot-interleaving", reset(fixture.case, "unit"))
-        original_snapshot = case_storage.snapshot
+        original_manifest = case_storage._manifest
         armed = True
 
         def capture_then_publish(*arguments, **options):
             nonlocal armed
-            captured = original_snapshot(*arguments, **options)
+            captured = original_manifest(*arguments, **options)
             if armed:
                 armed = False
-                # The read already has a real immutable generation. Publish a
-                # competing reset before it returns, using every normal check.
+                # The read already holds one generation's root pointer and manifest
+                # (18.02: cases are read from exactly these). Publish a competing
+                # reset before its projections are read, using every normal check.
                 dispatch("service", fixture.state, request)
             return captured
 
-        with mock.patch.object(case_storage, "snapshot", capture_then_publish):
+        with mock.patch.object(case_storage, "_manifest", capture_then_publish):
             overlapping = qualification.snapshot()
         self.assertFalse(armed, "the read did not cross the intended storage seam")
         self.assertEqual(overlapping, old)

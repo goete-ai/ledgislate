@@ -418,7 +418,7 @@ def _run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
 # --- 08.02: attempts, recording, checks and refresh --------------------------
 
 from ledgislate.domain.provenance import Origin, origin_from_request  # noqa: E402
-from ledgislate.domain.readiness import assess  # noqa: E402
+from ledgislate.domain.readiness import assess, clearing_captures  # noqa: E402
 from ledgislate.domain.results import record_result  # noqa: E402
 from ledgislate.domain.tickets import issue_ticket  # noqa: E402
 from ledgislate.services.invalidation import refresh_with_policy  # noqa: E402
@@ -583,9 +583,9 @@ def run_recording(command: str, argv: list[str], ledger) -> tuple[dict, int]:
 
     if command == "check":
         case = book.get(case_id)
-        captures = tuple(sorted({e.capture for row in case.evidence for e in row.evidence}))
+        # Only clearing evidence can change readiness (18.02; equal to all captures).
         result = assess(book, case_id, now=ledger.now(),
-                        evidence=ledger.evidence_status(root, captures))
+                        evidence=ledger.evidence_status(root, clearing_captures(case)))
         return {"qualification": str(case_id), "ready": result.ready,
                 "missing_runtime": list(result.missing_runtime),
                 "gates": [{"gate": g.gate, "required": g.required, "outcome": g.outcome,
@@ -879,9 +879,9 @@ def _window(rows: list, args) -> tuple[list, dict]:
 
 
 def _assessment(ledger, root, book, case_id):
+    """Readiness from the clearing evidence only (18.02; equal to inspecting every capture)."""
     case = book.get(case_id)
-    captures = tuple(sorted({e.capture for row in case.evidence for e in row.evidence}))
-    details = ledger.inspect_evidence(root, captures)
+    details = ledger.inspect_evidence(root, clearing_captures(case))
     statuses = {capture: row["availability"] for capture, row in details.items()}
     return assess(book, case_id, now=ledger.now(), evidence=statuses), details
 
@@ -1043,19 +1043,29 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     for row in case.evidence:
         gate = results[row.result_id].gate_id if row.result_id in results else None
         for item in row.evidence:
-            detail = details.get(item.capture, {"availability": "missing", "detail": "",
-                                                "ownership": "unknown", "withdrawal": None,
-                                                "derived_from": None})
             rows.append({"capture": item.capture, "kind": item.kind, "result": row.result_id,
                          "gate": gate, "provenance": row.origin.kind,
-                         "recorded_availability": item.availability, **detail,
+                         "recorded_availability": item.availability,
                          "clearance": "current" if gate and clearing.get(gate) == row.result_id
                          else "historical"})
     total = len(rows)
     rows = [r for r in rows if (not args.gate or r["gate"] in args.gate)
-            and (not args.availability or r["availability"] in args.availability)
             and (args.capture is None or r["capture"] == args.capture)]
-    shown, window = _window(rows, args)
+    missing = {"availability": "missing", "detail": "", "ownership": "unknown",
+               "withdrawal": None, "derived_from": None}
+
+    def detailed(selection):
+        # Inspect only the evidence a response shows (18.02): a page, or every
+        # matching row when an availability filter must count them exactly.
+        found = ledger.inspect_evidence(root, tuple(sorted({r["capture"] for r in selection})))
+        return [{**r, **found.get(r["capture"], missing)} for r in selection]
+
+    if args.availability:
+        rows = [r for r in detailed(rows) if r["availability"] in args.availability]
+        shown, window = _window(rows, args)
+    else:
+        shown, window = _window(rows, args)
+        shown = detailed(shown)
     result = {**header, "total": total, "matched": len(rows), **window, "evidence": shown}
     if args.capture is not None:
         if not rows:

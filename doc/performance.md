@@ -37,6 +37,77 @@ graph walks, streaming and spill paths. Explicit resource budgets may refuse wor
 but must report incomplete/unknown/nonready results and never claim full evidence.
 No “first N matches only” optimization is permitted in applicability.
 
+## Measured work (18.02)
+
+`tools/measure_storage.py --shape CASESxHISTORY` builds real state roots and
+runs single ordinary commands with a cold projection cache, as a fresh CLI
+process would. It reports, per command:
+
+- file opens by state-root directory;
+- bytes read and writes;
+- directory entries listed;
+- peak traced memory and time;
+- the environment.
+
+The work counts below are comparable across runs; times are observations from
+one machine (macOS 26.6.2 arm64, Python 3.14.5, Git 2.54.0, 8 CPUs).
+
+| Shape | Command | Before: transactions, manifests, captures, objects opened, time | After |
+| --- | --- | --- | --- |
+| 1 case, 200 results | `check` | 202, 202, 603, 402; 1026 ms | 0, 1, 6, 4; 176 ms |
+| 1 case, 200 results | `status` | 202, 202, 603, 402; 984 ms | 0, 1, 6, 4; 231 ms |
+| 1 case, 200 results | `evidence` (one 50-row page) | 202, 202, 603, 402; 969 ms | 0, 1, 156, 104; 298 ms |
+| 1 case, 200 results | `cases` | 202, 202, 0, 0; 368 ms | 0, 1, 0, 0; 92 ms |
+| 1 case, 200 results | `done` | 404, 405, 7, 5; 1247 ms | 2, 5, 7, 5; 480 ms |
+| 120 cases, 5 results | `done` (projection reads) | 242; 1699 ms | 122; 698 ms |
+
+Changes:
+
+- **The current generation reads only its head.** `snapshot(history=False)`
+  and case loading used to walk and verify the whole transaction chain, then
+  keep only its head. They now read just the root pointer, its manifest, the
+  head transaction (for `snapshot`) and the named projections. History,
+  manifests and policies are verified by `verify` (17.01), not by every read.
+  A request replay walks back only as far as its own transaction.
+- **Readiness reads only clearing evidence.** `check`, `status`, `history` and
+  the commit hooks inspect only the evidence of results a gate selects, and of
+  the results those consume (`readiness.clearing_captures`). Evidence of
+  superseded results is history. Tests hold the outcome equal to inspecting
+  every capture, including after the deletion of superseded or clearing
+  evidence. An oracle sweep over the state roots of about 50 suites also found
+  identical assessments for all 296 cases.
+- **The evidence view inspects the page it shows.** With `--availability`, it
+  inspects every matching row, because the filtered count must stay exact.
+- **Each projection is decoded once per process.** A decode cache keyed by
+  projection digest is revalidated on every use against the file's device,
+  inode, size, modification time and mode. A file changed or replaced since it
+  was decoded is read and verified again, never served from memory.
+- **Unchanged cases are neither re-encoded nor rewritten.** A publication
+  writes only the projections that changed.
+
+Each command still reads every case's projection, about 8.7 KB per case in
+these shapes. Resolving `--repository` needs the selections recorded inside
+them, and `cases` lists them all. This is the small-manifest cost accepted
+above, now measured. A sharded selection index could remove it without
+changing semantics. The transaction directory is still listed (not read) to
+find a request's prior publication.
+
+**Many gates and dependencies.** A catalogue of 302 gates was tested, with a
+150-gate `requires` chain and a 150-wide diamond between a root and a sink.
+Results:
+
+- `check` reports every gate: 302 rows in 0.22 s on the machine above.
+- Recording 302 passes with message evidence in one `apply` took 10.4 s,
+  dominated by 302 durable evidence captures.
+- Readiness equals a simple model in which a failed gate and every gate that
+  transitively requires it are not ready. Failing the chain's tail affects 1
+  gate, its head affects 150, and the diamond root then affects all 302.
+
+No count limits changed: directory capture, gate populations and graph walks
+remain uncapped. The explicit budgets are 64 MiB of standard input, 1 GiB
+per capture, 8 MiB per structured report and 100,000 archive members. Each
+refuses typed work before publication, and a retry within the budget succeeds.
+
 ## Measurement
 
 Measure operation counts, bytes read/written, peak retained memory, lock hold time

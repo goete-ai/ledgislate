@@ -65,6 +65,25 @@ def _with_evidence(case, statuses: dict[str, str]):
                    withdrawn=tuple(sorted(withdrawn & known)))
 
 
+def clearing_captures(case) -> tuple[str, ...]:
+    """Captures whose availability can change readiness (18.02).
+
+    Only results a gate currently selects, and the results those consume, can
+    clear a gate; evidence of superseded results is history. Checking just
+    these keeps a readiness lookup from growing with the case's history. Tests
+    hold `assess` equal to an assessment over every capture.
+    """
+    selected = {g.selected for g in case.qualification.gates if g.selected is not None}
+    results = {r.id: r for r in case.qualification.results}
+    relevant = set(selected)
+    for result_id in selected:
+        result = results.get(result_id)
+        if result is not None:
+            relevant |= {s.result_id for s in result.consumed}
+    return tuple(sorted({item.capture for row in case.evidence if row.result_id in relevant
+                         for item in row.evidence}))
+
+
 def assess(book: CaseBook, case_id: TypedID, *, now: int,
            evidence: dict[str, str] | None = None) -> Assessment:
     """Assess a case; `evidence` maps capture IDs to their current availability."""

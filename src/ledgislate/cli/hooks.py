@@ -33,7 +33,7 @@ from ledgislate.domain.errors import (Conflict, InvalidRequest, LedgislateError,
 from ledgislate.domain.identity import parse_id
 from ledgislate.domain.observations import metadata_obligations
 from ledgislate.domain.preparations import find, problems
-from ledgislate.domain.readiness import assess
+from ledgislate.domain.readiness import assess, clearing_captures
 
 from .commands import _parser, _request, state_root
 
@@ -329,9 +329,8 @@ def _pre_commit(ledger, state_root_option, hook="pre-commit") -> dict:
     else:
         if case.state != "open":
             reasons.append(f"case_{case.state}")
-        captures = tuple(sorted({e.capture for row in case.evidence for e in row.evidence}))
-        assessment = assess(book, case.id, now=ledger.now(),
-                            evidence=ledger.evidence_status(root, captures))
+        assessment = assess(book, case.id, now=ledger.now(),  # Clearing evidence only (18.02).
+                            evidence=ledger.evidence_status(root, clearing_captures(case)))
         if not assessment.ready:
             reasons.append("not_ready")
             reasons += [f"{g.gate}: {', '.join(g.reasons) or g.outcome}"
@@ -402,9 +401,8 @@ def _integration_check(ledger, root, book, case, base, hook) -> dict:
     else:
         if case.state != "open":
             reasons.append(f"case_{case.state}")
-        captures = tuple(sorted({e.capture for row in case.evidence for e in row.evidence}))
-        assessment = assess(book, case.id, now=ledger.now(),
-                            evidence=ledger.evidence_status(root, captures))
+        assessment = assess(book, case.id, now=ledger.now(),  # Clearing evidence only (18.02).
+                            evidence=ledger.evidence_status(root, clearing_captures(case)))
         if not assessment.ready:
             reasons.append("not_ready")
             reasons += [f"{g.gate}: {', '.join(g.reasons) or g.outcome}"

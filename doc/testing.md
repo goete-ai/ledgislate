@@ -971,6 +971,30 @@ forwarder. Process barriers come from the 12.05 race fixture. It covers:
   then replays);
 - nested callbacks inside a wrapped commit.
 
+## Storage work checks (18.02)
+
+Run `test_storage_performance.py`. It uses deterministic work counts and no
+time thresholds. It covers:
+
+- transaction, manifest, projection, capture and object opens for `check`,
+  `status`, `history`, `evidence`, `cases` and `done`, which do not grow with
+  history;
+- a current snapshot and a replay reading only what they need;
+- a publication rewriting only the changed case;
+- readiness from clearing evidence equal to inspecting every capture, after
+  deleting superseded and clearing evidence;
+- evidence pages and `--availability` counts equal to a full model;
+- the projection cache never serving a changed file;
+- a 302-gate catalogue (a 150-deep `requires` chain and a 150-wide diamond)
+  in which every gate is reported, and failures match a transitive-closure
+  model;
+- a 120-level, 2,500-file directory captured completely;
+- the 64 MiB standard-input budget refusing typed with unchanged state, then a
+  successful retry.
+
+`python3 -B tools/measure_storage.py` reports the same counts with peak memory,
+timings and environment details.
+
 ## Hostile input checks (18.01)
 
 Run `test_hostile_inputs.py`. Each probe is a real `ledgislate` process with

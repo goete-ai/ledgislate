@@ -1915,7 +1915,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-18-02"></a>
 
-- [ ] **18.02 — Measure and optimize storage, projection and query work**
+- [x] **18.02 — Measure and optimize storage, projection and query work**
 
 <!-- task: {"requires": ["18.01", "06.07"], "after": [], "priority": 190, "unit": null} -->
 

@@ -1013,7 +1013,12 @@
         "G18.1",
         "19.01"
       ],
-      "test_references": []
+      "test_references": [
+        {
+          "id": "tests/test_storage_performance.py::HistoryIndependence.test_ordinary_commands_do_not_grow_with_history",
+          "scope": "Structural work counts show ordinary commands independent of history length; readiness and evidence views equal full-inventory oracles; unchanged cases are not rewritten; deep and wide directories are captured completely; budgets refuse typed with retryable state"
+        }
+      ]
     },
     {
       "id": "R34",

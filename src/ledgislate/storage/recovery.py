@@ -227,7 +227,9 @@ def _published(root: StateRoot, operation: TypedID, ops: FileOps
     # Import locally: snapshots uses this lookup for idempotent rebuilding.
     from .snapshots import _chain
     problems = []
-    pointers, envelopes = _chain(root, head, ops, problems)
+    # Walk back only as far as the candidate transaction's own sequence (18.02).
+    pointers, envelopes = _chain(root, head, ops, problems,
+                                 head.sequence - envelope.sequence + 1)
     matches = [(pointer, row) for pointer, row in zip(pointers, envelopes)
                if row.operation == operation]
     if (problems or len(matches) != 1
