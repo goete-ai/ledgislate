@@ -1277,7 +1277,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-g15-1"></a>
 
-- [ ] **G15.1 — Accept rewrite lineage without false requalification**
+- [x] **G15.1 — Accept rewrite lineage without false requalification**
 
 <!-- task: {"requires": [], "after": [], "priority": 169, "unit": null} -->
 

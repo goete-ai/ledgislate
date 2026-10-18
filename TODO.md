@@ -9,26 +9,26 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 29.
+**Remaining required tasks:** 28.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 137 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 29.
+**Planned pending tasks:** 28.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [G15.1](TASKS.md#todo-g15-1) — Accept rewrite lineage without false requalification (ready now).
-2. [16.01](TASKS.md#todo-16-01) — Implement retention policy classes, stages and injectable clocks (ready now).
-3. [16.02](TASKS.md#todo-16-02) — Compute live references and retention holds across cases/actions (after earlier forecast work).
-4. [16.03](TASKS.md#todo-16-03) — Implement reversible lossless compression and packing (after earlier forecast work).
-5. [16.04](TASKS.md#todo-16-04) — Create explicit lossy derivatives without laundering their authority (after earlier forecast work).
-6. [16.05](TASKS.md#todo-16-05) — Delete eligible payloads with tombstones and retained minimal receipts (after earlier forecast work).
-7. [16.06](TASKS.md#todo-16-06) — Make reclamation race-safe, resumable and policy-visible (after earlier forecast work).
-8. [G16.1](TASKS.md#todo-g16-1) — Accept staged retention and safe evidence reclamation (after earlier forecast work).
-9. [17.01](TASKS.md#todo-17-01) — Implement full structural and payload integrity checking (after earlier forecast work).
-10. [17.02](TASKS.md#todo-17-02) — Expose diagnosis, explicit recovery and projection rebuild (after earlier forecast work).
+1. [16.01](TASKS.md#todo-16-01) — Implement retention policy classes, stages and injectable clocks (ready now).
+2. [16.02](TASKS.md#todo-16-02) — Compute live references and retention holds across cases/actions (after earlier forecast work).
+3. [16.03](TASKS.md#todo-16-03) — Implement reversible lossless compression and packing (after earlier forecast work).
+4. [16.04](TASKS.md#todo-16-04) — Create explicit lossy derivatives without laundering their authority (after earlier forecast work).
+5. [16.05](TASKS.md#todo-16-05) — Delete eligible payloads with tombstones and retained minimal receipts (after earlier forecast work).
+6. [16.06](TASKS.md#todo-16-06) — Make reclamation race-safe, resumable and policy-visible (after earlier forecast work).
+7. [G16.1](TASKS.md#todo-g16-1) — Accept staged retention and safe evidence reclamation (after earlier forecast work).
+8. [17.01](TASKS.md#todo-17-01) — Implement full structural and payload integrity checking (after earlier forecast work).
+9. [17.02](TASKS.md#todo-17-02) — Expose diagnosis, explicit recovery and projection rebuild (after earlier forecast work).
+10. [17.03](TASKS.md#todo-17-03) — Export and import portable qualification records explicitly (after earlier forecast work).
 
 ## Deferrals
 
@@ -130,9 +130,9 @@ No remaining items.
 
 ### lineage — Rebase and history-rewrite lineage
 
-4/5 complete.
+5/5 complete.
 
-- [G15.1](TASKS.md#todo-g15-1) — Accept rewrite lineage without false requalification
+No remaining items.
 
 ### retention — Staged evidence compaction, retention and deletion
 

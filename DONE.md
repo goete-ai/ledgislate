@@ -6513,3 +6513,40 @@ Limitations:
 - No evidence-store record was made; the notes carry the command outcomes.
 <!-- /task-completion: 15.04 cycle=b78a10aa2215420980eb31a8488a8fab 16a0e90b845407bf47cc7658b6a611c009ef6cd38a72088bc62b3bb24c7f6d52 -->
 
+<a id="todo-g15-1"></a>
+## G15.1 — Accept rewrite lineage without false requalification
+
+### Completion recorded 2026-10-18T08:23:30+00:00
+
+Canonical task: [G15.1](TASKS.md#todo-g15-1). Recorded at HEAD `d9ed7dfb83c904911ade08f38d0df53ee870b7c7`.
+
+<!-- task-completion: G15.1 cycle=0657d8ebf8324b27a8eef6ba49fe85df c7ec91aba0bb69471309dd5dc9c286f8ffc6be04e773de947d682b71f5e3113b -->
+G15.1: rewrite lineage accepted without false requalification, through the public boundary.
+
+Members: 15.01, 15.02, 15.03 and 15.04 are complete (native status --context shows every group implementation prerequisite complete).
+
+Gate assets:
+- tests/test_lineage_gate.py: one repository with real Git, real processes and the owned post-rewrite/post-checkout forwarders. Steps:
+  1. A branch case qualified across four gates: content, whole tree, `parents` and `message`.
+  2. Message-only amend: the hook records Git's native amend mapping. `rewrite reuse` keeps the content, tree and parent passes; the message gate is requalified and the case becomes ready.
+  3. Rebase onto a changed base: native rebase mapping. Transitive reuse from the amended case keeps only content and message; a reuse from the original case resolves through the transitive lineage.
+  4. Explicit split (verified) and drop (missing object, verification unknown) mappings. Reuse into one split part requires explicit coverage.
+  5. Retained-history inspection after a branch rename: the lineage view shows the whole chain original -> amend -> rebase -> split, moved labels, the orphaned original commit and its attached case. `rewrite reconcile` verifies every relation except the dropped claim, and the original case's receipts are byte-for-byte unchanged.
+  After every reuse, `check` confirms that the reused gates are exactly the gates now ready (each reused clearance passes its own applicability contract) and that every other gate is listed for requalification.
+- tools/run_lineage_gate_checks.py uses the shared commit-gate check(): source pass, sdist build, wheel built from the extracted sdist, offline install outside source trees, installed runtime identity, installed console, then the installed pass with identical test bytes.
+  - Modules (66 tests): test_lineage_gate; the focused test_domain_lineage, test_rewrite_import, test_rewrite_reuse and test_rewrite_reconcile; and the affected regressions test_hooks_rewrite_checkout (owned forwarder), test_integration_cases, test_candidate_integration and test_merge_gate (branch candidates gained parents/message context in 15.03).
+- doc/lineage-gate.md, doc/index.md, doc/testing.md, MANIFEST.in, and the R26 test reference in spec/requirements.json and doc/requirements.md (production_status stays pending until 19.03).
+
+Attempts, preserved in the self-hosted evidence store (capture cap_caf8a883fd496159bf149fc34d0f5875, object sha256:f66e1f94e05ff4fd7ebb79212716f634259992618f08f506f5470d60af004991, generation 108; reports, logs, consoles and distributions):
+- linux-001: PASSED. linux-vm-b, Ubuntu aarch64 (Linux 6.8.0, glibc 2.39), Python 3.12.3, git 2.43.0 (/usr/bin/git), setuptools 84.0.0 build venv. Source 66/66 and installed 66/66 with identical inventories. sdist sha256 e0559c6fadbb75e709396b9e2b0c9a78bf46b125d081050d162c725ca06ab43c, wheel sha256 2cda5afbc55d161b5ab603ef5f45dccd61534e740e8be7a1f0b806be3f9ef915.
+- macos-001: PASSED. macos-host-a, git 2.54.0, setuptools 84.0.0 build venv. Source 66/66 and installed 66/66.
+- There were no failed attempts. After both runs, the working tree's runtime manifest and every gate build input still equal the tested ones.
+
+Further checks: check_architecture ok, validate_bundle ok, git diff --check clean.
+
+Limitations:
+- Only the two recorded platforms and Git versions were executed; no other platform is claimed.
+- Lineage records relations and never clears a check by itself.
+- Reflog hints are recorded only on explicit --apply, as claimed relations.
+<!-- /task-completion: G15.1 cycle=0657d8ebf8324b27a8eef6ba49fe85df c7ec91aba0bb69471309dd5dc9c286f8ffc6be04e773de947d682b71f5e3113b -->
+

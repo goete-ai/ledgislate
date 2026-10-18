@@ -507,6 +507,11 @@
       "task": "15.04",
       "reason": "Begin implementation",
       "at_commit": "6bdb60556ba7b42177ba2d7e9bdf0275a8d57ac0"
+    },
+    {
+      "task": "G15.1",
+      "reason": "Begin implementation",
+      "at_commit": "d9ed7dfb83c904911ade08f38d0df53ee870b7c7"
     }
   ],
   "removed": {},
@@ -1393,6 +1398,14 @@
         "recorded_at": "2026-10-18T08:02:25+00:00",
         "head": "6bdb60556ba7b42177ba2d7e9bdf0275a8d57ac0"
       }
+    ],
+    "G15.1": [
+      {
+        "cycle": "0657d8ebf8324b27a8eef6ba49fe85df",
+        "digest": "c7ec91aba0bb69471309dd5dc9c286f8ffc6be04e773de947d682b71f5e3113b",
+        "recorded_at": "2026-10-18T08:23:30+00:00",
+        "head": "d9ed7dfb83c904911ade08f38d0df53ee870b7c7"
+      }
     ]
   },
   "pending_completion": null,
@@ -2163,6 +2176,30 @@
       "request_id": null,
       "recorded_at": "2026-10-18T08:01:24+00:00",
       "head": "6bdb60556ba7b42177ba2d7e9bdf0275a8d57ac0",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "0ca9ef4b48fe41cd8c271582b42786b8",
+      "task": "G15.1",
+      "message": "G15.1 gate assets added; members 15.01-15.04 are all complete (status --context).\n\n- tests/test_lineage_gate.py, one repository with real Git, processes and the owned post-rewrite/post-checkout forwarders:\n  - qualified branch case across four gates;\n  - message-only amend: native hook mapping, reuse of content/tree/parent passes, message requalified, then the case is ready;\n  - rebase onto a changed base: native mapping, transitive reuse keeping only content and message;\n  - explicit split (verified) and drop (missing object, unknown), with split-part reuse requiring explicit coverage;\n  - lineage view across a branch rename with the chain, labels, orphaned original and attached case; reconcile verifying all but the dropped claim; original receipts unchanged.\n  After every reuse, `check` confirms the reused gates are exactly the ready ones and the rest are listed for requalification.\n- tools/run_lineage_gate_checks.py uses the shared check() over the gate module, the four focused modules (test_domain_lineage, test_rewrite_import, test_rewrite_reuse, test_rewrite_reconcile) and the affected regressions (test_hooks_rewrite_checkout, test_integration_cases, test_candidate_integration, test_merge_gate). Each runs from source, then from a wheel built from the extracted sdist and installed offline.\n- doc/lineage-gate.md, doc/index.md, doc/testing.md, MANIFEST.in, R26 test reference (production_status stays pending until 19.03).\n\nLocal check: test_lineage_gate 1 OK (macOS, git 2.54.0). check_architecture, validate_bundle and git diff --check pass.\n\nGate attempts running:\n- macOS $TMPDIR/g151-macos-001 with the setuptools 84.0.0 build venv.\n- Linux linux-vm-b $TMPDIR/g151-linux-001 (Ubuntu aarch64, Python 3.12.3, git 2.43.0).\n",
+      "digest": "7364e394629645bd1ee6803c55ca634181ba88f11e0c341901a21b4b9532db5f",
+      "request_id": null,
+      "recorded_at": "2026-10-18T08:05:25+00:00",
+      "head": "d9ed7dfb83c904911ade08f38d0df53ee870b7c7",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "842c2a2d625d4d0198d116818eb35690",
+      "task": "G15.1",
+      "message": "G15.1 gate attempts, preserved in the self-hosted evidence store (capture cap_caf8a883fd496159bf149fc34d0f5875, object sha256:f66e1f94e05ff4fd7ebb79212716f634259992618f08f506f5470d60af004991, generation 108; reports, logs, consoles and distributions; venvs and snapshots excluded):\n\n- linux-001: PASSED. linux-vm-b, Ubuntu aarch64 (Linux 6.8.0, glibc 2.39), Python 3.12.3, git 2.43.0 (/usr/bin/git), setuptools 84.0.0 build venv. Source 66/66, then sdist/wheel build, offline install, installed identity verified, installed console, installed 66/66; source and installed inventories identical. sdist sha256 e0559c6fadbb75e709396b9e2b0c9a78bf46b125d081050d162c725ca06ab43c, wheel sha256 2cda5afbc55d161b5ab603ef5f45dccd61534e740e8be7a1f0b806be3f9ef915.\n- macos-001: PASSED. macos-host-a, git 2.54.0, setuptools 84.0.0 build venv. Source 66/66, installed 66/66.\n\nModules (66 tests): test_lineage_gate, test_domain_lineage, test_rewrite_import, test_rewrite_reuse, test_rewrite_reconcile, test_hooks_rewrite_checkout, test_integration_cases, test_candidate_integration and test_merge_gate.\nNo failed attempts; no required row unexecuted on the two platforms run. No other platform is claimed.\n",
+      "digest": "001096b9bce9292f81867af9f0cbd8475103f238dc9a514219a776d91808cb55",
+      "request_id": null,
+      "recorded_at": "2026-10-18T08:12:50+00:00",
+      "head": "d9ed7dfb83c904911ade08f38d0df53ee870b7c7",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

@@ -971,6 +971,16 @@ forwarder. Process barriers come from the 12.05 race fixture. It covers:
   then replays);
 - nested callbacks inside a wrapped commit.
 
+## Rewrite lineage sequence gate checks (G15.1)
+
+Run `python3 -B tools/run_lineage_gate_checks.py --output-dir /absolute/new/output`
+with an interpreter that has `setuptools>=77`. The
+[lineage gate](lineage-gate.md) runs `test_lineage_gate.py` in one repository:
+amend, rebase, split, drop and retained-history inspection, with honest
+reuse checked after every step. It also runs every 15.01–15.04 focused module
+and the affected hook and branch-candidate regressions. Each runs from source
+and from an installed wheel built from the extracted sdist.
+
 ## Optional hooks sequence gate checks (G14.1)
 
 Run `python3 -B tools/run_hooks_gate_checks.py --output-dir /absolute/new/output`

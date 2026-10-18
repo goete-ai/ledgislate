@@ -786,6 +786,10 @@
         {
           "id": "tests/test_rewrite_reconcile.py::Reconcile.test_a_missed_amend_is_recovered_only_from_an_unambiguous_applied_hint",
           "scope": "Reconciliation uses retained records, object checks and explicit reflog hints without fabricated continuity; lineage views keep labels separate from identity"
+        },
+        {
+          "id": "tests/test_lineage_gate.py::LineageSequence.test_amend_rebase_split_drop_and_inspection",
+          "scope": "G15.1 integrated amend/rebase/split/drop/inspection sequence with honest reuse through the public boundary"
         }
       ]
     },
