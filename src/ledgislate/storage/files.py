@@ -444,6 +444,34 @@ def acquire_writer_lock(root: StateRoot, *, ops: FileOps = _OS,
     return WriterLock(path, opened.st_dev, opened.st_ino, descriptor, ops)
 
 
+def writer_active(root: StateRoot, *, ops: FileOps = _OS) -> bool:
+    """Whether another process holds the writer lock right now (G18.1).
+
+    A nonblocking shared probe on a read-only descriptor, released at once: it
+    writes nothing and never waits. Inspection uses it only to tell a live
+    writer's pending intent from an interrupted publication; the answer can be
+    stale as soon as it is returned.
+    """
+    if not isinstance(root, StateRoot):
+        raise InvalidRequest("locking requires an admitted state root")
+    path = root.path / LOCK_NAME
+    try:
+        descriptor = ops.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    except FileNotFoundError:
+        return False
+    except OSError as error:
+        raise _failure("open lock", path, error) from None
+    try:
+        ops.flock(descriptor, fcntl.LOCK_SH | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return True
+    except OSError as error:
+        raise _failure("probe lock", path, error) from None
+    finally:
+        _close(ops, descriptor)
+    return False
+
+
 GUARD_NAME = "collect.lock"
 
 

@@ -40,6 +40,7 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
 
 from ledgislate.wiring import FileLedger, main
 from test_cli_recording import RecordingFixture
+from test_git_commit_wrapper import RUNTIME
 from test_storage_files import listing
 
 # Git commands inspection may run: plumbing that neither writes nor runs filters.
@@ -135,7 +136,7 @@ class Sentinels(RecordingFixture):
     def process(self, *argv, root=True):
         """Run one command in a fresh, sentinel-instrumented interpreter."""
         log = self.base / f"sentinel-{next(self.numbers)}.log"
-        env = {**self.env, "PYTHONPATH": os.pathsep.join([str(self.site), str(ROOT / "src")]),
+        env = {**self.env, "PYTHONPATH": os.pathsep.join([str(self.site), RUNTIME]),
                "LEDGISLATE_SENTINEL_LOG": str(log),
                "LEDGISLATE_SENTINEL_REPO": str(self.repo_path)}
         full = [sys.executable, "-B", "-m", "ledgislate", *argv]
@@ -156,6 +157,8 @@ class Sentinels(RecordingFixture):
         self.assertLessEqual({c[0] for c in commands}, {"git"}, argv)
         self.assertLessEqual({c[1] for c in commands}, READ_GIT, argv)
         loaded = events["modules"][0]
+        # A run that never reached the CLI would be vacuously quiet.
+        self.assertIn("ledgislate.cli", loaded, argv)
         self.assertEqual([m for m in loaded if m.startswith(providers)], [], argv)
 
 
@@ -205,8 +208,9 @@ class ProcessSentinels(Sentinels):
         for row in self.INSPECTION:
             argv = self.argv(row)
             with self.subTest(argv=argv[:2]):
-                result, events = self.process(*argv)
+                result, events = self.process(*argv, "--json")
                 self.assertIn(result.returncode, (0, 1), (argv, result.stdout, result.stderr))
+                self.assertIsNone(json.loads(result.stdout)["error"], argv)
                 self.assertPure(events, argv)
         self.assertEqual(self.surfaces(), before)
         self.assertEqual(self.marks_fired(), [])

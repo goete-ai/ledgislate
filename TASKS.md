@@ -1963,7 +1963,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-g18-1"></a>
 
-- [ ] **G18.1 — Accept measured hardening without semantic caps**
+- [x] **G18.1 — Accept measured hardening without semantic caps**
 
 <!-- task: {"requires": [], "after": [], "priority": 199, "unit": null} -->
 

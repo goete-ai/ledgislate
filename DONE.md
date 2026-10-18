@@ -7283,3 +7283,34 @@ Docs: doc/security.md "Pure inspection (18.04)", doc/testing.md "Pure inspection
 Limitations: the audit hook observes Python-level operations; Git children are covered by allowlisted plumbing plus .git/tree/state listings and execution sentinels. The git.workspace impact path is fixed in wiring but not reachable for a CLI-begun case, so it is not separately exercised. No stored evidence capture was added for this task.
 <!-- /task-completion: 18.04 cycle=27bf65e3e0b741e1b973e1d4e1719775 6d4884bfb0fa511c3db7bb48039d51bdcd0255257548c6b29be7743f19662bb3 -->
 
+<a id="todo-g18-1"></a>
+## G18.1 — Accept measured hardening without semantic caps
+
+### Completion recorded 2026-10-18T17:20:13+00:00
+
+Canonical task: [G18.1](TASKS.md#todo-g18-1). Recorded at HEAD `c38ee15e9afda7c01c9b82230c1069d8404be4f8`.
+
+<!-- task-completion: G18.1 cycle=cb4641e6ebeb4c8da2ebc59fa47f60c7 51c669e836055f9d685ef4b14ef5a14b0bc379af97c622ddd3426d63d3eb85db -->
+Hardening gate: the 18.01-18.04 sequence qualified through its public boundary.
+
+Implementation
+- tests/test_hardening_gate.py, five integrated rows with every workflow a real `ledgislate` process (the installed build in the installed pass):
+  1. optimized check, status and evidence pages equal a fresh full-capture reference oracle (no cache) after reset, file, directory and repeated message results, again after deleting a superseded capture (still ready) and a clearing capture (not ready); verify --payloads passes;
+  2. six concurrent `done` writers race check, status, history and verify: every request published once (retries replay), live intents reported in flight, final state verified and equal to the oracle;
+  3. hostile inputs (200,000-deep rule-case JSON, malformed rule shapes, 100,000-deep --commit-args, missing evidence file) fail typed without traceback before publication, state unchanged; recorded escape/bell characters never reach human output;
+  4. inspection (status, check, impact, history, evidence, cases, verify, diagnose, rules test, help, completion) under positive-controlled 18.04 sentinels writes nothing, opens no socket, spawns only read-only Git plumbing, loads no provider and runs no repository program;
+  5. `run` is recorded on Linux and visibly refused as unsupported_capability elsewhere (refusal retained, no execution or result, check unchanged).
+- tools/run_hardening_gate_checks.py runs it with the members' focused modules (test_hostile_inputs, test_storage_performance, test_lock_ordering, test_pure_reads) and affected regressions (test_storage_integrity, test_storage_repair, test_cli_inspection, test_cli_recording) from source and from a wheel built from the extracted sdist, installed offline.
+- Defect fixed: verify racing a live writer reported its pending intent as an integrity failure and diagnose would offer recover. `files.writer_active` (nonblocking shared probe, read-only descriptor) now classifies live intents as `in_flight` / `publication_in_flight`; regression test_storage_integrity::CleanStores.test_a_live_writers_intent_is_in_flight_not_interrupted.
+- Test defect fixed: test_pure_reads subprocesses used the checkout src path, so outside a checkout inspection subtests passed vacuously; they now use the shared runtime path and require a real envelope and loaded ledgislate.cli.
+- Docs: doc/hardening-gate.md, doc/testing.md, doc/index.md, doc/storage-and-recovery.md; MANIFEST.in; R30 and R33 in spec/requirements.json and doc/requirements.md.
+
+Verification (evidence cap_05456c312375e0094173a7e6c0963e48, all attempts)
+- Attempt 001 failed 8/82 in the source pass on Linux and macOS (the test_pure_reads path defect above); preserved.
+- Attempt 002 passed: Linux (linux-vm-b, Ubuntu aarch64, Python 3.12.3, git 2.43.0, setuptools 84.0.0) 82/82 source and 82/82 installed; macOS (Python 3.14.5, git 2.54.0) 82/82 source and 82/82 installed. The committed test files match the attempt-002 hashes.
+- Linux full suite (linux-vm-a, Python 3.12.3, git 2.43.0): 1970 tests, only the 8 known baseline failures (architecture_links doc-copy, bootstrap import probe, 2 foundations_integration, 4 installed scripting).
+- check_architecture, validate_bundle and git diff --check pass.
+
+Limitations: only Linux aarch64 and macOS were executed; execution capture is Linux-only and remains visibly unsupported elsewhere; oracle comparisons are exact on the tested shapes, not a proof over all histories; test_candidate_invocation (18.04 exact_config) needs a repository checkout and ran in the full suite rather than the gate passes.
+<!-- /task-completion: G18.1 cycle=cb4641e6ebeb4c8da2ebc59fa47f60c7 51c669e836055f9d685ef4b14ef5a14b0bc379af97c622ddd3426d63d3eb85db -->
+

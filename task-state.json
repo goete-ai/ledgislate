@@ -592,6 +592,11 @@
       "task": "18.04",
       "reason": "Begin implementation",
       "at_commit": "58138aa77dc37a692458575560b63b500e2e13ca"
+    },
+    {
+      "task": "G18.1",
+      "reason": "Begin implementation",
+      "at_commit": "c38ee15e9afda7c01c9b82230c1069d8404be4f8"
     }
   ],
   "removed": {},
@@ -1613,6 +1618,14 @@
         "digest": "6d4884bfb0fa511c3db7bb48039d51bdcd0255257548c6b29be7743f19662bb3",
         "recorded_at": "2026-10-18T16:36:14+00:00",
         "head": "58138aa77dc37a692458575560b63b500e2e13ca"
+      }
+    ],
+    "G18.1": [
+      {
+        "cycle": "cb4641e6ebeb4c8da2ebc59fa47f60c7",
+        "digest": "51c669e836055f9d685ef4b14ef5a14b0bc379af97c622ddd3426d63d3eb85db",
+        "recorded_at": "2026-10-18T17:20:13+00:00",
+        "head": "c38ee15e9afda7c01c9b82230c1069d8404be4f8"
       }
     ]
   },
@@ -2732,6 +2745,18 @@
       "request_id": null,
       "recorded_at": "2026-10-18T16:34:59+00:00",
       "head": "58138aa77dc37a692458575560b63b500e2e13ca",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "4ca0c042387a4fdf80a0578a15e0c5a8",
+      "task": "G18.1",
+      "message": "G18.1 implementation (not completed; done/commit left to later hooks).\n\nAdded tests/test_hardening_gate.py (5 integrated rows, every workflow a real `ledgislate` process): optimized check/status/evidence pages equal a fresh full-capture oracle before and after superseded and clearing deletions; concurrent writers/readers/verify with exactly-once publication and final verification; hostile inputs typed before publication and terminal controls escaped; inspection pure under positive-controlled sentinels; `run` visible as unsupported_capability off Linux (refusal retained, nothing executed or cleared) and recorded on Linux. tools/run_hardening_gate_checks.py runs it with 18.01-18.04 focused modules and affected regressions from source and an installed sdist-built wheel; doc/hardening-gate.md, doc/testing.md, doc/index.md, MANIFEST.in, R30/R33.\n\nDefect found: `verify` racing an ordinary `done` reported the live writer's pending intent as an integrity failure (ok false, exit 1) and `diagnose` would offer `recover`. Fixed with `files.writer_active` (nonblocking shared probe on a read-only descriptor): live intents are `in_flight` / `publication_in_flight`. Regression: test_storage_integrity::CleanStores.test_a_live_writers_intent_is_in_flight_not_interrupted. Documented in storage-and-recovery.md.\n\nGate test defect: test_pure_reads subprocesses used the checkout `src` path; outside the checkout they could not import ledgislate and inspection subtests passed vacuously. Fixed to use RUNTIME, require a JSON envelope without error and a loaded ledgislate.cli.\n\nRuns: attempt 001 failed 8/82 on Linux and macOS (above); attempt 002 passed 82/82 source and 82/82 installed on Linux (linux-vm-b, Ubuntu aarch64, Python 3.12.3, git 2.43.0, setuptools 84.0.0) and macOS (Python 3.14.5, git 2.54.0). Evidence: cap_05456c312375e0094173a7e6c0963e48 (all four attempts). Linux full suite (linux-vm-a) 1970 tests: only the 8 known baseline failures. check_architecture, validate_bundle, git diff --check pass.\n\nLimitations: only Linux aarch64 and macOS were executed; execution capture is Linux-only and stays visibly unsupported elsewhere. Oracle equality is on tested shapes. test_candidate_invocation (18.04 exact_config) needs a checkout and runs in the full suite.\n",
+      "digest": "e9dbbe95e3206c6d8e9f415e57ecf8d15c7366e24f8c131bc8ab94daac917cac",
+      "request_id": null,
+      "recorded_at": "2026-10-18T17:19:05+00:00",
+      "head": "c38ee15e9afda7c01c9b82230c1069d8404be4f8",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

@@ -928,6 +928,10 @@
         {
           "id": "tests/test_storage_repair.py::Rebuild.test_a_lost_projection_needs_a_visible_recorded_decision",
           "scope": "Read-only diagnosis, explicit recovery of recognized interrupted publications, packs and staging, and projection rebuild from records; a lost projection is restored only by a recorded decision, unrecognized corruption and ambiguous Git actions are refused"
+        },
+        {
+          "id": "tests/test_hardening_gate.py::HardeningWorkflows.test_concurrent_writers_readers_and_verification_stay_consistent",
+          "scope": "Racing writers, readers and verify: exactly-once publication, live intents in flight rather than interrupted, final state verified"
         }
       ]
     },
@@ -1033,6 +1037,10 @@
         {
           "id": "tests/test_storage_performance.py::HistoryIndependence.test_ordinary_commands_do_not_grow_with_history",
           "scope": "Structural work counts show ordinary commands independent of history length; readiness and evidence views equal full-inventory oracles; unchanged cases are not rewritten; deep and wide directories are captured completely; budgets refuse typed with retryable state"
+        },
+        {
+          "id": "tests/test_hardening_gate.py::HardeningWorkflows.test_optimized_decisions_equal_reference_oracles",
+          "scope": "Integrated processes: optimized check and evidence pages equal a fresh full-capture oracle before and after superseded and clearing deletions"
         }
       ]
     },

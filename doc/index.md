@@ -48,6 +48,7 @@ Start with pitch, vision, glossary and architecture. Read reset, invalidation an
 - [Rewrite lineage sequence gate](lineage-gate.md)
 - [Staged retention sequence gate](retention-gate.md)
 - [Integrity and local maintenance gate](integrity-gate.md)
+- [Hardening gate](hardening-gate.md)
 - [Identities, digests and transaction envelopes](identities-and-records.md)
 - [Implementation strategy and milestones](implementation-strategy.md)
 - [Selective automatic invalidation](invalidation.md)

@@ -383,6 +383,18 @@ maintenance). It found no process spawned, and no guard requested, while
 product code held the writer lock. The only hits were tests that hold the
 lock on purpose to prove hooks never block on it.
 
+**Live writers versus interruptions (G18.1).** A pending intent exists both
+while a writer is publishing and after a writer was killed. `verify` and
+`diagnose` tell the two apart with a nonblocking shared probe of the writer
+lock on a read-only descriptor, released at once (it writes nothing and never
+waits). While another process holds the lock, its intents are reported as
+`in_flight` (`verify`) and `publication_in_flight` (`diagnose`): they are not
+problems and `recover` is not offered. Verify again once the writer finishes
+to check its result. Only an intent with no live writer is an interrupted
+publication. Before this, a `verify` racing an ordinary `done` failed with
+`ok: false`. The probe is momentary, so a library writer that passes no wait
+could see a typed `conflict` during it and retry, like any other contention.
+
 ## External action boundary
 
 Preparation and observation have durable IDs. Do not hold ledger locks over Git,

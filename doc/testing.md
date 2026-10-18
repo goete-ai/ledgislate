@@ -971,6 +971,27 @@ forwarder. Process barriers come from the 12.05 race fixture. It covers:
   then replays);
 - nested callbacks inside a wrapped commit.
 
+## Hardening gate checks (G18.1)
+
+Run `python3 -B tools/run_hardening_gate_checks.py --output-dir /absolute/new/output`
+with an interpreter that has `setuptools>=77`. The
+[hardening gate](hardening-gate.md) runs `test_hardening_gate.py`. Every
+workflow runs as a real `ledgislate` process:
+
+- optimized `check`, `status` and evidence pages compared with a fresh
+  full-capture reference oracle, before and after deleting superseded and
+  then clearing evidence;
+- concurrent writers, readers and `verify`, with every request published
+  once and the final state verified against the oracle;
+- hostile inputs refused typed before publication, and recorded terminal
+  controls displayed escaped;
+- inspection under positive-controlled sentinels;
+- `run` visible as `unsupported_capability` off Linux and recorded on Linux.
+
+It also runs every 18.01–18.04 focused module and the affected integrity,
+diagnosis and CLI regressions, from source and from an installed wheel built
+from the extracted sdist.
+
 ## Pure inspection checks (18.04)
 
 Run `test_pure_reads.py`. Each sentinel is first shown to fire on a

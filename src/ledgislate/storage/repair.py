@@ -26,7 +26,7 @@ from ledgislate.domain.errors import Conflict, IntegrityFailure, InvalidRequest,
 from ledgislate.domain.identity import (TypedID, canonical_json, digest_bytes, parse_canonical,
                                         parse_digest)
 
-from .files import FileOps, StateRoot, _OS, acquire_writer_lock, read_regular
+from .files import FileOps, StateRoot, _OS, acquire_writer_lock, read_regular, writer_active
 from .publication import _exists, _manifest, pending_intents, publish_locked, read_root
 
 REPAIR_WORKFLOW = "repair.rebuild"
@@ -52,7 +52,8 @@ def diagnose(root: StateRoot, *, now: int, payloads: bool = False, grace: int = 
         raise InvalidRequest("diagnosis requires an admitted state root")
     findings = []
     pending = publication(root, ops=ops)
-    if pending.state != "clean":
+    in_flight = pending.state != "clean" and writer_active(root, ops=ops)
+    if pending.state != "clean" and not in_flight:
         recognized = pending.state in ("roll_forward", "cleanup", "abandon")
         findings.append(_finding(
             "interrupted_publication", pending.operation or "pending",
@@ -98,7 +99,10 @@ def diagnose(root: StateRoot, *, now: int, payloads: bool = False, grace: int = 
             "attention": bool(findings), "findings": findings,
             "integrity_scope": report["scope"],
             "acknowledged_losses": report.get("acknowledged_losses", []),
-            "note": "diagnosis is read-only: it locks, writes and repairs nothing"}
+            # A live writer's publication is reported, not offered for recovery (G18.1).
+            "publication_in_flight": in_flight or bool(report.get("in_flight")),
+            "note": "diagnosis is read-only: it writes and repairs nothing, and only "
+                    "probes the writer lock without waiting"}
 
 
 def _integrity_repair(problem, report):

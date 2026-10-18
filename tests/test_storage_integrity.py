@@ -142,6 +142,45 @@ class CleanStores(IntegrityFixture):
         self.assertIn("does not establish evidence integrity", quick["partial"])
         self.assertNotIn("payloads_read", quick["scope"])
 
+    def test_a_live_writers_intent_is_in_flight_not_interrupted(self):
+        # G18.1: the same pending intent is an interruption only when no writer is live.
+        from ledgislate.cli.commands import operation_for
+        from ledgislate.storage.cases import transact
+        from ledgislate.storage.files import acquire_writer_lock, writer_active
+
+        class Crash(Exception):
+            pass
+
+        def checkpoint(name):
+            if name == "root:before:file-sync":
+                raise Crash(name)
+
+        root = FileLedger().admit_root(str(self.state))
+        with self.assertRaises(Crash):
+            transact(root, operation_for("in-flight"), canonical_json({"x": 1}),
+                     lambda book: book.__class__(book.cases, ()), checkpoint=checkpoint)
+        self.assertFalse(writer_active(root))
+        interrupted = self.cli("verify", expect=1)["result"]
+        self.assertTrue(interrupted["pending"])
+        self.assertNotIn("in_flight", interrupted)
+        before = listing(self.state)
+        with acquire_writer_lock(root):  # Stands in for the writer still publishing.
+            pid = os.fork()
+            if pid == 0:  # The probe must see another process's lock.
+                os._exit(0 if writer_active(root) else 1)
+            self.assertEqual(os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]), 0)
+            live = verify(root)
+            from ledgislate.storage.repair import diagnose
+            diagnosis = diagnose(root, now=0)
+        self.assertTrue(live["ok"], live)
+        self.assertEqual((live["pending"], live["in_flight"]),
+                         ([], interrupted["pending"]))
+        self.assertTrue(diagnosis["publication_in_flight"])
+        self.assertNotIn("interrupted_publication",
+                         [f["kind"] for f in diagnosis["findings"]])
+        self.assertEqual(listing(self.state), before)  # The probe wrote nothing.
+        self.assertFalse(writer_active(root))
+
     def test_a_clean_check_is_never_test_execution_evidence(self):
         # A state root with no recorded result verifies clean and stays unready.
         (self.repo_path / "src/app.py").write_text("another change\n")

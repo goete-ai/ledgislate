@@ -41,7 +41,7 @@ import os
 from ledgislate.domain.errors import InvalidRequest, LedgislateError
 from ledgislate.domain.identity import digest_bytes, parse_canonical, parse_digest, parse_id
 
-from .files import FileOps, StateRoot, _OS, read_regular
+from .files import FileOps, StateRoot, _OS, read_regular, writer_active
 from .publication import _exists, _manifest, _object_path, pending_intents, read_root
 
 PARTIAL = ("structural check with object presence only; payload bytes were not read, so "
@@ -77,6 +77,10 @@ def verify(root: StateRoot, *, payloads: bool = False, ops: FileOps = _OS) -> di
     result = {"schema": 1, "generation": None if head is None else str(head.generation),
               "sequence": 0 if head is None else head.sequence,
               "pending": list(pending_intents(root))}
+    if result["pending"] and writer_active(root, ops=ops):
+        # A live writer's intent is not an interruption; its result is checked
+        # by verifying again once it finishes (G18.1).
+        result["in_flight"], result["pending"] = result["pending"], []
     envelopes, manifests = (), ()
     if head is not None:
         envelopes, manifests = _generations(root, head, report, ops)
