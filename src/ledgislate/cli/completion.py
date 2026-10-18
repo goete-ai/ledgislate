@@ -49,6 +49,9 @@ OPTIONS: dict[str, tuple[str, ...]] = {
     "hooks.uninstall": ("--repository", "--hook"),
     "hooks.status": ("--repository", "--hook"),
     "hooks.forward": (),
+    "hooks.spool": (),
+    "hooks.replay": (),
+    "hooks.discard": ("--entry",),
     "rules.test": ("--cases",),
     "status": _CASE + ("--gate", "--not-ready", "--weight-environment"),
     "history": _CASE + ("--gate",) + _PAGE + ("--kind",),
@@ -75,7 +78,7 @@ OPTIONS: dict[str, tuple[str, ...]] = {
 }
 SUBCOMMANDS = {"attempt": ("start", "finish", "show"), "result": ("evaluate", "select"), "rules": ("test",), "request": ("resolve",),
                "policy": ("refresh",), "git": ("commit", "merge"),
-               "hooks": ("install", "uninstall", "status", "forward"),
+               "hooks": ("install", "uninstall", "status", "forward", "spool", "replay", "discard"),
                "action": ("prepare", "verify", "cancel", "observe", "finalize",
                           "diagnose", "reconcile", "uses")}
 FLAGS = frozenset({"--json", "--allow-inside-source", "--no-select", "--archived", "--edit",

@@ -80,9 +80,9 @@ ledgislate hooks uninstall --repository /abs/repo [--hook NAME]...
 - **Forwarders.** Each installed hook is a small POSIX `sh` script that runs
   `ledgislate hooks forward NAME --state-root … -- "$@"`. Every path is
   shell-quoted, so spaces and metacharacters stay single words, and no
-  repository text is interpolated. Apart from the `pre-commit` check below
-  (14.02), the forwarders account for nothing yet (14.03–14.06) and always
-  succeed.
+  repository text is interpolated. Apart from the `pre-commit` check and
+  `post-commit` accounting below (14.02, 14.03), the forwarders account for
+  nothing yet (14.04–14.06) and always succeed.
 - **No clobbering.** Every requested name is checked first. If any target is
   an existing non-Ledgislate hook, or a Ledgislate hook that was edited, the
   whole request is refused with the exact line to add for manual composition.
@@ -126,8 +126,8 @@ context, and it never chooses an open case by itself:
   is held while Git runs.
 - **Not finalization.** A pass records nothing. A wrapped commit is still
   observed and finalized by the wrapper after Git exits. A plain commit that
-  passes is not accounted for at all until post-commit accounting (14.03)
-  exists. A refusal exits 1, so Git does not commit; a wrapped commit then
+  passes is accounted for only by post-commit accounting (14.03), and only
+  for a prepared action. A refusal exits 1, so Git does not commit; a wrapped commit then
   settles as `aborted`.
 - **No early message.** The final message does not exist before `commit-msg`.
   When the policy binds `message`, the hook says it is not checked here. The
@@ -138,6 +138,56 @@ context, and it never chooses an open case by itself:
 `--no-verify`, `core.hooksPath` pointing elsewhere, other clients and other
 clones bypass the check. It is cooperative accounting for willing users, not
 enforcement.
+
+## Post-commit observation and recovery spools (14.03)
+
+```sh
+ledgislate hooks spool   --state-root S            # list pending and unmatched entries
+ledgislate hooks replay  --state-root S            # finish pending accounting
+ledgislate hooks discard --state-root S --entry ID # drop one unmatched entry
+```
+
+The installed `post-commit` forwarder accounts for the commit HEAD now names:
+
+- **Matching.** Only an explicitly named case and an action prepared in it
+  match. The names come from the wrapper hand-off, or from
+  `LEDGISLATE_QUALIFICATION` and `LEDGISLATE_ACTION` set for an action prepared
+  with `action prepare`. Anything else is recorded as an `unmatched` spool
+  entry with its reason: `no_action_named`, `action_without_qualification`,
+  `unknown_qualification` or `action_not_prepared_in_case`. It is never
+  attributed to the newest, the current or the only open case. A hand-off
+  naming another state root is left to that ledger.
+- **Spool first.** For a match, a durable entry is written to `spool/` in the
+  state root before any accounting starts. The write takes no ledger writer
+  lock. The hook then runs the ordinary `action observe --commit HEAD` and,
+  when the observation is `observed`, `action finalize`. Their request IDs
+  derive from the case, action and commit (`hook-post-commit-…:observe`,
+  `…:finalize`). When accounting finishes, the entry is removed. The shared
+  observation step verifies the commit against the prepared descriptor. A
+  mismatch is recorded as `observed-unqualified` and consumes nothing.
+- **Idempotent.** A duplicate callback replays the same requests and changes
+  nothing. The wrapper's own observation and finalization converge on the
+  hook's record (`already_finalized`), and the reverse holds too. One commit
+  never yields two records.
+- **Failure cannot undo Git.** If observation or finalization fails, for
+  example because a state-root write fails, the lock is busy or a publication
+  is pending, the hook reports that the commit exists and its accounting is
+  pending. It advises against committing again, and the spool entry remains
+  for `hooks replay`. Replay uses the same request identities and removes
+  entries that settle. An interruption anywhere after the spool write leaves
+  that replayable entry, or the accounting already done. If the spool cannot
+  be written either, as on a full or read-only state disk, the hook names the
+  commit and the exact `action reconcile` command to run once storage is
+  writable and any pending publication has been recovered. Git ignores a
+  post-commit hook's exit status. The forwarder exits 1 only when nothing
+  durable was recorded.
+- **Unmatched entries.** These are records of commits the ledger saw but did
+  not attribute. `hooks replay` leaves them. `hooks discard` removes only
+  unmatched entries; a pending entry must be replayed. `hooks status` reports
+  both counts.
+
+`git commit --no-verify` skips `pre-commit` but still runs `post-commit`.
+Commits made with hooks disabled or elsewhere are not seen at all.
 
 See [actions](actions.md), [Git integration](git-integration.md),
 [lineage](lineage.md) and [sources](sources.md).

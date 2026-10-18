@@ -462,6 +462,11 @@
       "task": "14.02",
       "reason": "Begin implementation",
       "at_commit": "ad19961abc2b733a8bc0e7ba131568ea0ed216bb"
+    },
+    {
+      "task": "14.03",
+      "reason": "Begin implementation",
+      "at_commit": "6cd95303d28e8b232f834c5460ecebe2c82bec0b"
     }
   ],
   "removed": {},
@@ -1276,6 +1281,14 @@
         "recorded_at": "2026-10-18T05:07:46+00:00",
         "head": "ad19961abc2b733a8bc0e7ba131568ea0ed216bb"
       }
+    ],
+    "14.03": [
+      {
+        "cycle": "a2052a79f140452bb65e6cbbfa96d1c6",
+        "digest": "7484403f8be49f573dc69636c243d618511d377dcc98aa24f94c8429cc24a4b6",
+        "recorded_at": "2026-10-18T05:27:51+00:00",
+        "head": "6cd95303d28e8b232f834c5460ecebe2c82bec0b"
+      }
     ]
   },
   "pending_completion": null,
@@ -1830,6 +1843,30 @@
       "request_id": null,
       "recorded_at": "2026-10-18T05:06:52+00:00",
       "head": "ad19961abc2b733a8bc0e7ba131568ea0ed216bb",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "7db818d021ff4a06ac72e84150a7f697",
+      "task": "14.03",
+      "message": "Implemented post-commit observation with durable recovery spools.\n\nChanges:\n- src/ledgislate/cli/hooks.py: `_post_commit`; `hooks spool|replay|discard`; spool counts in `hooks status`.\n- src/ledgislate/storage/hooks.py: the `spool/` directory in the state root; entries are written with write_durable and no writer lock.\n- adapters/git/hooks.py `head`, plus wiring/port methods.\n- Help, completion and test_cli_input updated.\n\nBehaviour:\n- Matching: only a named case with an action prepared in it matches. Anything else is spooled as `unmatched` with a reason and never attributed to any open case.\n- Spool first: a pending entry is written before accounting. Then `action observe --commit HEAD` and `action finalize` run with request IDs derived from (case, action, commit), so duplicates and the wrapper converge.\n- On failure the hook reports that the commit exists and accounting is pending, and advises not to commit again. The entry remains for `hooks replay`. If the spool also cannot be written, the hook prints the exact `action reconcile` command.\n- Discovered while testing: `git commit --no-verify` still runs post-commit. This is documented.\n\nDocs: hooks.md 14.03 section, commit-wrapper.md, cli.md, testing.md, README scope, R24 reference, MANIFEST.in.\n\nVerification (macOS, Python 3.14.5):\n- test_hooks_post_commit: 8 OK.\n- test_hooks_pre_commit 11 OK, test_hooks_install 7 OK, test_git_commit_wrapper 13 OK, test_cli_input 15 OK, test_bootstrap 13 OK.\n- check_architecture ok, validate_bundle ok, git diff --check clean.\n- Linux full suite pending.\n",
+      "digest": "3d7d98a73c7371a461f55c6e96d840ca64dfaf24f6490cbdd7c3e6b68ca5126c",
+      "request_id": null,
+      "recorded_at": "2026-10-18T05:17:22+00:00",
+      "head": "6cd95303d28e8b232f834c5460ecebe2c82bec0b",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "258cab80c705428ca4b0b0f63d0c3d9f",
+      "task": "14.03",
+      "message": "Linux full-suite verification for 14.03. Environment: linux-vm-a, Ubuntu aarch64, Python 3.12.3, working-tree copy including untracked files, via $TMPDIR/l2203-run.sh.\n\n`python3 -B -m unittest discover -s tests -t tests`: Ran 1775 tests, failures=8, errors=1, skipped=1.\n- 8 are the known pre-existing baseline that also fails on pristine HEAD: architecture doc-copy (README icons), bootstrap import probe, 2 foundations_integration, and 4 installed scripting tests (LEDGISLATE_INSTALLED_PYTHON unset).\n- The 9th is test_candidate_workspace.FileSets.test_aba_change_between_passes_is_detected_by_change_time, a known intermittent failure that also failed on pristine 88b47a0 and cd4dd84. Rerunning it alone in the same VM copy passed 4 of 6 times. It covers file-set capture timing, which this task does not touch.\n\ntest_hooks_post_commit passes on Linux, including the read-only state-root row (non-root user), as do test_hooks_pre_commit, test_hooks_install and the commit wrapper modules.\n",
+      "digest": "34386071d56f7417a0b7c2648f13159bcb90b7fd1acd7b1a29d1a6561cae3f35",
+      "request_id": null,
+      "recorded_at": "2026-10-18T05:26:03+00:00",
+      "head": "6cd95303d28e8b232f834c5460ecebe2c82bec0b",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

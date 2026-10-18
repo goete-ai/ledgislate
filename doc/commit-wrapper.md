@@ -85,6 +85,9 @@ index override that Git sets for hooks. The installed `pre-commit` forwarder
 (14.02) instead treats that index as the explicit effective candidate and
 checks the handed-off action; see
 [pre-commit candidate checks](hooks.md#pre-commit-candidate-checks-1402).
+The installed `post-commit` forwarder (14.03) observes and finalizes the same
+action, and the wrapper converges on its record; see
+[post-commit observation](hooks.md#post-commit-observation-and-recovery-spools-1403).
 
 ## Failure and recovery
 

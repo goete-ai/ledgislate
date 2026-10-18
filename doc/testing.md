@@ -843,6 +843,24 @@ covers:
 - `--no-verify` and context-free commits bypassing or skipping the check;
 - an action without its case, and a hand-off for another state root.
 
+## Post-commit observation checks (14.03)
+
+Run `test_hooks_post_commit.py` with real Git and the installed forwarder. It
+covers:
+
+- a prepared plain commit finalized by the hook, with duplicate callbacks
+  changing nothing;
+- wrapper and hook observations converging on one record;
+- a mismatched commit recorded `observed-unqualified`;
+- a state-root write failure (injected publication failure) leaving a pending
+  spool entry that `hooks replay` finishes;
+- an interrupted post-hook (an interrupt at finalization) leaving a replayable
+  entry that a later duplicate callback finishes;
+- an unwritable state root reported as an existing commit with exact
+  reconciliation advice, recovered afterwards;
+- multiple open, prepared cases never receiving an unmatched commit;
+- unmatched entries discarded explicitly, while pending ones cannot be.
+
 ## Branch and merge sequence gate checks (G13.1)
 
 Run `python3 -B tools/run_merge_gate_checks.py --output-dir /absolute/new/output`.

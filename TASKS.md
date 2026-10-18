@@ -1817,7 +1817,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-14-03"></a>
 
-- [ ] **14.03 — Observe post-commit outcomes and persist recovery spools**
+- [x] **14.03 — Observe post-commit outcomes and persist recovery spools**
 
 <!-- task: {"requires": ["14.02"], "after": [], "priority": 150, "unit": null} -->
 

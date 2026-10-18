@@ -178,6 +178,9 @@ ownership records in the state root; see
 Task 14.02 makes the installed `pre-commit` forwarder check the effective
 candidate when the environment names an action or case; see
 [pre-commit candidate checks](hooks.md#pre-commit-candidate-checks-1402).
+Task 14.03 adds post-commit accounting and `hooks spool|replay|discard` for
+its durable recovery spool; see
+[post-commit observation](hooks.md#post-commit-observation-and-recovery-spools-1403).
 
 Task 08.06 adds input conveniences that never prompt:
 

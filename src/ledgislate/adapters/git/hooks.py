@@ -107,3 +107,10 @@ def remove_hook(path: object, expected: str) -> str:
         return "edited"
     os.unlink(path)
     return "removed"
+
+
+def head(path: object, *, git: str = "git") -> dict:
+    """The commit and ref HEAD names now: what a post-commit hook just observed."""
+    context = discover(path, git=git)
+    return {"commit": context.head.commit, "ref": context.head.ref,
+            "worktree": context.observed.worktree}

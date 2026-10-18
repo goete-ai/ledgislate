@@ -92,6 +92,18 @@ class Ledger(Protocol):
     def save_hook_manifest(self, root: object, value: dict, expected: object) -> object:
         """Replace hook ownership records if unchanged since they were read."""
 
+    def hook_head(self, path: str) -> dict:
+        """The commit and ref HEAD names now, as a post-commit hook sees it (14.03)."""
+
+    def save_spool_entry(self, root: object, value: dict) -> None:
+        """Durably write one hook observation spool entry without the writer lock."""
+
+    def load_spool(self, root: object) -> list[dict]:
+        """Every complete hook spool entry, ordered by ID."""
+
+    def remove_spool_entry(self, root: object, entry_id: str) -> bool:
+        """Remove one spool entry; False if it was already gone."""
+
     def merge_state(self, path: str) -> dict:
         """HEAD, its ref, MERGE_HEAD and unmerged paths of a worktree, read-only (13.03)."""
 

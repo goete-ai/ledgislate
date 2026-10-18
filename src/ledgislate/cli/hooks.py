@@ -37,15 +37,17 @@ from ledgislate.domain.readiness import assess
 from .commands import _parser, _request, state_root
 
 SCOPES = ("common", "hooks-path")
-SUBCOMMANDS = ("install", "uninstall", "status", "forward")
+SUBCOMMANDS = ("install", "uninstall", "status", "forward", "spool", "replay", "discard")
 
 
 def run_hooks(argv: list[str], ledger) -> tuple[dict, int]:
     if not argv or argv[0] not in SUBCOMMANDS:
-        raise InvalidRequest("use 'hooks install|uninstall|status|forward'")
+        raise InvalidRequest("use 'hooks install|uninstall|status|forward|spool|replay|discard'")
     sub, argv = argv[0], argv[1:]
     if sub == "forward":
         return _forward(argv, ledger)
+    if sub in ("spool", "replay", "discard"):
+        return _spool_command(sub, argv, ledger)
     parser = _parser(f"hooks {sub}")
     parser.add_argument("--repository", required=True)
     parser.add_argument("--hook", action="append", default=[])
@@ -70,6 +72,11 @@ def _forward(argv, ledger) -> tuple[dict, int]:
     parser = _parser("hooks forward")
     parser.add_argument("name")
     args = parser.parse_args(argv[:split])
+    if args.name == "post-commit":
+        result = _post_commit(ledger, args.state_root)
+        sys.stderr.write("".join(f"ledgislate post-commit: {line}\n" for line in result["messages"]))
+        # Git ignores this status; it only tells a caller whether accounting is durable.
+        return result, 0 if result["durable"] else 1
     if args.name != "pre-commit":
         # Accounting for the other hooks is a later member's; never block Git meanwhile.
         return {}, 0
@@ -181,6 +188,170 @@ def _summary(result) -> str:
     lines = [f"ledgislate pre-commit: {verdict}", *result["notes"]]
     return "".join(f"ledgislate pre-commit: {line}\n" if i else line + "\n"
                    for i, line in enumerate(lines))
+
+
+def _post_commit(ledger, state_root_option) -> dict:
+    """Account for the commit that exists; spool whatever cannot be finished now."""
+    handoff = {name: os.environ.get(name) or None for name in CONTEXT}
+    repository = os.environ.get("LEDGISLATE_REPOSITORY") or os.getcwd()
+    state = os.path.abspath(state_root(state_root_option))
+    head = ledger.hook_head(os.getcwd())
+    commit = head["commit"]
+    result = {"hook": "post-commit", "state_root": state, "commit": commit,
+              "ref": head["ref"], "qualification": handoff["LEDGISLATE_QUALIFICATION"],
+              "action": handoff["LEDGISLATE_ACTION"], "state": None, "spooled": None,
+              "durable": True, "messages": []}
+    say = result["messages"].append
+    if handoff["LEDGISLATE_STATE_ROOT"] and \
+            os.path.abspath(handoff["LEDGISLATE_STATE_ROOT"]) != state:
+        say(f"commit {commit} belongs to another state root's action; not accounted here")
+        return result
+    try:
+        root = ledger.admit_root(state)
+    except LedgislateError as error:
+        result["durable"] = False
+        say(f"commit {commit} exists; its accounting was NOT recorded or spooled "
+            f"({error.code}: {error.message})")
+        say(_reconcile_advice(result, repository))
+        return result
+    matched, reason = _matched(ledger, root, result)
+    entry = {"schema": 1, "id": _entry_id(result), "state": "pending" if matched else "unmatched",
+             "hook": "post-commit", "commit": commit, "ref": head["ref"],
+             "repository": repository, "qualification": result["qualification"],
+             "action": result["action"],
+             "request": _hook_request(result) if matched else None, "reason": reason,
+             "recorded_at": ledger.now()}
+    try:
+        # Written before any accounting starts, so an interruption anywhere after
+        # this point leaves a durable, replayable record of the existing commit.
+        ledger.save_spool_entry(root, entry)
+        result["spooled"] = entry["id"]
+    except LedgislateError as error:
+        spool_error = error
+    else:
+        spool_error = None
+    if not matched:
+        result["state"] = "unmatched"
+        say(f"commit {commit} matches no prepared action ({reason}); recorded as unmatched, "
+            "not attributed to any open case" if spool_error is None else
+            f"commit {commit} matches no prepared action ({reason}); the unmatched "
+            f"observation could not be spooled ({spool_error.code}: {spool_error.message})")
+        result["durable"] = spool_error is None
+        return result
+    outcome, error = _account(ledger, state, entry)
+    if error is None:
+        result["state"] = outcome
+        if result["spooled"]:
+            ledger.remove_spool_entry(root, entry["id"])
+            result["spooled"] = None
+        say(f"commit {commit} recorded for action {entry['action']}: {outcome}")
+        return result
+    result["state"] = "pending"
+    say(f"commit {commit} exists; ledger accounting is pending ({error.code}: {error.message})")
+    if spool_error is None:
+        say(f"spooled as {entry['id']}; after fixing the cause run 'ledgislate hooks replay "
+            f"--state-root {state}'; do not commit again")
+    else:
+        result["durable"] = False
+        say(f"the observation could not be spooled either ({spool_error.code}: "
+            f"{spool_error.message})")
+        say(_reconcile_advice(result, repository))
+    return result
+
+
+def _matched(ledger, root, result) -> tuple[bool, str]:
+    """Only an explicitly named case and its prepared action match; nothing is inferred."""
+    if result["commit"] is None:
+        return False, "no_commit"
+    if result["qualification"] is None:
+        return False, "no_action_named" if result["action"] is None else "action_without_qualification"
+    if result["action"] is None:
+        return False, "no_action_named"
+    try:
+        case = ledger.load_cases(root).get(parse_id(result["qualification"], "qualification"))
+    except LedgislateError:
+        return False, "unknown_qualification"
+    if not any(p.action_id == result["action"] for p in case.preparations):
+        return False, "action_not_prepared_in_case"
+    return True, "accounting"
+
+
+def _entry_id(result) -> str:
+    import hashlib
+    from ledgislate.domain.identity import canonical_json
+    return hashlib.sha256(canonical_json(["ledgislate.hook-spool.v1", result["qualification"],
+                                          result["action"], result["commit"]])).hexdigest()[:32]
+
+
+def _hook_request(result) -> str:
+    """One request identity per (action, commit): every duplicate callback replays it."""
+    return "hook-post-commit-" + _entry_id(result)[:24]
+
+
+def _account(ledger, state, entry):
+    """Observe, then finalize an observed record; returns (state, error)."""
+    from .commands import run_observation
+    common = ["--state-root", state, "--qualification", entry["qualification"],
+              "--repository", entry["repository"], "--action", entry["action"]]
+    try:
+        observed, _ = run_observation("observe", [*common, "--commit", entry["commit"],
+                                                  "--request-id", entry["request"] + ":observe"],
+                                      ledger)
+        if observed["state"] != "observed":
+            return observed["state"], None
+        final, _ = run_observation("finalize", [*common, "--request-id",
+                                                entry["request"] + ":finalize"], ledger)
+        return final["state"], None
+    except LedgislateError as error:
+        return None, error
+
+
+def _reconcile_advice(result, repository) -> str:
+    if result["action"] and result["qualification"]:
+        return (f"do not commit again; once the state root is writable (after any required "
+                f"storage recovery) run 'ledgislate action "
+                f"reconcile --state-root {result['state_root']} --qualification "
+                f"{result['qualification']} --repository {repository} --action "
+                f"{result['action']} --commit {result['commit']}'")
+    return "do not commit again; the commit is not attributed to any case"
+
+
+def _spool_command(sub, argv, ledger) -> tuple[dict, int]:
+    parser = _parser(f"hooks {sub}")
+    if sub == "discard":
+        parser.add_argument("--entry", required=True)
+    args = parser.parse_args(argv)
+    state = os.path.abspath(state_root(args.state_root))
+    root = ledger.admit_root(state)
+    entries = ledger.load_spool(root)
+    if sub == "spool":
+        return {"entries": entries,
+                "pending": sum(e["state"] == "pending" for e in entries),
+                "unmatched": sum(e["state"] == "unmatched" for e in entries)}, 0
+    if sub == "discard":
+        entry = next((e for e in entries if e["id"] == args.entry), None)
+        if entry is None:
+            raise InvalidRequest(f"no spool entry {args.entry}")
+        if entry["state"] != "unmatched":
+            raise Conflict("only an unmatched observation can be discarded; replay a pending "
+                           "one so its commit is accounted for")
+        ledger.remove_spool_entry(root, entry["id"])
+        return {"discarded": entry["id"], "commit": entry["commit"]}, 0
+    replayed, failed = [], []
+    for entry in entries:
+        if entry["state"] != "pending":
+            continue
+        outcome, error = _account(ledger, state, entry)
+        if error is None:
+            ledger.remove_spool_entry(root, entry["id"])
+            replayed.append({"entry": entry["id"], "commit": entry["commit"],
+                             "action": entry["action"], "state": outcome})
+        else:
+            failed.append({"entry": entry["id"], "commit": entry["commit"],
+                           "action": entry["action"],
+                           "error": {"code": error.code, "message": error.message}})
+    return {"replayed": replayed, "failed": failed,
+            "unmatched": sum(e["state"] == "unmatched" for e in entries)}, 1 if failed else 0
 
 
 def _instructions(name, line):
@@ -296,6 +467,8 @@ def _status(ledger, root, context, args) -> dict:
             "supported": sorted(n for n, ok in context["supported"].items() if ok),
             "unsupported": sorted(n for n, ok in context["supported"].items() if not ok),
             "hooks": rows,
+            "spool": {state: sum(e["state"] == state for e in ledger.load_spool(root))
+                      for state in ("pending", "unmatched")},
             "coverage": "cooperative: only commits run with these hooks are seen; "
                         "--no-verify and other tools bypass them"}
 

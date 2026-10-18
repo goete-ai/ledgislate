@@ -6095,3 +6095,46 @@ Verification (tests/test_hooks_pre_commit.py, 11 tests, real Git with the instal
 Limitations: cooperative accounting only. --no-verify, tools that skip hooks, core.hooksPath elsewhere and other clones bypass it. A plain commit that passes is not accounted for until post-commit accounting (14.03). Merge, reference and rewrite hooks (14.03-14.06) and the G14.1 gate are not claimed. No evidence-store record was made; the notes above carry the command outcomes.
 <!-- /task-completion: 14.02 cycle=3ddb65fc2bda44c18265c1d033490e3d 77d367a2448ccb41f21de13386b0dcf442bed6cbd4230da040c3ee75c743ab30 -->
 
+<a id="todo-14-03"></a>
+## 14.03 — Observe post-commit outcomes and persist recovery spools
+
+### Completion recorded 2026-10-18T05:27:51+00:00
+
+Canonical task: [14.03](TASKS.md#todo-14-03). Recorded at HEAD `6cd95303d28e8b232f834c5460ecebe2c82bec0b`.
+
+<!-- task-completion: 14.03 cycle=a2052a79f140452bb65e6cbbfa96d1c6 7484403f8be49f573dc69636c243d618511d377dcc98aa24f94c8429cc24a4b6 -->
+14.03: post-commit observation with durable recovery spools.
+
+Implementation:
+- src/ledgislate/cli/hooks.py `_post_commit`: the installed `post-commit` forwarder accounts for the commit HEAD now names.
+  - Only an explicitly named case (LEDGISLATE_QUALIFICATION) with an action prepared in it (LEDGISLATE_ACTION, from the wrapper hand-off or set by hand) matches.
+  - Anything else becomes an `unmatched` spool entry with a reason: no_action_named, action_without_qualification, unknown_qualification or action_not_prepared_in_case. It is never attributed to the newest or current open case.
+  - For a match, a durable pending entry is written to `spool/` in the state root first (write_durable, no writer lock). Then the ordinary `action observe --commit HEAD` and, when observed, `action finalize` run under request IDs derived from (case, action, commit). Duplicate callbacks and the wrapper therefore converge on one record.
+  - The shared observation step verifies the commit against the prepared descriptor; a mismatch is recorded as observed-unqualified and consumes nothing.
+  - When accounting fails, the hook reports that the commit exists with accounting pending and advises against committing again. The entry remains for `hooks replay`. If the spool cannot be written either, the hook prints the exact `action reconcile` command.
+  - Git ignores the exit status; the forwarder exits 1 only when nothing durable was recorded.
+- New `hooks spool` (list), `hooks replay` (same request identities; settled entries removed) and `hooks discard --entry` (unmatched only). `hooks status` reports pending and unmatched counts.
+- Supporting changes: storage/hooks.py spool storage; adapters/git/hooks.py `head`; wiring/port methods; help, completion and test_cli_input.
+- Docs: hooks.md "Post-commit observation and recovery spools (14.03)", which also notes that --no-verify still runs post-commit. Also commit-wrapper.md, cli.md, testing.md, README scope, the R24 reference in spec/requirements.json and doc/requirements.md, and MANIFEST.in.
+
+Verification: tests/test_hooks_post_commit.py, 8 tests, with real Git and the installed forwarder:
+- Duplicate callbacks: a prepared plain commit is finalized by the hook, and rerunning the hook twice changes nothing. Wrapper and hook converge on one record, and the wrapper's exact replay is unchanged.
+- Matching descriptors: a mismatched commit is recorded observed-unqualified.
+- State-root write failure: an injected publication failure leaves a pending spool entry, and `hooks replay` finishes it. A read-only state root is reported as an existing commit with exact reconcile advice; after storage recovery, the advised reconcile finalizes.
+- Post-hook interruption: an interrupt at finalization (exit 130) leaves a replayable entry that a later duplicate callback finishes, still with one record.
+- Multiple open cases: with two open prepared cases, an unmatched commit and a cross-case action are never attributed. Unmatched entries can be discarded explicitly; a pending entry cannot.
+
+Results:
+- macos-host-a (Python 3.14.5): test_hooks_post_commit 8 OK, test_hooks_pre_commit 11 OK, test_hooks_install 7 OK, test_git_commit_wrapper 13 OK, test_cli_input 15 OK, test_bootstrap 13 OK. tools/check_architecture.py ok, tools/validate_bundle.py ok, git diff --check clean.
+- Linux (linux-vm-a, Ubuntu aarch64, Python 3.12.3, working-tree copy): the full suite ran 1775 tests with 8 failures, 1 error and 1 skipped.
+  - 8 are the known pristine-HEAD baseline: architecture doc-copy, bootstrap import probe, 2 foundations_integration, and 4 installed scripting tests.
+  - The 9th is the known intermittent test_candidate_workspace ABA timing test, which also failed on pristine earlier commits. Run alone it passed 4 of 6 times; it is unrelated file-set code.
+  - All hook and commit-wrapper modules pass on Linux, including the read-only row as a non-root user.
+
+Limitations:
+- Cooperative accounting only. Commits made with hooks disabled, by other tools or in other clones are not seen.
+- The interruption row is an in-process interrupt injected at finalization. With spool-first ordering, an interruption at any later point leaves the same replayable entry.
+- Merge, reference and rewrite hook accounting (14.04-14.06) and the G14.1 gate are not claimed.
+- No evidence-store record was made; the notes carry the command outcomes.
+<!-- /task-completion: 14.03 cycle=a2052a79f140452bb65e6cbbfa96d1c6 7484403f8be49f573dc69636c243d618511d377dcc98aa24f94c8429cc24a4b6 -->
+

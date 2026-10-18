@@ -254,6 +254,22 @@ class FileLedger:
         from ledgislate.storage.hooks import save_hook_manifest
         return save_hook_manifest(root, value, expected)
 
+    def hook_head(self, path):
+        from ledgislate.adapters.git.hooks import head
+        return head(path)
+
+    def save_spool_entry(self, root, value):
+        from ledgislate.storage.hooks import save_spool_entry
+        return save_spool_entry(root, value)
+
+    def load_spool(self, root):
+        from ledgislate.storage.hooks import load_spool
+        return load_spool(root)
+
+    def remove_spool_entry(self, root, entry_id):
+        from ledgislate.storage.hooks import remove_spool_entry
+        return remove_spool_entry(root, entry_id)
+
     def merge_state(self, path):
         from ledgislate.adapters.git.integration import merge_state
         return merge_state(path)
