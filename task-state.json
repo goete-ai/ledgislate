@@ -412,6 +412,11 @@
       "task": "12.04",
       "reason": "Begin implementation",
       "at_commit": "3467e55f89a92c48ec508b3825dd3c938040ba3c"
+    },
+    {
+      "task": "12.05",
+      "reason": "Begin implementation",
+      "at_commit": "61d0cb389899a20947cbb223419c54d40948780f"
     }
   ],
   "removed": {},
@@ -1146,6 +1151,14 @@
         "recorded_at": "2026-10-18T01:18:55+00:00",
         "head": "3467e55f89a92c48ec508b3825dd3c938040ba3c"
       }
+    ],
+    "12.05": [
+      {
+        "cycle": "0772aa01ad5d40698d2266f887f57b14",
+        "digest": "c86c42c845b69a49a4402a2c7163d4c8f9401197ce501a165307c61063b403d6",
+        "recorded_at": "2026-10-18T01:37:53+00:00",
+        "head": "61d0cb389899a20947cbb223419c54d40948780f"
+      }
     ]
   },
   "pending_completion": null,
@@ -1568,6 +1581,18 @@
       "request_id": null,
       "recorded_at": "2026-10-18T01:17:48+00:00",
       "head": "3467e55f89a92c48ec508b3825dd3c938040ba3c",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "bcc12d82543b4a8b82f99ea9717933bf",
+      "task": "12.05",
+      "message": "12.05 implementation and verification (working tree on HEAD 61d0cb3).\n\nAudit findings fixed in src/ledgislate/cli/git.py:\n1. The wrapper accepted cases whose profile action or candidate kind was not git.commit. It would then prepare another action kind and still run `git commit`. Now refused before preparation.\n2. The last-chance `action verify` ran only on retries. It now runs immediately before every launch, so a reset, policy change, moved ref or index/source drift since capture cancels the preparation and returns `not_launched` without running Git.\n3. When Git failed but the ref had moved (a competing commit), settlement observed the foreign commit as this action's outcome. Now that case is recorded as an unresolved observation (`git-exit:N`): external failed, ledger unresolved, reason `ref_moved_after_git_failure`, commit null, nothing attributed.\n\nCapability matrix: `commit-modes` now publishes `coverage` (only the wrapper and explicit observe/reconcile account for commits; native commits elsewhere are never observed, inferred or qualified; no hooks are installed) and a 16-row `matrix` of modes, refusals and race outcomes.\n\nDocs: commit-wrapper (preflight, failure table rows, new \"Races and coverage\" section with the remaining post-success competing-commit limit), actions (12.05 section), git-integration, testing. R23 crosswalk now references the race tests.\n\nNew tests/test_git_commit_races.py (10 tests). The barriers are real: a hook writes a ready file and waits for a release file while another process acts. Kills crash the wrapper itself. Rows:\n- reset while Git runs: observed-unqualified (reset), the unit epoch stays 1 with no selection, no action uses;\n- reset after a crash before observation: observed-unqualified, case open;\n- reset after a verified observation (nested hook observe, then kill): finalized with exactly the prepared results, the reset epoch and missing selection preserved;\n- index drift after prepare (deterministic in-process interleave; Git launch guarded): not_launched, candidate_changed, preparation cancelled;\n- competing commit during Git: Git fails, unresolved, commit null, record result null;\n- same request concurrently: Git runs once, the second call is pending, then the first finalizes;\n- competing request: the second finalizes while the first is paused, then the first Git fails and is unresolved and not attributed;\n- negative controls: a native commit outside the wrapper changes nothing; refusals before Git for an artifact.publish profile, an active merge (MERGE_HEAD) and ambient GIT_DIR;\n- capability matrix contents.\n\nResults:\n- macOS (git 2.54.0, Python 3.14.5): test_git_commit_races (also with -W error::ResourceWarning), amend, metadata, wrapper, the test_action_* set, test_actions_gate, test_reset_actions, test_domain_actions, test_candidate_invocation, test_cli_input and test_cli_recording ran 166 tests, OK. check_architecture ok; git diff --check clean.\n- linux-vm-a (Ubuntu aarch64, Python 3.12.3, git 2.43.0), full discover on a scratch copy: the 10 known baseline failures plus one intermittent test_candidate_workspace.FileSets.test_aba_change_between_passes_is_detected_by_change_time (file-set ctime race, untouched by this task). That test then passed 3/3 in isolation on both the current tree and the pristine HEAD copy. No other new failures; the race tests passed on Linux.\n\nLimitation: a competing commit landing after this action's Git succeeded but before settlement is the commit the ref names. Its tree and parents cannot match the prepared candidate, so it can only be recorded as non-qualifying, never finalized.\n",
+      "digest": "7bedd125a8b0d6562e8440578e2e3c172b02630d5c79d70ef0d5db60613999c1",
+      "request_id": null,
+      "recorded_at": "2026-10-18T01:36:48+00:00",
+      "head": "61d0cb389899a20947cbb223419c54d40948780f",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

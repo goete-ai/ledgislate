@@ -89,6 +89,14 @@ def run_git(argv: list[str], ledger) -> tuple[dict, int]:
     request = _request(args, ledger)
     case_id = _prepared_case(args, ledger, root, book, request) or _case_id(args, ledger,
                                                                          root, book)
+    case = book.get(case_id)
+    kinds = {case.qualification.population.action if case.qualification.population else None,
+             case.candidates[-1].kind if case.candidates else None}
+    if kinds != {"git.commit"}:
+        # Refuse before preparing: any other action kind cannot be verified as
+        # the outcome of the Git commit this wrapper would run.
+        raise InvalidRequest("the wrapper performs only git.commit; this case qualifies "
+                             + ", ".join(sorted(str(k) for k in kinds)))
     action = args.action or "git-commit-" + hashlib.sha256(
         canonical_json(["ledgislate.git-commit.v1", request])).hexdigest()[:24]
     body = _body("git.commit", request, qualification=str(case_id), action=action,
@@ -175,11 +183,13 @@ class _Wrapper:
         existing = next((p for p in case.preparations if p.action_id == self.action), None)
         if existing is None:
             self._prepare()  # Refusals (not ready, unsupported argv) stop here: Git never ran.
-            return None
-        if existing.request != self.request + ":prepare":
+            existing = find(self.ledger.load_cases(self.root).get(self.case_id), self.action)
+        elif existing.request != self.request + ":prepare":
             raise Conflict(f"action {self.action} was prepared by another request; "
                            "use a new --action or request ID")
-        # Prepared by an earlier attempt that never launched Git: check it again.
+        # Last check before launch, also right after preparing: a reset, policy
+        # change, moved ref or drifted index/source since capture refuses here,
+        # while Git can still be withheld. A race after this point is observed.
         problems = self._verify() if existing.state == "active" else [existing.state]
         if not problems:
             return None
@@ -242,12 +252,23 @@ class _Wrapper:
             record = _record_of(case, self.action)
             if record is not None and record.state in ("finalized", "aborted"):
                 return self._finish(exit_facts, record.state, record)
+            if record is not None and dict(record.observations).get(
+                    self._outcome(exit_facts) if exit_facts else "") == "unresolved":
+                return self._finish(exit_facts, "unresolved", record,
+                                    observed={"reasons": ["ref_moved_after_git_failure"]})
             adapter = self.ledger.action_adapter(preparation.intent.kind)
             prepared = next((c for c in reversed(case.candidates)
                              if str(c.content_id) == preparation.candidate_content), None)
             current = adapter.verify(preparation.intent, prepared,
                                      {"repository": self.args.repository}, None,
                                      explicit=False)
+            failed = exit_facts is not None and exit_facts["exit_status"] != 0
+            if failed and current.status != "not_performed":
+                # Git failed, yet the ref moved: another writer's commit is there.
+                # It is not this action's outcome and is never observed as one.
+                self._unresolved(preparation, exit_facts)
+                return self._finish(exit_facts, "unresolved", None,
+                                    observed={"reasons": ["ref_moved_after_git_failure"]})
             if current.status == "not_performed":
                 if exit_facts is None:  # Launched, crashed before its exit was recorded.
                     return self._pending(exit_facts, None, "git_exit_unknown_no_commit")
@@ -265,11 +286,31 @@ class _Wrapper:
         except LedgislateError as error:
             return self._pending(exit_facts, error, None)
 
-    def _abort(self, preparation, exit_facts) -> None:
+    @staticmethod
+    def _outcome(exit_facts) -> str:
         status = exit_facts["exit_status"]
-        outcome = (f"git-exit:{status}" if status is not None else
-                   f"git-signal:{exit_facts['signal']}" if exit_facts["signal"] else
-                   "git-not-launched")
+        return (f"git-exit:{status}" if status is not None else
+                f"git-signal:{exit_facts['signal']}" if exit_facts["signal"] else
+                "git-not-launched")
+
+    def _unresolved(self, preparation, exit_facts) -> None:
+        outcome = self._outcome(exit_facts)
+
+        def change(book):
+            case = book.get(self.case_id)
+            known = _record_of(case, self.action)
+            record = record_observation(known or ActionRecord(preparation.intent), outcome,
+                                        "unresolved")
+            actions = tuple(record if r is known else r for r in case.actions)
+            return _with_case(book, replace(case, actions=actions + (() if known else
+                                                                     (record,))))
+
+        self.ledger.transact(self.root, commands.operation_for(self.request + ":unresolved"),
+                             canonical_json({"unresolved": str(self.case_id),
+                                             "action": self.action, "outcome": outcome}), change)
+
+    def _abort(self, preparation, exit_facts) -> None:
+        outcome = self._outcome(exit_facts)
 
         def change(book):
             case = book.get(self.case_id)
@@ -296,7 +337,8 @@ class _Wrapper:
         case = self.ledger.load_cases(self.root).get(self.case_id)
         record = _record_of(case, self.action)
         result = None if record is None or record.result is None else dict(record.result.facts)
-        external = ("failed" if state == "aborted" else
+        failed = exit_facts is not None and exit_facts["exit_status"] != 0
+        external = ("failed" if state == "aborted" or (failed and result is None) else
                     "succeeded" if result is not None else "unknown")
         receipt = self._complete(
             external=external, ledger_outcome=state, exit_facts=exit_facts,

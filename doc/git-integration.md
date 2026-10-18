@@ -11,7 +11,10 @@ around Git. Task 12.03 verifies produced trees, parents and, where a gate binds
 Task 12.04 adds first (empty parent vector), detached and amended commits.
 An amend binds HEAD's parents and the replaced commit, and exposes a verified
 old/new mapping for the later rewrite subsystem. Author/signature
-qualification and cross-object reuse (15.03) are not implied. Git behavior summaries are grounded
+qualification and cross-object reuse (15.03) are not implied. Task 12.05
+audits reset, drift and competing-commit races with real process barriers. It
+publishes the capability matrix and coverage statement in `commit-modes`; see
+[races and coverage](commit-wrapper.md#races-and-coverage-1205). Git behavior summaries are grounded
 in the official references listed in [sources](sources.md); capability support must
 still be tested against the actual executable used by each release.
 

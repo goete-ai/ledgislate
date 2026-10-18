@@ -355,3 +355,19 @@ metadata and is never stored as a result fact.
 A rewrite that reproduces a byte-identical object, so that the ref does not
 move, is reported as `pending` (`git_succeeded_without_commit`). It is not
 claimed as a rewrite.
+
+## Commit races and unverifiable modes (12.05)
+
+The [wrapped commit](commit-wrapper.md#races-and-coverage-1205) refuses before Git:
+
+- non-`git.commit` cases;
+- unsupported invocations;
+- an invalid preparation at its last pre-launch check (reset, moved ref, drift
+  or policy change).
+
+Afterwards the ordering witness is the observation transaction. A reset not
+provably after a verified observation leaves the outcome `observed-unqualified`.
+A later reset is never undone by finalization. A failed Git with a moved ref
+is `unresolved` and attributes nothing. The `commit-modes` matrix and
+`coverage` statement make the boundary explicit: native commits outside the
+wrapper and explicit observation are not covered.

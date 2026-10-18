@@ -27,7 +27,13 @@ case refuse before Git runs.
 
 1. **Prepare.** `action prepare` recaptures the candidate *with exactly these
    arguments* (`--commit-args`), assesses readiness, pins evidence and freezes
-   the expected HEAD/ref. Its request ID is `REQUEST:prepare`.
+   the expected HEAD/ref. Its request ID is `REQUEST:prepare`. The case's
+   profile action and candidate kind must be `git.commit`; anything else is
+   refused before preparation.
+   Immediately before launch, `action verify` checks the preparation again.
+   This happens on every run, including the first. A reset, policy change,
+   moved ref or index/source drift since capture cancels the preparation and
+   returns `not_launched` without running Git (12.05).
 2. **Launch.** A `launch` record is published under the wrapper's request ID
    before Git starts. No ledger lock is held while Git, its hooks and any
    editor run.
@@ -82,7 +88,11 @@ index override that Git sets for hooks; pre-commit candidate checks are 14.02.
 | Situation | Result | Retry of the exact request |
 | --- | --- | --- |
 | Not ready, unsupported argv, nested wrapper | typed error; Git not run | prepares again |
-| Preparation from an unlaunched attempt became invalid | `not_launched`, preparation cancelled | replays |
+| Preparation invalid at the last check before launch (reset, drift, moved ref, policy change) | `not_launched`, preparation cancelled | replays |
+| Profile action or candidate kind is not `git.commit`; active merge; ambient Git location | typed error; Git not run | — |
+| Reset while Git runs, or before the outcome is observed | `observed-unqualified` (`reset`); the reset stands | replays |
+| Git fails because another commit moved the ref | `failed` / `unresolved` (`ref_moved_after_git_failure`); the other commit is not attributed | replays |
+| The same request runs concurrently | Git runs once; the other call is `pending` | settles from the first run |
 | Git fails (hook rejection, editor failure, empty message, signing failure, interrupt) and the ref is unchanged | `failed` / `aborted`, case open | replays; use a new request ID to try again |
 | Git succeeded, ledger write failed | `pending` with `ledger_error`; no final receipt | settles after any required storage recovery; Git is not rerun |
 | Wrapper killed after Git created the commit | no output | observes and finalizes that commit once (`git` is `null`) |
@@ -94,6 +104,28 @@ explicit [storage recovery](recovery.md). That recovery never runs Git.
 is made but not yet accounted for, and advises against committing again.
 Interrupting the wrapper (SIGINT/SIGTERM) waits for Git to end. The outcome is
 then settled and `git.interrupted` is true.
+
+## Races and coverage (12.05)
+
+After the last check, the ordering boundary is the shared observation step. It
+rechecks reset epochs, selections and policy under the writer lock. A reset
+that may have happened before the outcome was recorded therefore makes it
+`observed-unqualified` and is never undone. A verified observation recorded
+*before* a reset can still finalize its frozen prepared results. The gate's
+reset epoch and missing selection remain, and the action uses name the
+pre-reset results. If the wrapper's Git fails and the ref moved anyway, the
+commit there is not attributed to the action.
+
+One limit remains. A competing commit that lands after this action's Git
+succeeded, but before settlement, is the commit the ref names. Its tree and
+parents cannot match the prepared candidate, so it can only be recorded as
+non-qualifying, never as finalized.
+
+`commit-modes --json` publishes the `coverage` statement and a `matrix` of
+supported modes, refusals and race outcomes. Only this wrapper and explicit
+`action observe`/`action reconcile` account for commits. A native
+`git commit` elsewhere is never observed, inferred or qualified, and no hooks
+are installed.
 
 ## Verification
 

@@ -814,6 +814,23 @@ advisory comes from recorded facts only. Execution capture requires Linux, so a
 macOS run of these modules is not a pass. Record the Linux environment used.
 See [maximum-weight policies](weight-limits.md#overruns-in-command-responses-task-2203).
 
+## Commit race checks (12.05)
+
+Run `test_git_commit_races.py`. Real hook barriers pause the wrapper's Git
+while another process acts. The rows are:
+
+- a reset while Git runs;
+- a reset after a crash before observation;
+- a reset after a verified observation (finalized; the reset stands);
+- index drift before launch (refused before Git);
+- a competing commit that makes Git fail (unresolved, not attributed);
+- the same request run concurrently (Git once);
+- competing requests (one finalizes, the other is unresolved).
+
+Negative controls cover a native commit outside the wrapper (nothing recorded)
+and refusals before Git: a non-`git.commit` profile, an active merge and an
+ambient `GIT_DIR`. A final row checks the published capability matrix.
+
 ## First, detached and amended commit checks (12.04)
 
 Run `test_git_commit_amend.py` with real Git through the wrapper. It covers:

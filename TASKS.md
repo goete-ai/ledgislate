@@ -1653,7 +1653,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-12-05"></a>
 
-- [ ] **12.05 — Qualify reset races and unsupported commit invocation paths**
+- [x] **12.05 — Qualify reset races and unsupported commit invocation paths**
 
 <!-- task: {"requires": ["12.04", "07.05"], "after": [], "priority": 130, "unit": null} -->
 

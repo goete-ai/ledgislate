@@ -5548,3 +5548,54 @@ tests/test_git_commit_amend.py has 7 tests using real Git through the public wra
 - No evidence-store record was made; Queuetie note 92477d5f… holds the command and outcome detail.
 <!-- /task-completion: 12.04 cycle=3b7b55f41a224ac1b395ce161db9838c aad1991578c69766d955ed2a31ca0f888efe4531c4830529d9183226c64a8fa9 -->
 
+<a id="todo-12-05"></a>
+## 12.05 — Qualify reset races and unsupported commit invocation paths
+
+### Completion recorded 2026-10-18T01:37:53+00:00
+
+Canonical task: [12.05](TASKS.md#todo-12-05). Recorded at HEAD `61d0cb389899a20947cbb223419c54d40948780f`.
+
+<!-- task-completion: 12.05 cycle=0772aa01ad5d40698d2266f887f57b14 c86c42c845b69a49a4402a2c7163d4c8f9401197ce501a165307c61063b403d6 -->
+12.05 — Qualify reset races and unsupported commit invocation paths
+
+## Implementation (audit of the wrapper/ref/hook ordering boundary)
+
+Fixes in src/ledgislate/cli/git.py:
+- **Unverifiable modes refused before Git.** Cases whose profile action or candidate kind is not git.commit are refused before preparation. Previously the wrapper would prepare another action kind and still run `git commit`. Unsupported invocations, active merge/rebase state and ambient Git locations remain refused at capture.
+- **Last check before every launch.** `action verify` now runs before every launch, not only on retries. A reset, policy change, moved ref or index/source drift since capture cancels the preparation and returns `not_launched` without running Git.
+- **Truthful nonqualifying outcomes after Git.** If Git fails and the ref has nevertheless moved (a competing commit), the action records an unresolved observation (`git-exit:N`): external failed, ledger unresolved, reason `ref_moved_after_git_failure`, commit null. Previously the foreign commit was observed as this action's outcome.
+- **Ordering witness.** After launch it is the shared observation transaction, which rechecks resets, selections and policy under the writer lock:
+  - a reset not provably after a verified observation leaves the outcome observed-unqualified;
+  - a verified observation recorded before a reset finalizes only its frozen prepared results, and the reset epoch and missing selection stand.
+
+Capability matrix and coverage:
+- `commit-modes --json` now includes `coverage`: only the wrapper and explicit action observe/reconcile account for commits; a native git commit elsewhere is never observed, inferred or qualified; no hooks are installed.
+- It also includes a 16-row `matrix` of supported modes, refusals before Git and race outcomes.
+
+Docs: commit-wrapper ("Races and coverage" section and failure-table rows), actions (12.05 section), git-integration, testing. The R23 requirements crosswalk now references the race tests.
+
+## Required verification
+
+tests/test_git_commit_races.py has 10 tests. Process barriers are real: a Git hook writes a ready file and waits for a release file while another process acts. Kills crash the wrapper process itself. Rows:
+- **reset while Git runs:** observed-unqualified (`reset`); the unit epoch stays 1 with no selection; no action uses; the commit is retained;
+- **reset after a crash before observation:** observed-unqualified; never finalized;
+- **reset after a verified observation:** finalized with exactly the prepared results; the reset epoch and missing selection are preserved (not undone);
+- **index drift after preparation:** deterministic interleave with the Git launch guarded; not_launched with candidate_changed; preparation cancelled;
+- **competing commit during Git:** Git fails; unresolved; nothing attributed;
+- **same request concurrently** (barrier around launch publication): Git runs once; the second call is pending; the first finalizes;
+- **competing requests:** one finalizes; the other's Git fails, unresolved and not attributed;
+- **negative controls:** a native commit outside the wrapper records nothing; refusals before Git for an artifact.publish profile, an active merge (MERGE_HEAD) and ambient GIT_DIR;
+- **retained capability matrix** contents.
+
+## Checks actually run (inputs unchanged since)
+
+- **macos-host-a** (git 2.54.0, Python 3.14.5): test_git_commit_races (also with -W error::ResourceWarning), test_git_commit_amend/metadata/wrapper, test_action_invocation/observation/preparation/reconcile/conformance/states, test_actions_gate, test_reset_actions, test_domain_actions, test_candidate_invocation, test_cli_input and test_cli_recording ran 166 tests, OK. tools/check_architecture.py ok; git diff --check clean.
+- **Linux**, linux-vm-a (Ubuntu aarch64, Python 3.12.3, git 2.43.0), full discover on a scratch copy: the 10 known baseline failures (also failing on pristine HEAD) plus one intermittent failure, test_candidate_workspace.FileSets.test_aba_change_between_passes_is_detected_by_change_time. That is a file-set ctime timing test this task does not touch; it passed 3/3 in isolation on both the current tree and the pristine HEAD copy. The race tests passed on Linux.
+
+## Limitations
+
+- A competing commit landing after this action's Git succeeded but before settlement is the commit the ref names. It cannot match the prepared tree and parents, so it is recorded non-qualifying, never finalized.
+- Cooperative hook installation (sequence 14) and the sequence gate G12.1 remain separate.
+- No evidence-store record was made; Queuetie note bcc12d82… holds the command and outcome detail.
+<!-- /task-completion: 12.05 cycle=0772aa01ad5d40698d2266f887f57b14 c86c42c845b69a49a4402a2c7163d4c8f9401197ce501a165307c61063b403d6 -->
+

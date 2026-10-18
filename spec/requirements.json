@@ -629,7 +629,15 @@
       "test_references": [
         {
           "id": "tests/test_action_reconcile.py::Reconcile.test_external_success_with_missing_ledger_write",
-          "scope": "Read-only diagnosis and explicit reconciliation of git.commit after real process deaths; reset-order ambiguity in 12.05 remains planned"
+          "scope": "Read-only diagnosis and explicit reconciliation of git.commit after real process deaths"
+        },
+        {
+          "id": "tests/test_git_commit_races.py::Resets.test_reset_after_crash_before_observation_is_never_finalized",
+          "scope": "Reset-order ambiguity after a wrapper crash: the commit is retained as observed-unqualified and the reset stands"
+        },
+        {
+          "id": "tests/test_git_commit_races.py::Resets.test_reset_while_git_runs_is_observed_unqualified_and_stays_reset",
+          "scope": "Real hook barrier: a reset during Git is never undone by late finalization"
         }
       ]
     },

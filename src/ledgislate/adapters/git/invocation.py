@@ -164,6 +164,30 @@ def parse_invocation(argv: object) -> Invocation:
     return Invocation(argv, mode, selection, tuple(messages), amend, no_edit)
 
 
+MATRIX = (
+    ("staged, all, paths, only and include selection", "supported"),
+    ("explicit alternate index", "supported"),
+    ("first commit on an unborn branch", "supported: explicit empty parent vector"),
+    ("detached HEAD", "supported: verified through HEAD"),
+    ("--amend with -m or --no-edit", "supported: rewrite mapping recorded"),
+    ("message from an editor", "message identity unknown; a message-bound gate refuses before Git"),
+    ("author, committer or signature obligations", "not qualified"),
+    ("unsupported option, merge/rebase/cherry-pick/revert in progress, sparse or split "
+     "index, skip-worktree, fsmonitor, conversion attributes", "refused before Git"),
+    ("case not ready, or profile action other than git.commit", "refused before Git"),
+    ("reset, policy change, moved ref or index/source drift before launch",
+     "refused before Git (not_launched)"),
+    ("reset while Git runs, or before the outcome is observed",
+     "observed-unqualified; the reset stands"),
+    ("reset after a verified observation", "finalized from frozen facts; the reset stands"),
+    ("hook or other writer changes tree, parents or bound message",
+     "observed-unqualified; no reset, amend or revert"),
+    ("competing commit makes Git fail", "unresolved; the other commit is not attributed"),
+    ("same request run concurrently", "Git runs at most once; the other call reports pending"),
+    ("native git commit outside the wrapper", "not observed"),
+)
+
+
 def capabilities() -> dict:
     """Detached capability information; performs no discovery or execution."""
     return {"adapter": ADAPTER, "version": VERSION, "modes": list(MODES),
@@ -176,7 +200,12 @@ def capabilities() -> dict:
                             "active merge/rebase/cherry-pick/revert",
                             "worktree conversion attributes or autocrlf",
                             "worktree selection with submodules", "attribute-based pathspecs", "fsmonitor",
-                            "ambient Git location/pathspec overrides"]}
+                            "ambient Git location/pathspec overrides"],
+            "coverage": ("Only 'ledgislate git commit' and explicit 'action observe'/'action "
+                         "reconcile' account for a commit. A native git commit elsewhere is "
+                         "never observed, inferred or qualified; no hooks are installed."),
+            # Each row: situation, and what happens. "before Git" refusals run nothing.
+            "matrix": [list(row) for row in MATRIX]}
 
 
 def _read(cwd: Path, git: str, *args: str, stdin: bytes | None = None,
