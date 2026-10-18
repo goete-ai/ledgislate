@@ -42,8 +42,10 @@ already support local qualification workflows:
 First, detached and amended commits are supported, as are branch and
 destination-bound integration cases, wrapped merges with conflict resume,
 fast-forward and squash outcomes (`ledgislate git merge`). Owned Git hook
-components can be installed and removed (`ledgislate hooks`). The accounting
-those hooks perform, author/signature qualification, cross-commit result
+components can be installed and removed (`ledgislate hooks`), and an installed
+`pre-commit` hook checks the effective candidate of a wrapped commit or a named
+case. Post-commit, merge and reference hook accounting, author/signature
+qualification, cross-commit result
 reuse, rewrite lineage, retention and broader maintenance remain planned
 work. Full product and release-platform qualification
 are also pending. Platform icon files do not imply runtime support on that platform.

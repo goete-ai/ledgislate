@@ -457,6 +457,11 @@
       "task": "14.01",
       "reason": "Begin implementation",
       "at_commit": "e70885affdf0274e366cced36a562fcf8341f915"
+    },
+    {
+      "task": "14.02",
+      "reason": "Begin implementation",
+      "at_commit": "ad19961abc2b733a8bc0e7ba131568ea0ed216bb"
     }
   ],
   "removed": {},
@@ -1263,6 +1268,14 @@
         "recorded_at": "2026-10-18T04:44:05+00:00",
         "head": "e70885affdf0274e366cced36a562fcf8341f915"
       }
+    ],
+    "14.02": [
+      {
+        "cycle": "3ddb65fc2bda44c18265c1d033490e3d",
+        "digest": "77d367a2448ccb41f21de13386b0dcf442bed6cbd4230da040c3ee75c743ab30",
+        "recorded_at": "2026-10-18T05:07:46+00:00",
+        "head": "ad19961abc2b733a8bc0e7ba131568ea0ed216bb"
+      }
     ]
   },
   "pending_completion": null,
@@ -1793,6 +1806,30 @@
       "request_id": null,
       "recorded_at": "2026-10-18T04:42:55+00:00",
       "head": "e70885affdf0274e366cced36a562fcf8341f915",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "d64ec7b3ee80415b99084f5be97ebf7a",
+      "task": "14.02",
+      "message": "Implemented the installed pre-commit candidate check (src/ledgislate/cli/hooks.py `_pre_commit`).\n\n- Context comes only from the environment: the wrapper hand-off (LEDGISLATE_QUALIFICATION + LEDGISLATE_ACTION) checks the preparation; LEDGISLATE_QUALIFICATION alone checks readiness from recorded evidence; an action without a case is refused; no context is reported on stderr and Git continues; a hand-off naming another state root is not checked.\n- The effective candidate is GIT_INDEX_FILE from the hook environment, captured privately as staged content (retain=False). That covers -a, pathspec and alternate-index commits. Git's GIT_PREFIX is dropped because hooks run at the worktree top.\n- Nothing is recorded, a pass is not finalization, and a refusal exits 1. The message is not assumed to exist (a note is printed when the policy binds message).\n- Docs: hooks.md (new 14.02 section), commit-wrapper.md, cli.md, testing.md, README scope, R24 reference; MANIFEST.in includes tests/test_hooks_pre_commit.py.\n\nVerification (macos-host-a, Python 3.14 venv):\n- `python3 -B -m unittest discover -s tests -t tests -p 'test_hooks_pre_commit.py'`: 11 tests OK.\n- The related modules test_hooks_install, test_git_commit_wrapper/races/amend/metadata, test_cli_input and test_bootstrap pass. test_cli_envelopes fails only the macOS-only run, result.evaluate and attempt.show rows (execution capture needs Linux). The architecture tests fail only the known README icon doc-copy baseline.\n- tools/check_architecture.py, tools/validate_bundle.py and git diff --check pass.\n- Linux full suite pending.\n",
+      "digest": "f7b445fbd50e2ad8610ccf7f9334460a6535437cc57f1c832e89975469178255",
+      "request_id": null,
+      "recorded_at": "2026-10-18T04:58:27+00:00",
+      "head": "ad19961abc2b733a8bc0e7ba131568ea0ed216bb",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "f71be028a9114aa387d4ac5de5f9bc3d",
+      "task": "14.02",
+      "message": "Linux full-suite verification for 14.02 (linux-vm-a, Ubuntu aarch64, Python 3.12.3; working-tree copy including untracked files, via $TMPDIR/l2203-run.sh):\n`python3 -B -m unittest discover -s tests -t tests`: Ran 1767 tests, failures=7, errors=1, skipped=1.\nAll 8 are the known pre-existing baseline that also fails on pristine HEAD: test_architecture_links doc-copy (README icons), the test_bootstrap import probe, 2 test_foundations_integration tests, and 4 installed scripting tests (scripting_gate x2, scripting_installed x2; LEDGISLATE_INSTALLED_PYTHON unset).\nNo new failures; test_hooks_pre_commit, test_hooks_install, the commit wrapper modules and test_cli_envelopes (including the run rows) pass on Linux.\n",
+      "digest": "049418017e7e5016b8a9711471dfbd415f64e5a27a14822277d534c4799a479b",
+      "request_id": null,
+      "recorded_at": "2026-10-18T05:06:52+00:00",
+      "head": "ad19961abc2b733a8bc0e7ba131568ea0ed216bb",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

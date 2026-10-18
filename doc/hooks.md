@@ -80,9 +80,9 @@ ledgislate hooks uninstall --repository /abs/repo [--hook NAME]...
 - **Forwarders.** Each installed hook is a small POSIX `sh` script that runs
   `ledgislate hooks forward NAME --state-root … -- "$@"`. Every path is
   shell-quoted, so spaces and metacharacters stay single words, and no
-  repository text is interpolated. The forwarder accounts for nothing yet:
-  that is 14.02–14.06. It always succeeds, so an installed hook never blocks
-  Git by itself.
+  repository text is interpolated. Apart from the `pre-commit` check below
+  (14.02), the forwarders account for nothing yet (14.03–14.06) and always
+  succeed.
 - **No clobbering.** Every requested name is checked first. If any target is
   an existing non-Ledgislate hook, or a Ledgislate hook that was edited, the
   whole request is refused with the exact line to add for manual composition.
@@ -99,6 +99,45 @@ ledgislate hooks uninstall --repository /abs/repo [--hook NAME]...
 
 Coverage is cooperative: `--no-verify`, tools that skip hooks and other clones
 are not seen.
+
+## Pre-commit candidate checks (14.02)
+
+The installed `pre-commit` forwarder makes a short readiness check of the
+candidate Git is about to commit. It acts only when the environment names a
+context, and it never chooses an open case by itself:
+
+| Environment | Check |
+|---|---|
+| Wrapper hand-off (`LEDGISLATE_QUALIFICATION` and `LEDGISLATE_ACTION`, from [`ledgislate git commit`](commit-wrapper.md)), or the same names set by hand for an action prepared with `action prepare` | The preparation is still usable: active, unexpired, case open, no reset, policy or selection change, the same candidate content, the prepared HEAD and ref, and the prepared tree. |
+| `LEDGISLATE_QUALIFICATION` alone | The case is open and ready from its recorded evidence, and the effective candidate has the qualified content, tree and parents (for an amend, the amended HEAD). |
+| `LEDGISLATE_ACTION` without a case | Refused (`action_without_qualification`). |
+| Neither name | Not checked. One stderr line says the commit is neither checked nor accounted for, and Git continues. |
+| `LEDGISLATE_STATE_ROOT` naming another state root | Not checked here; that ledger's own hook or wrapper owns the action. |
+
+- **Effective candidate.** The candidate is the index Git hands the hook in
+  `GIT_INDEX_FILE`. This is the temporary index for `-a` or pathspec commits,
+  or an alternate index. It is captured privately as staged content, without
+  writing into the repository. A hook earlier in a manually composed chain that
+  changes the index is therefore seen as `candidate_changed`/`tree_differs`.
+  Git's `GIT_PREFIX` is ignored, because hooks run at the worktree top. Other
+  ambient Git location overrides still refuse the capture, and the commit.
+- **Short.** No gate runs, no test suite runs and no evidence is collected.
+  The check reads recorded results and captures one candidate. No ledger lock
+  is held while Git runs.
+- **Not finalization.** A pass records nothing. A wrapped commit is still
+  observed and finalized by the wrapper after Git exits. A plain commit that
+  passes is not accounted for at all until post-commit accounting (14.03)
+  exists. A refusal exits 1, so Git does not commit; a wrapped commit then
+  settles as `aborted`.
+- **No early message.** The final message does not exist before `commit-msg`.
+  When the policy binds `message`, the hook says it is not checked here. The
+  wrapper's observation still checks it.
+- **Output.** The verdict, reasons and notes go to standard error. The
+  forwarder discards standard output.
+
+`--no-verify`, `core.hooksPath` pointing elsewhere, other clients and other
+clones bypass the check. It is cooperative accounting for willing users, not
+enforcement.
 
 See [actions](actions.md), [Git integration](git-integration.md),
 [lineage](lineage.md) and [sources](sources.md).

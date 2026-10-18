@@ -828,6 +828,21 @@ spaces. It covers:
 - `core.hooksPath` with spaces, including the created directory being removed;
 - linked worktrees sharing the common scope unless one configures its own.
 
+## Pre-commit candidate checks (14.02)
+
+Run `test_hooks_pre_commit.py` with real Git and the installed forwarder. It
+covers:
+
+- a wrapped commit passing the hook check and being finalized only by the wrapper;
+- a manually composed hook that modifies the index being refused, with the
+  wrapped commit aborted;
+- wrapped and plain commits with alternate indexes;
+- `-a` selection as the effective candidate;
+- plain commits with a named case: passing without any record, a modified
+  candidate refused, and stale evidence reported as not ready;
+- `--no-verify` and context-free commits bypassing or skipping the check;
+- an action without its case, and a hand-off for another state root.
+
 ## Branch and merge sequence gate checks (G13.1)
 
 Run `python3 -B tools/run_merge_gate_checks.py --output-dir /absolute/new/output`.

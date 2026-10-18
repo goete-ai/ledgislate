@@ -682,7 +682,11 @@
       "test_references": [
         {
           "id": "tests/test_hooks_install.py::CommonScope.test_install_runs_quoted_forwarders_and_uninstall_removes_only_them",
-          "scope": "Owned forwarding hooks installed and removed without touching other hooks or Git configuration; hook accounting remains 14.02-14.05"
+          "scope": "Owned forwarding hooks installed and removed without touching other hooks or Git configuration"
+        },
+        {
+          "id": "tests/test_hooks_pre_commit.py::Wrapped.test_a_hook_modifying_the_index_after_preparation_is_refused",
+          "scope": "Installed pre-commit check of the effective candidate refuses a modified index; a pass is not finalization; post/merge/ref hook accounting remains 14.03-14.05"
         }
       ]
     },

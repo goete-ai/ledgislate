@@ -6069,3 +6069,29 @@ tests/test_hooks_install.py has 7 tests using real Git, with spaces in the repos
 - No evidence-store record; Queuetie note 47de4b6d… holds the detail.
 <!-- /task-completion: 14.01 cycle=f9dd86195d274d58a871702078a46077 a869be96ab5f65a17f5f000674f556ba5710b46bebfa0a22a57707b2d7904a23 -->
 
+<a id="todo-14-02"></a>
+## 14.02 — Check effective commit candidates in pre-commit integration
+
+### Completion recorded 2026-10-18T05:07:46+00:00
+
+Canonical task: [14.02](TASKS.md#todo-14-02). Recorded at HEAD `ad19961abc2b733a8bc0e7ba131568ea0ed216bb`.
+
+<!-- task-completion: 14.02 cycle=3ddb65fc2bda44c18265c1d033490e3d 77d367a2448ccb41f21de13386b0dcf442bed6cbd4230da040c3ee75c743ab30 -->
+14.02: the installed pre-commit forwarder checks the effective commit candidate.
+
+Implementation (src/ledgislate/cli/hooks.py; `hooks forward pre-commit`):
+- Honors hook-provided context only. The wrapper hand-off (LEDGISLATE_QUALIFICATION + LEDGISLATE_ACTION, or the same names set by hand for an action prepared with `action prepare`) checks that preparation: active, unexpired, case open, no reset, policy or selection change, the same candidate content, the prepared HEAD and ref, and the prepared tree. LEDGISLATE_QUALIFICATION alone checks readiness from recorded evidence (assess) plus the qualified content, tree and parents (for an amend, the amended HEAD). An action without its case is refused. With no context, one stderr line says the commit is neither checked nor accounted for and Git continues; no open case is ever chosen implicitly. A hand-off naming another state root is not checked.
+- The effective candidate is the index Git hands the hook (GIT_INDEX_FILE: the temporary index for -a or pathspec commits, or an alternate index). It is captured privately as staged content without retaining blobs or writing into the repository. Git's GIT_PREFIX is ignored because hooks run at the worktree top; other ambient location overrides still refuse.
+- Short: no gates or tests run, no evidence is collected, no ledger lock is held across Git, and nothing is recorded. A pass is not finalization: a wrapped commit is still observed and finalized by the wrapper. A refusal exits 1, so Git does not commit, and a wrapped commit settles as aborted. The final message is not assumed to exist; when policy binds `message`, the hook says it is not checked here.
+- Docs: doc/hooks.md "Pre-commit candidate checks (14.02)", which documents --no-verify, other tools and other clones as bypasses and the feature as cooperative accounting; doc/commit-wrapper.md, doc/cli.md, doc/testing.md, README scope; R24 test reference in spec/requirements.json and doc/requirements.md; MANIFEST.in includes tests/test_hooks_pre_commit.py.
+
+Verification (tests/test_hooks_pre_commit.py, 11 tests, real Git with the installed forwarder):
+- Wrapped commits: pass and finalization by the wrapper only (one action record); a manually composed hook that modifies the index is refused (candidate_changed, tree_differs) with the wrapped commit aborted and HEAD unchanged; a wrapped alternate-index commit is the checked candidate and finalizes.
+- Plain commits with a named case: pass without any preparation or action record; a modified staged candidate is refused; -a selection is the effective candidate; an alternate index is checked instead of the default index; stale evidence is reported as not_ready.
+- Bypasses: --no-verify commits are never checked or accounted for; context-free commits are reported and allowed; an action without its case is refused; a hand-off for another state root is not checked.
+- macos-host-a (Python 3.14.5): the new module passes 11/11. test_hooks_install, test_git_commit_wrapper/races/amend/metadata, test_cli_input and test_bootstrap pass. test_cli_envelopes fails only its run, result.evaluate and attempt.show rows, which need Linux execution capture. The architecture tests fail only the known README icon doc-copy baseline. tools/check_architecture.py, tools/validate_bundle.py and git diff --check pass.
+- Linux (linux-vm-a, Ubuntu aarch64, Python 3.12.3, working-tree copy): full `python3 -B -m unittest discover -s tests -t tests` ran 1767 tests with 7 failures, 1 error and 1 skipped. All 8 are the known pre-existing baseline that also fails on pristine HEAD (architecture doc-copy, bootstrap import probe, 2 foundations_integration, 4 installed scripting tests without LEDGISLATE_INSTALLED_PYTHON). No new failures.
+
+Limitations: cooperative accounting only. --no-verify, tools that skip hooks, core.hooksPath elsewhere and other clones bypass it. A plain commit that passes is not accounted for until post-commit accounting (14.03). Merge, reference and rewrite hooks (14.03-14.06) and the G14.1 gate are not claimed. No evidence-store record was made; the notes above carry the command outcomes.
+<!-- /task-completion: 14.02 cycle=3ddb65fc2bda44c18265c1d033490e3d 77d367a2448ccb41f21de13386b0dcf442bed6cbd4230da040c3ee75c743ab30 -->
+

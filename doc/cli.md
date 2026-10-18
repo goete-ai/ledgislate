@@ -175,6 +175,9 @@ elsewhere and makes `impact` compare context values. See the
 Task 14.01 adds `hooks install|uninstall|status` with an explicit `--scope` and
 ownership records in the state root; see
 [installing and removing owned hooks](hooks.md#installing-and-removing-owned-hooks-1401).
+Task 14.02 makes the installed `pre-commit` forwarder check the effective
+candidate when the environment names an action or case; see
+[pre-commit candidate checks](hooks.md#pre-commit-candidate-checks-1402).
 
 Task 08.06 adds input conveniences that never prompt:
 

@@ -81,7 +81,10 @@ marks the environment, and a nested `ledgislate git commit` inside a hook is
 refused. These variables identify an action for cooperating code; they are not
 an authorization mechanism. Installing and owning hooks is sequence 14.
 Capture-based commands such as `action verify` still refuse the ambient Git
-index override that Git sets for hooks; pre-commit candidate checks are 14.02.
+index override that Git sets for hooks. The installed `pre-commit` forwarder
+(14.02) instead treats that index as the explicit effective candidate and
+checks the handed-off action; see
+[pre-commit candidate checks](hooks.md#pre-commit-candidate-checks-1402).
 
 ## Failure and recovery
 

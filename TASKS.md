@@ -1801,7 +1801,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-14-02"></a>
 
-- [ ] **14.02 — Check effective commit candidates in pre-commit integration**
+- [x] **14.02 — Check effective commit candidates in pre-commit integration**
 
 <!-- task: {"requires": ["14.01"], "after": [], "priority": 150, "unit": null} -->
 

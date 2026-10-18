@@ -38,6 +38,7 @@ include tests/test_ff_squash.py
 include tests/test_merge_requalification.py
 include tests/test_merge_gate.py
 include tests/test_hooks_install.py
+include tests/test_hooks_pre_commit.py
 include tools/run_merge_gate_checks.py
 include tests/test_execution_*.py
 include tests/execution_workflows_worker.py
