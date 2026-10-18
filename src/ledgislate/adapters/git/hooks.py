@@ -24,6 +24,10 @@ HOOKS = {"pre-commit": (0, 0), "commit-msg": (0, 0), "post-commit": (0, 0),
          "post-merge": (0, 0), "post-rewrite": (0, 0), "post-checkout": (0, 0),
          "pre-merge-commit": (2, 24), "reference-transaction": (2, 28)}
 MARKER = b"# ledgislate-owned hook v1"
+# Reference transactions are frequent (fetch, reset, rebase, gc): without an
+# action token nothing is checked, so the forwarder does not even start Python.
+_TOKEN_GATE = ('[ -n "${LEDGISLATE_ACTION:-}" ] && [ -n "${LEDGISLATE_QUALIFICATION:-}" ] '
+               "|| exit 0  # No action token: allowed, unchecked.\n")
 
 
 def _version(text: str) -> tuple[int, ...]:
@@ -55,7 +59,8 @@ def script(name: str, state_root: str, python: str, runtime: str) -> bytes:
     return (f"#!/bin/sh\n{MARKER.decode()} ({name}).\n"
             "# Installed by 'ledgislate hooks install'; 'ledgislate hooks uninstall' removes it\n"
             "# while it is unchanged. Edit it and it becomes yours.\n"
-            f"PYTHONPATH={q(runtime)} {q(python)} -m ledgislate hooks forward {q(name)} "
+            + (_TOKEN_GATE if name == "reference-transaction" else "")
+            + f"PYTHONPATH={q(runtime)} {q(python)} -m ledgislate hooks forward {q(name)} "
             f"--state-root {q(state_root)} -- \"$@\" >/dev/null\n").encode()
 
 

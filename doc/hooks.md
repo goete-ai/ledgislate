@@ -80,9 +80,9 @@ ledgislate hooks uninstall --repository /abs/repo [--hook NAME]...
 - **Forwarders.** Each installed hook is a small POSIX `sh` script that runs
   `ledgislate hooks forward NAME --state-root … -- "$@"`. Every path is
   shell-quoted, so spaces and metacharacters stay single words, and no
-  repository text is interpolated. Apart from the commit and merge hooks
-  described below (14.02–14.04), the forwarders account for nothing yet
-  (14.05–14.06) and always succeed.
+  repository text is interpolated. Apart from the commit, merge and
+  reference hooks described below (14.02–14.05), the forwarders account for
+  nothing yet (14.06) and always succeed.
 - **No clobbering.** Every requested name is checked first. If any target is
   an existing non-Ledgislate hook, or a Ledgislate hook that was edited, the
   whole request is refused with the exact line to add for manual composition.
@@ -229,7 +229,49 @@ where Git actually runs an installed hook:
   only the owned, unchanged hooks this Git runs, and lists in `not_covered`
   the gaps: conflicted merges before their commit, nothing before a
   fast-forward or squash, `--no-verify` (which skips `pre-commit` and
-  `pre-merge-commit`), and rebase, cherry-pick, `am` and reference
+  `pre-merge-commit`), and rebase, cherry-pick and `am`.
+
+## Reference-transaction verification (14.05)
+
+The optional `reference-transaction` forwarder (Git 2.28 or later) checks
+the final ref update of an action. It does this only when the environment
+carries an action token (`LEDGISLATE_QUALIFICATION` and `LEDGISLATE_ACTION`,
+which the wrapper exports).
+
+- **Absent token: explicit policy `allow-unchecked`.** Without a token the
+  installed script exits before starting Python. Fetch, reset, rebase, gc and
+  every other ref update proceed unchecked, and no action is guessed for
+  them. `hooks status` reports this as
+  `reference_transaction_without_token`.
+- **Owned, matching scope only.** Only lines updating the prepared action's
+  ref are in scope (`HEAD` for a detached commit). Within those, only an
+  update *from the prepared HEAD* is the action's transition. An all-zero
+  old value means the ref's current value. Other refs (tags, notes,
+  `ORIG_HEAD`, `AUTO_MERGE`, remote-tracking refs, rebase intermediates) and
+  an update of the ref from any other value, such as a stale token after the
+  action finished, are never blocked. A token naming no usable preparation
+  is reported and not enforced.
+- **Prepared phase decides.** At `prepared`, the in-scope update is refused
+  (exit 1, so Git aborts the whole multi-ref transaction) when:
+  - the preparation is no longer usable (reset, policy or selection change,
+    expiry, cancellation or case closed);
+  - the proposed new value is not the prepared outcome: for `git.commit`,
+    tree and parents; for `git.merge`/`git.squash`, `result_tree` and
+    `result_parents`; for `git.fast_forward`, the source tip;
+  - the update deletes the ref, or makes it symbolic.
+
+  `committed` and `aborted` are only reported. `preparing` and unknown
+  phases are passed through.
+- **Never the accounting.** Nothing is recorded or spooled here.
+  Observation and finalization stay with `post-commit`/`post-merge` and the
+  wrapper. A refusal turns a racing reset into a verified abort (the ref
+  never moved) instead of a commit judged `observed-unqualified` afterwards.
+  It does not replace the observation's own reset and epoch checks.
+- **Lock ordering.** The callback only reads. It takes no ledger writer lock
+  and runs no ref-updating Git command; it only reads objects and refs. Git's
+  ref locks and the ledger lock are therefore never held in opposite orders.
+  A commit completes even while another process holds the ledger lock, and
+  hooks running inside a wrapped commit may start their own unrelated ref
   transactions.
 
 See [actions](actions.md), [Git integration](git-integration.md),

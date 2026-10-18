@@ -1849,7 +1849,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-14-05"></a>
 
-- [ ] **14.05 — Add narrowly scoped reference-transaction verification**
+- [x] **14.05 — Add narrowly scoped reference-transaction verification**
 
 <!-- task: {"requires": ["14.04"], "after": [], "priority": 150, "unit": null} -->
 

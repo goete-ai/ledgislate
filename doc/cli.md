@@ -184,6 +184,8 @@ its durable recovery spool; see
 Task 14.04 adds `pre-merge-commit` and `post-merge` accounting with
 mode-specific semantics, and coverage in `hooks status`; see
 [merge hooks](hooks.md#merge-hooks-with-mode-specific-semantics-1404).
+Task 14.05 adds token-scoped `reference-transaction` verification; see
+[reference-transaction verification](hooks.md#reference-transaction-verification-1405).
 
 Task 08.06 adds input conveniences that never prompt:
 

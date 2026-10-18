@@ -694,7 +694,11 @@
         },
         {
           "id": "tests/test_hooks_merge.py::FastForwardAndSquash.test_staged_squash_is_never_consumed_and_its_commit_is_the_outcome",
-          "scope": "Merge hooks follow each mode: staged squash is never consumed and its commit is the outcome; reference hook accounting remains 14.05"
+          "scope": "Merge hooks follow each mode: staged squash is never consumed and its commit is the outcome"
+        },
+        {
+          "id": "tests/test_hooks_reference_transaction.py::Transactions.test_multi_ref_transaction_with_a_wrong_outcome_is_refused_whole",
+          "scope": "Token-scoped reference-transaction check refuses a wrong prepared-ref outcome at the prepared phase and leaves unrelated or token-less updates alone"
         }
       ]
     },

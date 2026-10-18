@@ -41,6 +41,7 @@ include tests/test_hooks_install.py
 include tests/test_hooks_merge.py
 include tests/test_hooks_post_commit.py
 include tests/test_hooks_pre_commit.py
+include tests/test_hooks_reference_transaction.py
 include tools/run_merge_gate_checks.py
 include tests/test_execution_*.py
 include tests/execution_workflows_worker.py

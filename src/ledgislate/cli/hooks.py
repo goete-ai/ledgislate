@@ -47,6 +47,10 @@ COVERAGE = {
                         "creates the merge commit",
     "post-merge": "post-merge: observes automatic merge commits and fast-forwards; a staged "
                   "squash is reported and never consumed",
+    "reference-transaction": "reference-transaction: refuses, at the prepared phase, an "
+                             "update of a token's prepared ref from its prepared HEAD to "
+                             "anything but the prepared outcome; other refs and updates "
+                             "without a token are not checked",
 }
 NOT_COVERED = (
     "a conflicted or --no-commit merge runs no merge hook; only the commit that concludes it "
@@ -54,7 +58,8 @@ NOT_COVERED = (
     "no hook runs before a fast-forward or a squash; they are seen only afterwards",
     "--no-verify skips pre-commit and pre-merge-commit; hooks never see commands run with "
     "hooks disabled, other tools or other clones",
-    "rebase, cherry-pick, am and reference transactions are not accounted for by hooks",
+    "rebase, cherry-pick and am are not accounted for by hooks; reference transactions "
+    "without an action token are allowed unchecked",
 )
 SUBCOMMANDS = ("install", "uninstall", "status", "forward", "spool", "replay", "discard")
 
@@ -99,6 +104,12 @@ def _forward(argv, ledger) -> tuple[dict, int]:
                                  for line in result["messages"]))
         # Git ignores this status; it only tells a caller whether accounting is durable.
         return result, 0 if result["durable"] else 1
+    if args.name == "reference-transaction":
+        result = _reference_transaction(ledger, args.state_root, argv[split + 1:][:1],
+                                        sys.stdin.read())
+        sys.stderr.write("".join(f"ledgislate reference-transaction: {line}\n"
+                                 for line in result["messages"]))
+        return result, 1 if result["refused"] else 0
     if args.name not in ("pre-commit", "pre-merge-commit"):
         # Accounting for the other hooks is a later member's; never block Git meanwhile.
         return {}, 0
@@ -455,6 +466,108 @@ def _spool_command(sub, argv, ledger) -> tuple[dict, int]:
             "unmatched": sum(e["state"] == "unmatched" for e in entries)}, 1 if failed else 0
 
 
+# With no action token, a reference transaction is neither checked nor blocked:
+# fetches, resets, rebases and other tools update refs without any Ledgislate
+# context, and guessing an action for them would be worse than not checking.
+ABSENT_TOKEN_POLICY = "allow-unchecked"
+_ZERO = frozenset("0")
+
+
+def _reference_transaction(ledger, state_root_option, phase, text) -> dict:
+    """A short check of the token's own ref transition; never writes the ledger.
+
+    Only the `prepared` phase can stop Git. Only lines updating the prepared
+    action's ref *from its prepared HEAD* are its transition; every other ref,
+    and an update of that ref from another value, is out of scope. No ledger
+    lock is taken and no ref-updating Git command runs, so Git's ref locks and
+    the ledger's writer lock are never held in opposite orders.
+    """
+    phase = phase[0] if phase else None
+    handoff = {name: os.environ.get(name) or None for name in CONTEXT}
+    result = {"hook": "reference-transaction", "phase": phase, "checked": [],
+              "refused": False, "reasons": [], "messages": [],
+              "policy": ABSENT_TOKEN_POLICY}
+    if handoff["LEDGISLATE_QUALIFICATION"] is None or handoff["LEDGISLATE_ACTION"] is None:
+        return result  # The explicit absent-token policy: allowed, unchecked, silent.
+    state = os.path.abspath(state_root(state_root_option))
+    if handoff["LEDGISLATE_STATE_ROOT"] and \
+            os.path.abspath(handoff["LEDGISLATE_STATE_ROOT"]) != state:
+        return result
+    if phase not in ("prepared", "committed", "aborted"):
+        return result  # "preparing" and future phases: the prepared phase decides.
+    say = result["messages"].append
+    try:
+        root = ledger.admit_root(state)
+        case = ledger.load_cases(root).get(parse_id(handoff["LEDGISLATE_QUALIFICATION"],
+                                                    "qualification"))
+        preparation = find(case, handoff["LEDGISLATE_ACTION"])
+    except LedgislateError as error:
+        say(f"the action token names no usable preparation ({error.code}); reference "
+            "updates are not checked")
+        return result
+    expected = dict(preparation.intent.expected_external_state)
+    scope = "HEAD" if expected.get("ref") == "detached" else expected.get("ref")
+    head = expected.get("head")
+    algorithm = (head or "sha1:x").split(":", 1)[0] if head != "none" else "sha1"
+    updates = []
+    for line in text.splitlines():
+        parts = line.split(" ", 2)
+        if len(parts) == 3 and parts[2] == scope:
+            updates.append(parts)
+    if not updates:
+        return result  # Unrelated refs only: out of scope, never blocked.
+    for old, new, ref in updates:
+        if set(old) <= _ZERO:
+            # No old value was asserted: the ref's current value is the old one.
+            current = ledger.ref_value(os.getcwd(), ref)
+        else:
+            current = f"{algorithm}:{old}"
+        if (current or "none") != head:
+            say(f"{ref} {phase}: not the prepared transition from {head}; not enforced")
+            continue
+        result["checked"].append(ref)
+        if phase != "prepared":
+            say(f"{ref} update {phase} for action {preparation.action_id}; observation "
+                "and finalization belong to post-commit/post-merge or the wrapper")
+            continue
+        reasons = list(problems(case, preparation, now=ledger.now()))
+        reasons += _new_value_reasons(ledger, case, preparation, new, algorithm)
+        if reasons:
+            result["refused"] = True
+            result["reasons"] += reasons
+            say(f"refused {ref} -> {new} for action {preparation.action_id}: "
+                + "; ".join(dict.fromkeys(reasons)))
+        else:
+            say(f"{ref} -> {new} matches prepared action {preparation.action_id}")
+    result["reasons"] = list(dict.fromkeys(result["reasons"]))
+    return result
+
+
+def _new_value_reasons(ledger, case, preparation, new, algorithm) -> list[str]:
+    """Whether the proposed new value is the prepared outcome, by kind."""
+    if set(new) <= _ZERO:
+        return ["ref_deleted"]
+    if new.startswith("ref:"):
+        return ["not_an_object_update"]
+    prepared = next((c for c in case.candidates
+                     if str(c.content_id) == preparation.candidate_content), None)
+    context = dict(prepared.context) if prepared is not None else {}
+    kind = preparation.intent.kind
+    target = f"{algorithm}:{new}"
+    if kind == "git.fast_forward":
+        return [] if target == context.get("source_tip") else ["new_differs"]
+    inspected = ledger.inspect_commit(os.getcwd(), target, None)
+    if inspected is None:
+        return ["object_missing"]
+    keys = ("tree", "parents") if kind == "git.commit" else ("result_tree", "result_parents")
+    reasons = []
+    if keys[0] in context and inspected["tree"] != context[keys[0]]:
+        reasons.append("tree_differs")
+    if keys[1] in context and inspected["parents"] != context[keys[1]]:
+        reasons.append("parents_differ")
+    return reasons
+
+
 def _instructions(name, line):
     return f"add this line to your existing {name} hook to forward to Ledgislate: {line}"
 
@@ -575,6 +688,7 @@ def _status(ledger, root, context, args) -> dict:
                            if r["state"] == "owned" and r["hook"] in COVERAGE
                            and context["supported"].get(r["hook"])],
             "not_covered": list(NOT_COVERED),
+            "reference_transaction_without_token": ABSENT_TOKEN_POLICY,
             "coverage": "cooperative: only commits run with these hooks are seen; "
                         "--no-verify and other tools bypass them"}
 

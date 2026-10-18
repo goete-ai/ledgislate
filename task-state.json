@@ -472,6 +472,11 @@
       "task": "14.04",
       "reason": "Begin implementation",
       "at_commit": "955ff37509083a5dc2ddfe365f7040aca5f6649c"
+    },
+    {
+      "task": "14.05",
+      "reason": "Begin implementation",
+      "at_commit": "357cebce90f55b50607fa819d3463e1a7bd2df86"
     }
   ],
   "removed": {},
@@ -1302,6 +1307,14 @@
         "recorded_at": "2026-10-18T05:45:56+00:00",
         "head": "955ff37509083a5dc2ddfe365f7040aca5f6649c"
       }
+    ],
+    "14.05": [
+      {
+        "cycle": "686957b8125341c5827876b2c438aec2",
+        "digest": "9dba5162253a540e2eb8f8defa3d9cecf57df7db0eb7c9043d53887a13f87831",
+        "recorded_at": "2026-10-18T06:02:29+00:00",
+        "head": "357cebce90f55b50607fa819d3463e1a7bd2df86"
+      }
     ]
   },
   "pending_completion": null,
@@ -1904,6 +1917,30 @@
       "request_id": null,
       "recorded_at": "2026-10-18T05:43:48+00:00",
       "head": "955ff37509083a5dc2ddfe365f7040aca5f6649c",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "974e623010784e2f92448a04d36dce1f",
+      "task": "14.05",
+      "message": "Implemented narrowly scoped reference-transaction verification.\n\nsrc/ledgislate/cli/hooks.py `_reference_transaction`:\n- Absent token (LEDGISLATE_QUALIFICATION and LEDGISLATE_ACTION not both set): the explicit policy is `allow-unchecked`. The installed script (adapters/git/hooks.py token gate) exits before starting Python, and `hooks status` reports `reference_transaction_without_token`.\n- Scope: only lines updating the prepared action's ref (HEAD when detached), and only from the prepared HEAD (an all-zero old value means the current ref value), are enforced. Other refs, updates from other values (stale tokens) and tokens naming no preparation are not enforced.\n- At the prepared phase an in-scope update is refused (exit 1, aborting the whole transaction) when the preparation problems are non-empty (reset, policy, expiry and so on), or the new value is not the prepared outcome (git.commit tree/parents, merge/squash result_tree/result_parents, fast-forward source tip), or the update is a deletion or symref. committed and aborted are only reported; preparing and unknown phases pass.\n- The callback never writes the ledger, takes no writer lock and runs no ref-updating Git.\n\nDocs: hooks.md 14.05 section, cli.md, testing.md, README; R24 reference; MANIFEST.in.\n\nVerification (macOS, git 2.54.0, Python 3.14.5):\n- test_hooks_reference_transaction: 10 OK, covering multi-ref refusal as a whole, a prepared outcome passing, an aborted transaction reported, unrelated refs and token-less updates, a stale token, a reset during the wrapped Git refused (verified abort) via process barrier, a token-less competing writer not blocked, a token-inheriting rogue writer refused, a held ledger lock not blocking the callback, and nested callbacks.\n- Also OK: test_hooks_merge 10, test_hooks_post_commit 8, test_hooks_pre_commit 11, test_hooks_install 7, test_git_commit_races 10, test_git_commit_wrapper 13, test_merge_wrapper 9, test_cli_input 15, test_bootstrap 13.\n- Architecture, bundle and diff checks pass.\n- Linux full suite (git 2.43) pending.\n",
+      "digest": "3782892c7325ad11da10604cd2123a2d72b2f2e2c8028316132f14f1b0d01282",
+      "request_id": null,
+      "recorded_at": "2026-10-18T05:56:03+00:00",
+      "head": "357cebce90f55b50607fa819d3463e1a7bd2df86",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "8234d631b06342c0aaa3181cd2f79416",
+      "task": "14.05",
+      "message": "Linux full-suite verification for 14.05. Environment: linux-vm-a, Ubuntu aarch64, Python 3.12.3, git 2.43.0, working-tree copy including untracked files, via $TMPDIR/l2203-run.sh.\n\n`python3 -B -m unittest discover -s tests -t tests`: Ran 1795 tests, failures=8, errors=1, skipped=1.\n- 8 are the known pristine-HEAD baseline: architecture doc-copy, bootstrap import probe, 2 foundations_integration, and 4 installed scripting tests.\n- The 9th is the known intermittent test_candidate_workspace ABA timing test (unrelated file-set code). It also failed on pristine earlier commits and failed 2 of 6 isolated runs during 14.03 verification.\n- test_hooks_reference_transaction (10) passes on git 2.43.0, which has no \"preparing\" phase, as well as on git 2.54.0 (macOS). All other hook, race and wrapper modules pass too.\n",
+      "digest": "63612a34436059266270798d0da4f323068f27b909cd2c31cd173bb11acd4489",
+      "request_id": null,
+      "recorded_at": "2026-10-18T06:01:37+00:00",
+      "head": "357cebce90f55b50607fa819d3463e1a7bd2df86",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

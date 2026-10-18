@@ -6185,3 +6185,48 @@ Limitations:
 - No evidence-store record was made; the notes carry the command outcomes.
 <!-- /task-completion: 14.04 cycle=575ff07a2b8b4756b3009a70d65368bc 53cdd1e8f623a11af5fa20979a51c9c3d2d682c3418c33961231d168ca1bc840 -->
 
+<a id="todo-14-05"></a>
+## 14.05 — Add narrowly scoped reference-transaction verification
+
+### Completion recorded 2026-10-18T06:02:29+00:00
+
+Canonical task: [14.05](TASKS.md#todo-14-05). Recorded at HEAD `357cebce90f55b50607fa819d3463e1a7bd2df86`.
+
+<!-- task-completion: 14.05 cycle=686957b8125341c5827876b2c438aec2 9dba5162253a540e2eb8f8defa3d9cecf57df7db0eb7c9043d53887a13f87831 -->
+14.05: narrowly scoped reference-transaction verification.
+
+Implementation (src/ledgislate/cli/hooks.py `_reference_transaction`; adapters/git/hooks.py token gate):
+- Supported Git: the hook is installable only where Git runs it (2.28 or later; install refuses older Git with unsupported_capability, as in 14.01).
+- Absent token: explicit policy `allow-unchecked`. Without both LEDGISLATE_QUALIFICATION and LEDGISLATE_ACTION, the installed script exits before starting Python, so fetch, reset, rebase and gc are never checked or blocked and no action is guessed. `hooks status` reports `reference_transaction_without_token`, and its `accounting`/`not_covered` lines describe the scope.
+- Owned, matching scope only. Only lines updating the token's prepared ref (HEAD when detached), from the prepared HEAD, are enforced; an all-zero old value means the current ref value. Other refs, updates from other values (for example a stale token after the action finished) and tokens naming no usable preparation are not enforced. A hand-off for another state root is ignored.
+- At the `prepared` phase an in-scope update is refused, which aborts the whole multi-ref transaction, when:
+  - the preparation is no longer usable (reset, policy or selection change, expiry, cancellation, case closed);
+  - the new value is not the prepared outcome (git.commit tree/parents; git.merge/git.squash result_tree/result_parents; git.fast_forward source tip);
+  - the update is a deletion or symref.
+  `committed` and `aborted` are only reported; `preparing` and unknown phases pass.
+- Never accounting, and safe lock ordering. The callback only reads: it never writes the ledger, takes no writer lock and runs no ref-updating Git. Git ref locks and the ledger lock are never held in opposite orders. Observation and finalization remain with post-commit/post-merge and the wrapper.
+- Docs: hooks.md "Reference-transaction verification (14.05)", cli.md, testing.md, README scope, the R24 reference in spec/requirements.json and doc/requirements.md, and MANIFEST.in.
+
+Verification (tests/test_hooks_reference_transaction.py, 10 tests, with real Git, the installed forwarder and process barriers from the 12.05 race fixture):
+- Multi-ref transactions: an `update-ref --stdin` transaction with a wrong prepared-ref outcome is refused whole, so neither ref moves. The prepared outcome passes; an aborted transaction is only reported; a committed one moves both refs and records nothing.
+- Unrelated refs (tag, branch, notes) with a token, and a token-less update of the prepared ref, are never blocked or reported. A stale token is not enforced. Status shows the policy.
+- Competing writers with barriers:
+  - A reset during the wrapped Git is refused at the ref update, giving a verified `aborted` with HEAD unchanged.
+  - A token-less competing writer is not blocked; the wrapper records unresolved, not attributed.
+  - A rogue writer inheriting the token is refused and the real commit finalizes.
+- Lock ordering and nested callbacks: a commit completes while another process holds the ledger writer lock (post-commit spools, replay finalizes). Inside a wrapped commit, a hook reads the ledger and starts an unrelated ref transaction, and both complete with one action record.
+
+Results:
+- macos-host-a (Python 3.14.5, git 2.54.0): test_hooks_reference_transaction 10 OK. Also OK: test_hooks_merge 10, test_hooks_post_commit 8, test_hooks_pre_commit 11, test_hooks_install 7, test_git_commit_races 10, test_git_commit_wrapper 13, test_merge_wrapper 9, test_cli_input 15, test_bootstrap 13. check_architecture ok, validate_bundle ok, git diff --check clean.
+- Linux (linux-vm-a, Ubuntu aarch64, Python 3.12.3, git 2.43.0, working-tree copy): the full suite ran 1795 tests with 8 failures, 1 error and 1 skipped.
+  - 8 are the known pristine-HEAD baseline (architecture doc-copy, bootstrap import probe, 2 foundations_integration, 4 installed scripting tests).
+  - The 9th is the known intermittent test_candidate_workspace ABA timing test, which is unrelated file-set code and also failed on pristine commits.
+  - test_hooks_reference_transaction passes on git 2.43.0.
+
+Limitations:
+- Cooperative: token-less updates are deliberately unchecked.
+- The check does not replace observation-time reset and epoch checks, and records nothing itself.
+- Rewrite mapping (14.06) and the G14.1 gate are not claimed.
+- No evidence-store record was made; the notes carry the command outcomes.
+<!-- /task-completion: 14.05 cycle=686957b8125341c5827876b2c438aec2 9dba5162253a540e2eb8f8defa3d9cecf57df7db0eb7c9043d53887a13f87831 -->
+

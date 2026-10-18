@@ -878,6 +878,26 @@ installed. It covers:
 - a staged squash never consumed, and its commit finalized;
 - `hooks status` coverage limited to owned, unchanged hooks.
 
+## Reference-transaction checks (14.05)
+
+Run `test_hooks_reference_transaction.py` with real Git and the installed
+forwarder. Process barriers come from the 12.05 race fixture. It covers:
+
+- a wrapped commit's ref update checked and then finalized;
+- a multi-ref `update-ref --stdin` transaction with a wrong outcome refused
+  as a whole;
+- the prepared outcome passing, and an aborted transaction only reported;
+- unrelated refs and token-less updates never blocked, with the explicit
+  policy shown in `hooks status`;
+- a stale token not matching after the transition;
+- a reset during the wrapped Git refused at the ref update, giving a
+  verified abort;
+- a token-less competing writer not blocked, and a competing writer that
+  inherits the token refused;
+- a held ledger writer lock never blocking the callback (post-commit spools,
+  then replays);
+- nested callbacks inside a wrapped commit.
+
 ## Branch and merge sequence gate checks (G13.1)
 
 Run `python3 -B tools/run_merge_gate_checks.py --output-dir /absolute/new/output`.
