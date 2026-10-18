@@ -107,6 +107,19 @@ class Ledger(Protocol):
         before any tombstone; named captures are skipped (16.06).
         """
 
+    def diagnose_state(self, root: object, payloads: bool, grace: int) -> dict:
+        """Read-only findings with their recognized repair or required decision (17.02)."""
+
+    def recover_state(self, root: object, reclaim_staging: bool, grace: int) -> dict:
+        """Resolve recognized interrupted publications and packs; optionally reclaim staging."""
+
+    def rebuild_preview(self, root: object, restore: list, accept_loss: bool) -> dict:
+        """What a projection rebuild would publish, or the decision it still needs."""
+
+    def rebuild_projections(self, root: object, operation: object, restore: list,
+                            accept_loss: bool) -> dict:
+        """Republish the projections the records derive as one new generation."""
+
     def verify_integrity(self, root: object, payloads: bool) -> dict:
         """A read-only structural (and optionally payload) integrity report (17.01)."""
 

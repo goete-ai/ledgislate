@@ -6911,3 +6911,54 @@ Limitations:
 - Historical manifests are bound only through their transactions and qualification records, which is what the check verifies.
 <!-- /task-completion: 17.01 cycle=fc245c35e1f44ad28f2e905383ef5ebb f7fb9961ff9e03e409c2fe19bb6f3a6c3c3fb7c21a7c2f6b26d79bb7a4ec4b5b -->
 
+<a id="todo-17-02"></a>
+## 17.02 — Expose diagnosis, explicit recovery and projection rebuild
+
+### Completion recorded 2026-10-18T12:34:46+00:00
+
+Canonical task: [17.02](TASKS.md#todo-17-02). Recorded at HEAD `d5d24cb7575841cd8c53aa723f2d49db5793553d`.
+
+<!-- task-completion: 17.02 cycle=9acf8a38b4974883aed40b3ffeebe2ca 49a09e901fa8eb91343a3ab85db9b1961df1a753d468281537e8bdfb4f093759 -->
+17.02 — Expose diagnosis, explicit recovery and projection rebuild: completed.
+
+Implementation (src/ledgislate/storage/repair.py plus CLI, port and wiring):
+- `ledgislate diagnose [--payloads] [--grace]`: read-only (no locks, writes or repair). Exits 1 with outcome attention_needed when anything needs attention. Each finding is either recognized, with its exact repair command, or carries decision_required. It reports:
+  - interrupted publications, with their storage recovery state;
+  - interrupted packs and maintenance applies;
+  - prepared or unsettled Git actions;
+  - hook spool entries;
+  - orphan staging;
+  - a stale projection map;
+  - every 17.01 integrity problem (corrupt or missing projections, altered policy, ...).
+- `ledgislate recover [--reclaim-staging] [--grace]`: acts only on recognized states:
+  - pending publications whose root is exactly the intent's before (roll forward or abandon) or after (clean up);
+  - interrupted packs;
+  - optionally, abandoned staging (never captures a case names).
+  Ambiguous, damaged or contradictory states are refused untouched. Recovery never resolves Git actions (it points to action diagnose plus an explicit observe, reconcile or cancel) and never resumes maintenance applies.
+- `ledgislate rebuild [--dry-run] [--restore-earlier CASE...] [--accept-loss] [--request-id]`:
+  - re-derives the projection map from the authoritative qualification records and republishes verified bytes as one new generation through the publisher; history is appended, never rewritten, and the operation is idempotent by request id;
+  - a lost or altered projection is never reconstructed by guesswork: it refuses until an explicit --restore-earlier CASE --accept-loss decision, which is recorded in a repair.rebuild receipt and reported by verify as acknowledged_losses;
+  - any other integrity problem refuses the rebuild, including dry-run, as unrecognized corruption.
+- Example unsupported-command names in test_bootstrap, test_cli_gate and test_foundations_integration changed from "diagnose" to "defragment".
+- Docs: storage-and-recovery.md (17.02 section), operations.md, cli.md, testing.md, R30 crosswalk.
+
+Verification:
+- tests/test_storage_repair.py, 9 tests:
+  - diagnosis never mutating (byte-identical listings), in a clean store and in one with an interrupted publication, pack and orphan staging;
+  - interrupted transactions crashed at real publication checkpoints, then rolled forward or abandoned;
+  - an ambiguous two-intent state refused untouched (rejected unsafe repair);
+  - packs and staging recovered only explicitly;
+  - a stale projection map rebuilt from records, with earlier receipts byte-identical and an exact replay;
+  - a missing projection refused until an explicit, recorded --accept-loss decision, acknowledged by verify, with earlier requests still replaying;
+  - an altered policy refusing every rebuild form;
+  - an ambiguous Git action (prepared, with an outside commit) left untouched by recover.
+- False-positive probe: the records-derived projection map matched the head manifest in all 239 real stores from about 45 suites.
+- macOS: affected suites, 96 OK.
+- Linux VM full suite (Ubuntu aarch64, Python 3.12.3), 1910 tests: the 8 known baselines, plus the known intermittent test_candidate_workspace aba_change, plus test_cli_gate, which failed because it used "diagnose" as an unsupported command. After the fix, test_cli_gate and test_candidate_workspace passed on Linux.
+- check_architecture, validate_bundle and git diff --check pass.
+
+Limitations:
+- No CLI renders Markdown views. The derived data that rebuild re-creates is the projection map, from records and verified content-addressed bytes.
+- Export, import and backups are 17.03-17.04.
+<!-- /task-completion: 17.02 cycle=9acf8a38b4974883aed40b3ffeebe2ca 49a09e901fa8eb91343a3ab85db9b1961df1a753d468281537e8bdfb4f093759 -->
+

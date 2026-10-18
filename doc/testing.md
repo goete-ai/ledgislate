@@ -971,6 +971,24 @@ forwarder. Process barriers come from the 12.05 race fixture. It covers:
   then replays);
 - nested callbacks inside a wrapped commit.
 
+## Diagnosis, recovery and rebuild checks (17.02)
+
+Run `test_storage_repair.py`. It covers:
+
+- diagnosis of a clean store and of a store with an interrupted
+  publication, an interrupted pack and orphan staging, leaving every byte
+  unchanged;
+- interrupted transactions that are rolled forward or abandoned, and an
+  ambiguous two-intent state that is refused untouched;
+- explicit recovery of packs and of orphan staging, never of recorded
+  evidence;
+- a stale projection map rebuilt from the records, with earlier receipts
+  byte-identical and an exact replay;
+- a lost projection, refused until an explicit `--restore-earlier
+  --accept-loss` decision, which `verify` then acknowledges;
+- an altered policy revision that refuses every rebuild;
+- an ambiguous Git action that recovery leaves for `action diagnose`.
+
 ## Integrity checks (17.01)
 
 Run `test_storage_integrity.py`. It covers:

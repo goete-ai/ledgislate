@@ -215,6 +215,12 @@ derivatives that never count as original evidence); see
 Task 16.05 adds `retention delete` (tombstones before reclamation, shared
 objects kept) and the separate, explicit `retention purge-metadata`; see
 [payload deletion](retention.md#payload-deletion-and-metadata-purge-1605).
+Task 17.02 adds the read-only `diagnose` (exit 1, outcome `attention_needed`,
+when anything needs attention), `recover` (recognized interrupted
+publications, packs and, with `--reclaim-staging`, abandoned staging) and
+`rebuild` (republishes the projections records derive; a lost projection needs
+`--restore-earlier CASE --accept-loss`). See
+[diagnosis, recovery and rebuild](storage-and-recovery.md#diagnosis-recovery-and-rebuild-1702).
 Task 17.01 adds `verify [--payloads]`, a read-only structural integrity check
 that also reads every retained payload with `--payloads`. It exits 1 with
 outcome `integrity_problems` when anything does not hold. It is never test

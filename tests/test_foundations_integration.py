@@ -198,7 +198,7 @@ class FoundationsIntegration(unittest.TestCase):
                                   "evidence", "action", "completion", "apply",
                                   "request", "stage", "policy"]},
                     "error": None})
-                for command, error in (("diagnose", api.UnsupportedCapability),
+                for command, error in (("defragment", api.UnsupportedCapability),
                                        ("--unknown", api.InvalidRequest)):
                     result = self.process([*entry, "--json", command])
                     self.assertEqual(result.returncode, 2)

@@ -1523,7 +1523,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-17-02"></a>
 
-- [ ] **17.02 — Expose diagnosis, explicit recovery and projection rebuild**
+- [x] **17.02 — Expose diagnosis, explicit recovery and projection rebuild**
 
 <!-- task: {"requires": ["17.01"], "after": [], "priority": 180, "unit": null} -->
 

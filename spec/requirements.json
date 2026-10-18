@@ -916,6 +916,10 @@
         {
           "id": "tests/test_storage_snapshots.py::PausedWriter.test_readers_around_a_paused_root_publication_see_whole_generations",
           "scope": "Barrier-paused real writer, detached snapshots, explicit rebuild and format admission; stored qualification state remains planned"
+        },
+        {
+          "id": "tests/test_storage_repair.py::Rebuild.test_a_lost_projection_needs_a_visible_recorded_decision",
+          "scope": "Read-only diagnosis, explicit recovery of recognized interrupted publications, packs and staging, and projection rebuild from records; a lost projection is restored only by a recorded decision, unrecognized corruption and ambiguous Git actions are refused"
         }
       ]
     },

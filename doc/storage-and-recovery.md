@@ -174,6 +174,58 @@ projections rather than as envelope object references, so reclaim used to
 treat the capture records of recorded evidence as abandoned staging once they
 passed the grace period. It now keeps every capture that a case names.
 
+## Diagnosis, recovery and rebuild (17.02)
+
+```sh
+ledgislate diagnose [--payloads] [--grace SECONDS]
+ledgislate recover [--reclaim-staging] [--grace SECONDS]
+ledgislate rebuild [--dry-run] [--restore-earlier CASE ... --accept-loss] [--request-id ID]
+```
+
+**`diagnose`** (`ledgislate.storage.repair`) never locks, writes or repairs.
+It exits 0 when nothing needs attention, and 1 with outcome
+`attention_needed` otherwise. Each finding is either `recognized`, with the
+exact `repair` command, or carries the `decision_required`. It covers:
+
+- an interrupted publication, with its storage recovery state;
+- interrupted packs and maintenance applies;
+- prepared or unsettled Git actions;
+- hook spool entries;
+- orphan staging: captures that no case, live hold or derivation names,
+  older than `--grace`;
+- a stale projection map;
+- every 17.01 integrity problem.
+
+**`recover`** acts only on recognized states:
+
+- a pending publication whose root is exactly its `before` (roll forward a
+  fully staged generation, or abandon an incomplete one) or its `after`
+  (clean up);
+- interrupted packs;
+- with `--reclaim-staging`, abandoned staging older than `--grace`. Captures
+  that a case names are never staging.
+
+Ambiguous, damaged or contradictory publication state is refused, and
+nothing changes. Recovery never resolves an external Git action, because
+whether Git applied it is decided only through `action diagnose`, followed by
+an explicit observe, reconcile or cancel. It never resumes a maintenance
+apply, which needs its plan.
+
+**`rebuild`** republishes the projection map the authoritative records
+derive: each case's latest `qualification` record names its projection by
+digest. Bytes that verify are republished through the ordinary publisher as
+a new generation, so history is appended to, never rewritten, and earlier
+receipts stay byte-identical and still replay. A projection whose bytes are
+lost or altered cannot be reconstructed from records. Rebuild refuses unless
+the caller decides explicitly with `--restore-earlier CASE --accept-loss`,
+which restores the case's latest earlier intact projection. The decision is
+kept in the generation's `repair.rebuild` receipt (restored projection, lost
+projections), and `verify` then lists the loss under `acknowledged_losses`
+instead of as an open problem. Any other integrity problem refuses the whole
+rebuild, including `--dry-run`, as unrecognized corruption to restore from a
+backup: for example an altered policy revision, a damaged capture or object,
+or an unknown schema.
+
 ## External action boundary
 
 Preparation and observation have durable IDs. Do not hold ledger locks over Git,

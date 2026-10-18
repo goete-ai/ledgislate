@@ -180,7 +180,7 @@ class Gate(GitFixture):
                                             expect=2)
         rows["conflict"] = self.call("done", *self.here, "--gate", "test/unit", "--message",
                                      "different", "--request-id", "u", expect=2)
-        rows["unsupported_capability"] = self.call("diagnose", state=False, expect=2)
+        rows["unsupported_capability"] = self.call("defragment", state=False, expect=2)
         rows["not_ready"] = self.call("check", *self.here, expect=1)
 
         # Output that cannot be written after a published mutation.

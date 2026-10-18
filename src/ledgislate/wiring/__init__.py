@@ -296,6 +296,39 @@ class FileLedger:
         from ledgislate.storage.deletion import delete_payloads
         return delete_payloads(root, captures, policy=policy, revalidate=revalidate)
 
+    def diagnose_state(self, root, payloads, grace):
+        from ledgislate.storage.repair import diagnose
+        return diagnose(root, now=self.now(), payloads=payloads, grace=grace)
+
+    def recover_state(self, root, reclaim_staging, grace):
+        from ledgislate.storage.lifetimes import reclaim
+        from ledgislate.storage.recovery import recover
+        from ledgislate.storage.representations import recover_packs
+        acted = recover(root)
+        result = {"publication": {"state": acted.state, "operation": acted.operation,
+                                  "detail": acted.detail},
+                  "packs": recover_packs(root), "staging": None,
+                  "not_touched": "external actions, maintenance applies and anything "
+                                 "unrecognized; see 'ledgislate diagnose'"}
+        if reclaim_staging:
+            done = reclaim(root, now=self.now(), grace=grace)
+            result["staging"] = {"abandoned_captures": list(done.abandoned_captures),
+                                 "deleted_objects": [str(o) for o in done.deleted_objects],
+                                 "expired_holds": list(done.expired_holds)}
+        return result
+
+    def rebuild_preview(self, root, restore, accept_loss):
+        from ledgislate.storage.repair import rebuild_plan
+        plan = rebuild_plan(root, restore_earlier=restore, accept_loss=accept_loss)
+        return {"dry_run": True, "republished": plan["republished"],
+                "restored": plan["restored"], "lost": plan["lost"],
+                "changed": bool(plan["changes"])}
+
+    def rebuild_projections(self, root, operation, restore, accept_loss):
+        from ledgislate.storage.repair import rebuild_projections
+        return rebuild_projections(root, operation, restore_earlier=restore,
+                                   accept_loss=accept_loss)
+
     def verify_integrity(self, root, payloads):
         from ledgislate.storage.integrity import verify
         return verify(root, payloads=payloads)

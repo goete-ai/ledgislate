@@ -258,6 +258,8 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         return run_maintenance(argv, ledger)
     if command == "verify":
         return run_verify(argv, ledger)
+    if command in ("diagnose", "recover", "rebuild"):
+        return run_repair(command, argv, ledger)
     parser = _parser(command)
     if command == "init":
         parser.add_argument("--state-root")
@@ -1592,7 +1594,8 @@ def run_policy(argv: list[str], ledger) -> tuple[dict, int]:
 
 # --- 13.01: explicitly linking source evidence ---------------------------------
 
-COMMANDS = COMMANDS + ("link", "hooks", "rewrite", "retention", "maintenance", "verify")
+COMMANDS = COMMANDS + ("link", "hooks", "rewrite", "retention", "maintenance", "verify",
+                         "diagnose", "recover", "rebuild")
 
 
 def run_link(argv: list[str], ledger) -> tuple[dict, int]:
@@ -1644,6 +1647,44 @@ def run_verify(argv: list[str], ledger) -> tuple[dict, int]:
     root = ledger.admit_root(state_root(args.state_root))
     report = ledger.verify_integrity(root, args.payloads)
     return report, 0 if report["ok"] else 1
+
+
+# --- 17.02: diagnosis, explicit recovery and projection rebuild -----------------
+
+def run_repair(command: str, argv: list[str], ledger) -> tuple[dict, int]:
+    """`diagnose` is read-only; `recover` and `rebuild` act only on recognized states.
+
+    Anything unrecognized is refused with the visible decision it needs; Git
+    actions are never resolved here, and history is never rewritten.
+    """
+    parser = _parser(command)
+    if command == "diagnose":
+        parser.add_argument("--payloads", action="store_true")
+        parser.add_argument("--grace", type=int, default=3600)
+    elif command == "recover":
+        parser.add_argument("--reclaim-staging", action="store_true")
+        parser.add_argument("--grace", type=int, default=3600)
+    else:
+        parser.add_argument("--restore-earlier", action="append", default=[])
+        parser.add_argument("--accept-loss", action="store_true")
+        parser.add_argument("--dry-run", action="store_true")
+        parser.add_argument("--request-id")
+    args = parser.parse_args(argv)
+    if command != "rebuild" and args.grace < 0:
+        raise InvalidRequest("--grace is a nonnegative number of seconds")
+    root = ledger.admit_root(state_root(args.state_root))
+    if command == "diagnose":
+        report = ledger.diagnose_state(root, args.payloads, args.grace)
+        return report, 1 if report["attention"] else 0
+    if command == "recover":
+        return ledger.recover_state(root, args.reclaim_staging, args.grace), 0
+    restore = [str(parse_id(case, "qualification")) for case in args.restore_earlier]
+    if args.dry_run:
+        return ledger.rebuild_preview(root, restore, args.accept_loss), 0
+    request = _request(args, ledger)
+    result = ledger.rebuild_projections(root, operation_for("rebuild:" + request), restore,
+                                        args.accept_loss)
+    return {"request_id": request, **result}, 0
 
 
 __all__ = ["COMMANDS", "run"]

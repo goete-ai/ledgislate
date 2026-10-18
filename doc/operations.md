@@ -30,7 +30,9 @@ do not generate a fresh successful-looking event.
 
 `verify [--payloads]` (17.01) checks structure and, with `--payloads`, every
 retained payload; see [integrity checking](storage-and-recovery.md#integrity-checking-1701).
-A check without payloads reports itself as partial.
+A check without payloads reports itself as partial. `diagnose`, `recover` and
+`rebuild` (17.02) implement the rest of this section; see
+[diagnosis, recovery and rebuild](storage-and-recovery.md#diagnosis-recovery-and-rebuild-1702).
 
 `diagnose` is read-only and explains missing objects, corrupt projections, mismatched
 policy and pending publications. Explicit reconciliation/rebuild handles only

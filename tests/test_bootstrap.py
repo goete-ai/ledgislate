@@ -27,7 +27,7 @@ LEDGER_COMMANDS = ["init", "begin", "select", "cases", "run", "import-report", "
                    "refresh", "reset", "impact", "rules", "status", "history",
                    "evidence", "action", "completion", "apply", "request",
                    "stage", "policy", "git", "link", "hooks", "rewrite", "retention",
-                   "maintenance", "verify"]
+                   "maintenance", "verify", "diagnose", "recover", "rebuild"]
 ENTRY_CAPABILITIES = CAPABILITIES + LEDGER_COMMANDS
 ENVELOPE = {"schema", "command", "ok", "outcome", "result", "error", "publication"}
 
@@ -159,7 +159,7 @@ class Bootstrap(unittest.TestCase):
 
     def test_unsupported_commands_do_not_report_success(self):
         for kind, entry in self.entry_points():
-            for command in ("unknown", "diagnose", "vacuum", "run-unknown", "merge"):
+            for command in ("unknown", "defragment", "vacuum", "run-unknown", "merge"):
                 cases = ([command], [command, "--help"], ["--help", command],
                          [command, "--version"], ["--version", command])
                 for argv in cases:
@@ -168,14 +168,14 @@ class Bootstrap(unittest.TestCase):
                         self.assertEqual(result.returncode, 2, result)
                         self.assertEqual(result.stdout, "")
                         self.assertIn("unsupported", result.stderr.lower())
-            result = self.run_process([*entry, "--json", "diagnose"])
+            result = self.run_process([*entry, "--json", "defragment"])
             self.assertEqual(result.returncode, 2, result)
             self.assertEqual(result.stdout, "")
             envelope = json.loads(result.stderr)
             self.assertEqual(set(envelope), ENVELOPE)
             self.assertEqual(envelope["outcome"], "failed")
             self.assertEqual(envelope["schema"], 1)
-            self.assertEqual(envelope["command"], "diagnose")
+            self.assertEqual(envelope["command"], "defragment")
             self.assertIs(envelope["ok"], False)
             self.assertIsNone(envelope["result"])
             self.assertEqual(envelope["error"]["code"], "unsupported_capability")

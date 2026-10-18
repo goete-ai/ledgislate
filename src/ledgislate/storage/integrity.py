@@ -54,6 +54,7 @@ class _Report:
     def __init__(self):
         self.problems: list[dict] = []
         self.counts: dict[str, int] = {}
+        self.losses: list[dict] = []
 
     def problem(self, kind: str, subject: str, name: str, detail: str) -> None:
         row = {"kind": kind, "subject": subject, "name": name, "detail": detail}
@@ -79,7 +80,9 @@ def verify(root: StateRoot, *, payloads: bool = False, ops: FileOps = _OS) -> di
     if head is not None:
         envelopes, manifests = _generations(root, head, report, ops)
     _records(envelopes, manifests, report)
-    projections = _projections(root, manifests, report, ops)
+    from .repair import acknowledged_losses
+    acknowledged = acknowledged_losses(envelopes)
+    projections = _projections(root, manifests, report, ops, acknowledged)
     captures = _capture_records(root, report, ops)
     tombstoned = _tombstones(root, report, ops)
     _derivations(root, captures, report, ops)
@@ -93,7 +96,8 @@ def verify(root: StateRoot, *, payloads: bool = False, ops: FileOps = _OS) -> di
         scope={"history": "complete" if len(envelopes) == result["sequence"] else "partial",
                "payloads": "all retained representations read" if payloads
                else "presence only", "complete": complete, **report.counts},
-        problems=report.problems, deleted_by_policy=sorted(deleted),
+        problems=report.problems, acknowledged_losses=report.losses,
+        deleted_by_policy=sorted(deleted),
         awaiting_reclamation=sorted(awaiting), note=NOTE)
     if not complete:
         result["partial"] = PARTIAL if not payloads else "the generation history is incomplete"
@@ -213,15 +217,23 @@ def _records(envelopes, manifests, report) -> None:
 
 # --- projections and cases -------------------------------------------------------
 
-def _projections(root, manifests, report, ops) -> dict[str, object]:
-    """Every projection any generation names, read once: digest -> value or None."""
+def _projections(root, manifests, report, ops, acknowledged=None) -> dict[str, object]:
+    """Every projection any generation names, read once: digest -> value or None.
+
+    A projection a recorded repair decision accepted as lost (17.02) is listed
+    as an acknowledged loss, not as an open problem.
+    """
     values: dict[str, object] = {}
+    acknowledged = acknowledged or {}
     for manifest in manifests:
         for name, text in manifest["projections"].items():
             if text in values:
                 continue
             values[text] = None
             report.count("projections")
+            if text in acknowledged:
+                report.losses.append({"case": acknowledged[text], "projection": text})
+                continue
             digest = parse_digest(text)
             path = root.path / "projections" / f"{digest.hex}.json"
             try:

@@ -552,6 +552,11 @@
       "task": "17.01",
       "reason": "Begin implementation",
       "at_commit": "614b49f161fa44a5d99e6984c1f221391c2ee274"
+    },
+    {
+      "task": "17.02",
+      "reason": "Begin implementation",
+      "at_commit": "d5d24cb7575841cd8c53aa723f2d49db5793553d"
     }
   ],
   "removed": {},
@@ -1509,6 +1514,14 @@
         "digest": "f7fb9961ff9e03e409c2fe19bb6f3a6c3c3fb7c21a7c2f6b26d79bb7a4ec4b5b",
         "recorded_at": "2026-10-18T12:10:34+00:00",
         "head": "614b49f161fa44a5d99e6984c1f221391c2ee274"
+      }
+    ],
+    "17.02": [
+      {
+        "cycle": "9acf8a38b4974883aed40b3ffeebe2ca",
+        "digest": "49a09e901fa8eb91343a3ab85db9b1961df1a753d468281537e8bdfb4f093759",
+        "recorded_at": "2026-10-18T12:34:46+00:00",
+        "head": "d5d24cb7575841cd8c53aa723f2d49db5793553d"
       }
     ]
   },
@@ -2484,6 +2497,18 @@
       "request_id": null,
       "recorded_at": "2026-10-18T12:09:46+00:00",
       "head": "614b49f161fa44a5d99e6984c1f221391c2ee274",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "57b99eddac0e4d618c5422c045d1d6cc",
+      "task": "17.02",
+      "message": "17.02 progress: diagnosis, explicit recovery and projection rebuild implemented.\n\nImplemented:\n- src/ledgislate/storage/repair.py:\n  - diagnose(): read-only (no locks, writes or repair). Each finding is either recognized, with the exact repair command, or carries decision_required. It covers:\n    - an interrupted publication, with its recovery state;\n    - interrupted packs and maintenance applies;\n    - prepared or unsettled Git actions;\n    - hook spool entries;\n    - orphan staging (captures no case, live hold or derivation names, older than the grace period);\n    - a stale projection map;\n    - every 17.01 integrity problem.\n  - rebuild_plan/rebuild_projections: re-derive the current projection map from qualification records. Bytes that verify are republished as one new generation through publish_locked (history appended, never rewritten). The operation is idempotent by request id.\n    - A lost or altered current projection refuses with a visible decision: --restore-earlier CASE --accept-loss restores the latest earlier intact projection. The decision is recorded in a repair.rebuild batch receipt (restored and lost digests), and verify reports it under acknowledged_losses instead of as an open problem.\n    - Any other integrity problem (altered policy revision, damaged capture or object, unknown schema) refuses the whole rebuild, including --dry-run, as unrecognized corruption.\n- CLI:\n  - `diagnose [--payloads] [--grace]`: exit 1 with outcome attention_needed.\n  - `recover [--reclaim-staging] [--grace]`: recognized pending publication states (roll_forward/cleanup/abandon) via storage.recovery.recover, interrupted packs, and optional lifetimes.reclaim of abandoned staging. It refuses ambiguous, damaged or contradictory states untouched, and never resolves Git actions or maintenance applies.\n  - `rebuild [--dry-run] [--restore-earlier CASE...] [--accept-loss] [--request-id]`.\n  - Registered in commands, help, completion, ports, wiring and the envelope/bootstrap tests.\n- integrity.verify gains acknowledged_losses.\n- test_bootstrap, test_cli_gate and test_foundations_integration used \"diagnose\" as their example of an unsupported command; they now use \"defragment\".\n\nTests: tests/test_storage_repair.py, 9 tests:\n- clean and multi-condition diagnosis with byte-identical listings;\n- interrupted transactions crashed at real publication checkpoints and then rolled forward or abandoned; an ambiguous two-intent state refused untouched;\n- packs and orphan staging recovered only explicitly, never recorded evidence;\n- a stale (case-dropping) projection map rebuilt from records, with byte-identical earlier receipts and an exact replay;\n- a lost projection refused, then restored only with --accept-loss, the decision acknowledged by verify, and earlier requests still replaying;\n- an altered policy refusing rebuild, rebuild with restore, and dry-run;\n- an ambiguous Git action (prepared, with an outside commit) left untouched by recover and pointed to action diagnose.\n\nFalse-positive probe: the records-derived projection map equals the head manifest in all 239 real stores left by about 45 suites. Only deliberately damaged stores refuse rebuild.\n\nVerification:\n- macOS: test_storage_repair, test_storage_integrity, test_storage_recovery, test_storage_snapshots, test_hooks_post_commit, test_cli_input and test_bootstrap — 96 OK.\n- Linux VM full suite (1910 tests): the 8 known baselines, plus the known intermittent test_candidate_workspace aba_change, plus test_cli_gate. test_cli_gate failed because it used \"diagnose\" as an unsupported command; it was fixed and test_cli_gate plus test_candidate_workspace then passed on Linux (14 OK).\n- check_architecture, validate_bundle and git diff --check pass; test_architecture_links has only the known doc-copy error.\n\nDocs: storage-and-recovery.md (17.02 section), operations.md, cli.md, testing.md, R30 crosswalk (doc/requirements.md + spec/requirements.json).\n",
+      "digest": "7199732b933cc858eb3ea28f84e5f3feef23c4fb715e3b20489f2b9c67e3c703",
+      "request_id": null,
+      "recorded_at": "2026-10-18T12:33:58+00:00",
+      "head": "d5d24cb7575841cd8c53aa723f2d49db5793553d",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false
