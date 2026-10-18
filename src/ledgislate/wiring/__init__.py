@@ -254,6 +254,22 @@ class FileLedger:
         from ledgislate.storage.hooks import save_hook_manifest
         return save_hook_manifest(root, value, expected)
 
+    def retention_inputs(self, root):
+        """Cases with their generation, attachments, leases and pins (16.02)."""
+        from ledgislate.storage.cases import load_cases_snapshot
+        from ledgislate.storage.retention import load_attachments, load_leases, load_pins
+        book, generation = load_cases_snapshot(root)
+        return (book, generation, load_attachments(root), load_leases(root),
+                load_pins(root)[0])
+
+    def retention_pins(self, root):
+        from ledgislate.storage.retention import load_pins
+        return load_pins(root)
+
+    def save_retention_pins(self, root, pins, expected):
+        from ledgislate.storage.retention import save_pins
+        return save_pins(root, pins, expected)
+
     def load_lineage(self, root):
         from ledgislate.storage.lineage import load_lineage
         return load_lineage(root)

@@ -1311,7 +1311,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-16-02"></a>
 
-- [ ] **16.02 — Compute live references and retention holds across cases/actions**
+- [x] **16.02 — Compute live references and retention holds across cases/actions**
 
 <!-- task: {"requires": ["16.01"], "after": [], "priority": 170, "unit": null} -->
 

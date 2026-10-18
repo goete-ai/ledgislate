@@ -517,6 +517,11 @@
       "task": "16.01",
       "reason": "Begin implementation",
       "at_commit": "1d0f65a44e52fa60998a725c45fd8259bb482be3"
+    },
+    {
+      "task": "16.02",
+      "reason": "Begin implementation",
+      "at_commit": "fabb8e048198a21d71b112f13105e312ec2f3882"
     }
   ],
   "removed": {},
@@ -1419,6 +1424,14 @@
         "recorded_at": "2026-10-18T08:41:42+00:00",
         "head": "1d0f65a44e52fa60998a725c45fd8259bb482be3"
       }
+    ],
+    "16.02": [
+      {
+        "cycle": "62a9052c4d654d0399f49eb10b70d4f8",
+        "digest": "b166c2937f983a14f062f6c501e8981e7f02a498437b2f97942fec79d04ea28c",
+        "recorded_at": "2026-10-18T09:22:56+00:00",
+        "head": "fabb8e048198a21d71b112f13105e312ec2f3882"
+      }
     ]
   },
   "pending_completion": null,
@@ -2237,6 +2250,30 @@
       "request_id": null,
       "recorded_at": "2026-10-18T08:40:43+00:00",
       "head": "1d0f65a44e52fa60998a725c45fd8259bb482be3",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "e3f4a44ea6764fe8bec786069392231d",
+      "task": "16.02",
+      "message": "Implemented live references, retention holds and a generation-bound reachability proposal.\n\nChanges:\n- domain/holds.py (pure):\n  - case_references builds 16.01 References from every case's result evidence, execution outputs and report captures. Open cases hold. Finalized cases are aged from the finalized_at receipt and their latest prepared_at. Abandoned cases hold as closure_time_unknown. Failing evidence uses the `failing` class. Unsettled actions and active preparations hold the case's selected evidence.\n  - propose(book, generation, attachments, leases, pins, policy, now=) traverses captures, objects and derivation edges to a fixed point with an explicit worklist. Per object it reports attachments, cases, holds (staging_lease, pin, reference holds), due stage and collectible. An object is collectible only when every reference through every attachment permits payload-deletion and nothing holds it. A pinned derivative does not hold its original. Unreferenced objects are left to staging reclamation; unknown captures are reported. Nothing is deleted.\n- storage/retention.py: retention-pins.json (strict, CAS under the writer lock), load_attachments (capture records with handle objects including directory members, plus derivations) and load_leases (holds directory).\n- Wiring and port: retention_inputs (book and generation from one snapshot), retention_pins, save_retention_pins.\n- cli/retention.py: `retention holds [--at UTC|ISO]` (read-only proposal with generation and policy digest) and `retention pin|unpin --capture`. Registered in help, completion, test_cli_input, test_bootstrap and test_cli_envelopes (retention.holds row).\n\nDocs: retention.md 16.02 section, cli.md, testing.md, R28 reference, MANIFEST.in.\n\nVerification (macOS, git 2.54.0, Python 3.14.5):\n- test_retention_holds: 5 OK.\n  - Shared evidence (same log bytes in a finalized case and a younger open case) is not collectible, while the finalized case's unshared message evidence is collectible at +200 days and lossless at +10 days. The proposal is read-only (state listing unchanged) and carries the generation and policy digest.\n  - A staging lease holds until expiry; an explicit pin holds with its reason and unpin releases it; a prepared action holds selected evidence.\n  - An abandoned case without a closure time is held.\n  - A pinned derivative is held and its original stays collectible; a directory member shared with an open case is held while the closed case's manifest is collectible.\n  - A 500-capture derivation cycle with a shared object and a lease is traversed to a fixed point; unknown captures are reported.\n- Also OK: test_retention_reads 1, test_domain_* 109, test_cli_input 15, test_bootstrap 13, test_evidence_inspection 7, test_storage_* 134, test_git_commit_wrapper 13. test_cli_envelopes fails only its known macOS-only run, result.evaluate and attempt.show rows; the retention.holds row passes.\n- Architecture, bundle and diff checks pass.\n- Linux full suite pending.\n",
+      "digest": "014d5acb1734cc24d1529e6eac57e04f23b7c6668008b2173f5352e336e87822",
+      "request_id": null,
+      "recorded_at": "2026-10-18T08:56:54+00:00",
+      "head": "fabb8e048198a21d71b112f13105e312ec2f3882",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "f848ac4c649b47f2ad84bece260a5b99",
+      "task": "16.02",
+      "message": "Linux full-suite verification for 16.02. Environment: linux-vm-a, Ubuntu aarch64, Python 3.12.3, git 2.43.0, working-tree copy including untracked files, via $TMPDIR/l2203-run.sh.\n\n`python3 -B -m unittest discover -s tests -t tests`: Ran 1856 tests, failures=7, errors=1, skipped=1.\n- All 8 are the known pristine-HEAD baseline: architecture doc-copy, bootstrap import probe, 2 foundations_integration, and 4 installed scripting tests.\n- No new failures. test_retention_holds (5) passes on Linux, and test_cli_envelopes passes completely, including the retention.holds row.\n",
+      "digest": "e22faa707bf6d294bfc7ec1eb6a39f1f59aef0a702039d32629a3ad0223fb475",
+      "request_id": null,
+      "recorded_at": "2026-10-18T09:18:48+00:00",
+      "head": "fabb8e048198a21d71b112f13105e312ec2f3882",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

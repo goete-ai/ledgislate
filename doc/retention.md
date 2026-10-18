@@ -117,6 +117,47 @@ stages = [{after_days = 30, operation = "lossless-pack"},
   maintenance (16.03–16.06). Ordinary reads never apply retention, even under
   a policy that deletes payloads at age zero.
 
+## Live references and holds (16.02)
+
+```sh
+ledgislate retention holds [--at UTC-SECONDS|ISO-8601-WITH-OFFSET]
+ledgislate retention pin --capture CAPTURE --reason TEXT
+ledgislate retention unpin --capture CAPTURE
+```
+
+`ledgislate.domain.holds` builds a reachability-based proposal tied to one
+generation, read with the cases as a single snapshot, and to one policy
+snapshot. `retention holds` reports it read-only.
+
+- **Per object, not per attachment.** Each stored object (a blob, or a
+  directory manifest and every member file) lists every capture that
+  stores it and every case that references those captures. The cases
+  reference captures through all result evidence, execution outputs and
+  report captures. An object is collectible only when every reference,
+  through every attachment, permits payload deletion and nothing holds it.
+  One aged-out attachment is never enough.
+- **References.**
+  - An open or reopened case holds.
+  - A finalized case is aged from its recorded `finalized_at` and its latest
+    preparation (`prepared_at`).
+  - An abandoned case records no closure time, which is a hold
+    (`closure_time_unknown`), not an age.
+- **Holds.**
+  - Unsettled actions (prepared, observed or unresolved) hold their case's
+    selected evidence, so deletion cannot break action recovery or an active
+    qualification requirement.
+  - Unexpired staging leases hold their captures.
+  - Explicit pins hold, with their reason.
+  - A pinned derivative is held itself. It never holds its original's
+    payload, and the original lists its derivatives.
+- **Traversal.** Captures, objects and derivation edges are walked to a
+  fixed point with an explicit worklist, so sharing, depth and cycles are
+  finite. Captures referenced without a record are reported as
+  `unknown_captures`. An object no case references is left to staging
+  reclamation, not retention.
+- **Nothing is deleted.** The proposal says that maintenance must revalidate
+  this generation and every hold before any destructive step (16.05/16.06).
+
 ## Required acceptance cases
 
 Advance an injected clock through at least two different compaction stages and

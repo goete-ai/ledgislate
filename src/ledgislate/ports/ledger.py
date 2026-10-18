@@ -92,6 +92,15 @@ class Ledger(Protocol):
     def save_hook_manifest(self, root: object, value: dict, expected: object) -> object:
         """Replace hook ownership records if unchanged since they were read."""
 
+    def retention_inputs(self, root: object) -> tuple:
+        """Cases and their generation, attachments, staging leases and pins (16.02)."""
+
+    def retention_pins(self, root: object) -> tuple[dict, object]:
+        """Explicit retention pins and the digest to present when saving."""
+
+    def save_retention_pins(self, root: object, pins: dict, expected: object) -> None:
+        """Replace explicit pins if they are unchanged since they were read."""
+
     def load_lineage(self, root: object) -> object:
         """Every published rewrite event, folded and revalidated (15.02)."""
 

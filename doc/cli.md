@@ -202,6 +202,10 @@ Task 15.04 adds `rewrite lineage` (forward and backward views with current
 labels) and `rewrite reconcile [--apply]` (retained records, object checks and
 reflog hints); see
 [reconciliation and lineage views](lineage.md#reconciliation-and-lineage-views-1504).
+Task 16.02 adds `retention holds [--at TIME]` (a read-only, generation-bound
+proposal of live references, holds and retention-eligible objects) and
+`retention pin|unpin`; see
+[live references and holds](retention.md#live-references-and-holds-1602).
 
 Task 08.06 adds input conveniences that never prompt:
 

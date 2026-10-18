@@ -6594,3 +6594,50 @@ Limitations:
 - No evidence-store record was made; the notes carry the command outcomes.
 <!-- /task-completion: 16.01 cycle=e2ce53950c3f4017b2a9d37c9059286a 0675b73fd2ae9f601ab8205a9d0112a6f534c5b266ed8c51b265051d01bf01fc -->
 
+<a id="todo-16-02"></a>
+## 16.02 — Compute live references and retention holds across cases/actions
+
+### Completion recorded 2026-10-18T09:22:56+00:00
+
+Canonical task: [16.02](TASKS.md#todo-16-02). Recorded at HEAD `fabb8e048198a21d71b112f13105e312ec2f3882`.
+
+<!-- task-completion: 16.02 cycle=62a9052c4d654d0399f49eb10b70d4f8 b166c2937f983a14f062f6c501e8981e7f02a498437b2f97942fec79d04ea28c -->
+16.02: live references and retention holds across cases and actions, as a generation-bound reachability proposal.
+
+Implementation:
+- domain/holds.py (pure):
+  - `case_references(book)` turns every case's references to captures into 16.01 References: evidence of all results (selected or not; failing evidence uses the `failing` class), execution output captures and report captures.
+    - Open or reopened cases hold.
+    - Finalized cases are aged from the `finalized_at` action receipt and their latest `prepared_at`.
+    - Abandoned cases record no closure time and hold as `closure_time_unknown`.
+    - Unsettled action records (prepared/observed/unresolved) and active preparations hold the case's selected evidence (`unresolved_action`, `prepared_action`), so deletion cannot break action recovery or active qualification requirements.
+  - `propose(book, generation, attachments, leases, pins, policy, now=)` walks captures, objects (directory manifests and every member file) and derivation edges to a fixed point with an explicit worklist, so sharing, depth and cycles are traversed finitely.
+    - Per object it reports attachments, cases, holds (unexpired `staging_lease:TOKEN`, `pin:REASON`, reference holds), due stage, age, uncertainty, class conflicts and `collectible`.
+    - An object is collectible only when every reference, through every attachment, permits payload-deletion and nothing holds it. One aged-out attachment never suffices.
+    - A pinned derivative is held but never holds its original's payload; the original lists its derivatives.
+    - Unreferenced objects are left to staging reclamation, unknown captures are reported, and nothing is deleted.
+- storage/retention.py: explicit pins in `retention-pins.json` (strict schema, replaced atomically under the writer lock only if unchanged), `load_attachments` (capture records with handle objects including directory members, plus recorded derivations; a payload-less record keeps its object) and `load_leases` (staging holds with expiry).
+- Wiring and port: `retention_inputs` reads the case book and its generation from one snapshot, plus attachments, leases and pins; also `retention_pins` and `save_retention_pins`.
+- cli/retention.py:
+  - `ledgislate retention holds [--at UTC-SECONDS|ISO-8601-WITH-OFFSET]`: a read-only proposal naming its generation and policy digest.
+  - `retention pin --capture C --reason R` and `retention unpin --capture C`.
+  - Registered in help, completion, test_cli_input, test_bootstrap and test_cli_envelopes (retention.holds row).
+- Docs: retention.md "Live references and holds (16.02)", cli.md, testing.md, the R28 reference in spec/requirements.json and doc/requirements.md, and MANIFEST.in.
+
+Verification: tests/test_retention_holds.py, 5 tests, with real cases finalized through the commit wrapper and real captures.
+- Shared evidence and multiple closed/open cases: the same log bytes are evidence in a finalized case and a younger open case. At +200 days the shared object (several attachments, both cases) is not collectible, held by `open_case`, while the finalized case's unshared message evidence is due `payload-deletion` and collectible. At +10 days it is only `lossless`. The proposal leaves the state-root listing unchanged and carries the current generation and the policy digest.
+- Staging leases: a lease on closed-case evidence holds it until expiry and not after. Explicit pins hold with their reason; unpin releases. A prepared action in an open case holds its selected evidence (`prepared_action`).
+- An abandoned case (no closure time) holds all its evidence (`closure_time_unknown`).
+- Pinned derivatives: a staged derivative recorded from the closed case's evidence and pinned is held, while its original stays collectible and lists the derivative.
+- Shared directory member: a closed case's directory evidence contains a file whose bytes are also an open case's evidence. That member is held while other objects of the directory capture are collectible.
+- Deep graphs: a 500-capture derivation cycle plus a shared object and a lease is traversed to a fixed point (all 500 objects, shared attachments, lease hold, nothing collectible without a policy). Unknown captures are reported.
+
+Results:
+- macos-host-a (Python 3.14.5, git 2.54.0): test_retention_holds 5 OK. Also OK: test_retention_reads 1, test_domain_* 109, test_cli_input 15, test_bootstrap 13, test_evidence_inspection 7, test_storage_* 134, test_git_commit_wrapper 13. test_cli_envelopes fails only its known macOS-only run, result.evaluate and attempt.show rows; its retention.holds row passes. check_architecture ok, validate_bundle ok, git diff --check clean.
+- Linux (linux-vm-a, Ubuntu aarch64, Python 3.12.3, git 2.43.0, working-tree copy): the full suite ran 1856 tests with 7 failures, 1 error and 1 skipped. All 8 are the known pristine-HEAD baseline; no new failures. test_retention_holds and the full test_cli_envelopes pass.
+
+Limitations:
+- A proposal only. Lossless packing (16.03), lossy derivatives (16.04), payload deletion with tombstones (16.05), and race-safe maintenance plan/apply with revalidation (16.06) are not claimed.
+- No evidence-store record was made; the notes carry the command outcomes.
+<!-- /task-completion: 16.02 cycle=62a9052c4d654d0399f49eb10b70d4f8 b166c2937f983a14f062f6c501e8981e7f02a498437b2f97942fec79d04ea28c -->
+

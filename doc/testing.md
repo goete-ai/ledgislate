@@ -971,6 +971,23 @@ forwarder. Process barriers come from the 12.05 race fixture. It covers:
   then replays);
 - nested callbacks inside a wrapped commit.
 
+## Retention hold checks (16.02)
+
+Run `test_retention_holds.py` with real cases, captures and the commit
+wrapper. It covers:
+
+- shared evidence held by a younger open case, while unshared aged evidence
+  is collectible;
+- the proposal's generation and policy identity, and that it is read-only;
+- staging leases before and after expiry;
+- explicit pins and unpinning;
+- prepared actions;
+- an abandoned case without a closure time;
+- a pinned derivative that does not hold its original;
+- a directory member shared with an open case;
+- a 500-capture derivation cycle with a shared object, traversed to a fixed
+  point.
+
 ## Retention policy checks (16.01)
 
 Run `test_domain_retention.py` and `test_retention_reads.py`. They cover:
