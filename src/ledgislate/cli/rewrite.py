@@ -132,6 +132,8 @@ def _reuse(argv, ledger) -> tuple[dict, int]:
     root = ledger.admit_root(state_root(args.state_root))
     target_id = parse_id(args.qualification, "qualification")
     source_id = parse_id(args.source, "qualification")
+    from .commands import refuse_imported_source
+    refuse_imported_source(ledger, root, source_id)
     book = ledger.load_cases(root)
     source = book.get(source_id)
     gates = tuple(dict.fromkeys(args.gate)) or tuple(

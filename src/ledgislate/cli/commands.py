@@ -211,8 +211,24 @@ def context_of(args, ledger, root) -> str:
     return ledger.context(root, args.repository, index=args.index)
 
 
+# Commands that only read a case; every other command resolving a case changes
+# it or acts on it, which an imported case refuses up front (17.03).
+_READS_CASE = frozenset({"check", "status", "history", "evidence", "impact", "attempt.show",
+                         "action.verify", "action.diagnose", "action.uses"})
+_RUNNING: list[str] = []
+
+
 def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     """Run one ledger command; returns (result, exit status)."""
+    sub = argv[0] if argv and not argv[0].startswith("-") else None
+    _RUNNING.append(f"{command}.{sub}" if sub else command)
+    try:
+        return _run(command, argv, ledger)
+    finally:
+        _RUNNING.pop()
+
+
+def _run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     if command == "commit-modes":
         parser = _parser(command)
         parser.parse_args(argv)
@@ -260,6 +276,9 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         return run_verify(argv, ledger)
     if command in ("diagnose", "recover", "rebuild"):
         return run_repair(command, argv, ledger)
+    if command in ("export", "import"):
+        from .portable import run_export, run_import
+        return (run_export if command == "export" else run_import)(argv, ledger)
     parser = _parser(command)
     if command == "init":
         parser.add_argument("--state-root")
@@ -287,8 +306,10 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
             cases = book.history(context, archived=args.archived)
             chosen = book.current(context)
             current = {str(chosen.id)} if chosen else set()
+        imported = ledger.imported_cases(root)
         return {"cases": [{"id": str(c.id), "context": c.context, "state": c.state,
                            "archived": c.archived, "current": str(c.id) in current,
+                           "imported": str(c.id) in imported,
                            "profile": c.qualification.population.profile_id
                            if c.qualification.population else None}
                           for c in cases]}, 0
@@ -403,6 +424,13 @@ COMMANDS = COMMANDS + RECORDING
 OUTCOMES = ("passed", "failed", "interrupted", "not_run")
 
 
+def refuse_imported_source(ledger, root, source_id) -> None:
+    """Imported results stay imported (17.03): they never clear a local gate."""
+    if str(source_id) in ledger.imported_cases(root):
+        raise InvalidRequest(f"case {source_id} was imported from another state root; its "
+                             "results stay imported and cannot clear a local gate")
+
+
 def _case_options(parser) -> None:
     parser.add_argument("--qualification")
     parser.add_argument("--repository")
@@ -415,13 +443,19 @@ def _case_id(args, ledger, root, book) -> TypedID:
     if args.qualification is not None:
         case_id = parse_id(args.qualification, "qualification")
         book.get(case_id)
-        return case_id
-    if args.repository is None and args.context is None:
+    elif args.repository is None and args.context is None:
         raise InvalidRequest("name --qualification, or a --repository/--context with a current case")
-    chosen = book.current(context_of(args, ledger, root))
-    if chosen is None:
-        raise InvalidRequest("that context has no current case; name --qualification")
-    return chosen.id
+    else:
+        chosen = book.current(context_of(args, ledger, root))
+        if chosen is None:
+            raise InvalidRequest("that context has no current case; name --qualification")
+        case_id = chosen.id
+    running = _RUNNING[-1] if _RUNNING else None
+    if running not in _READS_CASE and str(case_id) in ledger.imported_cases(root):
+        raise InvalidRequest(
+            f"case {case_id} was imported from another state root: its receipts stay "
+            "imported and cannot be changed, extended or used for local actions here")
+    return case_id
 
 
 def _evidence_options(parser) -> None:
@@ -553,7 +587,8 @@ def run_recording(command: str, argv: list[str], ledger) -> tuple[dict, int]:
                 "gates": [{"gate": g.gate, "required": g.required, "outcome": g.outcome,
                            "applicability": g.applicability, "satisfied_by": g.satisfied_by,
                            "ready": g.ready, "reasons": list(g.reasons)} for g in result.gates],
-                **weight_fields(case)}, (0 if result.ready else 1)
+                **weight_fields(case), **imported_fields(ledger, root, case_id)}, (
+                    0 if result.ready else 1)
 
     request = _request(args, ledger)
     operation = operation_for(request)
@@ -854,6 +889,18 @@ def _clearance(book, case_id, assessment) -> dict[str, str]:
             if row.satisfied_by == "passed" and gates[row.gate].selected is not None}
 
 
+def imported_fields(ledger, root, case_id) -> dict:
+    """For an imported case only: its provenance, so its clearance is never read as local."""
+    if str(case_id) not in ledger.imported_cases(root):
+        return {}
+    marker = ledger.read_file(root, f"imports/{case_id}.json")
+    value = json.loads(marker) if marker is not None else {}
+    return {"imported": {"source": value.get("source"), "archive": value.get("archive"),
+                         "source_projection": value.get("source_projection"),
+                         "note": "imported results stay imported: they never clear local "
+                                 "gates or enforce local actions"}}
+
+
 def weight_fields(case) -> dict:
     """The current weight limit diagnostic, derived for this response only.
 
@@ -961,7 +1008,7 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         matched = [r for r in rows if (not args.gate or r["gate"] in args.gate)
                    and (not args.not_ready or not r["ready"])]
         return {**header, **case_fields(case),
-                **weight_fields(case),
+                **weight_fields(case), **imported_fields(ledger, root, case_id),
                 "missing_runtime": list(assessment.missing_runtime),
                 "total": len(rows), "matched": len(matched), "displayed": len(matched),
                 "gates": matched}, 0
@@ -1595,7 +1642,7 @@ def run_policy(argv: list[str], ledger) -> tuple[dict, int]:
 # --- 13.01: explicitly linking source evidence ---------------------------------
 
 COMMANDS = COMMANDS + ("link", "hooks", "rewrite", "retention", "maintenance", "verify",
-                         "diagnose", "recover", "rebuild")
+                         "diagnose", "recover", "rebuild", "export", "import")
 
 
 def run_link(argv: list[str], ledger) -> tuple[dict, int]:
@@ -1611,6 +1658,7 @@ def run_link(argv: list[str], ledger) -> tuple[dict, int]:
     book = ledger.load_cases(root)
     case_id = _case_id(args, ledger, root, book)
     source_id = parse_id(args.source, "qualification")
+    refuse_imported_source(ledger, root, source_id)
     source = book.get(source_id)
     request = _request(args, ledger)
     result_id = "result:" + operation_for("link:" + request).value

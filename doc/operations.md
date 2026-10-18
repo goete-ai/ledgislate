@@ -43,7 +43,9 @@ current epochs to old reports.
 Restore backups into a new local location, verify full reachability/integrity and
 explicitly rebind repository/worktree identity. Do not assume restored preparations
 are still valid against the current external repository. Imported receipts remain
-imported and cannot automatically enforce current local actions.
+imported and cannot automatically enforce current local actions. `export` and
+`import` (17.03) implement this; see
+[portable export and import](storage-and-recovery.md#portable-export-and-import-1703).
 
 ## Maintenance
 

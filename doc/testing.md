@@ -971,6 +971,27 @@ forwarder. Process barriers come from the 12.05 race fixture. It covers:
   then replays);
 - nested callbacks inside a wrapped commit.
 
+## Portable record checks (17.03)
+
+Run `test_portable_records.py`. It covers:
+
+- full and metadata-only round trips of a finalized commit case (file,
+  directory and message evidence, a reset barrier, a wrapped commit's action
+  history) and an open case into a fresh state root, with identical case
+  facts, verification and replay;
+- imported cases that refuse local changes, preparation, observation and
+  laundering through `link`, while staying readable;
+- explicit `--attach`, which is the only way an imported case can be
+  selected for a local worktree;
+- duplicate and conflicting histories, including a capture ID that carries
+  other facts;
+- `check` showing an imported case's provenance;
+- hostile archives: parent and absolute paths, symlinks, hard links,
+  devices, unexpected, duplicate, undeclared and tampered members, a missing
+  manifest, an unknown format and compression, all refused before any
+  write;
+- incomplete archives.
+
 ## Diagnosis, recovery and rebuild checks (17.02)
 
 Run `test_storage_repair.py`. It covers:

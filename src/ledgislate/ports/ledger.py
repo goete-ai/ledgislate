@@ -107,6 +107,24 @@ class Ledger(Protocol):
         before any tombstone; named captures are skipped (16.06).
         """
 
+    def imported_cases(self, root: object) -> frozenset:
+        """Cases imported from another state root; read-only locally (17.03)."""
+
+    def export_records(self, root: object, cases, metadata_only: bool) -> tuple[bytes, dict]:
+        """A portable archive of cases and evidence with its manifest (17.03)."""
+
+    def write_new_file(self, path: str, data: bytes) -> None:
+        """Create a new file outside the state root; an existing path is refused."""
+
+    def plan_import(self, root: object, data: bytes, attach: dict) -> dict:
+        """Validate an archive against local state; nothing is written."""
+
+    def stage_import(self, root: object, plan: dict) -> None:
+        """Write an import's captures, payloads and markers before its publication."""
+
+    def import_receipt(self, plan: dict) -> dict:
+        """The receipt an import publishes: source identities and scope."""
+
     def diagnose_state(self, root: object, payloads: bool, grace: int) -> dict:
         """Read-only findings with their recognized repair or required decision (17.02)."""
 

@@ -263,7 +263,12 @@ def read_capture_metadata(root: StateRoot, capture: TypedID, *, ops: FileOps = _
         raise InvalidRequest("evidence lookup requires an admitted state root")
     if not isinstance(capture, TypedID) or capture.kind != "capture":
         raise InvalidRequest("evidence is identified by a capture ID")
-    value = parse_canonical(read_regular(_record_path(root, capture), ops=ops))
+    return parse_capture_record(read_regular(_record_path(root, capture), ops=ops), capture)
+
+
+def parse_capture_record(data: bytes, capture: TypedID) -> Captured:
+    """Validate retained capture-record bytes (also used for portable imports, 17.03)."""
+    value = parse_canonical(data)
     if (type(value) is not dict or type(value.get("schema")) is not int
             or value["schema"] != 1 or value.keys() != {
                 "schema", "id", "kind", "object", "size", "facts"}

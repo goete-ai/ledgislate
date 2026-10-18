@@ -55,6 +55,7 @@ class _Report:
         self.problems: list[dict] = []
         self.counts: dict[str, int] = {}
         self.losses: list[dict] = []
+        self.absent: dict[str, str] = {}
 
     def problem(self, kind: str, subject: str, name: str, detail: str) -> None:
         row = {"kind": kind, "subject": subject, "name": name, "detail": detail}
@@ -87,7 +88,11 @@ def verify(root: StateRoot, *, payloads: bool = False, ops: FileOps = _OS) -> di
     tombstoned = _tombstones(root, report, ops)
     _derivations(root, captures, report, ops)
     _cases(projections, manifests, captures, report)
-    deleted, awaiting = _evidence(root, envelopes, captures, tombstoned, payloads, report, ops)
+    from .portable import import_provenance
+    provenance = import_provenance(envelopes)
+    _imports(root, manifests, provenance, report)
+    deleted, awaiting = _evidence(root, envelopes, captures, tombstoned, payloads, report, ops,
+                                  provenance["absent_payloads"])
     if payloads:
         _all_payloads(root, report, ops)
     complete = payloads and len(envelopes) == result["sequence"]
@@ -97,6 +102,7 @@ def verify(root: StateRoot, *, payloads: bool = False, ops: FileOps = _OS) -> di
                "payloads": "all retained representations read" if payloads
                else "presence only", "complete": complete, **report.counts},
         problems=report.problems, acknowledged_losses=report.losses,
+        declared_absent=dict(sorted(report.absent.items())),
         deleted_by_policy=sorted(deleted),
         awaiting_reclamation=sorted(awaiting), note=NOTE)
     if not complete:
@@ -461,8 +467,30 @@ def _derivations(root, captures, report, ops) -> None:
                            f"derivative {capture} names no retained original capture record")
 
 
-def _evidence(root, envelopes, captures, tombstoned, payloads, report, ops):
-    """Objects every live capture and record needs; deleted ones are not missing."""
+def _imports(root, manifests, provenance, report) -> None:
+    """Import markers (read-only enforcement) agree with recorded import receipts (17.03)."""
+    from .cases import imported_cases
+    markers = imported_cases(root)
+    current = set(manifests[-1]["projections"]) if manifests else set()
+    for name in sorted(set(provenance["cases"]) - markers):
+        report.problem("missing", "import", name,
+                       "an imported case lost its import marker, so local changes would "
+                       "not be refused")
+    for name in sorted((markers & current) - set(provenance["cases"])):
+        report.problem("corrupt", "import", name,
+                       "a local case is marked imported without an import receipt")
+    if provenance["cases"]:
+        report.count("imported_cases", len(provenance["cases"]))
+
+
+def _evidence(root, envelopes, captures, tombstoned, payloads, report, ops,
+              declared_absent=None):
+    """Objects every live capture and record needs; deleted ones are not missing.
+
+    A payload an import declared absent (a metadata-only or partial export,
+    17.03) is reported under `declared_absent`, not as a missing object.
+    """
+    declared_absent = declared_absent or {}
     from ledgislate.domain.errors import IntegrityFailure
     from .representations import read_object, representation
     holders: dict = {}
@@ -472,6 +500,9 @@ def _evidence(root, envelopes, captures, tombstoned, payloads, report, ops):
 
     def check(digest, subject, name):
         where = representation(root, digest, ops=ops)
+        if where is None and str(digest) in declared_absent:
+            report.absent[str(digest)] = declared_absent[str(digest)]
+            return None
         if where is None:
             report.problem("missing", "object", str(digest), f"needed by {subject} {name}")
             return None

@@ -32,11 +32,11 @@ COMMAND_IDS = ("init", "begin", "select", "cases", "attempt.start", "attempt.fin
                "history", "evidence", "action.uses", "completion",
                "request.resolve", "apply", "stage", "policy.refresh", "link", "hooks.status",
                "rewrite.import", "retention.holds", "maintenance.plan", "verify",
-               "diagnose", "recover", "rebuild",
+               "diagnose", "recover", "rebuild", "export", "import",
                "git.commit")
 MUTATIONS = {"begin", "select", "attempt.start", "attempt.finish", "record", "done",
              "refresh", "reset", "apply", "run", "import-report", "result.evaluate", "result.select",
-             "link", "rewrite.import", "git.commit"}
+             "link", "rewrite.import", "git.commit", "import"}
 
 
 class FailingStream(io.StringIO):
@@ -136,6 +136,9 @@ class Envelopes(RecordingFixture):
             "diagnose": ("diagnose", "--payloads"),
             "recover": ("recover",),
             "rebuild": ("rebuild", "--dry-run"),
+            "export": ("export", "--all", "--metadata-only", "--output",
+                       str(self.base / "enveloped.tar")),
+            "import": ("import", "--archive", str(self.base / "enveloped.tar")),
             "git.commit": ("git", "commit", *here, "--request-id", "wrapped", "--",
                            "--quiet", "-m", "enveloped"),
         }

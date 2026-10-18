@@ -53,9 +53,11 @@ class FileLedger:
         from ledgislate.storage.cases import load_cases_snapshot
         return load_cases_snapshot(root)
 
-    def transact(self, root, operation, request, change, *, receipt=None):
+    def transact(self, root, operation, request, change, *, receipt=None, policies=(),
+                 unavailable=frozenset()):
         from ledgislate.storage.cases import transact
-        published, book = transact(root, operation, request, change, receipt=receipt)
+        published, book = transact(root, operation, request, change, receipt=receipt,
+                                   policies=tuple(policies), unavailable=frozenset(unavailable))
         self.publications.append({"state": "replayed" if published.replayed else "published",
                                   "generation": str(published.pointer.generation),
                                   "sequence": published.pointer.sequence})
@@ -295,6 +297,46 @@ class FileLedger:
     def delete_payloads(self, root, captures, policy, revalidate=None):
         from ledgislate.storage.deletion import delete_payloads
         return delete_payloads(root, captures, policy=policy, revalidate=revalidate)
+
+    def imported_cases(self, root):
+        from ledgislate.storage.cases import imported_cases
+        return imported_cases(root)
+
+    def export_records(self, root, cases, metadata_only):
+        from ledgislate.storage.portable import export_records
+        return export_records(root, cases, metadata_only=metadata_only)
+
+    def write_new_file(self, path, data):
+        import os
+        from ledgislate.domain.errors import InvalidRequest, StorageFailure
+        try:
+            descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+                                 | os.O_CLOEXEC, 0o600)
+        except FileExistsError:
+            raise InvalidRequest(f"{path} already exists; exports never overwrite") from None
+        except OSError as error:
+            raise StorageFailure(f"cannot create {path}: {error.strerror}") from None
+        try:
+            view = memoryview(data)
+            while view:
+                view = view[os.write(descriptor, view):]
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
+
+    def plan_import(self, root, data, attach):
+        from ledgislate.storage.portable import plan_import
+        return plan_import(root, data, attach=attach)
+
+    def stage_import(self, root, plan):
+        from ledgislate.storage.files import collection_guard
+        from ledgislate.storage.portable import stage_import
+        with collection_guard(root):
+            return stage_import(root, plan)
+
+    def import_receipt(self, plan):
+        from ledgislate.storage.portable import import_receipt
+        return import_receipt(plan)
 
     def diagnose_state(self, root, payloads, grace):
         from ledgislate.storage.repair import diagnose

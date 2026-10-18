@@ -1539,7 +1539,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-17-03"></a>
 
-- [ ] **17.03 — Export and import portable qualification records explicitly**
+- [x] **17.03 — Export and import portable qualification records explicitly**
 
 <!-- task: {"requires": ["17.02", "09.04"], "after": [], "priority": 180, "unit": null} -->
 

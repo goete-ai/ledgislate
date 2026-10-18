@@ -81,6 +81,8 @@ ledger commands (state root: --state-root or LEDGISLATE_STATE_ROOT):
   diagnose      list everything needing attention and its explicit repair (read-only)
   recover       finish recognized interrupted publications and packs; --reclaim-staging
   rebuild       republish the projections records derive; lost ones need --restore-earlier
+  export        write a portable archive of cases, evidence and an integrity inventory
+  import        validate and import an archive; imported cases stay imported and read-only
   git merge     merge a qualified integration; --no-commit/conflicts hand off to --continue
   completion    print a bash, zsh or fish completion script (reads no state)
 
@@ -215,11 +217,16 @@ class _Observed:
             self.generated.append(str(value))
         return value
 
-    def transact(self, root, operation, request, change, *, receipt=None):
+    def transact(self, root, operation, request, change, *, receipt=None, policies=(),
+                 unavailable=frozenset()):
         self._remember_request(request)
         self.started += 1
         before = len(getattr(self._ledger, "publications", ()))
         options = {} if receipt is None else {"receipt": receipt}
+        if policies:
+            options["policies"] = policies
+        if unavailable:
+            options["unavailable"] = unavailable
         book = self._ledger.transact(root, operation, request, change, **options)
         after = getattr(self._ledger, "publications", ())
         self.published.extend(after[before:] or [{"state": "published"}])

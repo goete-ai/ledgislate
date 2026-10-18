@@ -180,6 +180,7 @@ def save_cases(root: StateRoot, before: CaseBook, after: CaseBook, *, operation:
     """
     if not isinstance(before, CaseBook) or not isinstance(after, CaseBook):
         raise InvalidRequest("saving cases needs the book before and after the change")
+    _refuse_imported_changes(root, before, after)
 
     def selections(book: CaseBook) -> dict:
         found: dict = {}
@@ -215,8 +216,35 @@ def save_cases(root: StateRoot, before: CaseBook, after: CaseBook, *, operation:
     return submit(root, operation, request, build)
 
 
+def imported_cases(root: StateRoot) -> frozenset[str]:
+    """Cases imported from another state root (17.03); read-only here.
+
+    The markers in `imports/` are written before the import's publication; the
+    import receipt in history is the authoritative record of their provenance.
+    """
+    import os
+    folder = root.path / "imports"
+    if not folder.is_dir():
+        return frozenset()
+    return frozenset(n[:-5] for n in os.listdir(folder)
+                     if n.endswith(".json") and not n.startswith("."))
+
+
+def _refuse_imported_changes(root: StateRoot, before: CaseBook, after: CaseBook) -> None:
+    for name in imported_cases(root):
+        qualification = parse_id(name, "qualification")
+        old = next((c for c in before.cases if c.id == qualification), None)
+        new = next((c for c in after.cases if c.id == qualification), None)
+        if old is not None and old != new:
+            raise InvalidRequest(
+                f"case {name} was imported from another state root: its receipts stay "
+                "imported and cannot be changed, extended or used for local actions here")
+
+
 def transact(root: StateRoot, operation: TypedID, request: bytes,
-             change, *, receipt=None, checkpoint=None) -> tuple[Receipt, CaseBook]:
+             change, *, receipt=None, checkpoint=None,
+             policies: tuple[bytes, ...] = (),
+             unavailable: frozenset = frozenset()) -> tuple[Receipt, CaseBook]:
     """Apply `change(book) -> book` to the current cases as one idempotent publication.
 
     The change runs under the writer lock against the current generation, so
@@ -237,6 +265,7 @@ def transact(root: StateRoot, operation: TypedID, request: bytes,
         after = change(before)
         if not isinstance(after, CaseBook):
             raise InvalidRequest("a case change returns a CaseBook")
+        _refuse_imported_changes(root, before, after)
         result["book"] = after
         old = {c.id: _encode_case(c, tuple(ctx for ctx, cid in before.selected if cid == c.id))
                for c in before.cases}
@@ -248,9 +277,11 @@ def transact(root: StateRoot, operation: TypedID, request: bytes,
             if old.get(case.id) != data:
                 changed.append((str(case.id), data))
                 references[str(case.id)] = _execution_references(case, prior_cases.get(case.id))
+        # An import may declare payloads its archive left out (17.03); those are
+        # recorded as absent in its receipt instead of as required references.
         records = tuple(Record("qualification", f"{name}/{generation}",
                                {"case": name, "projection": str(digest_bytes(data))},
-                               references[name])
+                               tuple(r for r in references[name] if r.id not in unavailable))
                         for name, data in changed)
         if receipt is not None:
             records += (Record("batch_receipt", str(operation), receipt()),)
@@ -258,7 +289,7 @@ def transact(root: StateRoot, operation: TypedID, request: bytes,
                             digest_bytes(request), generation,
                             None if head is None else head.generation,
                             None if head is None else head.transaction, records)
-        return Batch(envelope, tuple(changed))
+        return Batch(envelope, tuple(changed), tuple(policies))
 
     published = submit(root, operation, request, build, checkpoint=checkpoint)
     return published, result.get("book") or _load_cases_at(root, published.pointer)

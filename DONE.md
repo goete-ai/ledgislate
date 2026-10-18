@@ -6962,3 +6962,51 @@ Limitations:
 - Export, import and backups are 17.03-17.04.
 <!-- /task-completion: 17.02 cycle=9acf8a38b4974883aed40b3ffeebe2ca 49a09e901fa8eb91343a3ab85db9b1961df1a753d468281537e8bdfb4f093759 -->
 
+<a id="todo-17-03"></a>
+## 17.03 — Export and import portable qualification records explicitly
+
+### Completion recorded 2026-10-18T12:58:41+00:00
+
+Canonical task: [17.03](TASKS.md#todo-17-03). Recorded at HEAD `c958f8a8cdf2b3e1169508709a771d013ab03b94`.
+
+<!-- task-completion: 17.03 cycle=3c473293a2704a03a5e3c094dc9313e8 825dc7e94bda3fbc3943cb0867d0a683a11b706281fa17d36312d6b82cf18ead -->
+17.03 — Export and import portable qualification records explicitly: completed.
+
+Implementation:
+- `ledgislate export (--qualification CASE...|--all) [--metadata-only] --output FILE` (storage/portable.py; never overwrites) writes a deterministic, uncompressed tar of regular files.
+  - MANIFEST.json declares: the format; the source (first generation, exported generation and sequence); the scope (cases, full or metadata_only); each case's projection digest and source context; the captures; every payload left out, with its reason (not_exported, deleted_by_policy, unavailable); and a SHA-256/size integrity inventory of all other members.
+  - Members: exact case projections, capture records, tombstones, derivations (with their originals), payloads (evidence, directory members, candidate Git blobs, execution and report output) and policy revisions.
+- `ledgislate import --archive FILE [--attach CASE --repository PATH|--context C] [--request-id]` validates everything in memory before writing:
+  - member paths, types, names, duplicates;
+  - the inventory and digests;
+  - schemas, domain decoding and completeness;
+  - conflicts with local cases, captures and annotations.
+  Identical cases are reported as already_present. Differing cases or capture records are refused as conflicting histories, with nothing written. New cases are published through the ordinary case transaction with a records.import receipt (archive digest, source, source projections and contexts, declared-absent payloads). An exact request replays.
+- Imported results remain imported:
+  - imported cases are never selected or matched to a local repository;
+  - case resolution refuses them for every non-read command before any capture or pin, and the shared case transaction (and save_cases) refuses any change to them;
+  - link and rewrite reuse refuse imported sources;
+  - cases, check and status show their provenance;
+  - local attachment is only the explicit --attach, which rebinds only the context.
+- Reset barriers and historical action bindings (epochs, reset events and requests, preparations, actions, action uses) survive round trips unchanged.
+- verify checks import markers against receipts and reports declared-absent payloads as declared_absent, not missing.
+- Docs: storage-and-recovery.md (17.03 section), operations.md, cli.md, testing.md, R31 crosswalk, MANIFEST.in.
+
+Verification:
+- tests/test_portable_records.py, 8 tests:
+  - full and metadata-only round trips of a finalized commit case (file, directory, message evidence, a reset barrier, a wrapped commit's action history) and an open case: identical Case values, verify --payloads ok, every omitted payload stated;
+  - imported cases refuse done, reset, action prepare and observe, and link laundering, while check shows their provenance;
+  - explicit --attach only;
+  - duplicate cases already present, a conflicting case history and a conflicting capture identity, both refused untouched;
+  - hostile archives (parent and absolute paths, symlink, hard link, device, unexpected, duplicate, undeclared and tampered members, no manifest, unknown format, gzip) and incomplete archives, all refused before any write.
+- Results:
+  - macOS: affected suites, 112 OK; later portable, CLI inspection and recording, 22 OK.
+  - Linux VM (Ubuntu aarch64, Python 3.12.3), full suite of 1917 tests: the 8 known baselines, plus the known intermittent aba_change, plus test_cli_envelopes, which lacked export/import rows. The rows were added and import's publication reporting was fixed; portable, envelope and CLI gate suites then passed on Linux (18 OK).
+  - check_architecture, validate_bundle and git diff --check pass.
+
+Limitations:
+- Archives are uncompressed tars only.
+- Policy revisions are retained as content-addressed files; their meaning is carried by each case's captured policy snapshot.
+- An imported case's clearance is informational locally.
+<!-- /task-completion: 17.03 cycle=3c473293a2704a03a5e3c094dc9313e8 825dc7e94bda3fbc3943cb0867d0a683a11b706281fa17d36312d6b82cf18ead -->
+

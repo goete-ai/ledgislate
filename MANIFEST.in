@@ -50,6 +50,7 @@ include tests/test_retention_deletion.py
 include tests/test_retention_derivatives.py
 include tests/test_retention_holds.py
 include tests/test_retention_maintenance.py
+include tests/test_portable_records.py
 include tests/test_retention_reads.py
 include tools/run_merge_gate_checks.py
 include tools/run_hooks_gate_checks.py

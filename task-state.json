@@ -557,6 +557,11 @@
       "task": "17.02",
       "reason": "Begin implementation",
       "at_commit": "d5d24cb7575841cd8c53aa723f2d49db5793553d"
+    },
+    {
+      "task": "17.03",
+      "reason": "Begin implementation",
+      "at_commit": "c958f8a8cdf2b3e1169508709a771d013ab03b94"
     }
   ],
   "removed": {},
@@ -1522,6 +1527,14 @@
         "digest": "49a09e901fa8eb91343a3ab85db9b1961df1a753d468281537e8bdfb4f093759",
         "recorded_at": "2026-10-18T12:34:46+00:00",
         "head": "d5d24cb7575841cd8c53aa723f2d49db5793553d"
+      }
+    ],
+    "17.03": [
+      {
+        "cycle": "3c473293a2704a03a5e3c094dc9313e8",
+        "digest": "825dc7e94bda3fbc3943cb0867d0a683a11b706281fa17d36312d6b82cf18ead",
+        "recorded_at": "2026-10-18T12:58:41+00:00",
+        "head": "c958f8a8cdf2b3e1169508709a771d013ab03b94"
       }
     ]
   },
@@ -2509,6 +2522,30 @@
       "request_id": null,
       "recorded_at": "2026-10-18T12:33:58+00:00",
       "head": "d5d24cb7575841cd8c53aa723f2d49db5793553d",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "5505b3d89504412bb60b7300ddace0e9",
+      "task": "17.03",
+      "message": "17.03 progress: portable export and explicit import implemented.\n\nImplemented:\n- src/ledgislate/storage/portable.py:\n  - export_records writes a deterministic, uncompressed tar of regular files. MANIFEST.json declares the format; the source (first generation, exported generation and sequence); the scope (cases, full or metadata_only); case projection digests and source contexts; captures; absent payloads with reasons (not_exported, deleted_by_policy, unavailable); and a SHA-256/size inventory of every other member.\n  - Members: exact projections, capture records, tombstones, derivations (with their originals), payloads (evidence, directory members, candidate Git blobs, execution and report outputs) and policy revisions.\n  - read_archive and plan_import validate everything in memory first:\n    - member paths, types, duplicates and allowed names;\n    - the inventory and digests;\n    - schemas, case decoding and completeness;\n    - conflicts with local cases, captures and annotations.\n  - stage_import writes captures, annotations, objects and import markers under the shared collection guard; the CLI then publishes through the ordinary case transaction with a records.import receipt.\n- storage/cases:\n  - imported_cases;\n  - the transaction (and save_cases) refuses any change to an imported case;\n  - transact gains `policies` and `unavailable`, so declared-absent payloads are not required references.\n- storage/evidence.parse_capture_record is extracted for import validation.\n- cli/portable.py:\n  - `export (--qualification|--all) [--metadata-only] --output FILE` (never overwrites);\n  - `import --archive FILE [--attach CASE --repository|--context] [--request-id]` (default request id is the archive digest; an exact replay returns the original receipt).\n- cli/commands:\n  - case resolution refuses imported cases for every command except an explicit read-only set (check, status, history, evidence, impact, attempt show, action verify/diagnose/uses), before any capture or pin;\n  - link and rewrite reuse refuse imported sources;\n  - `cases` marks imported cases.\n- integrity.verify checks import markers against receipts and reports declared-absent payloads as declared_absent, not missing.\n\nTests: tests/test_portable_records.py, 7 tests:\n- full and metadata-only round trips of a finalized commit case (file, directory, message, reset barrier, wrapped-commit action history and action uses) and an open case into a fresh root: identical Case values, verify --payloads ok, exact replay, already_present on a re-import;\n- imported cases refuse done, reset, action prepare and observe, and link laundering, while staying readable;\n- explicit --attach is the only way to select one for a local worktree, and it stays read-only;\n- import into its own source reports already_present; a conflicting history is refused untouched;\n- hostile archives (parent and absolute paths, symlink, hard link, device, unexpected, duplicate, undeclared and tampered members, no manifest, unknown format, gzip) and incomplete archives are all refused with byte-identical state.\n\nVerification:\n- macOS: test_portable_records, test_storage_repair, test_storage_integrity, test_cli_input, test_bootstrap, test_cli_inspection, test_action_preparation, test_git_commit_wrapper, test_rewrite_reuse and test_evidence_capture — 112 OK.\n- Linux VM full suite (1917 tests): the 8 known baselines, plus the known intermittent aba_change, plus test_cli_envelopes, which failed because export/import had no envelope rows. Rows were added; import is a mutation and now checks replay before publishing. test_cli_envelopes and test_portable_records then passed on Linux (16 OK), and macOS portable/cli_input/bootstrap passed (35 OK).\n- check_architecture, validate_bundle and git diff --check pass.\n\nDocs: storage-and-recovery.md (17.03 section), operations.md, cli.md, testing.md, R31 crosswalk, MANIFEST.in.\n",
+      "digest": "3c9e54d764e6a3f6a8255948f5e5f6f06864f3f6c02c6a825cf937f938ff9a31",
+      "request_id": null,
+      "recorded_at": "2026-10-18T12:54:53+00:00",
+      "head": "c958f8a8cdf2b3e1169508709a771d013ab03b94",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "fc2dff5d7ad1490b87488b1f8ca7ef98",
+      "task": "17.03",
+      "message": "17.03 follow-up: remaining item-level work closed.\n\n- Duplicate IDs: added DuplicatesAndConflicts.test_a_duplicate_capture_identity_with_other_facts_is_refused. An archive whose capture record shares an ID with a local record but carries other facts (an inventory-consistent forgery) is refused as a conflict naming the capture, and the target state root stays byte-identical. Earlier coverage was only case-level conflicts and duplicate archive members.\n- Imported results remain visibly imported: `check` and `status` now add an `imported` block (source store and generation, archive digest, source projection, and a note that imported results never clear local gates or enforce local actions) for imported cases only; local cases have no such key. The test asserts both.\n\nVerification:\n- macOS: test_portable_records (8), test_cli_inspection and test_cli_recording — 22 OK.\n- Linux VM: test_portable_records, test_cli_envelopes and test_cli_gate — 18 OK.\n- git diff --check clean.\n- The earlier Linux full suite (1917 tests) ran before these small CLI-output and test additions; its only non-baseline failure (envelope rows) was fixed and rerun.\n- Docs: testing.md and storage-and-recovery.md updated.\n",
+      "digest": "2d488872cf28d969d1510aab4c2d680cd3840a044e8aa4a17424716d97a0a985",
+      "request_id": null,
+      "recorded_at": "2026-10-18T12:58:00+00:00",
+      "head": "c958f8a8cdf2b3e1169508709a771d013ab03b94",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

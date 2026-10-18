@@ -226,6 +226,69 @@ rebuild, including `--dry-run`, as unrecognized corruption to restore from a
 backup: for example an altered policy revision, a damaged capture or object,
 or an unknown schema.
 
+## Portable export and import (17.03)
+
+```sh
+ledgislate export (--qualification CASE ... | --all) [--metadata-only] --output FILE
+ledgislate import --archive FILE [--attach CASE (--repository PATH | --context C)] [--request-id ID]
+```
+
+`ledgislate.storage.portable` writes an uncompressed tar of regular files in
+a fixed order, owner, mode and time. Its `MANIFEST.json` declares:
+
+- the format;
+- the source: the state root's first generation, and the exported
+  generation and sequence;
+- the scope: the cases, and `full` or `metadata_only` payloads;
+- each case's projection digest and source context;
+- the captures;
+- every payload left out, with the reason (`not_exported`,
+  `deleted_by_policy` or `unavailable`);
+- an inventory with the SHA-256 and size of every other member.
+
+The members are the exact case projections, capture records, tombstones and
+derivation records (with their originals), payload objects (including
+directory members, candidate Git blobs and execution or report output) and
+retained policy revisions. `export` creates a new file and never overwrites.
+
+`import` validates the whole archive in memory before writing anything:
+
+- **Members.** Each must be a regular file under an expected name.
+  Absolute or `..` paths, links, directories, devices, duplicate members,
+  undeclared or tampered members, a missing manifest, an unknown format and
+  compressed archives are refused.
+- **Content.** Every digest must match. Schemas and capture records are
+  validated, and every case decodes through the shared domain types.
+- **Completeness.** Every capture a case names, and every payload it needs,
+  is either present or declared absent.
+- **Conflicts.** A case already present with identical facts is reported
+  under `already_present`. Differing facts are a conflicting history, and so
+  are differing capture records, tombstones or derivations: the import is
+  refused and nothing is written.
+
+New cases are published through the ordinary publisher, together with the
+captures, payloads and policy revisions, and with a `records.import` receipt.
+The receipt keeps the archive digest, the source, each case's source
+projection and context, and the declared-absent payloads. The exact request
+replays.
+
+Imported cases stay imported:
+
+- they are never selected for, or matched to, a local repository;
+- they are read-only: every command that resolves a case to change or act on
+  it is refused, and the shared case transaction refuses any change to them,
+  so results, reset epochs and action history stay exactly as exported;
+- their results cannot clear a local gate through `link` or
+  `rewrite reuse`.
+
+Attaching an imported case to a local worktree is explicit:
+`--attach CASE --repository PATH` rebinds only its context. After that,
+`select` may choose it for that worktree, still read-only. `cases` marks
+imported cases, and `check` and `status` add an `imported` block with their
+provenance. `verify` checks import markers against receipts. It reports
+payloads that an import declared absent under `declared_absent`, not as
+missing, while their evidence stays honestly `missing` for present use.
+
 ## External action boundary
 
 Preparation and observation have durable IDs. Do not hold ledger locks over Git,

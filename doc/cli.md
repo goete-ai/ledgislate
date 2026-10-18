@@ -215,6 +215,11 @@ derivatives that never count as original evidence); see
 Task 16.05 adds `retention delete` (tombstones before reclamation, shared
 objects kept) and the separate, explicit `retention purge-metadata`; see
 [payload deletion](retention.md#payload-deletion-and-metadata-purge-1605).
+Task 17.03 adds `export` (a portable archive with declared scope and an
+integrity inventory; `--metadata-only` states every payload it leaves out) and
+`import`. Import validates everything first, keeps imported cases read-only
+and unselected, and attaches one to a local worktree only with `--attach`. See
+[portable export and import](storage-and-recovery.md#portable-export-and-import-1703).
 Task 17.02 adds the read-only `diagnose` (exit 1, outcome `attention_needed`,
 when anything needs attention), `recover` (recognized interrupted
 publications, packs and, with `--reclaim-staging`, abandoned staging) and
