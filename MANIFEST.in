@@ -56,6 +56,8 @@ include tools/run_hooks_gate_checks.py
 include tests/test_hooks_gate.py
 include tools/run_lineage_gate_checks.py
 include tests/test_lineage_gate.py
+include tools/run_retention_gate_checks.py
+include tests/test_retention_gate.py
 include tests/test_execution_*.py
 include tests/execution_workflows_worker.py
 include tools/run_execution_workflow_checks.py

@@ -6827,3 +6827,44 @@ Limitations:
 - No retained evidence store record was made; routine notes suffice per tools/README.md.
 <!-- /task-completion: 16.06 cycle=1b63a70f0b38482b8deed45df46c376f 36deaf76170fd4c2dd757612f3c5a37601ab77a082782156cd6cde28bbc50c44 -->
 
+<a id="todo-g16-1"></a>
+## G16.1 — Accept staged retention and safe evidence reclamation
+
+### Completion recorded 2026-10-18T11:34:30+00:00
+
+Canonical task: [G16.1](TASKS.md#todo-g16-1). Recorded at HEAD `d553496eb6ab5720e74ad9d30fa45d1e7abcab17`.
+
+<!-- task-completion: G16.1 cycle=210f86d9df314578b2cc96841f7c2c36 71666d460faec9b40dde77f72c03fbfe30b2625dabb5c976c0b20d363c63cf6b -->
+G16.1 — Accept staged retention and safe evidence reclamation: completed.
+
+Implementation:
+- tests/test_retention_gate.py, RetentionSequence.test_every_stage_with_holds_shared_blobs_and_crash_recovery. It uses one real Git repository, a wrapped commit and real processes.
+  - Policy: lossless-pack at 7 days, retain-declared-derivatives at 30 days, delete-payloads at 180 days. The clock is injected only through `maintenance plan --at`.
+  - Inputs: a finalized case with a canary JUnit report, a canary review message and a pinned integration log, plus older log captures whose bytes a younger open case shares.
+  - Before the first stage: nothing is due.
+  - Lossless stage: apply is killed after pack locators are published. Originals stay exact; the exact retry recovers the pack.
+  - Lossy stage: the derivative is listed, never made implicitly, then derived explicitly.
+  - Deletion stage: apply is killed after its tombstones; the exact retry finishes and a further retry replays. The canary is absent from every file and pack member.
+  - Results:
+    - The report is derivative_only and the message deleted_by_policy; the pinned log and the shared blob held by the open case survive.
+    - The derivative is refused as original evidence.
+    - Historical clearance (the first case's state, results, evidence rows and actions) is unchanged.
+    - Present eligibility: check clears only the gate whose original evidence remains, and the open case stays ready.
+    - Unpinning lets the deletion stage proceed while the shared blob survives. Reachability is clean throughout.
+- tools/run_retention_gate_checks.py runs it with every member's focused modules (16.01-16.06: domain_retention, retention_reads, retention_holds, storage_representations, retention_derivatives, retention_deletion, retention_maintenance) and the affected regressions (evidence_inspection, evidence_lifetimes, evidence_references, evidence_capture, hooks_rewrite_checkout). Each runs from source and from an installed wheel built from the extracted sdist.
+- Docs: doc/retention-gate.md, doc/index.md, doc/testing.md, MANIFEST.in, R27 crosswalk.
+
+Verification (all attempts preserved):
+- linux-001 and macos-001 failed at source-invocations: test_storage_snapshots imports tools.checks, which is absent from the copied test tree. It was dropped from the gate modules; it passed in the 16.06 Linux full suite.
+- linux-002 (linux-vm-b, Ubuntu aarch64, Python 3.12.3, setuptools 84.0.0, git 2.43.0): 93/93 source and 93/93 installed, passed.
+- macos-002 (macos-host-a, Python 3.14.5, git 2.54.0): 93/93 source and 93/93 installed, passed.
+- Same runtime manifest on both: 4c0779b07fac4fa270143d8364feb07088634a24bffe3d7b9b56786c138281c7. Current inputs were rechecked against the report's build_inputs and runtime manifest: unchanged.
+- Members 16.01-16.06 are complete. check_architecture, validate_bundle and git diff --check pass.
+
+Evidence: Ledgislate store capture cap_b3b189f230e586c292b7dc0efe549dd3 (sha256:6962ee8cff6a474cfe13c0b8780f5adcbc1f527502f1ed8fafc864e9f5109378). It holds all four attempts' reports, logs, test inventories and distributions.
+
+Limitations:
+- Only the Linux aarch64 and macOS arm64 platforms and Git versions listed above were executed.
+- The linux-vm-b disk is full, so evidence was streamed out rather than archived in the VM.
+<!-- /task-completion: G16.1 cycle=210f86d9df314578b2cc96841f7c2c36 71666d460faec9b40dde77f72c03fbfe30b2625dabb5c976c0b20d363c63cf6b -->
+

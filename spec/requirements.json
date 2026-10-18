@@ -825,7 +825,11 @@
         },
         {
           "id": "tests/test_retention_derivatives.py::Claims.test_hallucinated_facts_and_completeness_are_refused",
-          "scope": "Explicit lossy derivatives are recomputation-verified, annotated for loss and never usable as original evidence; deletion and maintenance remain 16.05-16.06"
+          "scope": "Explicit lossy derivatives are recomputation-verified, annotated for loss and never usable as original evidence"
+        },
+        {
+          "id": "tests/test_retention_gate.py::RetentionSequence.test_every_stage_with_holds_shared_blobs_and_crash_recovery",
+          "scope": "G16.1 integrated lossless/lossy/deletion stages under an injected clock with pins, a shared blob held by an open case and killed maintenance, keeping availability, history and present reuse distinct"
         }
       ]
     },

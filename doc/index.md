@@ -46,6 +46,7 @@ Start with pitch, vision, glossary and architecture. Read reset, invalidation an
 - [Optional Git hooks](hooks.md)
 - [Optional hooks sequence gate](hooks-gate.md)
 - [Rewrite lineage sequence gate](lineage-gate.md)
+- [Staged retention sequence gate](retention-gate.md)
 - [Identities, digests and transaction envelopes](identities-and-records.md)
 - [Implementation strategy and milestones](implementation-strategy.md)
 - [Selective automatic invalidation](invalidation.md)

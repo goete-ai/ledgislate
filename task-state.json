@@ -542,6 +542,11 @@
       "task": "16.06",
       "reason": "Begin implementation",
       "at_commit": "b13974e217af2a2c4935277abf378a19d38f75de"
+    },
+    {
+      "task": "G16.1",
+      "reason": "Begin implementation",
+      "at_commit": "d553496eb6ab5720e74ad9d30fa45d1e7abcab17"
     }
   ],
   "removed": {},
@@ -1484,6 +1489,14 @@
         "recorded_at": "2026-10-18T11:24:34+00:00",
         "head": "b13974e217af2a2c4935277abf378a19d38f75de"
       }
+    ],
+    "G16.1": [
+      {
+        "cycle": "210f86d9df314578b2cc96841f7c2c36",
+        "digest": "71666d460faec9b40dde77f72c03fbfe30b2625dabb5c976c0b20d363c63cf6b",
+        "recorded_at": "2026-10-18T11:34:30+00:00",
+        "head": "d553496eb6ab5720e74ad9d30fa45d1e7abcab17"
+      }
     ]
   },
   "pending_completion": null,
@@ -2422,6 +2435,18 @@
       "request_id": null,
       "recorded_at": "2026-10-18T11:23:35+00:00",
       "head": "b13974e217af2a2c4935277abf378a19d38f75de",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "4bf9ae99c3454d6181993b440432f06e",
+      "task": "G16.1",
+      "message": "G16.1 progress: integrated retention gate implemented and executed.\n\nAdded:\n- tests/test_retention_gate.py (RetentionSequence.test_every_stage_with_holds_shared_blobs_and_crash_recovery). One real Git repository, a wrapped commit and real processes, with a three-stage policy (lossless-pack 7d, retain-declared-derivatives 30d, delete-payloads 180d) driven only through `maintenance plan --at` with an injected clock.\n  - Inputs: a finalized case with a canary JUnit report, a canary review message and a pinned integration log, plus older log captures whose bytes a younger open case shares.\n  - Before the first stage the plan is empty.\n  - Lossless stage: an apply process is killed (os._exit) after pack locators are published. Originals stay exact; the exact retry recovers the pack; captures stay owned_original and both cases stay ready.\n  - Lossy stage: the derivative is listed under derive_explicitly but never made implicitly; it is then derived explicitly.\n  - Deletion stage: an apply process is killed after its tombstones; the exact retry finishes and a further retry replays. The canary is absent from every file and pack member.\n  - Distinct facts: the report is derivative_only and the message deleted_by_policy; the pin and the open case's shared blob keep their bytes. The derivative is refused as original. The first case's state, results, evidence rows and actions are unchanged. check reports only the pinned gate clear, and the open case stays ready.\n  - Unpinning lets the audit log be deleted while the shared blob survives. Reachability is clean throughout.\n- tools/run_retention_gate_checks.py runs it with the 16.01-16.06 focused modules (domain_retention, retention_reads, retention_holds, storage_representations, retention_derivatives, retention_deletion, retention_maintenance) and the affected regressions (evidence_inspection, evidence_lifetimes, evidence_references, evidence_capture, hooks_rewrite_checkout). Each runs from source and from an installed wheel built from the extracted sdist, using the shared check().\n- doc/retention-gate.md, doc/index.md, doc/testing.md, MANIFEST.in, and the R27 crosswalk (doc/requirements.md + spec/requirements.json; the stale \"deletion and maintenance remain 16.05-16.06\" note was removed).\n\nAttempts (all preserved):\n- linux-001 and macos-001 failed at source-invocations: test_storage_snapshots imports tools.checks and storage_worker, which the copied test tree does not carry. It was removed from the gate modules; tombstone-aware reachability is asserted in the gate test and in test_retention_maintenance, and test_storage_snapshots passed in the 16.06 Linux full suite.\n- linux-002 (linux-vm-b, Ubuntu aarch64, Python 3.12.3 venv with setuptools 84.0.0, git 2.43.0): passed, 93/93 source and 93/93 installed.\n- macos-002 (macos-host-a, Python 3.14.5 build venv, git 2.54.0): passed, 93/93 source and 93/93 installed.\n- Runtime manifest sha256 4c0779b07fac4fa270143d8364feb07088634a24bffe3d7b9b56786c138281c7 on both.\n\nEvidence store: capture cap_b3b189f230e586c292b7dc0efe549dd3 (object sha256:6962ee8c...). It holds all four attempt directories: reports, logs, test inventories and distributions, without the reproducible snapshot/extracted/venv trees, as for G15.1.\n\nMembers 16.01-16.06 are all complete in Queuetie.\nStatic checks: check_architecture, validate_bundle and git diff --check pass. test_architecture_links shows only the known doc-copy baseline error.\n\nLimitation: the linux-vm-b root filesystem is full (19G). Archiving inside the VM failed, so evidence was streamed out instead; nothing was deleted from the VM.\n",
+      "digest": "d7f84d39708c7df6dd33d4865d117983cf4e8b241ded5075e9b6907117afe37a",
+      "request_id": null,
+      "recorded_at": "2026-10-18T11:33:33+00:00",
+      "head": "d553496eb6ab5720e74ad9d30fa45d1e7abcab17",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

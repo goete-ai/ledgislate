@@ -971,6 +971,17 @@ forwarder. Process barriers come from the 12.05 race fixture. It covers:
   then replays);
 - nested callbacks inside a wrapped commit.
 
+## Staged retention sequence gate checks (G16.1)
+
+Run `python3 -B tools/run_retention_gate_checks.py --output-dir /absolute/new/output`
+with an interpreter that has `setuptools>=77`. The
+[retention gate](retention-gate.md) runs `test_retention_gate.py`. It drives one
+finalized case and one younger open case through every stage of a three-stage
+policy with an injected clock, with a pin, a shared blob, and maintenance
+killed during packing and during deletion. It also runs every 16.01–16.06
+focused module and the affected evidence and hook regressions. Each runs
+from source and from an installed wheel built from the extracted sdist.
+
 ## Maintenance checks (16.06)
 
 Run `test_retention_maintenance.py`. It covers:

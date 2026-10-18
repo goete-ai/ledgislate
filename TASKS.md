@@ -1391,7 +1391,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-g16-1"></a>
 
-- [ ] **G16.1 — Accept staged retention and safe evidence reclamation**
+- [x] **G16.1 — Accept staged retention and safe evidence reclamation**
 
 <!-- task: {"requires": [], "after": [], "priority": 179, "unit": null} -->
 
