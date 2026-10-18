@@ -447,6 +447,11 @@
       "task": "13.05",
       "reason": "Begin implementation",
       "at_commit": "4c583a65d11480c7cd3aa1fa246392c11f45d3e8"
+    },
+    {
+      "task": "G13.1",
+      "reason": "Begin implementation",
+      "at_commit": "cd4dd84056b7fda9026714d579d2a0a5c209a0ee"
     }
   ],
   "removed": {},
@@ -1237,6 +1242,14 @@
         "recorded_at": "2026-10-18T04:20:51+00:00",
         "head": "4c583a65d11480c7cd3aa1fa246392c11f45d3e8"
       }
+    ],
+    "G13.1": [
+      {
+        "cycle": "0052d490e1fc410a8195196583ae2a36",
+        "digest": "a8275b8d9b86d707003552b05bae17b8af2783c8b6aced7e80da4249f5308fcf",
+        "recorded_at": "2026-10-18T04:31:50+00:00",
+        "head": "cd4dd84056b7fda9026714d579d2a0a5c209a0ee"
+      }
     ]
   },
   "pending_completion": null,
@@ -1743,6 +1756,18 @@
       "request_id": null,
       "recorded_at": "2026-10-18T04:19:48+00:00",
       "head": "4c583a65d11480c7cd3aa1fa246392c11f45d3e8",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "070c92dc73c64158a053fdc458da706d",
+      "task": "G13.1",
+      "message": "G13.1 branch and merge sequence gate: implementation and verification (working tree on HEAD cd4dd84).\n\nMembers 13.01–13.05 are all complete (native status).\n\nAdded:\n- tests/test_merge_gate.py: integrated public-boundary rows. Each runs a real `ledgislate git merge` process in a fresh repository, with final object/ref checks, separate accounting and evidence bindings (action uses == currently clearing results):\n  - merge commit: git.merge with parents [main, feature] and the qualified tree;\n  - conflict resume: handoff, resolution, requalification, continue on one action; handoff completed;\n  - fast-forward: git.fast_forward with ref old/new and no new objects;\n  - squash: non-consuming staging, then a single-parent git.squash;\n  - no-op: no_action with nothing prepared, recorded or moved;\n  - sequence: branch case, link of unit, integration gates, destination drift (only candidate/context gates stale), refusal until requalified, merge using the linked result, branch case unchanged.\n- tools/run_merge_gate_checks.py (shared source/installed `check()` from the commit runner). Modules: test_merge_gate, test_integration_cases, test_candidate_integration, test_integration_results, test_merge_wrapper, test_ff_squash, test_merge_requalification.\n- doc/merge-gate.md (+index, testing); MANIFEST.\n\nGate attempts (evidence store ~/.local/state/ledgislate/self, task G13.1):\n- linux-attempt-001 PASSED, cap_41345f6f23f48588a66668ff01813400.\n  - linux-vm-b, Linux 6.8.0 aarch64 glibc 2.39, git 2.43.0 (/usr/bin/git), Python 3.12.3, setuptools 84.0.0 (offline scratch build venv as in G12.1).\n  - Source 51/51 and installed 51/51 tests (from a wheel built from the extracted sdist, installed offline), 0 failures, errors or skips. This includes the private-run row.\n  - runtime_manifest_sha256 d2bd3c4d…; sdist cb5d829c…; wheel d63e2a8f….\n- mac-attempt-001 FAILED, cap_519bb348c69ad8069ad4c42b011b8f1c.\n  - macos-host-a, git 2.54.0.\n  - Source pass ran 51 tests with exactly 1 failure: test_integration_results.CleanResults.test_run_executes_against_the_proposed_tree, because execution capture is Linux-only by design. The installed pass was therefore not reached.\n  - macOS execution capture is not a supported capability; all other rows passed on macOS.\n\nAffected regressions:\n- Full discover on linux-vm-a (Ubuntu aarch64, git 2.43.0): the 8 known baseline failures plus test_candidate_workspace.FileSets.test_aba_change_between_passes_is_detected_by_change_time.\n- That test is intermittent. In isolation it failed 1/5 on the pristine 12.05 commit 88b47a0 (before any sequence-13 change) and 2/5 on pristine HEAD cd4dd84. It is a pre-existing timing-dependent file-set ctime test, untouched by this sequence.\n- check_architecture ok; git diff --check clean.\n\nNot claimed:\n- Other platforms or Git versions; release rows (sequence 20).\n- Hook installation (14), rewrite lineage (15).\n",
+      "digest": "84682119c8765c3b947541f32eeee344ee3229dd17d46fdf9e7bc19932464e4b",
+      "request_id": null,
+      "recorded_at": "2026-10-18T04:30:47+00:00",
+      "head": "cd4dd84056b7fda9026714d579d2a0a5c209a0ee",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

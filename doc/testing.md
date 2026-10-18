@@ -814,6 +814,14 @@ advisory comes from recorded facts only. Execution capture requires Linux, so a
 macOS run of these modules is not a pass. Record the Linux environment used.
 See [maximum-weight policies](weight-limits.md#overruns-in-command-responses-task-2203).
 
+## Branch and merge sequence gate checks (G13.1)
+
+Run `python3 -B tools/run_merge_gate_checks.py --output-dir /absolute/new/output`.
+The [merge gate](merge-gate.md) runs `test_merge_gate.py` (a real Git action
+matrix with final object/ref checks and evidence bindings, plus a sequence row)
+and every member's focused modules, from source and from an installed wheel
+built from the extracted sdist. The private-run row needs Linux.
+
 ## Merge-context requalification checks (13.05)
 
 Run `test_merge_requalification.py` with real Git. It covers:

@@ -5951,3 +5951,70 @@ tests/test_merge_requalification.py (6 tests, real Git):
 - No evidence-store record; Queuetie note abe2c880… holds the detail.
 <!-- /task-completion: 13.05 cycle=bc737e1da8f64ace8c37a4958b8090b4 19953f719491e58eedaabbef20c3e897d799b39610a74585cf6a4a3325cd4f8a -->
 
+<a id="todo-g13-1"></a>
+## G13.1 — Accept branch and merge qualification modes
+
+### Completion recorded 2026-10-18T04:31:50+00:00
+
+Canonical task: [G13.1](TASKS.md#todo-g13-1). Recorded at HEAD `cd4dd84056b7fda9026714d579d2a0a5c209a0ee`.
+
+<!-- task-completion: G13.1 cycle=0052d490e1fc410a8195196583ae2a36 a8275b8d9b86d707003552b05bae17b8af2783c8b6aced7e80da4249f5308fcf -->
+G13.1 — Accept branch and merge qualification modes
+
+## Members
+
+13.01, 13.02, 13.03, 13.04 and 13.05 are all complete in native status; their completion cycles are preserved.
+
+## Integrated gate implementation
+
+**tests/test_merge_gate.py: real Git action matrix.** Each row runs a real `ledgislate git merge` process in a fresh repository with final object/ref checks, separate accounting and current evidence bindings (the finalized action's uses equal the currently clearing results):
+
+| Row | Result |
+| --- | --- |
+| Merge commit | git.merge finalized; parents [main, feature]; tree equals the qualified result; no handoff |
+| Conflict resume | handoff (case open), then resolution, requalification and `--continue` on the same action; finalized; handoff completed with the conflict path; resolved content committed |
+| Fast-forward | git.fast_forward finalized; facts ref/old/new; no new objects |
+| Squash | staging is a non-consuming handoff (no actions, no uses, case open); then a single-parent git.squash commit finalized; handoff completed |
+| No-op | no_action; nothing prepared, recorded or moved |
+
+**Sequence row.**
+1. A branch case qualifies the source.
+2. The unit result is linked into the integration case.
+3. The integration-bound gates are qualified there.
+4. Destination drift stales only the candidate and context gates.
+5. The merge is refused until they are requalified.
+6. The merge finalizes and its action uses include the linked result.
+7. The branch case is unchanged.
+
+**tools/run_merge_gate_checks.py.** Uses the shared source/installed `check()` of the commit runner. It runs test_merge_gate plus every member module (test_integration_cases, test_candidate_integration, test_integration_results, test_merge_wrapper, test_ff_squash, test_merge_requalification):
+- first from the tested source copied outside the checkout;
+- then from a wheel built from the extracted sdist, installed offline into a fresh venv, with the installed runtime identity verified;
+- the report retains the exact Git version, commands, logs, identities and AST test inventories.
+
+**Docs and packaging.** doc/merge-gate.md (+index, testing); MANIFEST.
+
+## Gate runs (retained in ~/.local/state/ledgislate/self, task G13.1)
+
+- **linux-attempt-001: PASSED** (cap_41345f6f23f48588a66668ff01813400)
+  - linux-vm-b, Linux 6.8.0 aarch64, glibc 2.39, git 2.43.0 (/usr/bin/git), Python 3.12.3, setuptools 84.0.0 from the offline scratch build venv.
+  - Source 51/51 and installed 51/51, 0 failures, errors or skips, including the private-run row.
+  - runtime_manifest_sha256 d2bd3c4d81d6d302ea57e5f43f61e46c473f26b4c8509a6e89c071d61ead4857; sdist cb5d829c…; wheel d63e2a8f….
+- **mac-attempt-001: FAILED (retained)** (cap_519bb348c69ad8069ad4c42b011b8f1c)
+  - macos-host-a, git 2.54.0.
+  - The source pass ran 51 tests with exactly one failure: test_integration_results…test_run_executes_against_the_proposed_tree, which requires Linux execution capture (unsupported on macOS by design). The installed pass was not reached.
+  - No macOS platform claim is made.
+
+## Affected regressions
+
+- Full discover on linux-vm-a (Ubuntu aarch64, git 2.43.0) of the final tree: the 8 known pre-existing baseline failures, plus intermittent test_candidate_workspace…test_aba_change_between_passes_is_detected_by_change_time.
+- That test is a pre-existing timing-dependent file-set ctime test that this sequence does not touch. In isolation it also fails intermittently on pristine commits: 1/5 on 88b47a0 (before sequence 13) and 2/5 on cd4dd84.
+- tools/check_architecture.py ok; git diff --check clean.
+
+## Limitations and unexecuted rows
+
+- Only the Linux row above is a complete passing gate run; macOS installed rows were not executed. No other platform or Git version is inferred, and release platform rows remain sequence 20.
+- Hook installation (sequence 14) and rewrite lineage (sequence 15) are not claimed.
+- The intermittent file-set ctime test is reported for a future owner, not fixed here.
+- Detail: Queuetie note 070c92dc….
+<!-- /task-completion: G13.1 cycle=0052d490e1fc410a8195196583ae2a36 a8275b8d9b86d707003552b05bae17b8af2783c8b6aced7e80da4249f5308fcf -->
+

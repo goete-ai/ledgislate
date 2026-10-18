@@ -1767,7 +1767,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-g13-1"></a>
 
-- [ ] **G13.1 — Accept branch and merge qualification modes**
+- [x] **G13.1 — Accept branch and merge qualification modes**
 
 <!-- task: {"requires": [], "after": [], "priority": 149, "unit": null} -->
 

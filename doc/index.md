@@ -40,6 +40,7 @@ Start with pitch, vision, glossary and architecture. Read reset, invalidation an
 - [Git integration contracts](git-integration.md)
 - [Wrapped Git commit](commit-wrapper.md)
 - [Wrapped merge and conflict resolution](merge-wrapper.md)
+- [Branch and merge sequence gate](merge-gate.md)
 - [Commit sequence gate](commit-gate.md)
 - [Glossary](glossary.md)
 - [Optional Git hooks](hooks.md)
