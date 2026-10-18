@@ -814,6 +814,17 @@ advisory comes from recorded facts only. Execution capture requires Linux, so a
 macOS run of these modules is not a pass. Record the Linux environment used.
 See [maximum-weight policies](weight-limits.md#overruns-in-command-responses-task-2203).
 
+## Commit sequence gate checks (G12.1)
+
+Run `python3 -B tools/run_commit_gate_checks.py --output-dir /absolute/new/output`.
+The [commit gate](commit-gate.md) runs `test_commit_gate.py` and every
+member's focused commit modules from the tested source and from an installed
+wheel built from the extracted sdist, with real Git. Each claimed mode is
+compared with a native `git commit` oracle; the sequence row chains refusal,
+stale-clearance refusal, a crash-and-reset race, an amend and receipt replay.
+The report retains the exact Git version, commands, logs, identities and
+inventories; a passing report on one platform proves only that platform.
+
 ## Commit race checks (12.05)
 
 Run `test_git_commit_races.py`. Real hook barriers pause the wrapper's Git

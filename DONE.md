@@ -5599,3 +5599,64 @@ tests/test_git_commit_races.py has 10 tests. Process barriers are real: a Git ho
 - No evidence-store record was made; Queuetie note bcc12d82… holds the command and outcome detail.
 <!-- /task-completion: 12.05 cycle=0772aa01ad5d40698d2266f887f57b14 c86c42c845b69a49a4402a2c7163d4c8f9401197ce501a165307c61063b403d6 -->
 
+<a id="todo-g12-1"></a>
+## G12.1 — Accept qualified commit and amend workflows
+
+### Completion recorded 2026-10-18T02:24:46+00:00
+
+Canonical task: [G12.1](TASKS.md#todo-g12-1). Recorded at HEAD `88b47a0fe17c520766e605a600854a4a7a7a0e2e`.
+
+<!-- task-completion: G12.1 cycle=494e4e6d4a7746e3b98cd68d42493729 531d5511554939a952e3d5f1fb68a6666bb8cc0abb105bf114e4aaa97fc8b6c7 -->
+G12.1 — Accept qualified commit and amend workflows
+
+## Members
+
+12.01, 12.02, 12.03, 12.04 and 12.05 are all complete in native status; their completion cycles are preserved.
+
+## Integrated gate implementation
+
+- **tests/test_commit_gate.py** (public boundary: real CLI and wrapper processes, real Git):
+  - **Every claimed commit mode:** staged, all, paths, only, include, explicit alternate index, first commit, detached HEAD and --amend, each with partial staging. Each is qualified and committed by the wrapper and produces a finalized receipt. Its tree and parent vector equal an independent native `git commit` of an exact repository copy, and its action uses equal the selected results.
+  - **Sequence:**
+    1. an unready case is refused before Git;
+    2. a stale candidate cannot consume clearance;
+    3. a crash after Git followed by a reset leaves the commit observed-unqualified with no consumption;
+    4. a successor's message-only amend finalizes with its rewrite mapping;
+    5. the original request replays its original receipt.
+- **tools/run_commit_gate_checks.py.** Runs test_commit_gate and every member's focused modules: test_candidate_invocation, test_action_invocation, test_git_commit_wrapper, test_git_commit_metadata, test_git_commit_amend and test_git_commit_races.
+  - It runs them from the tested source, then from a wheel built from the actual extracted sdist and installed offline (`--no-index --no-deps`) into a fresh venv outside every source tree.
+  - It verifies installed runtime identity, refuses inputs changed mid-run, and records the exact Git executable/version, commands, logs, digests and AST test inventories.
+  - The 12.01 runner was refactored into this shared `check()` with its defaults unchanged.
+- **Docs:** doc/commit-gate.md, plus index and testing entries; MANIFEST entries.
+- **Defect exposed and fixed.** test_candidate_invocation assumed native `git commit --include <untracked>` always refuses; git 2.43.0 accepts it, and capture follows native Git. The test now uses native Git on an exact copy as the oracle in both branches. (Earlier notes attributed these two Linux failures to a non-checkout copy; that was wrong and is corrected here.)
+- **Test portability.** Wrapper/race tests now start child processes with the runtime actually imported, which the installed run requires.
+
+## Gate runs (retained attempts in ~/.local/state/ledgislate/self, task G12.1)
+
+| Attempt | Platform | Outcome | Capture |
+| --- | --- | --- | --- |
+| mac-attempt-001 | macOS | failed: default Python had no setuptools>=77 | cap_f9f9fa6d983b89d1e586dcf03276788b |
+| linux-attempt-001 | Linux | failed: the two Git-version-dependent assertions on git 2.43.0 | cap_df8e1fbf802182d49e327871279b5e96 |
+| mac-attempt-002 | macOS | all steps passed, rejected because a required test input changed mid-run | cap_72c27688cca72a20f00308fff9c68f96 |
+| mac-attempt-003 | macOS | **passed** | cap_4d90c1bf16a1717bffffac578ea53e16 |
+| linux-attempt-002 | Linux | **passed** | cap_f7e0347c7be47d7cdb3470a9f60eaac0 |
+
+Passing attempts:
+- **mac-attempt-003:** macos-host-a, git 2.54.0 (/opt/homebrew/Cellar/git/2.54.0/bin/git), Python 3.14.5. Source tests 72/72 and installed 72/72; 0 failures, errors or skips. runtime_manifest_sha256 938a34603789c9a9654f7ca183f37e4980ca8e49219e76cd234284044f0e79d3.
+- **linux-attempt-002:** linux-vm-b, Linux 6.8.0 aarch64, glibc 2.39, git 2.43.0 (/usr/bin/git), Python 3.12.3. Source 72/72 and installed 72/72; 0 failures, errors or skips. Same runtime manifest digest.
+
+Build tool: both used a scratch venv with setuptools 84.0.0 installed offline from a locally cached wheel (sha256 51a52592b3b99e102b609654876bd65f19f999935166d1352678931132b0c670); no network was used.
+
+## Affected regressions
+
+- Full discover on linux-vm-a (Ubuntu aarch64, git 2.43.0) of the final tree: 8 failures. All are outside the commit sequence and present on pristine HEAD: the README-icon link fixture, the bootstrap import probe, 2 foundations integration tests, and 4 installed-scripting tests that need LEDGISLATE_INSTALLED_PYTHON.
+- tools/check_architecture.py ok; tools/validate_bundle.py ok; git diff --check clean.
+
+## Limitations and unexecuted rows
+
+- Only the two recorded platform/Git combinations were executed; no other platform or Git version is inferred, and release platform rows remain sequence 20.
+- Not part of this gate: hook installation (14), rewrite import/reuse (15), author/signature qualification and Linux-only execution capture.
+- The 12.01 runner's default-module path was not re-executed on its own; it shares `check()`, which both gate runs exercised.
+- Detail: Queuetie note c1340f59….
+<!-- /task-completion: G12.1 cycle=494e4e6d4a7746e3b98cd68d42493729 531d5511554939a952e3d5f1fb68a6666bb8cc0abb105bf114e4aaa97fc8b6c7 -->
+

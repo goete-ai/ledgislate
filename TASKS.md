@@ -1669,7 +1669,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-g12-1"></a>
 
-- [ ] **G12.1 — Accept qualified commit and amend workflows**
+- [x] **G12.1 — Accept qualified commit and amend workflows**
 
 <!-- task: {"requires": [], "after": [], "priority": 139, "unit": null} -->
 

@@ -417,6 +417,11 @@
       "task": "12.05",
       "reason": "Begin implementation",
       "at_commit": "61d0cb389899a20947cbb223419c54d40948780f"
+    },
+    {
+      "task": "G12.1",
+      "reason": "Begin implementation",
+      "at_commit": "88b47a0fe17c520766e605a600854a4a7a7a0e2e"
     }
   ],
   "removed": {},
@@ -1159,6 +1164,14 @@
         "recorded_at": "2026-10-18T01:37:53+00:00",
         "head": "61d0cb389899a20947cbb223419c54d40948780f"
       }
+    ],
+    "G12.1": [
+      {
+        "cycle": "494e4e6d4a7746e3b98cd68d42493729",
+        "digest": "531d5511554939a952e3d5f1fb68a6666bb8cc0abb105bf114e4aaa97fc8b6c7",
+        "recorded_at": "2026-10-18T02:24:46+00:00",
+        "head": "88b47a0fe17c520766e605a600854a4a7a7a0e2e"
+      }
     ]
   },
   "pending_completion": null,
@@ -1593,6 +1606,18 @@
       "request_id": null,
       "recorded_at": "2026-10-18T01:36:48+00:00",
       "head": "61d0cb389899a20947cbb223419c54d40948780f",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "c1340f597d824b099fc10f669d9be802",
+      "task": "G12.1",
+      "message": "G12.1 commit sequence gate: implementation and verification (working tree on HEAD 88b47a0).\n\nMembers 12.01–12.05 are all complete (native status).\n\nAdded:\n- tests/test_commit_gate.py: integrated public-boundary rows.\n  - Mode matrix: every claimed mode (staged, all, paths, only, include, explicit alternate index, first commit, detached, --amend), each with partial staging, qualified and committed by the real wrapper process. The produced tree and parent vector are compared with an independent native `git commit` of an exact repository copy; action uses equal the selected results.\n  - Sequence: unready refused before Git; stale candidate cannot consume clearance; crash after Git plus reset gives observed-unqualified with no consumption; a successor's message-only amend finalizes with its rewrite mapping; the original request replays its receipt.\n- tools/run_commit_gate_checks.py: G12.1 runner over the gate module plus every member's focused modules. It runs from the tested source, then from a wheel built from the extracted sdist, installed offline into a fresh venv outside every source tree. The report retains the exact Git executable and version, commands, logs, identities and AST test inventories.\n- doc/commit-gate.md; index and testing entries; MANIFEST entries.\n\nChanged:\n- The 12.01 runner was refactored into a shared `check()` with the 12.01 defaults unchanged.\n- The 12.01 worker gained `--module`.\n- Wrapper/race tests now start child processes with the runtime actually imported (required for the installed run).\n\nBug exposed by the gate and fixed:\n- test_candidate_invocation hard-coded that native `git commit --include <untracked>` refuses. That is true for newer Git, but git 2.43.0 accepts it, and capture correctly follows native Git.\n- The test now uses native Git on an exact copy as the oracle in both branches.\n- These two failures had earlier been misattributed to \"copy is not a git checkout\" in my 22.03/12.0x notes; that attribution was wrong.\n\nGate attempts (all retained in the evidence store, ~/.local/state/ledgislate/self, task G12.1):\n- mac-attempt-001 FAILED: default /opt/homebrew python3.14 has no setuptools (build requires setuptools>=77). Capture cap_f9f9fa6d983b89d1e586dcf03276788b.\n- linux-attempt-001 FAILED: source-invocations, the two Git-version-dependent 12.01 assertions on git 2.43.0. Capture cap_df8e1fbf802182d49e327871279b5e96.\n- mac-attempt-002: every step passed; the runner then rejected it because a required test input changed mid-run (the fix above). Capture cap_72c27688cca72a20f00308fff9c68f96.\n- mac-attempt-003 PASSED, cap_4d90c1bf16a1717bffffac578ea53e16.\n  - macos-host-a, git 2.54.0 (/opt/homebrew/Cellar/git/2.54.0/bin/git), Python 3.14.5.\n  - Source 72/72 and installed 72/72 tests; 0 failures, errors or skips.\n  - runtime_manifest_sha256 938a3460…; sdist 10dddc66…; wheel d115642c….\n- linux-attempt-002 PASSED, cap_f7e0347c7be47d7cdb3470a9f60eaac0.\n  - linux-vm-b, Linux 6.8.0 aarch64 glibc 2.39, git 2.43.0 (/usr/bin/git), Python 3.12.3.\n  - Source 72/72 and installed 72/72; 0 failures, errors or skips.\n  - Same runtime_manifest_sha256 938a3460…; sdist 7d03b67a…; wheel 0e6b969d….\n\nBuild tool: neither machine had setuptools>=77. Both used a scratch venv ($TMPDIR/g121-build-venv) with setuptools 84.0.0 installed offline (`pip --no-index --no-deps`) from the locally cached wheel setuptools-84.0.0-py3-none-any.whl (sha256 51a52592…c670). No network was used; the inner wheel install was also offline.\n\nAffected regressions:\n- Full discover on linux-vm-a (Ubuntu aarch64, git 2.43.0, scratch copy of the final tree): 8 failures, all outside the commit sequence and present on pristine HEAD (README-icon link fixture, bootstrap import probe, 2 foundations integration, 4 installed-scripting tests needing LEDGISLATE_INSTALLED_PYTHON). The 2 invocation failures from the earlier baseline are now fixed.\n- check_architecture ok, validate_bundle ok, git diff --check clean.\n\nNot claimed:\n- Other platforms or Git versions; the release matrix (sequence 20).\n- Hook installation (14), rewrite import/reuse (15), author/signature qualification.\n- The `tests/commit_invocation_worker.py` default-module (12.01) runner path was not re-executed; it shares `check()`, which both gate runs exercised.\n",
+      "digest": "7882ede7392573327118fce9d899600cc4708347c8d6029d76c1d1388c91e4d8",
+      "request_id": null,
+      "recorded_at": "2026-10-18T02:23:36+00:00",
+      "head": "88b47a0fe17c520766e605a600854a4a7a7a0e2e",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

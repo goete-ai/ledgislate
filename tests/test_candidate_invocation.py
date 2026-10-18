@@ -146,7 +146,7 @@ class InvocationCapture(GitFixture):
     def test_conflicts_unsupported_and_unmatched_paths_do_not_mutate(self):
         path = self.populated()
         for argv in (("-a", "a.txt"), ("-ai", "a.txt"), ("-o",), ("--include",),
-                     ("--only", "no-such-file"), ("--only", "new.txt"), ("--include", "new.txt"),
+                     ("--only", "no-such-file"), ("--only", "new.txt"),
                      ("--no-edit",), ("--signoff",), ("-p",), ("--interactive",), ("--future-mode",),
                      ("--pathspec-from-file=-",), ("-F", "message.txt"), ("--al",)):
             with self.subTest(argv=argv):
@@ -155,14 +155,24 @@ class InvocationCapture(GitFixture):
                     capture_invocation(CID, path, argv)
                 self.assertEqual(listing(path), before)
 
-    def test_real_git_refuses_untracked_include_instead_of_adding_it(self):
+    def test_include_of_an_untracked_path_follows_native_git(self):
+        # Git versions differ here: newer Git refuses the untracked path, Git
+        # 2.43 adds it. Native Git on an exact copy is the oracle either way;
+        # capture never substitutes `git add` or an assumed refusal.
         path = self.populated()
-        result = subprocess.run(["git", "commit", "--include", "-m", "oracle", "--", "new.txt"],
-                                cwd=path, env=self.env, capture_output=True)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn(b"did not match any file(s) known to git", result.stderr)
-        with self.assertRaisesRegex(InvalidRequest, "known to git"):
-            capture_invocation(CID, path, ("--include", "new.txt"))
+        copy = self.base / f"native include {next(self.numbers)}"
+        shutil.copytree(path, copy, symlinks=True)
+        result = subprocess.run(["git", "-c", "commit.gpgSign=false", "commit", "--include",
+                                 "-m", "oracle", "--", "new.txt"],
+                                cwd=copy, env=self.env, capture_output=True)
+        if result.returncode:
+            self.assertIn(b"did not match any file(s) known to git", result.stderr)
+            before = listing(path)
+            with self.assertRaisesRegex(InvalidRequest, "known to git"):
+                capture_invocation(CID, path, ("--include", "new.txt"))
+            self.assertEqual(listing(path), before)
+        else:
+            self.oracle(path, ("--include", "new.txt"))
 
     def test_filter_and_hooks_are_not_executed_by_inspection(self):
         path = self.populated()

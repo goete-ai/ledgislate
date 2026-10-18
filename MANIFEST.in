@@ -67,3 +67,5 @@ include spec/batch-request.schema.json
 global-exclude __pycache__ *.py[cod]
 include tests/commit_invocation_worker.py
 include tools/run_commit_invocation_checks.py
+include tests/test_commit_gate.py
+include tools/run_commit_gate_checks.py

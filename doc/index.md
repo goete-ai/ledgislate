@@ -39,6 +39,7 @@ Start with pitch, vision, glossary and architecture. Read reset, invalidation an
 - [Authored and machine file formats](format.md)
 - [Git integration contracts](git-integration.md)
 - [Wrapped Git commit](commit-wrapper.md)
+- [Commit sequence gate](commit-gate.md)
 - [Glossary](glossary.md)
 - [Optional Git hooks](hooks.md)
 - [Identities, digests and transaction envelopes](identities-and-records.md)

@@ -21,7 +21,7 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
 
 from ledgislate.cli import git as git_wrapper
 from ledgislate.wiring import main
-from test_git_commit_wrapper import WrapperFixture
+from test_git_commit_wrapper import RUNTIME, WrapperFixture
 
 
 class RaceFixture(WrapperFixture):
@@ -49,7 +49,7 @@ class RaceFixture(WrapperFixture):
                    request, "--json", "--", *git_args]
         return subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                 stdin=subprocess.DEVNULL, text=True,
-                                env={**self.env, "PYTHONPATH": str(ROOT / "src")})
+                                env={**self.env, "PYTHONPATH": RUNTIME})
 
     def wait_ready(self):
         deadline = time.monotonic() + 60

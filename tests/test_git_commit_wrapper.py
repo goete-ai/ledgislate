@@ -17,11 +17,15 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
 
+import ledgislate
 from ledgislate.domain.identity import parse_id
 from ledgislate.wiring import FileLedger
 from test_cli_recording import RecordingFixture
 
 GATES = ("review/diff", "test/integration", "test/unit")
+# Child processes import the same runtime as this test: the source tree, or an
+# installed distribution when the gate runs these tests outside any checkout.
+RUNTIME = str(Path(ledgislate.__file__).resolve().parents[1])
 
 
 class WrapperFixture(RecordingFixture):
@@ -37,7 +41,7 @@ class WrapperFixture(RecordingFixture):
         command = [sys.executable, "-B", "-m", "ledgislate", "git", "commit",
                    "--state-root", str(self.state), "--repository", str(self.repo_path),
                    "--request-id", request, "--json", *options, "--", *git_args]
-        environment = {**self.env, "PYTHONPATH": str(ROOT / "src"), **(env or {})}
+        environment = {**self.env, "PYTHONPATH": RUNTIME, **(env or {})}
         completed = subprocess.run(command, capture_output=True, text=True, timeout=120,
                                    env=environment, stdin=stdin)
         self.assertEqual(completed.returncode, expect, (completed.stdout, completed.stderr))
@@ -60,7 +64,7 @@ class WrapperFixture(RecordingFixture):
 
     def ledgislate(self):
         """A shell prefix running this source tree's CLI from inside a hook."""
-        return (f"PYTHONPATH={shlex.quote(str(ROOT / 'src'))} "
+        return (f"PYTHONPATH={shlex.quote(RUNTIME)} "
                 f"{shlex.quote(sys.executable)} -B -m ledgislate")
 
 
@@ -114,7 +118,7 @@ class Success(WrapperFixture):
             [sys.executable, "-B", "-m", "ledgislate", "git", "commit", "--state-root",
              str(self.state), "--repository", str(self.repo_path), "--request-id", "human",
              "--", "-m", "human summary"], capture_output=True, text=True, timeout=120,
-            env={**self.env, "PYTHONPATH": str(ROOT / "src")}, stdin=subprocess.DEVNULL)
+            env={**self.env, "PYTHONPATH": RUNTIME}, stdin=subprocess.DEVNULL)
         self.assertEqual(completed.returncode, 0, completed.stderr)
         rows = dict(line.split(": ", 1) for line in completed.stdout.splitlines())
         self.assertEqual(json.loads(rows["ledger_outcome"]), "finalized")
@@ -251,7 +255,7 @@ class Recovery(WrapperFixture):
             [sys.executable, "-B", "-m", "ledgislate", "git", "commit", "--state-root",
              str(self.state), "--repository", str(self.repo_path), "--request-id", "crash",
              "--json", "--", "-m", "crash"], capture_output=True, text=True, timeout=120,
-            env={**self.env, "PYTHONPATH": str(ROOT / "src"), **command_env})
+            env={**self.env, "PYTHONPATH": RUNTIME, **command_env})
         self.assertEqual(completed.returncode, -9)
         self.assertEqual(completed.stdout, "")
         commit = self.git(self.repo_path, "rev-parse", "HEAD")
@@ -274,7 +278,7 @@ class Recovery(WrapperFixture):
                         "--state-root", str(self.state), "--repository", str(self.repo_path),
                         "--request-id", "lost", "--json", "--", "-m", "lost"],
                        capture_output=True, timeout=120,
-                       env={**self.env, "PYTHONPATH": str(ROOT / "src")})
+                       env={**self.env, "PYTHONPATH": RUNTIME})
         (self.repo_path / ".git/hooks/pre-commit").unlink()
         envelope = self.wrapper("-m", "lost", request="lost", expect=1)[0]
         result = envelope["result"]

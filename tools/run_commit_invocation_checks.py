@@ -25,6 +25,14 @@ sys.path.insert(0, str(ROOT))
 from tools.run_execution_workflow_checks import extract, manifest, sha
 
 
+REQUIRED = ("tests/commit_invocation_worker.py", "tests/test_candidate_invocation.py",
+            "tests/test_action_invocation.py", "tests/test_candidate_discovery.py",
+            "tests/test_storage_files.py", "tests/test_cli_recording.py", "tests/test_cli_workspace.py",
+            "tools/run_commit_invocation_checks.py", "doc/commit-invocations.md", "MANIFEST.in",
+            "pyproject.toml", "examples/GATES.md", "examples/ledgislate.toml")
+MODULES = ("test_candidate_invocation", "test_action_invocation")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, required=True)
@@ -32,6 +40,16 @@ def main() -> int:
     output = args.output_dir.resolve()
     if output.exists() or output == ROOT or ROOT in output.parents:
         parser.error("use a new output directory outside the source tree")
+    return check(output, task="12.01", required=REQUIRED, modules=MODULES)
+
+
+def check(output: Path, *, task: str, required: tuple[str, ...], modules: tuple[str, ...],
+          timeout: int = 600) -> int:
+    """Run `modules` from the real source tree and from an installed wheel.
+
+    The wheel is built from the actual extracted sdist and installed offline.
+    Both runs use identical test bytes copied outside every source tree.
+    """
     output.mkdir(parents=True)
     outside, home, artifacts = (output / part for part in ("outside", "home", "distributions"))
     for path in (outside, home, artifacts):
@@ -40,7 +58,7 @@ def main() -> int:
            "PYTHONDONTWRITEBYTECODE": "1", "GIT_CONFIG_GLOBAL": os.devnull,
            "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0", "PIP_NO_INDEX": "1",
            "PIP_DISABLE_PIP_VERSION_CHECK": "1", "PIP_NO_INPUT": "1"}
-    report = {"schema": 1, "task": "12.01", "ok": False, "commands": [],
+    report = {"schema": 1, "task": task, "ok": False, "commands": [], "modules": list(modules),
               "source_root": str(ROOT), "environment": {"python": sys.version,
                 "executable": sys.executable, "platform": platform.platform(),
                 "uid": os.geteuid() if hasattr(os, "geteuid") else None}}
@@ -57,7 +75,7 @@ def main() -> int:
         try:
             with (output / row["log"]).open("wb") as log:
                 process = subprocess.run(row["argv"], cwd=cwd, env=env, stdout=log,
-                                         stderr=subprocess.STDOUT, timeout=600)
+                                         stderr=subprocess.STDOUT, timeout=timeout)
             row.update(exit_status=process.returncode,
                        outcome="passed" if process.returncode == 0 else "failed")
         except (OSError, subprocess.TimeoutExpired) as error:
@@ -80,11 +98,6 @@ def main() -> int:
             separators=(",", ":")).encode()).hexdigest()
         test_inputs = {p.relative_to(ROOT).as_posix(): sha(p) for p in (ROOT / "tests").glob("*.py")}
         # The sdist must retain all focused tests and their fixture dependencies.
-        required = ("tests/commit_invocation_worker.py", "tests/test_candidate_invocation.py",
-                    "tests/test_action_invocation.py", "tests/test_candidate_discovery.py",
-                    "tests/test_storage_files.py", "tests/test_cli_recording.py", "tests/test_cli_workspace.py",
-                    "tools/run_commit_invocation_checks.py", "doc/commit-invocations.md", "MANIFEST.in",
-                    "pyproject.toml", "examples/GATES.md", "examples/ledgislate.toml")
         inputs = {name: sha(ROOT / name) for name in required}
         report["build_inputs"] = inputs
         snapshot = output / "snapshot"
@@ -94,8 +107,11 @@ def main() -> int:
         shutil.copytree(snapshot / "examples", outside / "examples")
         worker = outside / "tests/commit_invocation_worker.py"
         run("git-version", ["git", "--version"], outside)
+        report["git"] = {"version": (output / "git-version.log").read_text().strip(),
+                         "executable": os.path.realpath(shutil.which("git") or "git")}
+        selection = [part for name in modules for part in ("--module", name)]
         run("source-invocations", [sys.executable, "-I", "-B", worker, str(snapshot / "src"),
-            "--report", output / "source-tests.json"], outside)
+            "--report", output / "source-tests.json", *selection], outside)
         run("build-sdist", [sys.executable, "-I", "-B", "-c",
             "from setuptools.build_meta import build_sdist; build_sdist(" + repr(str(artifacts)) + ")"], snapshot)
         sdist, = artifacts.glob("*.tar.gz")
@@ -143,7 +159,7 @@ print(json.dumps({'module':str(root),'python':sys.executable,'files':len(actual)
             if name.startswith(("tests/", "examples/")) and sha(outside / name) != identity:
                 raise ValueError("installed check input differs: " + name)
         run("installed-invocations", [python, "-I", "-B", worker, "-",
-            "--report", output / "installed-tests.json"], outside)
+            "--report", output / "installed-tests.json", *selection], outside)
         for name in ("source", "installed"):
             report[name + "_tests"] = json.loads((output / (name + "-tests.json")).read_text())
         if report["source_tests"]["expected_ids"] != report["installed_tests"]["expected_ids"]:

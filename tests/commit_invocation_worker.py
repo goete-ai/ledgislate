@@ -1,8 +1,9 @@
-"""Independent complete accounting for selected source/installed 12.01 tests.
+"""Independent complete accounting for selected source/installed commit tests.
 
 The caller copies tests outside source, supplies an absolute src path or '-' for
-an installed runtime, and uses -I. Both focused modules and fixture bytes are
+an installed runtime, and uses -I. Focused modules and fixture bytes are
 unchanged; expected test names come from their AST, not from unittest discovery.
+Without --module this runs the 12.01 selection; G12.1 names its full set.
 """
 import argparse
 import ast
@@ -16,6 +17,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", help="absolute src directory, or - for installed")
     parser.add_argument("--report", type=Path, required=True)
+    parser.add_argument("--module", action="append", default=[],
+                        help="test module to account for (repeatable)")
     args = parser.parse_args()
     tests = Path(__file__).resolve().parent
     if args.source != "-":
@@ -30,7 +33,7 @@ def main():
     expected_root = Path(sys.prefix).resolve() if args.source == "-" else Path(args.source).resolve()
     if not runtime.is_relative_to(expected_root):
         raise RuntimeError(f"unexpected runtime {runtime}; expected {expected_root}")
-    modules = ("test_candidate_invocation", "test_action_invocation")
+    modules = tuple(args.module) or ("test_candidate_invocation", "test_action_invocation")
     expected = []
     for name in modules:
         module = ast.parse((tests / (name + ".py")).read_text())
