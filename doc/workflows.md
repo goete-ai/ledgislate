@@ -1,44 +1,99 @@
 # User workflows
 
-All `ledgislate` commands below are proposed production syntax. They demonstrate
-required behavior; only the Queuetie/scaffold commands in the root README run now.
+The blocks marked as executed run unchanged in
+`tests/test_end_to_end_workflows.py`. They run from source and from an installed
+wheel, with `sh -eu`. The test supplies only these placeholders: `$STATE`, a new
+absolute state root; `$REPO`, a repository with `src/`, `test/unit/`,
+`test/integration/`, `test/support/` and `doc/` files staged; `$EXAMPLES`, a copy
+of [examples](../examples/README.md); and `$WORK`, scratch space. Each command
+names its case by repository, so no identity needs copying between commands.
 
 ## Minimal patch qualification
 
+<!-- executed: minimal-patch -->
 ```sh
-ledgislate init --state-root ../agent-state/ledgislate
-ledgislate begin --profile commit --candidate index
-# Receive qualification and candidate IDs; use those exact IDs below.
-ledgislate done test/unit --qualification Q42 --candidate C1 \
-  --file /tmp/unit-results.json --message "Unit obligation satisfied"
-ledgislate done review/diff --qualification Q42 --candidate C1 \
-  --message-file /tmp/review.txt
-ledgislate done package --qualification Q42 --candidate C1 \
-  --directory /tmp/package-verification
-ledgislate check --qualification Q42 --for git.commit --json
-ledgislate git commit --qualification Q42 -- -m "Implement the change"
+export LEDGISLATE_STATE_ROOT="$STATE"
+ledgislate init --state-root "$STATE"
+cp "$EXAMPLES/GATES.md" "$EXAMPLES/ledgislate.toml" "$STATE/"
+ledgislate begin --repository "$REPO" --profile commit --request-id begin-1
+ledgislate done --repository "$REPO" --gate test/unit \
+  --file "$EXAMPLES/example-evidence/unit.json" --request-id unit-1
+ledgislate done --repository "$REPO" --gate review/diff \
+  --message "Reviewed the exact staged diff" --request-id review-1
+ledgislate done --repository "$REPO" --gate test/integration \
+  --directory "$EXAMPLES/example-evidence/integration" --request-id integration-1
+ledgislate check --repository "$REPO" --json > "$WORK/check.json"
+ledgislate git commit --repository "$REPO" --request-id commit-1 -- -m "Implement the change"
+ledgislate history --qualification "$(ledgislate cases --json | python3 -c \
+  'import json,sys; print(json.load(sys.stdin)["result"]["cases"][0]["id"])')" --json \
+  > "$WORK/history.json"
 ```
 
-The final wrapper returns a verified action receipt or separate external/ledger
-failure facts. The examples do not claim that attaching any file proves tests ran;
-each gate's evidence policy controls what those attachments can establish.
+The wrapper prepares the action for exactly that invocation and runs Git once.
+It then verifies the produced commit and finalizes the case, or reports
+separate external and ledger failure facts. Attaching a file does not prove
+tests ran. Each gate's evidence policy controls what an attachment can establish.
 
 ## Integration-only edit
 
-Start with both unit and integration cleared for C1. Edit and stage
-`test/integration/test_sync.py`. `impact` shows unit retained under its source,
-shared and unit input projection; integration stale because its selected test
-population changed. `refresh` records C2 without modifying old result candidate IDs.
-Run or import a genuinely new integration result, then check readiness again.
-Changing `test/support/fixtures.py` would instead invalidate both.
+<!-- executed: integration-only-edit -->
+```sh
+export LEDGISLATE_STATE_ROOT="$STATE"
+ledgislate init --state-root "$STATE"
+cp "$EXAMPLES/GATES.md" "$EXAMPLES/ledgislate.toml" "$STATE/"
+ledgislate begin --repository "$REPO" --profile commit --request-id begin-1
+for gate in test/unit test/integration review/diff; do
+  ledgislate done --repository "$REPO" --gate "$gate" --message "passed" \
+    --request-id "pass-$gate"
+done
+printf 'changed\n' >> "$REPO/test/integration/test_sync.py"
+git -C "$REPO" add test/integration/test_sync.py
+ledgislate impact --repository "$REPO" --json > "$WORK/impact.json"
+ledgislate refresh --repository "$REPO" --request-id refresh-1
+ledgislate check --repository "$REPO" --json > "$WORK/after-integration.json" || true
+printf 'changed\n' >> "$REPO/test/support/fixtures.py"
+git -C "$REPO" add test/support/fixtures.py
+ledgislate refresh --repository "$REPO" --request-id refresh-2
+ledgislate check --repository "$REPO" --json > "$WORK/after-fixture.json" || true
+```
+
+`impact` shows unit retained under its source, shared and unit inputs, and
+integration and review stale. `refresh` records the new candidate without
+changing the candidate IDs of earlier results. Run or import a genuinely new
+integration result, then check readiness again. The shared fixture edit
+invalidates both test gates.
 
 ## Explicit reset
 
-The agent discovers that the runner environment was wrong. Reset integration alone
-with a reason and request ID. Its epoch advances. Unit remains current unless it
-consumes that result. An old integration run finishing now remains historical and
-cannot clear the new epoch. A valid new attempt or visibly permitted waiver is
-needed. `reset --all` freezes every instance in the case and follows the same rule.
+<!-- executed: explicit-reset -->
+```sh
+export LEDGISLATE_STATE_ROOT="$STATE"
+ledgislate init --state-root "$STATE"
+cp "$EXAMPLES/GATES.md" "$EXAMPLES/ledgislate.toml" "$STATE/"
+ledgislate begin --repository "$REPO" --profile commit --request-id begin-1
+for gate in test/unit test/integration review/diff; do
+  ledgislate done --repository "$REPO" --gate "$gate" --message "passed" \
+    --request-id "pass-$gate"
+done
+ledgislate attempt start --repository "$REPO" --gate test/integration \
+  --request-id old-run --json > "$WORK/old-ticket.json"
+ledgislate reset --repository "$REPO" --gate test/integration \
+  --reason "The runner environment was wrong" --request-id reset-1
+ledgislate attempt finish --repository "$REPO" --outcome passed --message "late" \
+  --ticket "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["result"]["ticket"])' \
+  "$WORK/old-ticket.json")" --request-id old-finish
+ledgislate check --repository "$REPO" --json > "$WORK/after-reset.json" || true
+ledgislate reset --repository "$REPO" --all --reason "Requalify everything" \
+  --request-id reset-all
+ledgislate check --repository "$REPO" --json > "$WORK/after-reset-all.json" || true
+```
+
+The agent discovers that the runner environment was wrong and resets
+integration alone, with a reason and request ID. Its epoch advances. Unit stays
+current unless it consumes that result. The old integration run, finishing
+afterwards, stays historical and cannot clear the new epoch. A valid new attempt
+or a visibly permitted waiver is needed. `reset --all` freezes every instance in
+the case under the same rule.
 
 ## Bulk import
 
@@ -80,34 +135,95 @@ See [example inputs](../examples/README.md), [reset](reset.md),
 
 ## Branch to integration, implemented (13.01)
 
+<!-- executed: branch-to-integration -->
 ```sh
-ledgislate begin --repository /abs/repo --profile commit --branch feature --request-id b1
-ledgislate begin --repository /abs/repo --profile commit \
-  --integrate feature --into main --mode merge --request-id i1
-ledgislate link --qualification INTEGRATION --from BRANCH --gate test/unit --request-id l1
+export LEDGISLATE_STATE_ROOT="$STATE"
+ledgislate init --state-root "$STATE"
+cp "$EXAMPLES/GATES.md" "$EXAMPLES/ledgislate.toml" "$STATE/"
+git -C "$REPO" commit --quiet -m "base"
+git -C "$REPO" switch --quiet -c feature
+printf 'feature\n' >> "$REPO/src/app.py"
+git -C "$REPO" commit --quiet -am "feature work"
+git -C "$REPO" switch --quiet main
+qualification() {
+  python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["qualification"])'
+}
+BRANCH=$(ledgislate begin --repository "$REPO" --profile commit --branch feature \
+  --request-id b1 --json | qualification)
+for gate in test/unit test/integration review/diff; do
+  ledgislate done --qualification "$BRANCH" --gate "$gate" --message "passed on the branch" \
+    --request-id "branch-$gate"
+done
+INTEGRATION=$(ledgislate begin --repository "$REPO" --profile commit \
+  --integrate feature --into main --mode merge --request-id i1 --json | qualification)
+ledgislate link --qualification "$INTEGRATION" --from "$BRANCH" --gate test/unit \
+  --request-id l1
+for gate in test/integration review/diff; do
+  ledgislate done --qualification "$INTEGRATION" --gate "$gate" \
+    --message "passed on the proposed merge" --request-id "integration-$gate"
+done
+ledgislate check --qualification "$INTEGRATION" --json > "$WORK/integration.json"
+printf 'destination\n' >> "$REPO/test/integration/test_sync.py"
+git -C "$REPO" commit --quiet -am "main moves"
+ledgislate refresh --qualification "$INTEGRATION" --repository "$REPO" --request-id r1
+ledgislate check --qualification "$INTEGRATION" --json > "$WORK/after-move.json" || true
 ```
 
 Each `begin` returns its qualification ID. A link succeeds only where the
 proposed integration keeps the inputs the branch result qualified.
-Integration-bound gates are qualified in the integration case itself. After
-the destination moves, `refresh --qualification INTEGRATION --repository
-/abs/repo` stales what changed. See
+Integration-bound gates are qualified in the integration case itself. Once the
+destination moves, `refresh` stales what changed: here integration and review,
+while the linked unit result stays current. See
 [branch and integration cases](integration-candidates.md#branch-and-integration-cases-1301).
 
 ## Merging and resuming a conflicted merge (13.03)
 
-Qualify the integration case. Then run `ledgislate git merge --qualification
-INTEGRATION --repository /abs/repo --request-id m1`.
+A merge case's profile action is `git.merge`.
+[MERGE-GATES.md](../examples/MERGE-GATES.md) is the example catalogue with the
+same gates.
 
-On conflicts, or with `--no-commit`, the receipt is `handed_off` with an
-action ID. To finish:
+<!-- executed: conflicted-merge -->
+```sh
+export LEDGISLATE_STATE_ROOT="$STATE"
+ledgislate init --state-root "$STATE"
+cp "$EXAMPLES/GATES.md" "$EXAMPLES/ledgislate.toml" "$STATE/"
+git -C "$REPO" commit --quiet -m "base"
+git -C "$REPO" switch --quiet -c feature
+printf 'feature line\n' > "$REPO/src/app.py"
+git -C "$REPO" commit --quiet -am "feature edits app"
+git -C "$REPO" switch --quiet main
+printf 'main line\n' > "$REPO/src/app.py"
+git -C "$REPO" commit --quiet -am "main edits app"
+field() {
+  python3 -c 'import json,sys; print(json.load(sys.stdin)["result"][sys.argv[1]])' "$1"
+}
+INTEGRATION=$(ledgislate begin --repository "$REPO" --profile merge \
+  --catalogue "$EXAMPLES/MERGE-GATES.md" --integrate feature --into main --mode merge \
+  --request-id i1 --json | field qualification)
+for gate in test/unit test/integration review/diff; do
+  ledgislate done --qualification "$INTEGRATION" --gate "$gate" \
+    --message "passed on the proposed merge" --request-id "proposed-$gate"
+done
+ACTION=$(ledgislate git merge --qualification "$INTEGRATION" --repository "$REPO" \
+  --request-id m1 --json | field action)
+printf 'resolved line\n' > "$REPO/src/app.py"
+git -C "$REPO" add src/app.py
+ledgislate refresh --qualification "$INTEGRATION" --repository "$REPO" --resolution \
+  --request-id r1
+ledgislate check --qualification "$INTEGRATION" --json > "$WORK/resolution.json" || true
+for gate in test/unit test/integration review/diff; do
+  ledgislate done --qualification "$INTEGRATION" --gate "$gate" \
+    --message "passed on the resolution" --request-id "resolved-$gate"
+done
+ledgislate git merge --continue --qualification "$INTEGRATION" --repository "$REPO" \
+  --action "$ACTION" --request-id m2 --json > "$WORK/merged.json"
+```
 
-1. Resolve and stage the conflicts.
-2. Run `refresh --resolution`.
-3. Requalify the stale gates.
-4. Run `git merge --continue --action ACTION --request-id m2`.
-
-Use `--abort --action ACTION` to abandon the merge. See the
+On conflicts, or with `--no-commit`, the merge receipt is `handed_off` with an
+action ID. `refresh --resolution` captures the staged resolution, and the
+gates it changed must be requalified before `git merge --continue --action
+ACTION` commits it, verifies the commit and finalizes the case once. Use
+`--abort --action ACTION` to abandon the merge. See the
 [wrapped merge](merge-wrapper.md).
 
 ## Capturing a supported commit invocation (12.01)

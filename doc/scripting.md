@@ -90,7 +90,11 @@ Task 09.03 implements the behaviour below.
   It applies every operation to one in-memory proposed generation and reports
   the effects, each record's evidence digests, and every named case's
   resulting readiness. The fingerprint covers the effects and digests.
-- **Apply** captures the inputs before taking the publication lock. Under the
+- **Apply** first validates the whole request against the current generation,
+  exactly as preview does, so a request that is already invalid (an unknown
+  gate, say, in its last operation) captures nothing (19.02). Its error
+  envelope reports no publication, because no write began. It then captures
+  the inputs before taking the publication lock. Under the
   lock it only revalidates and publishes: other writers can publish while a
   request is still acquiring input. Changed bytes, revisions or epochs then
   conflict with a reviewed fingerprint, and preview reserves nothing.

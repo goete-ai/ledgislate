@@ -6,7 +6,8 @@ import json
 import sys
 from collections.abc import Sequence
 
-from ledgislate.domain.errors import InvalidRequest, LedgislateError, UnsupportedCapability
+from ledgislate.domain.errors import (Conflict, InvalidRequest, LedgislateError, NotReady,
+                                      UnsupportedCapability)
 from ledgislate.services.introspection import runtime_info
 
 
@@ -230,7 +231,13 @@ class _Observed:
             options["policies"] = policies
         if unavailable:
             options["unavailable"] = unavailable
-        book = self._ledger.transact(root, operation, request, change, **options)
+        try:
+            book = self._ledger.transact(root, operation, request, change, **options)
+        except (InvalidRequest, UnsupportedCapability, Conflict, NotReady):
+            # A typed refusal of the request is raised before anything is
+            # written: nothing was in flight, so nothing is reported (19.02).
+            self.started -= 1
+            raise
         after = getattr(self._ledger, "publications", ())
         self.published.extend(after[before:] or [{"state": "published"}])
         return book

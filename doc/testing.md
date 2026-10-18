@@ -971,6 +971,44 @@ forwarder. Process barriers come from the 12.05 race fixture. It covers:
   then replays);
 - nested callbacks inside a wrapped commit.
 
+## End-to-end workflow checks (19.02)
+
+Run `python3 -B tools/run_workflow_checks.py --output-dir /absolute/new/output`
+with an interpreter that has `setuptools>=77`. It runs
+`test_end_to_end_workflows.py` with script/CLI equivalence, batch resets and
+CLI recording. They run from source,
+then from a wheel built from the extracted sdist and installed offline. Every
+workflow is a real `ledgislate` process, or a script that imports only
+`ledgislate.api.v1`. The module covers:
+
+- the [executed blocks of the workflow guide](workflows.md), run unchanged
+  under `sh -eu` with only their documented placeholders supplied: minimal
+  patch qualification ending in the wrapped commit; an integration-only edit
+  that retains unit, then a shared fixture edit that stales both; an explicit
+  reset whose late result stays historical, then `reset --all`; branch evidence
+  linked into an integration case, kept when the target moves while integration
+  and review go stale; and a conflicted merge whose resolution is refreshed,
+  requalified, continued and finalized once;
+- message, file and directory evidence in one worktree, and an independent
+  case in a second worktree of the same repository;
+- a whole batch whose last operation is invalid. It publishes nothing, writes
+  no capture, and reports no publication. Then the public Python API and the
+  JSON CLI produce the same preview fingerprint, a published receipt and its
+  exact replay, and the same readiness;
+- four rounds of a racing result and reset, each consistent with the epochs
+  history records;
+- history and evidence after `maintenance apply` deletes the payloads of a
+  finalized case: recorded facts unchanged, results historical, evidence
+  `deleted_by_policy`, and `verify --payloads` passing.
+
+Two other runners cover the rest. `tools/run_execution_workflow_checks.py`
+runs checks and report import from source and installed; this needs Linux.
+`test_scripting_installed.py`, with `LEDGISLATE_INSTALLED_PYTHON` set to an
+installed interpreter and Node.js available, runs the exact copied examples and
+the script/CLI fault equivalence. `test_batch_requests.py` and
+`test_scripting_equivalence_faults.py` start the checkout's own source tree, so
+they run in the full suite rather than in this runner.
+
 ## Operation traces and crosswalk (19.01)
 
 Run `test_operation_traces.py` and `test_requirement_crosswalk.py`. The traces

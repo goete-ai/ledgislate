@@ -1997,7 +1997,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-19-02"></a>
 
-- [ ] **19.02 — Run complete agent workflows through CLI and temporary scripts**
+- [x] **19.02 — Run complete agent workflows through CLI and temporary scripts**
 
 <!-- task: {"requires": ["19.01", "G08.1", "G10.1"], "after": [], "priority": 200, "unit": null} -->
 

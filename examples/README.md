@@ -232,7 +232,9 @@ publication; JavaScript does not reimplement ledger transitions.
 ## Runtime policy and verification
 
 [GATES.md](GATES.md) and [ledgislate.toml](ledgislate.toml) are example runtime
-inputs, separate from the root Queuetie tracker. They describe unit/integration
+inputs, separate from the root Queuetie tracker. [MERGE-GATES.md](MERGE-GATES.md)
+has the same gates under a `merge` profile whose action is `git.merge`, for the
+[conflicted merge workflow](../doc/workflows.md#merging-and-resuming-a-conflicted-merge-1303). They describe unit/integration
 input sets, shared inputs, global materialization settings, documentation
 classification and evidence policies. Review them for the actual project before
 creating a qualification.

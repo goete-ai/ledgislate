@@ -556,6 +556,10 @@ def apply(ledger, root, request: BatchRequest, *, expected_preview: str | None =
         return original(published)
     try:
         _check_references(ledger, root, request)
+        # Refuse a request that is already invalid before capturing any of its
+        # evidence (19.02); the authoritative check still runs under the lock.
+        change_for(request, [], _resolve(ledger, root, request, capture=False))(
+            ledger.load_cases(root))
         resolved = _resolve(ledger, root, request, capture=True)
     except (LedgislateError, OSError):
         # Another caller could have published the identical request since the

@@ -69,6 +69,8 @@ include tools/run_hardening_gate_checks.py
 include tests/test_hardening_gate.py
 include tests/test_operation_traces.py
 include tests/test_requirement_crosswalk.py
+include tools/run_workflow_checks.py
+include tests/test_end_to_end_workflows.py
 include tests/test_execution_*.py
 include tests/execution_workflows_worker.py
 include tools/run_execution_workflow_checks.py

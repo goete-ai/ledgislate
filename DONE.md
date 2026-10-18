@@ -7345,3 +7345,29 @@ Verification (evidence cap_fafc1bea3df02b394d9e5f7fe11377ff, all attempts retain
 Limitations: the reference model covers a five-file, three-gate fixture without environment declarations; stored results recorded before this change go unknown/stale once at the next refresh where unclassified paths exist; results recorded on a candidate whose last refresh changed an unclassified path show unknown until the next refresh; R35 witnesses belong to the release tasks.
 <!-- /task-completion: 19.01 cycle=b273a80adafb4450b25d513d3170f86d 9514da5daeecd80e66883e4d60a192b2277a24122e5b2de915a53c1bc2483ff5 -->
 
+<a id="todo-19-02"></a>
+## 19.02 — Run complete agent workflows through CLI and temporary scripts
+
+### Completion recorded 2026-10-18T20:47:29+00:00
+
+Canonical task: [19.02](TASKS.md#todo-19-02). Recorded at HEAD `870e0ad2a0babbca888144de0a45c5ff771a09d0`.
+
+<!-- task-completion: 19.02 cycle=b9844148310a4eab9e28f168c8ab6639 11e637bda9ed4f4baee15a2aa58fb52ca497ec8ac519c1c79e84aec52523a57a -->
+End-to-end workflows through the public boundary, from source and installed.
+
+Implementation
+- doc/workflows.md: the supplied examples (minimal patch, integration-only edit, explicit reset, branch to integration, conflicted merge) were proposed syntax with Q42/C1/INTEGRATION/BRANCH placeholders or prose; they are now five executed blocks that run unchanged under `sh -eu`, supplied only $STATE, $REPO, $EXAMPLES and $WORK. examples/MERGE-GATES.md adds the git.merge profile a merge case needs (the supplied catalogue had none, so the documented merge flow could not run).
+- tests/test_end_to_end_workflows.py (11 tests; only `ledgislate` processes and scripts importing ledgislate.api.v1, with a static check that neither the module nor the blocks import private modules or touch ledger internals): the five blocks (wrapped commit finalized once; unit retained after an integration-only edit and both test gates stale after a fixture edit; a late result historical after reset, then reset --all; linked branch evidence kept while integration/review go stale after the target moves; a conflicted merge resolved, requalified and finalized as one two-parent commit); message/file/directory evidence with an independent second-worktree case; a whole batch whose invalid last operation publishes and captures nothing, then API/CLI agreement on preview fingerprint, receipt/replay and readiness; four reset/result races consistent with recorded epochs; history and evidence after maintenance deletes payloads (facts unchanged, results historical, evidence deleted_by_policy, verify --payloads ok).
+- tools/run_workflow_checks.py runs it with scripting equivalence, batch resets and CLI recording from source and an installed sdist-built wheel; the shared check() now copies doc/ outside the checkout.
+- Fixes: typed refusals raised from a publication (InvalidRequest, Conflict, NotReady, UnsupportedCapability) reported publication `unknown`; they now report none, since no write began. Batch apply now validates the whole request before capturing evidence, so an already-invalid request leaves no staged captures. Docs: workflows.md, testing.md, scripting.md, examples/README.md; MANIFEST.in.
+
+Verification (evidence cap_ea7c81bc74b426a8c56820eb64c43987, all attempts retained)
+- tools/run_workflow_checks.py: attempt 001 failed 2/41 on macOS and Linux (two modules start the checkout src, absent in the copied tree; moved out of the runner, they stay in the full suite); attempt 002 26/26; attempt 003 on the final bytes 28/28 source and 28/28 installed on macOS (Python 3.14.5, git 2.54.0) and Linux linux-vm-b (Ubuntu aarch64, Python 3.12.3, git 2.43.0).
+- tools/run_execution_workflow_checks.py on Linux (checks and report import): 22/22 source and installed.
+- Installed interpreter (attempt-002 wheel; product code unchanged since): macOS test_scripting_installed (exact copied examples, Python and Node.js), test_scripting_gate, test_api_v1, test_cli_gate OK; Linux the same OK except the copied-examples test, which requires Node.js (absent on the VM); installed equivalence 15/15 passed there.
+- Linux full suite (linux-vm-a) 1988 tests: the 8 known baseline failures plus one execution-capture grace-period timing failure that passed 3/3 alone and with its module.
+- check_architecture, validate_bundle and git diff --check pass.
+
+Limitations: the Node.js example has executed only on macOS; execution capture (run) is Linux-only and was exercised there.
+<!-- /task-completion: 19.02 cycle=b9844148310a4eab9e28f168c8ab6639 11e637bda9ed4f4baee15a2aa58fb52ca497ec8ac519c1c79e84aec52523a57a -->
+

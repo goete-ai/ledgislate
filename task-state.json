@@ -602,6 +602,11 @@
       "task": "19.01",
       "reason": "Begin implementation",
       "at_commit": "a08ffd3157e43067b624a3a2dcff5c390c658aa4"
+    },
+    {
+      "task": "19.02",
+      "reason": "Begin implementation",
+      "at_commit": "870e0ad2a0babbca888144de0a45c5ff771a09d0"
     }
   ],
   "removed": {},
@@ -1639,6 +1644,14 @@
         "digest": "9514da5daeecd80e66883e4d60a192b2277a24122e5b2de915a53c1bc2483ff5",
         "recorded_at": "2026-10-18T19:19:59+00:00",
         "head": "a08ffd3157e43067b624a3a2dcff5c390c658aa4"
+      }
+    ],
+    "19.02": [
+      {
+        "cycle": "b9844148310a4eab9e28f168c8ab6639",
+        "digest": "11e637bda9ed4f4baee15a2aa58fb52ca497ec8ac519c1c79e84aec52523a57a",
+        "recorded_at": "2026-10-18T20:47:29+00:00",
+        "head": "870e0ad2a0babbca888144de0a45c5ff771a09d0"
       }
     ]
   },
@@ -2794,6 +2807,30 @@
       "request_id": null,
       "recorded_at": "2026-10-18T19:18:48+00:00",
       "head": "a08ffd3157e43067b624a3a2dcff5c390c658aa4",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "b9e124c10d57475f9bf50ad28ea477b8",
+      "task": "19.02",
+      "message": "19.02 implementation (not completed; done/commit left to later hooks).\n\n- doc/workflows.md: the minimal patch, integration-only edit and explicit reset examples were proposed syntax with Q42/C1 placeholders; they are now real commands in executed blocks that run unchanged under `sh -eu`, supplied only $STATE, $REPO, $EXAMPLES and $WORK.\n- tests/test_end_to_end_workflows.py (9 tests, only `ledgislate` processes and api.v1 scripts; static check that neither the module nor the blocks import private modules or touch ledger internals): the three executed blocks (wrapped commit finalized once; unit retained after an integration-only edit, both stale after a fixture edit; late result historical after reset, reset --all); message/file/directory evidence and an independent second-worktree case; a whole batch with an invalid last operation publishing and capturing nothing, then API/CLI preview fingerprint, receipt/replay and readiness agreement; four reset/result races consistent with recorded epochs; history and evidence after maintenance deletes payloads.\n- tools/run_workflow_checks.py runs it with scripting equivalence, batch resets and CLI recording from source and an installed sdist-built wheel; check() now copies doc/ outside the checkout.\n- Fixes: (1) a typed refusal from a batch reported publication {state: unknown}; typed InvalidRequest/Conflict/NotReady/UnsupportedCapability raised from transact now report no publication (no write began). (2) apply validated only after capturing evidence, leaving staged captures for an already-invalid request; it now dry-runs the request first. Docs: workflows.md, testing.md, scripting.md; MANIFEST.in.\n\nRuns: workflow runner attempt 001 failed 2/41 on macOS and Linux (two modules start the checkout src; removed from the runner, they stay in the full suite); attempt 002 passed 26/26 source and installed on macOS (Python 3.14.5, git 2.54.0) and Linux linux-vm-b (Python 3.12.3, git 2.43.0). tools/run_execution_workflow_checks.py on Linux: checks and report import 22/22 source and installed. Installed interpreter rows: macOS exact copied examples (Python + Node), scripting gate, api v1, CLI gate OK; Linux the same OK except the copied examples, which need Node.js (absent on the VM) — the installed equivalence 15/15 passed. Linux full suite (linux-vm-a) 1988 tests: the 8 known baseline failures plus one execution-capture grace-period timing failure that passed 3/3 alone and with its module. Evidence cap_02a1db4de3f6e099fe17ffc34cfbf2c7.\n\nLimitation: the Node.js example has executed only on macOS.\n",
+      "digest": "9f9ed207a4b6d286234c9bcdbbd955bfee9f21bc506485ba0e57fd9f557be22d",
+      "request_id": null,
+      "recorded_at": "2026-10-18T20:35:12+00:00",
+      "head": "870e0ad2a0babbca888144de0a45c5ff771a09d0",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "1a94ca9a8ddd486ab6f654da095f0ee0",
+      "task": "19.02",
+      "message": "19.02 remaining work: the remaining supplied examples with design placeholders.\n\nThe 13.01 branch-to-integration example used INTEGRATION/BRANCH placeholders and the 13.03 conflicted-merge workflow was prose; both are now executed blocks in doc/workflows.md (five executed blocks in total). Running them found that a merge case needs a profile whose action is git.merge, which the supplied example catalogue lacks, so the documented 13.03 flow could not run as written. Added examples/MERGE-GATES.md (same gates, merge profile) and documented it in examples/README.md and doc/workflows.md. tests/test_end_to_end_workflows.py adds two tests: branch evidence linked into the integration case stays current when the target moves while integration and review go stale; a conflicted merge is handed off, its resolution refreshed and requalified, then continued into one verified two-parent merge commit with the case finalized.\n\nRuns: tools/run_workflow_checks.py attempt 003: 28/28 source and 28/28 installed on macOS (Python 3.14.5, git 2.54.0) and Linux linux-vm-b (Python 3.12.3, git 2.43.0). Product code is unchanged since attempt 002, so the execution-runner (Linux 22/22 source and installed) and installed-interpreter rows (macOS copied examples incl. Node, scripting gate, api v1, CLI gate; Linux the same except the Node example) still apply. Evidence cap_ea7c81bc74b426a8c56820eb64c43987 (all attempts). check_architecture, validate_bundle and git diff --check pass; test_architecture_links has only its baseline README icon failure.\n\nLimitation: the Node.js copied example has executed only on macOS (Node is absent on the Linux VMs).\n",
+      "digest": "58999a7bd43c1560bb351bde842fa450057689028b4f52e282435bc6e599d2a5",
+      "request_id": null,
+      "recorded_at": "2026-10-18T20:46:40+00:00",
+      "head": "870e0ad2a0babbca888144de0a45c5ff771a09d0",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

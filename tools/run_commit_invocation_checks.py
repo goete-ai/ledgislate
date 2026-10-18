@@ -105,6 +105,7 @@ def check(output: Path, *, task: str, required: tuple[str, ...], modules: tuple[
             ".git", "__pycache__", "*.pyc", "*.egg-info", ".venv", "build", "dist"))
         shutil.copytree(snapshot / "tests", outside / "tests")
         shutil.copytree(snapshot / "examples", outside / "examples")
+        shutil.copytree(snapshot / "doc", outside / "doc")  # Executed documentation (19.02).
         worker = outside / "tests/commit_invocation_worker.py"
         run("git-version", ["git", "--version"], outside)
         report["git"] = {"version": (output / "git-version.log").read_text().strip(),
