@@ -212,6 +212,9 @@ and `retention recover-packs`; see
 Task 16.04 adds `retention derive` (explicit, recomputation-verified lossy
 derivatives that never count as original evidence); see
 [explicit lossy derivatives](retention.md#explicit-lossy-derivatives-1604).
+Task 16.05 adds `retention delete` (tombstones before reclamation, shared
+objects kept) and the separate, explicit `retention purge-metadata`; see
+[payload deletion](retention.md#payload-deletion-and-metadata-purge-1605).
 
 Task 08.06 adds input conveniences that never prompt:
 

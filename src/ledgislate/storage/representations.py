@@ -254,3 +254,84 @@ def _ensure(directory, ops) -> None:
 
 
 __all__ = ["object_present", "pack_objects", "read_object", "recover_packs", "representation"]
+
+
+def drop_packed(root: StateRoot, digests, *, ops: FileOps = _OS) -> list[str]:
+    """Remove packed members' bytes by rewriting their packs without them (16.05).
+
+    Each affected pack's remaining members are written to a new pack and
+    verified, their locators switched under the writer lock, the dropped
+    members' locators removed, and only then the old pack unlinked; so no
+    copy of a dropped member survives in any pack. Returns the dropped digests.
+    """
+    targets = {d for d in digests if _exists(_locator_path(root, d), ops)}
+    if not targets:
+        return []
+    packs: dict[str, dict[str, dict]] = {}
+    folder = root.path / "objects" / "packed"
+    for name in sorted(os.listdir(folder)):
+        if not name.endswith(".json"):
+            continue
+        digest = parse_digest("sha256:" + name[:-5])
+        locator = _locator(root, digest, ops)
+        packs.setdefault(locator["pack"], {})[str(digest)] = locator
+    dropped = []
+    for pack, members in sorted(packs.items()):
+        doomed = [m for m in members if parse_digest(m) in targets]
+        if not doomed:
+            continue
+        keep = {m: loc for m, loc in members.items() if m not in doomed}
+        replacement = None
+        if keep:
+            body, located = bytearray(), {}
+            for name, locator in keep.items():
+                original = _read_member(root, parse_digest(name), locator, ops)
+                compressed = zlib.compress(original, 9)
+                located[name] = {"offset": len(body), "length": len(compressed),
+                                 "size": len(original)}
+                body += compressed
+            replacement = digest_bytes(bytes(body)).hex[:32]
+            if replacement == pack:
+                replacement = replacement[:31] + "r"
+            write_durable(root.path / "packs", f"{replacement}.pack", bytes(body),
+                          replace=True, token="repack", ops=ops)
+            for name, member in located.items():
+                _read_member(root, parse_digest(name),
+                             {"pack": replacement, **member, "codec": CODEC}, ops)
+        with acquire_writer_lock(root, ops=ops):
+            if replacement is not None:
+                for name, member in located.items():
+                    write_durable(folder, f"{parse_digest(name).hex}.json", canonical_json(
+                        {"schema": 1, "object": name, "pack": replacement, "codec": CODEC,
+                         **member}), replace=True, token="locator", ops=ops)
+            for name in doomed:
+                ops.unlink(_locator_path(root, parse_digest(name)))
+                dropped.append(name)
+            sync_directory(folder, ops=ops)
+            if _exists(_pack_path(root, pack), ops):
+                ops.unlink(_pack_path(root, pack))
+            sync_directory(root.path / "packs", ops=ops)
+    return dropped
+
+
+def sweep_orphan_packs(root: StateRoot, *, ops: FileOps = _OS) -> list[str]:
+    """Unlink packs no locator names (left by an interrupted rewrite); intents stay."""
+    folder = root.path / "packs"
+    if not folder.is_dir():
+        return []
+    named = set()
+    located = root.path / "objects" / "packed"
+    if located.is_dir():
+        for name in os.listdir(located):
+            if name.endswith(".json"):
+                named.add(_locator(root, parse_digest("sha256:" + name[:-5]), ops)["pack"])
+    intents = {n[:-len(".intent.json")] for n in os.listdir(folder) if n.endswith(".intent.json")}
+    removed = []
+    with acquire_writer_lock(root, ops=ops):
+        for name in sorted(os.listdir(folder)):
+            if name.endswith(".pack") and name[:-5] not in named and name[:-5] not in intents:
+                ops.unlink(folder / name)
+                removed.append(name[:-5])
+        if removed:
+            sync_directory(folder, ops=ops)
+    return removed

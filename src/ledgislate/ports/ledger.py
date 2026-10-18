@@ -99,6 +99,12 @@ class Ledger(Protocol):
                         document=None) -> dict:
         """Create or verify a declared lossy derivative of one capture (16.04)."""
 
+    def delete_payloads(self, root: object, captures: list, policy: str) -> dict:
+        """Tombstone captures, then reclaim objects no live attachment stores (16.05)."""
+
+    def purge_metadata(self, root: object, capture: str) -> dict:
+        """Explicitly erase an unreferenced deleted capture's remaining metadata."""
+
     def pack_objects(self, root: object, digests: list, pack: str) -> dict:
         """Pack loose objects losslessly, verified before locators change (16.03)."""
 

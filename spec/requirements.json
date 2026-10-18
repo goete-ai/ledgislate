@@ -853,7 +853,11 @@
       "test_references": [
         {
           "id": "tests/test_retention_holds.py::SharedAndOpen.test_shared_evidence_is_held_by_a_younger_open_case",
-          "scope": "Generation-bound reachability proposal: shared objects, open cases, unsettled actions, leases and pins hold; deletion and reclamation remain 16.05-16.06"
+          "scope": "Generation-bound reachability proposal: shared objects, open cases, unsettled actions, leases and pins hold"
+        },
+        {
+          "id": "tests/test_retention_deletion.py::Deleting.test_deleted_message_is_reported_deleted_and_its_text_is_gone",
+          "scope": "Tombstones before reclamation, shared objects kept, bodies absent from every representation, history and request identities retained; race-safe maintenance remains 16.06"
         }
       ]
     },

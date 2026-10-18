@@ -6737,3 +6737,44 @@ Limitations:
 - No evidence-store record was made; the notes carry the command outcomes.
 <!-- /task-completion: 16.04 cycle=cbe4d652832944699aa5ffee23e83165 8f734f468bb537c32eced8ed7ccf2fe30d7088ff531ece90961fe73196f2bca3 -->
 
+<a id="todo-16-05"></a>
+## 16.05 — Delete eligible payloads with tombstones and retained minimal receipts
+
+### Completion recorded 2026-10-18T10:39:44+00:00
+
+Canonical task: [16.05](TASKS.md#todo-16-05). Recorded at HEAD `6e22c15eb326a1d3b142335d41f4c1f90b8bba99`.
+
+<!-- task-completion: 16.05 cycle=80020c20894c448b828ac525176f3005 d0d3bbbd83d5c45db3082d7381ab800b079f56af8cbf86d4285e463982cba784 -->
+16.05: payload deletion with tombstones and minimal retained receipts.
+
+Implementation:
+- src/ledgislate/storage/deletion.py `delete_payloads(root, captures, policy=)` deletes per attachment and reclaims per object.
+  1. Availability transitions are published first: a tombstone naming the policy is written durably for every requested capture before any byte is removed.
+  2. An object (blob, directory manifest or member) is reclaimed only when every capture storing it is tombstoned; otherwise it is reported as `kept_shared`. Loose files are unlinked; packed members are removed by rewriting their pack without them (representations.drop_packed verifies the new pack, switches the remaining locators under the writer lock, then unlinks the old pack); orphan packs are swept.
+  Ledger transactions, projections, results, evidence rows, reset epochs, request identities and action uses are never touched, and no message or log text is copied into any receipt.
+- `purge_metadata` is the separate, explicit all-metadata purge. It requires a prior tombstone, refuses captures that any case or derivative names, and returns the list of losses (identity/digest/size, deletion receipt, derivation relation, replay and recovery ability). Ordinary retention never calls it.
+- storage/inspection.inspect: a tombstone makes a capture `deleted_by_policy` (or `derivative_only` when derivatives remain) immediately, even while bytes await reclamation. It is never usable and never corrupt.
+- cli/retention.py:
+  - `ledgislate retention delete --capture C... --policy LABEL [--request-id]` runs tombstones and reclamation, then publishes an idempotent `retention.delete` receipt with captures, policy, reclaimed and kept_shared, without bodies. An exact repeat finishes any interrupted reclamation and replays the receipt.
+  - `ledgislate retention purge-metadata --capture C --confirm-history-loss`.
+  - Wiring and port updated (purge refusal uses the captures named by cases); help, completion and test_cli_input updated.
+- Docs: retention.md "Payload deletion and metadata purge (16.05)", cli.md, testing.md, the R28 reference in spec/requirements.json and doc/requirements.md, and MANIFEST.in.
+
+Verification: tests/test_retention_deletion.py, 6 tests, through the public CLI with real captures.
+- Every on-disk representation: a message containing a canary is evidence, and the canary is shown present in the state root first. After `retention delete` the capture is deleted_by_policy and its gate is not ready (not passed anew, not corrupt). The canary appears in no file under the state root and in no decompressed zlib member of any pack. The capture record (kind, digest) remains, and the receipt contains no body.
+- Packed deletion: a canary message and a log are packed together. Deleting the message rewrites the pack, the log stays owned_original and exact, and the canary is absent everywhere.
+- Shared blobs: the same file bytes are evidence for two gates (one object, two captures). The first deletion reclaims nothing and reports kept_shared, with the second capture still owned_original. The second deletion reclaims the object and the loose file is gone.
+- Derivation references and history: a report with a log-excerpts derivative is deleted, and the original becomes derivative_only listing its derivative. Gates (including a reset epoch of 1), results, evidence rows and actions are unchanged, and the original `done` and `reset` request identities still replay ("replayed").
+- Missing-byte recovery: a capture whose object was already missing (reported `missing`), plus a half-finished deletion (tombstone only, bytes present, reported deleted_by_policy "awaiting reclamation"), are deleted together. Both end deleted_by_policy with bytes reclaimed, and an exact repeat replays.
+- Metadata purge: it is refused without --confirm-history-loss, refused for a case-referenced capture ("referenced by recorded history"), and works for an orphan staged capture after deletion, listing losses. The named capture's record stays.
+
+Results:
+- macos-host-a (Python 3.14.5): test_retention_deletion 6 OK. Also OK: test_retention_derivatives 7, test_evidence_inspection 7, test_storage_* 141, test_retention_holds 5, test_retention_reads 1, test_cli_input 15, test_bootstrap 13, test_cli_recording 6. check_architecture ok, validate_bundle ok, git diff --check clean.
+- Linux (linux-vm-a, Ubuntu aarch64, Python 3.12.3, git 2.43.0, working-tree copy): the full suite ran 1876 tests with 7 failures, 1 error and 1 skipped. All 8 are the known pristine-HEAD baseline; no new failures. test_retention_deletion passes.
+
+Limitations:
+- Deletion is explicit. Selecting due objects from the 16.02 proposal, revalidating the generation and holds immediately before destructive steps, coordinating with concurrent staging, and maintenance plan/apply are 16.06.
+- Explicitly retained derivatives keep their own extracted text by design.
+- No evidence-store record was made; the notes carry the command outcomes.
+<!-- /task-completion: 16.05 cycle=80020c20894c448b828ac525176f3005 d0d3bbbd83d5c45db3082d7381ab800b079f56af8cbf86d4285e463982cba784 -->
+

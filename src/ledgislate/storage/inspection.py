@@ -114,15 +114,18 @@ def inspect(root: StateRoot, capture: TypedID, *, ops: FileOps = _OS) -> Inspect
     withdrawal = _read(root, "withdrawals", capture, ops)
     tombstone = _read(root, "tombstones", capture, ops)
     if tombstone is not None and not _exists(root.path / "references" / f"{capture}.json", ops):
+        # The availability transition is published before bytes are reclaimed
+        # (16.05): from the tombstone on, the evidence is deleted, never usable.
         try:
             read_capture(root, capture, ops=ops)
-            current = None
+            pending = True
         except Exception:  # The payload is gone, as the tombstone says.
-            current = (DERIVATIVE_ONLY if derivatives else DELETED,
-                       f"deleted under {tombstone['policy']}")
-        if current is not None:
-            return Inspection(str(capture), "owned", current[0], current[1], derived_from,
-                              derivatives, None if withdrawal is None else withdrawal["reason"])
+            pending = False
+        detail = f"deleted under {tombstone['policy']}" + (
+            "; bytes awaiting reclamation" if pending else "")
+        return Inspection(str(capture), "owned", DERIVATIVE_ONLY if derivatives else DELETED,
+                          detail, derived_from, derivatives,
+                          None if withdrawal is None else withdrawal["reason"])
     current = status(root, capture, ops=ops)
     availability, detail = current.availability, current.detail
     if availability == "owned_original":

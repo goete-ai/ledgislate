@@ -239,6 +239,39 @@ ledgislate retention derive --capture CAPTURE --transformation junit-summary.v1|
   while their history and the derivative stay. Reclamation keeps recorded
   derivatives, and retention pins on the original still hold it.
 
+## Payload deletion and metadata purge (16.05)
+
+```sh
+ledgislate retention delete --capture CAPTURE [--capture ...] --policy LABEL [--request-id ID]
+ledgislate retention purge-metadata --capture CAPTURE --confirm-history-loss
+```
+
+`ledgislate.storage.deletion` deletes per attachment and reclaims per object.
+
+- **Availability first.** Each capture gets a tombstone naming the policy
+  before any byte is removed. From then on it is `deleted_by_policy`, or
+  `derivative_only` when derivatives remain, even while bytes still await
+  reclamation. It is never usable, never `corrupt` and never passed anew.
+- **Then reclamation.** An object (a blob, a manifest or a member) is removed
+  only when every capture that stores it is tombstoned. Otherwise it is
+  reported under `kept_shared`. Loose files are unlinked. A packed member is
+  removed by rewriting its pack without it and switching the remaining
+  locators, so no copy survives in any pack. Orphan packs are swept.
+- **Minimal receipts, no bodies.** The capture record (identity, kind,
+  digest, size), the tombstone and the derivation records remain, along with
+  a `retention.delete` publication receipt listing captures, policy and
+  reclaimed objects. No message or log text is copied anywhere. After
+  deletion, no file or pack member in the state root contains it.
+- **History stays.** Transactions, projections, results, evidence rows,
+  reset epochs, request identities (exact replays still return `replayed`)
+  and action uses are untouched. Repeating a deletion request finishes any
+  interrupted reclamation and replays the receipt. A capture whose bytes were
+  already missing becomes `deleted_by_policy`, not corrupt.
+- **Metadata purge is separate and explicit.** `purge-metadata` requires
+  `--confirm-history-loss`. It works only on a capture already deleted under
+  a policy that no case and no derivative names, and its receipt lists what
+  is lost. Ordinary retention never purges metadata.
+
 ## Required acceptance cases
 
 Advance an injected clock through at least two different compaction stages and

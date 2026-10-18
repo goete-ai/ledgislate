@@ -971,6 +971,19 @@ forwarder. Process barriers come from the 12.05 race fixture. It covers:
   then replays);
 - nested callbacks inside a wrapped commit.
 
+## Payload deletion checks (16.05)
+
+Run `test_retention_deletion.py`. It covers:
+
+- a deleted message reported `deleted_by_policy` and its canary text absent
+  from every file and every decompressed pack member;
+- packed member deletion that rewrites the pack;
+- shared blobs kept until every attachment is deleted;
+- derivation references, reset epochs, results, actions and request replays
+  retained;
+- missing bytes and a half-finished deletion recovered;
+- explicit metadata purge refused for captures that history names.
+
 ## Lossy derivative checks (16.04)
 
 Run `test_retention_derivatives.py`. It covers:

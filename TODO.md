@@ -9,26 +9,26 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 24.
+**Remaining required tasks:** 23.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 137 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 24.
+**Planned pending tasks:** 23.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [16.05](TASKS.md#todo-16-05) — Delete eligible payloads with tombstones and retained minimal receipts (ready now).
-2. [16.06](TASKS.md#todo-16-06) — Make reclamation race-safe, resumable and policy-visible (after earlier forecast work).
-3. [G16.1](TASKS.md#todo-g16-1) — Accept staged retention and safe evidence reclamation (after earlier forecast work).
-4. [17.01](TASKS.md#todo-17-01) — Implement full structural and payload integrity checking (after earlier forecast work).
-5. [17.02](TASKS.md#todo-17-02) — Expose diagnosis, explicit recovery and projection rebuild (after earlier forecast work).
-6. [17.03](TASKS.md#todo-17-03) — Export and import portable qualification records explicitly (after earlier forecast work).
-7. [17.04](TASKS.md#todo-17-04) — Create and restore consistent backups with operational guidance (after earlier forecast work).
-8. [G17.1](TASKS.md#todo-g17-1) — Accept integrity and local maintenance workflows (after earlier forecast work).
-9. [18.01](TASKS.md#todo-18-01) — Audit hostile inputs, path boundaries and secret retention (after earlier forecast work).
-10. [18.02](TASKS.md#todo-18-02) — Measure and optimize storage, projection and query work (after earlier forecast work).
+1. [16.06](TASKS.md#todo-16-06) — Make reclamation race-safe, resumable and policy-visible (ready now).
+2. [G16.1](TASKS.md#todo-g16-1) — Accept staged retention and safe evidence reclamation (after earlier forecast work).
+3. [17.01](TASKS.md#todo-17-01) — Implement full structural and payload integrity checking (ready now).
+4. [17.02](TASKS.md#todo-17-02) — Expose diagnosis, explicit recovery and projection rebuild (after earlier forecast work).
+5. [17.03](TASKS.md#todo-17-03) — Export and import portable qualification records explicitly (after earlier forecast work).
+6. [17.04](TASKS.md#todo-17-04) — Create and restore consistent backups with operational guidance (after earlier forecast work).
+7. [G17.1](TASKS.md#todo-g17-1) — Accept integrity and local maintenance workflows (after earlier forecast work).
+8. [18.01](TASKS.md#todo-18-01) — Audit hostile inputs, path boundaries and secret retention (after earlier forecast work).
+9. [18.02](TASKS.md#todo-18-02) — Measure and optimize storage, projection and query work (after earlier forecast work).
+10. [18.03](TASKS.md#todo-18-03) — Audit lock ordering and concurrent external-action paths (after earlier forecast work).
 
 ## Deferrals
 
@@ -136,9 +136,8 @@ No remaining items.
 
 ### retention — Staged evidence compaction, retention and deletion
 
-4/7 complete.
+5/7 complete.
 
-- [16.05](TASKS.md#todo-16-05) — Delete eligible payloads with tombstones and retained minimal receipts
 - [16.06](TASKS.md#todo-16-06) — Make reclamation race-safe, resumable and policy-visible
 - [G16.1](TASKS.md#todo-g16-1) — Accept staged retention and safe evidence reclamation
 

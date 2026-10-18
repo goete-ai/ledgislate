@@ -532,6 +532,11 @@
       "task": "16.04",
       "reason": "Begin implementation",
       "at_commit": "d7ceae92d58985dcd8426a671492ef99da3ccbd2"
+    },
+    {
+      "task": "16.05",
+      "reason": "Begin implementation",
+      "at_commit": "6e22c15eb326a1d3b142335d41f4c1f90b8bba99"
     }
   ],
   "removed": {},
@@ -1458,6 +1463,14 @@
         "recorded_at": "2026-10-18T10:12:57+00:00",
         "head": "d7ceae92d58985dcd8426a671492ef99da3ccbd2"
       }
+    ],
+    "16.05": [
+      {
+        "cycle": "80020c20894c448b828ac525176f3005",
+        "digest": "d0d3bbbd83d5c45db3082d7381ab800b079f56af8cbf86d4285e463982cba784",
+        "recorded_at": "2026-10-18T10:39:44+00:00",
+        "head": "6e22c15eb326a1d3b142335d41f4c1f90b8bba99"
+      }
     ]
   },
   "pending_completion": null,
@@ -2348,6 +2361,30 @@
       "request_id": null,
       "recorded_at": "2026-10-18T10:10:57+00:00",
       "head": "d7ceae92d58985dcd8426a671492ef99da3ccbd2",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "50ed96bbc0594b9488f162ebd2ec7194",
+      "task": "16.05",
+      "message": "Implemented payload deletion with tombstones and minimal retained receipts.\n\nChanges:\n- src/ledgislate/storage/deletion.py `delete_payloads(root, captures, policy=)`:\n  1. Tombstones for every requested capture first (the availability transition, durable before any unlink).\n  2. Reclaim each object only when every capture storing it is tombstoned (kept_shared otherwise): loose files are unlinked, packed members dropped by pack rewrite (representations.drop_packed), and orphan packs swept.\n  Ledger transactions, projections, epochs, request identities and actions are never touched.\n- `purge_metadata` is the separate explicit operation: it requires a tombstone, refuses captures referenced by cases or by derivatives, and lists the losses.\n- storage/inspection.inspect: a tombstone makes a capture deleted_by_policy (or derivative_only) immediately, even while bytes await reclamation.\n- storage/representations: drop_packed (rewrite the pack, verify, switch locators under the lock, unlink the old pack) and sweep_orphan_packs.\n- Wiring and port: delete_payloads and purge_metadata (referenced = captures named by cases).\n- cli/retention.py: `retention delete --capture... --policy [--request-id]` (tombstones and reclamation, then an idempotent `retention.delete` receipt without bodies; a repeat finishes reclamation and replays) and `retention purge-metadata --capture --confirm-history-loss`. Help, completion and test_cli_input updated.\n\nDocs: retention.md 16.05 section, cli.md, testing.md, R28 reference, MANIFEST.in.\n\nVerification (macOS, Python 3.14.5):\n- tests/test_retention_deletion.py: 6 OK.\n  - A deleted canary message is deleted_by_policy, its gate is not ready, and the canary appears in no file and in no decompressed zlib member of any pack; the capture record stays and the receipt holds no body.\n  - Packed member deletion rewrites the pack while the other member stays exact and the canary is absent.\n  - A shared blob is kept on the first deletion (kept_shared) and reclaimed on the second.\n  - With derivation references and history: the original is derivative_only and lists its derivative; gates, the reset epoch (1), results, evidence and actions are unchanged; the original `done` and `reset` requests replay.\n  - Missing bytes plus a half-finished (tombstone-only) deletion end cleanly as deleted_by_policy with bytes reclaimed, and an exact repeat replays.\n  - Metadata purge needs --confirm-history-loss, is refused for a case-referenced capture and works for an orphan staged capture.\n- Also OK: test_retention_derivatives 7, test_evidence_inspection 7, test_storage_* 141, test_retention_holds 5, test_retention_reads 1, test_cli_input 15, test_bootstrap 13, test_cli_recording 6.\n- Architecture, bundle and diff checks pass.\n- Linux full suite pending.\n",
+      "digest": "1fe66cc6c23d18d6e4f8ca357b14475e6183ed800d356e037454a51c9b88588d",
+      "request_id": null,
+      "recorded_at": "2026-10-18T10:27:34+00:00",
+      "head": "6e22c15eb326a1d3b142335d41f4c1f90b8bba99",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "c6a877ce99f243ab9c8d450cc10b6d66",
+      "task": "16.05",
+      "message": "Linux full-suite verification for 16.05. Environment: linux-vm-a, Ubuntu aarch64, Python 3.12.3, git 2.43.0, working-tree copy including untracked files, via $TMPDIR/l2203-run.sh.\n\n`python3 -B -m unittest discover -s tests -t tests`: Ran 1876 tests, failures=7, errors=1, skipped=1.\n- All 8 are the known pristine-HEAD baseline: architecture doc-copy, bootstrap import probe, 2 foundations_integration, and 4 installed scripting tests.\n- No new failures. test_retention_deletion (6) passes on Linux, including the canary scan over every file and decompressed pack member, as do test_evidence_inspection (with tombstones now authoritative) and every storage module.\n",
+      "digest": "c3a66fe53b14c1946c2c07446919024de9a65fa815e769b8bc9d8b7f069b0bc8",
+      "request_id": null,
+      "recorded_at": "2026-10-18T10:37:44+00:00",
+      "head": "6e22c15eb326a1d3b142335d41f4c1f90b8bba99",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

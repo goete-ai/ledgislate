@@ -292,6 +292,16 @@ class FileLedger:
         return (book, generation, load_attachments(root), load_leases(root),
                 load_pins(root)[0])
 
+    def delete_payloads(self, root, captures, policy):
+        from ledgislate.storage.deletion import delete_payloads
+        return delete_payloads(root, captures, policy=policy)
+
+    def purge_metadata(self, root, capture):
+        from ledgislate.domain.holds import case_references
+        from ledgislate.storage.deletion import purge_metadata
+        referenced = set(case_references(self.load_cases(root)))
+        return purge_metadata(root, capture, referenced=referenced)
+
     def pack_objects(self, root, digests, pack):
         from ledgislate.storage.representations import pack_objects
         return pack_objects(root, digests, pack=pack)

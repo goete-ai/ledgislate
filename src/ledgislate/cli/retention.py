@@ -21,16 +21,20 @@ from ledgislate.domain.retention import parse_retention
 
 from .commands import _parser, state_root
 
-SUBCOMMANDS = ("holds", "pin", "unpin", "pack", "recover-packs", "derive")
+SUBCOMMANDS = ("holds", "pin", "unpin", "pack", "recover-packs", "derive", "delete",
+               "purge-metadata")
 
 
 def run_retention(argv: list[str], ledger) -> tuple[dict, int]:
     if not argv or argv[0] not in SUBCOMMANDS:
-        raise InvalidRequest("use 'retention holds|pin|unpin|pack|recover-packs|derive'")
+        raise InvalidRequest("use 'retention holds|pin|unpin|pack|recover-packs|derive|delete|"
+                             "purge-metadata'")
     sub, argv = argv[0], argv[1:]
     parser = _parser(f"retention {sub}")
     if sub == "derive":
         return _derive(parser, argv, ledger)
+    if sub in ("delete", "purge-metadata"):
+        return _delete(sub, parser, argv, ledger)
     if sub in ("pack", "recover-packs"):
         return _representations(sub, parser, argv, ledger)
     if sub == "holds":
@@ -110,6 +114,38 @@ def _derive(parser, argv, ledger) -> tuple[dict, int]:
     made = ledger.derive_evidence(root, args.capture, args.transformation, config, document)
     return _publish(ledger, root, body, "derive", lambda book: book,
                     lambda book: {"request_id": request, **made}), 0
+
+
+def _delete(sub, parser, argv, ledger) -> tuple[dict, int]:
+    """Explicit payload deletion (tombstones first) or an explicit metadata purge."""
+    from ledgislate.services.execution import _body, _found, _publish
+    from .commands import _request
+    if sub == "delete":
+        parser.add_argument("--capture", action="append", default=[], required=True)
+        parser.add_argument("--policy", required=True)
+        parser.add_argument("--request-id")
+    else:
+        parser.add_argument("--capture", required=True)
+        parser.add_argument("--confirm-history-loss", action="store_true")
+    args = parser.parse_args(argv)
+    root = ledger.admit_root(state_root(args.state_root))
+    if sub == "purge-metadata":
+        if not args.confirm_history_loss:
+            raise InvalidRequest("purging metadata loses history, idempotency and recovery for "
+                                 "that capture; pass --confirm-history-loss to proceed")
+        return ledger.purge_metadata(root, args.capture), 0
+    captures = sorted(dict.fromkeys(args.capture))
+    request = _request(args, ledger)
+    body = _body("retention.delete", request, captures=captures, policy=args.policy)
+    # Tombstones are durable before any byte is reclaimed; repeating the exact
+    # request finishes reclamation idempotently and replays the receipt.
+    result = ledger.delete_payloads(root, captures, args.policy)
+    prior = _found(ledger, root, body, "delete")
+    if prior is not None:
+        return prior, 0
+    return _publish(ledger, root, body, "delete", lambda book: book, lambda book: {
+        "request_id": request, "policy": args.policy, "captures": captures,
+        "reclaimed": result["reclaimed"], "kept_shared": result["kept_shared"]}), 0
 
 
 def _clock(text, ledger) -> int:

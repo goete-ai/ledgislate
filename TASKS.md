@@ -1359,7 +1359,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-16-05"></a>
 
-- [ ] **16.05 — Delete eligible payloads with tombstones and retained minimal receipts**
+- [x] **16.05 — Delete eligible payloads with tombstones and retained minimal receipts**
 
 <!-- task: {"requires": ["16.04"], "after": [], "priority": 170, "unit": null} -->
 
