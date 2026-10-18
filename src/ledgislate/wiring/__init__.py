@@ -225,6 +225,35 @@ class FileLedger:
         from ledgislate.domain.errors import UnsupportedCapability
         raise UnsupportedCapability(f"no action adapter for {kind!r}")
 
+    # 14.01: hook discovery, owned hook files and their ownership records.
+    def hook_context(self, path):
+        from ledgislate.adapters.git.hooks import hook_context
+        return hook_context(path)
+
+    def hook_script(self, name, state_root, python, runtime):
+        from ledgislate.adapters.git.hooks import script
+        return script(name, state_root, python, runtime)
+
+    def read_hook(self, path):
+        from ledgislate.adapters.git.hooks import read_hook
+        return read_hook(path)
+
+    def write_hook(self, path, data):
+        from ledgislate.adapters.git.hooks import write_hook
+        return write_hook(path, data)
+
+    def remove_hook(self, path, expected):
+        from ledgislate.adapters.git.hooks import remove_hook
+        return remove_hook(path, expected)
+
+    def hook_manifest(self, root):
+        from ledgislate.storage.hooks import load_hook_manifest
+        return load_hook_manifest(root)
+
+    def save_hook_manifest(self, root, value, expected):
+        from ledgislate.storage.hooks import save_hook_manifest
+        return save_hook_manifest(root, value, expected)
+
     def merge_state(self, path):
         from ledgislate.adapters.git.integration import merge_state
         return merge_state(path)

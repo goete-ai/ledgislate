@@ -61,6 +61,7 @@ ledger commands (state root: --state-root or LEDGISLATE_STATE_ROOT):
   policy refresh  preview (--dry-run) or apply a catalogue revision to an open case
   git commit    prepare, run 'git commit ARGS' once, then observe and finalize it
   link          explicitly link another case's current pass for one gate into a case
+  hooks         install, remove or inspect owned forwarding Git hooks (explicit --scope)
   git merge     merge a qualified integration; --no-commit/conflicts hand off to --continue
   completion    print a bash, zsh or fish completion script (reads no state)
 
@@ -126,6 +127,7 @@ _NEGATIVE = {"check": "not_ready", "rules.test": "mismatch",
              "git.merge": "not_finalized"}
 _SUBCOMMANDS = {"attempt": ("start", "finish", "show"), "result": ("evaluate", "select"), "rules": ("test",), "request": ("resolve",),
                 "policy": ("refresh",), "git": ("commit", "merge"),
+                "hooks": ("install", "uninstall", "status", "forward"),
                 "action": ("prepare", "verify", "cancel", "observe", "finalize",
                            "diagnose", "reconcile", "uses")}
 

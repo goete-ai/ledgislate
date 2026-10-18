@@ -222,6 +222,7 @@ class Completion(unittest.TestCase):
                          {"attempt": ("start", "finish", "show"), "result": ("evaluate", "select"),
                           "rules": ("test",),
                           "request": ("resolve",), "policy": ("refresh",), "git": ("commit", "merge"),
+                          "hooks": ("install", "uninstall", "status", "forward"),
                           "action": ("prepare", "verify", "cancel", "observe",
                                      "finalize", "diagnose", "reconcile", "uses")})
 

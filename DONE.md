@@ -6018,3 +6018,54 @@ G13.1 — Accept branch and merge qualification modes
 - Detail: Queuetie note 070c92dc….
 <!-- /task-completion: G13.1 cycle=0052d490e1fc410a8195196583ae2a36 a8275b8d9b86d707003552b05bae17b8af2783c8b6aced7e80da4249f5308fcf -->
 
+<a id="todo-14-01"></a>
+## 14.01 — Install and remove owned hook components without clobbering others
+
+### Completion recorded 2026-10-18T04:44:05+00:00
+
+Canonical task: [14.01](TASKS.md#todo-14-01). Recorded at HEAD `e70885affdf0274e366cced36a562fcf8341f915`.
+
+<!-- task-completion: 14.01 cycle=f9dd86195d274d58a871702078a46077 a869be96ab5f65a17f5f000674f556ba5710b46bebfa0a22a57707b2d7904a23 -->
+14.01 — Install and remove owned hook components without clobbering others
+
+## Implementation
+
+- **Discovery** (adapters/git/hooks.py, via wiring):
+  - the effective hooks directory from `git rev-parse --path-format=absolute --git-path hooks`, which honours core.hooksPath;
+  - the core.hooksPath configuration scope (`git config --show-scope`);
+  - the worktree and common directory;
+  - which forwarded hook names the actual Git runs (pre-merge-commit needs Git 2.24 and reference-transaction 2.28).
+  - `hooks status` reports all of this, plus per-hook owned/edited/foreign/absent states and the cooperative-coverage note.
+- **Explicit scope.** `hooks install --scope common|hooks-path` must match the discovered scope, so installing into the shared common directory or a global/system/worktree core.hooksPath is deliberate. Unknown names and hooks this Git cannot run are refused.
+- **Forwarding integration.** A POSIX sh forwarder runs `ledgislate hooks forward NAME --state-root … -- "$@"`. Every path and argument is shlex-quoted, and no repository text is interpolated. `forward` accounts for nothing yet and always succeeds; hook behaviours are 14.02–14.06.
+- **No clobbering and no ambiguous composition.** All targets are preflighted. Any existing non-Ledgislate hook, or an edited Ledgislate hook, refuses the whole request with exact composition instructions; nothing is overwritten, chained or reordered. Files are linked into place only while the name is still free.
+- **Ownership manifests.** storage/hooks.py keeps `hooks.json` in the state root, written under the writer lock with compare-and-swap durable writes. Each hook's path and SHA-256 are recorded `pending` before the write and `installed` after it, so an interrupted install is removable.
+- **Uninstall.**
+  - Removes only files whose bytes have the recorded digest. Edited files are kept, reported and released from ownership.
+  - Unrelated hooks are untouched, and a created hooks directory is removed only when empty.
+  - Git configuration is never written.
+- **Inventories and docs.** Command inventories updated (completion, help, bootstrap, envelope `hooks.status` row). Docs: hooks.md (14.01 section), cli, testing, README scope refresh; R24 crosswalk; MANIFEST.
+
+## Required verification
+
+tests/test_hooks_install.py has 7 tests using real Git, with spaces in the repository and state paths.
+- **Existing hooks and uninstall.** pre-commit and post-commit are installed (executable; the quoted command was checked with shlex). A real `git commit` succeeds through both forwarders. Uninstall removes only them, keeps an unrelated pre-push, and leaves the local Git config unchanged.
+- **Scope and names.** A scope mismatch and an unknown hook name are refused with nothing written.
+- **Existing user hook.** An existing user pre-commit refuses the whole request: instructions are given, the user file is intact, and no post-commit file or manifest is written.
+- **Edited owned hook.** Status shows edited, reinstall is refused, and uninstall leaves the edited file while removing the other.
+- **Partial installation.** A simulated failure on the second write leaves the manifest with installed + pending. Uninstall removes the first, reports the second missing, and empties the manifest.
+- **core.hooksPath with spaces** ("custom hooks dir"). Scope is hooks-path/local; a common install is refused; installing there and committing work; uninstall removes the created directory; the config is kept.
+- **Worktrees.** A linked worktree shares the common scope and hooks directory, and installing from it is visible from main; commits work. A worktree-specific core.hooksPath gives that worktree hooks-path/worktree while main stays common.
+
+## Checks actually run (inputs unchanged since)
+
+- **macos-host-a** (git 2.54.0, Python 3.14.5): test_hooks_install 7 OK; test_cli_input 15 OK; test_bootstrap OK; test_git_commit_wrapper and test_merge_wrapper OK. In test_cli_envelopes the new hooks.status row passed and only the known macOS-only run/result rows failed (Linux execution capture). check_architecture ok; git diff --check clean.
+- **Linux**, linux-vm-a (Ubuntu aarch64, Python 3.12.3, git 2.43.0), full discover of the final tree: exactly the 8 known pre-existing baseline failures; nothing new. The envelope test including hooks.status passed.
+
+## Limitations
+
+- Coverage is cooperative: --no-verify and other tools bypass hooks.
+- Hook behaviours (14.02–14.06) and G14.1 remain.
+- No evidence-store record; Queuetie note 47de4b6d… holds the detail.
+<!-- /task-completion: 14.01 cycle=f9dd86195d274d58a871702078a46077 a869be96ab5f65a17f5f000674f556ba5710b46bebfa0a22a57707b2d7904a23 -->
+

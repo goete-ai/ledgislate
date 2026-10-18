@@ -9,26 +9,26 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 40.
+**Remaining required tasks:** 39.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 137 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 40.
+**Planned pending tasks:** 39.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [14.01](TASKS.md#todo-14-01) — Install and remove owned hook components without clobbering others (ready now).
-2. [14.02](TASKS.md#todo-14-02) — Check effective commit candidates in pre-commit integration (after earlier forecast work).
-3. [14.03](TASKS.md#todo-14-03) — Observe post-commit outcomes and persist recovery spools (after earlier forecast work).
-4. [14.04](TASKS.md#todo-14-04) — Integrate pre-merge-commit and post-merge with mode-specific semantics (after earlier forecast work).
-5. [14.05](TASKS.md#todo-14-05) — Add narrowly scoped reference-transaction verification (after earlier forecast work).
-6. [15.01](TASKS.md#todo-15-01) — Define validated rewrite mapping and event schemas (ready now).
-7. [15.02](TASKS.md#todo-15-02) — Import explicit mappings and native post-rewrite input (after earlier forecast work).
-8. [14.06](TASKS.md#todo-14-06) — Capture checkout and rewrite observations without unsafe inference (after earlier forecast work).
-9. [G14.1](TASKS.md#todo-g14-1) — Accept optional hooks and honest enforcement coverage (after earlier forecast work).
-10. [15.03](TASKS.md#todo-15-03) — Reevaluate result applicability across related objects (after earlier forecast work).
+1. [14.02](TASKS.md#todo-14-02) — Check effective commit candidates in pre-commit integration (ready now).
+2. [14.03](TASKS.md#todo-14-03) — Observe post-commit outcomes and persist recovery spools (after earlier forecast work).
+3. [14.04](TASKS.md#todo-14-04) — Integrate pre-merge-commit and post-merge with mode-specific semantics (after earlier forecast work).
+4. [14.05](TASKS.md#todo-14-05) — Add narrowly scoped reference-transaction verification (after earlier forecast work).
+5. [15.01](TASKS.md#todo-15-01) — Define validated rewrite mapping and event schemas (ready now).
+6. [15.02](TASKS.md#todo-15-02) — Import explicit mappings and native post-rewrite input (after earlier forecast work).
+7. [14.06](TASKS.md#todo-14-06) — Capture checkout and rewrite observations without unsafe inference (after earlier forecast work).
+8. [G14.1](TASKS.md#todo-g14-1) — Accept optional hooks and honest enforcement coverage (after earlier forecast work).
+9. [15.03](TASKS.md#todo-15-03) — Reevaluate result applicability across related objects (after earlier forecast work).
+10. [15.04](TASKS.md#todo-15-04) — Reconcile missing observations and maintain inspectable lineage (after earlier forecast work).
 
 ## Deferrals
 
@@ -124,9 +124,8 @@ No remaining items.
 
 ### hooks — Optional cooperative Git hook integration
 
-0/7 complete.
+1/7 complete.
 
-- [14.01](TASKS.md#todo-14-01) — Install and remove owned hook components without clobbering others
 - [14.02](TASKS.md#todo-14-02) — Check effective commit candidates in pre-commit integration
 - [14.03](TASKS.md#todo-14-03) — Observe post-commit outcomes and persist recovery spools
 - [14.04](TASKS.md#todo-14-04) — Integrate pre-merge-commit and post-merge with mode-specific semantics

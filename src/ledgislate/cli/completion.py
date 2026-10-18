@@ -45,6 +45,10 @@ OPTIONS: dict[str, tuple[str, ...]] = {
                       "--expect-policy", "--request-id"),
     "impact": _CASE + ("--path", "--include"),
     "link": _CASE + ("--from", "--gate", "--request-id"),
+    "hooks.install": ("--repository", "--hook", "--scope", "--request-id"),
+    "hooks.uninstall": ("--repository", "--hook"),
+    "hooks.status": ("--repository", "--hook"),
+    "hooks.forward": (),
     "rules.test": ("--cases",),
     "status": _CASE + ("--gate", "--not-ready", "--weight-environment"),
     "history": _CASE + ("--gate",) + _PAGE + ("--kind",),
@@ -71,6 +75,7 @@ OPTIONS: dict[str, tuple[str, ...]] = {
 }
 SUBCOMMANDS = {"attempt": ("start", "finish", "show"), "result": ("evaluate", "select"), "rules": ("test",), "request": ("resolve",),
                "policy": ("refresh",), "git": ("commit", "merge"),
+               "hooks": ("install", "uninstall", "status", "forward"),
                "action": ("prepare", "verify", "cancel", "observe", "finalize",
                           "diagnose", "reconcile", "uses")}
 FLAGS = frozenset({"--json", "--allow-inside-source", "--no-select", "--archived", "--edit",
@@ -80,6 +85,7 @@ PATHS = frozenset({"--state-root", "--source-root", "--repository", "--index", "
                    "--request", "--workspace", "--report-plan", "--environment-file"})
 CHOICES = {"--outcome": ("passed", "failed", "interrupted", "not_run"),
            "--mode": ("merge", "squash", "fast-forward"),
+           "--scope": ("common", "hooks-path"),
            "--select": ("all", "not-ready", "failed", "missing", "stale")}
 SHELLS = ("bash", "zsh", "fish")
 

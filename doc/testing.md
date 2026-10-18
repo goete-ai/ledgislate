@@ -814,6 +814,20 @@ advisory comes from recorded facts only. Execution capture requires Linux, so a
 macOS run of these modules is not a pass. Record the Linux environment used.
 See [maximum-weight policies](weight-limits.md#overruns-in-command-responses-task-2203).
 
+## Hook installation checks (14.01)
+
+Run `test_hooks_install.py` with real Git. Repository and state paths contain
+spaces. It covers:
+
+- common-scope install, real commits through the quoted forwarders, status and
+  uninstall, with an unrelated hook and Git config preserved;
+- scope mismatch and unknown names refused;
+- existing hooks refusing the whole request with instructions;
+- edited owned hooks left in place;
+- an interrupted (partial) installation recorded and removed;
+- `core.hooksPath` with spaces, including the created directory being removed;
+- linked worktrees sharing the common scope unless one configures its own.
+
 ## Branch and merge sequence gate checks (G13.1)
 
 Run `python3 -B tools/run_merge_gate_checks.py --output-dir /absolute/new/output`.

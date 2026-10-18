@@ -1785,7 +1785,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-14-01"></a>
 
-- [ ] **14.01 — Install and remove owned hook components without clobbering others**
+- [x] **14.01 — Install and remove owned hook components without clobbering others**
 
 <!-- task: {"requires": ["12.05", "13.05"], "after": [], "priority": 150, "unit": null} -->
 

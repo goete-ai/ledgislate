@@ -39,9 +39,12 @@ already support local qualification workflows:
   The produced tree, parents and, where a gate binds it, the final message are
   verified after the commit exists.
 
-First, detached and amended commits are supported. Author/signature
-qualification, cross-commit result reuse, merge wrappers, optional hook
-installation, rewrite lineage, retention and broader maintenance remain planned
+First, detached and amended commits are supported, as are branch and
+destination-bound integration cases, wrapped merges with conflict resume,
+fast-forward and squash outcomes (`ledgislate git merge`). Owned Git hook
+components can be installed and removed (`ledgislate hooks`). The accounting
+those hooks perform, author/signature qualification, cross-commit result
+reuse, rewrite lineage, retention and broader maintenance remain planned
 work. Full product and release-platform qualification
 are also pending. Platform icon files do not imply runtime support on that platform.
 Use `ledgislate capabilities --json` for the installed command surface and

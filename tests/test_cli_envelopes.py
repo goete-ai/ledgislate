@@ -30,7 +30,8 @@ COMMAND_IDS = ("init", "begin", "select", "cases", "attempt.start", "attempt.fin
                "run", "attempt.show", "result.evaluate", "result.select", "import-report", "record",
                "done", "check", "refresh", "reset", "impact", "rules.test", "status", "commit-modes",
                "history", "evidence", "action.uses", "completion",
-               "request.resolve", "apply", "stage", "policy.refresh", "link", "git.commit")
+               "request.resolve", "apply", "stage", "policy.refresh", "link", "hooks.status",
+               "git.commit")
 MUTATIONS = {"begin", "select", "attempt.start", "attempt.finish", "record", "done",
              "refresh", "reset", "apply", "run", "import-report", "result.evaluate", "result.select",
              "link", "git.commit"}
@@ -119,6 +120,7 @@ class Envelopes(RecordingFixture):
             "policy.refresh": ("policy", "refresh", *here, "--reason", "same", "--dry-run"),
             "begin": ("begin", *here, "--profile", "commit", "--no-select", "--request-id", "b2"),
             "link": None,
+            "hooks.status": ("hooks", "status", *here),
             "git.commit": ("git", "commit", *here, "--request-id", "wrapped", "--",
                            "--quiet", "-m", "enveloped"),
         }

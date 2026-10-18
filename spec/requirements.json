@@ -679,7 +679,12 @@
         "G14.1",
         "19.03"
       ],
-      "test_references": []
+      "test_references": [
+        {
+          "id": "tests/test_hooks_install.py::CommonScope.test_install_runs_quoted_forwarders_and_uninstall_removes_only_them",
+          "scope": "Owned forwarding hooks installed and removed without touching other hooks or Git configuration; hook accounting remains 14.02-14.05"
+        }
+      ]
     },
     {
       "id": "R25",

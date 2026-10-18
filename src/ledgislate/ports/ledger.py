@@ -71,6 +71,27 @@ class Ledger(Protocol):
         staged resolution instead (13.03).
         """
 
+    def hook_context(self, path: str) -> dict:
+        """Effective hooks directory, its scope, the Git version and supported hooks (14.01)."""
+
+    def hook_script(self, name: str, state_root: str, python: str, runtime: str) -> bytes:
+        """The exact bytes of an owned, fully quoted forwarding hook script."""
+
+    def read_hook(self, path: str) -> bytes | None:
+        """A hook file's bytes, or None when absent; non-regular files are refused."""
+
+    def write_hook(self, path: str, data: bytes) -> bool:
+        """Create a hook file only if its name is free; True if a directory was created."""
+
+    def remove_hook(self, path: str, expected: str) -> str:
+        """Remove a hook only if its digest is `expected`: removed, edited or missing."""
+
+    def hook_manifest(self, root: object) -> tuple[dict, object]:
+        """Hook ownership records and the digest to present when saving them."""
+
+    def save_hook_manifest(self, root: object, value: dict, expected: object) -> object:
+        """Replace hook ownership records if unchanged since they were read."""
+
     def merge_state(self, path: str) -> dict:
         """HEAD, its ref, MERGE_HEAD and unmerged paths of a worktree, read-only (13.03)."""
 

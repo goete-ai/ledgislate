@@ -452,6 +452,11 @@
       "task": "G13.1",
       "reason": "Begin implementation",
       "at_commit": "cd4dd84056b7fda9026714d579d2a0a5c209a0ee"
+    },
+    {
+      "task": "14.01",
+      "reason": "Begin implementation",
+      "at_commit": "e70885affdf0274e366cced36a562fcf8341f915"
     }
   ],
   "removed": {},
@@ -1250,6 +1255,14 @@
         "recorded_at": "2026-10-18T04:31:50+00:00",
         "head": "cd4dd84056b7fda9026714d579d2a0a5c209a0ee"
       }
+    ],
+    "14.01": [
+      {
+        "cycle": "f9dd86195d274d58a871702078a46077",
+        "digest": "a869be96ab5f65a17f5f000674f556ba5710b46bebfa0a22a57707b2d7904a23",
+        "recorded_at": "2026-10-18T04:44:05+00:00",
+        "head": "e70885affdf0274e366cced36a562fcf8341f915"
+      }
     ]
   },
   "pending_completion": null,
@@ -1768,6 +1781,18 @@
       "request_id": null,
       "recorded_at": "2026-10-18T04:30:47+00:00",
       "head": "cd4dd84056b7fda9026714d579d2a0a5c209a0ee",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "47de4b6d70934145a906d96944c304b7",
+      "task": "14.01",
+      "message": "14.01 implementation and verification (working tree on HEAD e70885a).\n\nImplementation:\n- adapters/git/hooks.py:\n  - hook_context: effective hooks dir via `rev-parse --path-format=absolute --git-path hooks` (honours core.hooksPath), core.hooksPath configuration scope (`config --show-scope`), worktree, common dir, and which forwarded hook names this Git runs (pre-merge-commit >= 2.24, reference-transaction >= 2.28);\n  - script: POSIX sh forwarder, every path shlex-quoted, `hooks forward NAME --state-root … -- \"$@\"`;\n  - read_hook refuses non-regular files;\n  - write_hook links a temp file into place only if the name is free (no clobber, races refused) and creates a missing hooks dir;\n  - remove_hook deletes only bytes with the recorded digest.\n- storage/hooks.py: `hooks.json` ownership records in the state root (per hooks dir: scope, created_directory, hooks {sha256, state pending/installed, request}); writer-lock + compare-and-swap durable writes like registrations.\n- wiring/port methods; cli/hooks.py `hooks install|uninstall|status|forward`:\n  - install requires --scope matching the discovered scope; refuses unknown names and version-unsupported hooks;\n  - install preflights all targets and refuses the whole request (exact composition line given) on any foreign or edited hook;\n  - ownership is recorded `pending` before each write, then `installed`;\n  - uninstall removes only unchanged owned files, leaves edited ones (reported, released), removes an empty created directory, and never touches Git config;\n  - forward accounts for nothing yet and always succeeds (behaviours are 14.02+).\n- Command inventories (completion, help, bootstrap, envelopes with a hooks.status row).\n- Docs: hooks.md (14.01 section), cli, testing; README scope refreshed (it still listed merge wrappers as planned); R24 crosswalk; MANIFEST.\n\nNew tests/test_hooks_install.py (7 tests, real Git, paths with spaces):\n- common scope: installs pre-commit and post-commit (executable, quoted command verified with shlex); a real `git commit` succeeds through both forwarders; status shows owned with the coverage note; uninstall removes both, keeps an unrelated pre-push, empties the manifest, and the local Git config is unchanged;\n- scope mismatch refused with nothing written; unknown hook name refused;\n- an existing user pre-commit refuses pre-commit plus post-commit as a whole: instructions given, user file intact, post-commit not written, no manifest;\n- edited owned hook: status edited, reinstall refused, uninstall leaves it (with the addition) and removes the other;\n- interrupted install (second write fails): manifest shows installed + pending; uninstall removes the first, reports the second missing, and empties the manifest;\n- core.hooksPath \"custom hooks dir\": scope hooks-path/local; common install refused; installed there; commit works; uninstall removes the created directory; config kept;\n- linked worktree shares the common hooks dir and scope; installing from it shows owned in main; commit from the worktree works; a worktree-specific core.hooksPath (extensions.worktreeConfig) gives scope hooks-path/worktree while main stays common.\n\nResults:\n- macOS (git 2.54.0, Python 3.14.5): test_hooks_install 7 OK; test_cli_input 15 OK; test_bootstrap OK. test_cli_envelopes: the new hooks.status row passed; only the known macOS-only run/result rows failed (Linux-only execution). test_git_commit_wrapper and test_merge_wrapper OK. One loader error came from a nonexistent module name I passed. check_architecture ok; git diff --check clean.\n- Linux, linux-vm-a (Ubuntu aarch64, Python 3.12.3, git 2.43.0), full discover: exactly the 8 known baseline failures; nothing new (the envelope test incl. hooks.status passed).\n\nLimits: hook behaviours (pre-commit checks 14.02, post-commit spools 14.03, merge hooks 14.04, reference-transaction 14.05, checkout/rewrite 14.06) and G14.1 remain.\n",
+      "digest": "21e6e2d7b4edf5c35a82b7ae9f710d93c1576b14ee0c236df5ca980011d0b5be",
+      "request_id": null,
+      "recorded_at": "2026-10-18T04:42:55+00:00",
+      "head": "e70885affdf0274e366cced36a562fcf8341f915",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

@@ -172,6 +172,10 @@ actions and records up-to-date merges as `no_action`. Task 13.05 adds
 elsewhere and makes `impact` compare context values. See the
 [wrapped merge](merge-wrapper.md).
 
+Task 14.01 adds `hooks install|uninstall|status` with an explicit `--scope` and
+ownership records in the state root; see
+[installing and removing owned hooks](hooks.md#installing-and-removing-owned-hooks-1401).
+
 Task 08.06 adds input conveniences that never prompt:
 
 - `--message -` (on `record`, `done` and `attempt finish`) and
