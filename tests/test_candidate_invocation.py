@@ -147,7 +147,7 @@ class InvocationCapture(GitFixture):
         path = self.populated()
         for argv in (("-a", "a.txt"), ("-ai", "a.txt"), ("-o",), ("--include",),
                      ("--only", "no-such-file"), ("--only", "new.txt"), ("--include", "new.txt"),
-                     ("--amend",), ("-p",), ("--interactive",), ("--future-mode",),
+                     ("--no-edit",), ("--signoff",), ("-p",), ("--interactive",), ("--future-mode",),
                      ("--pathspec-from-file=-",), ("-F", "message.txt"), ("--al",)):
             with self.subTest(argv=argv):
                 before = listing(path)

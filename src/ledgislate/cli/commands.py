@@ -1055,11 +1055,25 @@ def _with_case(book, case):
     return CaseBook(tuple(case if c.id == case.id else c for c in book.cases), book.selected)
 
 
+def rewrite_of(record) -> dict | None:
+    """The amend relation an action produced, for the later rewrite subsystem.
+
+    The replaced commit is frozen in the prepared intent; the replacement is
+    the verified result. Neither case's original receipt is changed by it.
+    """
+    amends = dict(record.intent.expected_external_state).get("amends")
+    if not amends or record.result is None:
+        return None
+    return {"operation": "amend", "old": amends, "new": dict(record.result.facts)["commit"],
+            "source": "verified_action", "action": record.intent.action_id,
+            "qualified": record.state in ("observed", "finalized")}
+
+
 def _action_result(case_id, record, **extra) -> dict:
     return {"qualification": str(case_id), "action": record.intent.action_id,
             "state": record.state, "observations": [list(o) for o in record.observations],
             "result": None if record.result is None else dict(record.result.facts),
-            "receipt": dict(record.receipt), **extra}
+            "receipt": dict(record.receipt), "rewrite": rewrite_of(record), **extra}
 
 
 def _verification_data(verification) -> dict:

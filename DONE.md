@@ -5502,3 +5502,49 @@ tests/test_git_commit_metadata.py has 11 tests using real Git, real hooks, the p
 - No evidence-store record was made; Queuetie note 3b60c5c1… holds the command and outcome detail.
 <!-- /task-completion: 12.03 cycle=b23d779747ba4ec5a882a30778e03261 82a55d8fc745c1e5eab806ae3ef47eae6870b898a123c39ec4b270cd5e081e9b -->
 
+<a id="todo-12-04"></a>
+## 12.04 — Handle amend, detached and unborn commits without losing lineage
+
+### Completion recorded 2026-10-18T01:18:55+00:00
+
+Canonical task: [12.04](TASKS.md#todo-12-04). Recorded at HEAD `3467e55f89a92c48ec508b3825dd3c938040ba3c`.
+
+<!-- task-completion: 12.04 cycle=3b7b55f41a224ac1b395ce161db9838c aad1991578c69766d955ed2a31ca0f888efe4531c4830529d9183226c64a8fa9 -->
+12.04 — Handle amend, detached and unborn commits without losing lineage
+
+## Implementation
+
+- **Amend as a rewrite-related action.**
+  - The invocation grammar accepts `--amend` (with `-m`, `--no-edit`, or an editor) and `--no-edit` (only with `--amend`). `--amend --only` without paths is the native message-only form.
+  - Capture copies the replaced commit's parents and their root trees into the private repository and runs the private native `git commit --amend`. That gives the new tree and the parent vector (HEAD's own parents).
+  - The candidate context binds the new tree, parents and message identity (from -m, from the replaced commit with --no-edit, absent for an editor) plus `amends=<replaced commit>`.
+- **Initial commits.** `parents` is the explicit empty vector "" and the expected external state is head=none. The produced root commit must have no parents; no HEAD is fabricated. `--amend` on an unborn branch is refused at capture.
+- **Detached commits.** The verifier inspects `HEAD` (before this the wrapper could not settle a detached commit). Result fact ref=`HEAD`; branches are untouched.
+- **Mapping for the later rewrite subsystem.** `rewrite_of(record)` derives {operation: amend, old (frozen intent), new (verified result), source: verified_action, action, qualified}. It is exposed in action results and wrapper receipts. The action that produced the replaced commit keeps its case, records, action uses and exactly replayable receipt; the replaced object is not deleted.
+- **Message-only amend reuse.** A refresh from `--amend -m A` to `--amend -m B` changes only the `message` context: content-scoped results remain current with the same selected result IDs, and a message-bound gate becomes stale. Cross-case or related-object reuse is explicitly left to 15.03.
+- **Docs and tests.** Docs: actions (new 12.04 section), commit-invocations, git-integration, commit-wrapper, testing, README. Tests that used `--amend` as the unsupported example now use `--signoff`/`--no-edit`.
+
+## Required verification
+
+tests/test_git_commit_amend.py has 7 tests using real Git through the public wrapper:
+- **first commit:** unborn repository; amend refused; finalized root commit with parents "" in context and result; head=none;
+- **detached commit:** finalized; ref fact HEAD; main unchanged;
+- **message-only amend:** content gates current and reused, review/diff stale, re-reviewed; finalized; rewrite old=WIP, new=HEAD; parents and tree preserved; commit count unchanged;
+- **content-changing amend:** all gates stale, wrapper not_ready, requalified, finalized with new content;
+- **--no-edit amend** binds the existing message; an **editor amend** has no message context, so the message gate is not ready;
+- **identical-object amend:** pending, no rewrite claimed;
+- **original/current receipt distinctions:** after amending a commit finalized by an earlier action, the earlier case and records are unchanged; its wrapper request replays the original receipt (commit X, rewrite null); diagnose says finalized with X; the new receipt maps X to X'; X still exists.
+
+## Checks actually run (inputs unchanged since)
+
+- **macos-host-a** (git 2.54.0, Python 3.14.5): test_git_commit_amend, test_git_commit_metadata, test_git_commit_wrapper, test_action_invocation/observation/preparation/reconcile/conformance/states, test_actions_gate, test_reset_actions, test_domain_actions, test_candidate_invocation, test_cli_input and test_cli_recording ran 156 tests, OK. The run also showed one loader error for a nonexistent module name passed on the command line; it is not a test. tools/check_architecture.py ok; git diff --check clean.
+- **Linux**, linux-vm-a (Ubuntu aarch64, Python 3.12.3, git 2.43.0), scratch copy: full discover failures equal exactly the 10 known baseline failures (also failing on pristine HEAD); nothing new.
+
+## Limitations
+
+- Cross-case and related-object result reuse (15.03) is not done here.
+- Rewrite mapping schemas and imports (15.01/15.02) are not done here.
+- Author/signature metadata qualification, the reset-race audit (12.05) and G12.1 remain open.
+- No evidence-store record was made; Queuetie note 92477d5f… holds the command and outcome detail.
+<!-- /task-completion: 12.04 cycle=3b7b55f41a224ac1b395ce161db9838c aad1991578c69766d955ed2a31ca0f888efe4531c4830529d9183226c64a8fa9 -->
+

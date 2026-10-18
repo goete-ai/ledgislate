@@ -8,7 +8,10 @@ prepared, observed and finalized through the action operations with no lock held
 around Git. Task 12.03 verifies produced trees, parents and, where a gate binds
 `message`, the final message after the commit exists
 ([actions](actions.md#produced-trees-parents-and-final-metadata-1203)).
-Amendment and author/signature qualification are not implied. Git behavior summaries are grounded
+Task 12.04 adds first (empty parent vector), detached and amended commits.
+An amend binds HEAD's parents and the replaced commit, and exposes a verified
+old/new mapping for the later rewrite subsystem. Author/signature
+qualification and cross-object reuse (15.03) are not implied. Git behavior summaries are grounded
 in the official references listed in [sources](sources.md); capability support must
 still be tested against the actual executable used by each release.
 

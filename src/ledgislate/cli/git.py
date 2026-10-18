@@ -301,16 +301,18 @@ class _Wrapper:
         receipt = self._complete(
             external=external, ledger_outcome=state, exit_facts=exit_facts,
             commit=result.get("commit") if result else None,
+            rewrite=commands.rewrite_of(record) if record is not None else None,
             reasons=list((observed or {}).get("reasons", ())),
             already_finalized=bool((final or {}).get("already_finalized")),
             case_state=case.state)
         return receipt, 0 if state == "finalized" else 1
 
     def _complete(self, *, external, ledger_outcome, exit_facts, problems=(), commit=None,
-                  reasons=(), already_finalized=False, case_state=None):
+                  reasons=(), already_finalized=False, case_state=None, rewrite=None):
         facts = self._facts(external, ledger_outcome, exit_facts, commit=commit,
                             problems=problems, reasons=reasons,
                             already_finalized=already_finalized, case_state=case_state)
+        facts["rewrite"] = rewrite
         return _publish(self.ledger, self.root, self.body, "complete", lambda b: b,
                         lambda b: facts)
 
@@ -347,6 +349,7 @@ class _Wrapper:
                 "state": state or ledger_outcome, "commit": commit,
                 "problems": list(problems), "reasons": list(reasons),
                 "already_finalized": already_finalized, "case_state": case_state,
+                "rewrite": None,
                 "advice": ADVICE[ledger_outcome]}
 
 

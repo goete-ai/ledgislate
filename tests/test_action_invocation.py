@@ -192,7 +192,7 @@ class InvocationActions(RecordingFixture):
         with mock.patch.object(FileLedger, "admit_root", side_effect=AssertionError("no discovery")):
             modes = self.cli("commit-modes")["result"]
         self.assertEqual(modes["modes"], ["staged", "all", "paths", "only", "include"])
-        for document in ('"-a"', '{"all":true}', '[null]', '["--amend"]', '["-a","--only","src/app.py"]'):
+        for document in ('"-a"', '{"all":true}', '[null]', '["--signoff"]', '["-a","--only","src/app.py"]'):
             self.cli("refresh", *self.here(), "--commit-args", document,
                      "--request-id", "refusal", expect=2)
         self.assertEqual(listing(self.state), before)

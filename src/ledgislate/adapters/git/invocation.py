@@ -43,6 +43,23 @@ class Invocation:
     mode: str
     selection: tuple[str, ...]
     messages: tuple[str, ...] = ()  # Each -m/--message value, in order.
+    amend: bool = False     # Replace HEAD: its parents, not HEAD, become the parents.
+    no_edit: bool = False   # With --amend and no -m: reuse HEAD's message unedited.
+
+
+def cleanup(text: bytes) -> bytes:
+    """Git's `whitespace` cleanup (`git stripspace` without comment removal)."""
+    lines, blank = [], False
+    for line in text.split(b"\n"):
+        line = line.rstrip(b" \t\n\v\f\r")
+        if not line:
+            blank = bool(lines)
+            continue
+        if blank:
+            lines.append(b"")
+        blank = False
+        lines.append(line)
+    return b"".join(line + b"\n" for line in lines)
 
 
 def final_message(messages: tuple[str, ...]) -> bytes:
@@ -61,17 +78,7 @@ def final_message(messages: tuple[str, ...]) -> bytes:
         text += os.fsencode(value)
         if text and not text.endswith(b"\n"):
             text += b"\n"
-    lines, blank = [], False
-    for line in text.split(b"\n"):
-        line = line.rstrip(b" \t\n\v\f\r")
-        if not line:
-            blank = bool(lines)
-            continue
-        if blank:
-            lines.append(b"")
-        blank = False
-        lines.append(line)
-    return b"".join(line + b"\n" for line in lines)
+    return cleanup(text)
 
 
 def message_identity(message: bytes) -> str:
@@ -83,8 +90,9 @@ def parse_invocation(argv: object) -> Invocation:
     """A deliberately closed grammar; unknown options never become staged mode.
 
     Message strings and presentation flags are retained as invocation facts, not
-    certified final metadata. Amend, interactive selection, external message
-    files, signing and pathspec files belong to separate capabilities.
+    certified final metadata. `--amend` (12.04) replaces HEAD; interactive
+    selection, external message files, signing and pathspec files belong to
+    separate capabilities.
     """
     if (not isinstance(argv, tuple) or any(not isinstance(a, str) or "\0" in a for a in argv)):
         raise InvalidRequest("commit argv must be an immutable tuple of NUL-free strings")
@@ -93,6 +101,8 @@ def parse_invocation(argv: object) -> Invocation:
     long_modes = {"--all": "all", "--only": "only", "--include": "include"}
     flags = {"--quiet", "--verbose", "--allow-empty", "--allow-empty-message",
              "--no-verify", "--no-gpg-sign"}
+    amend = "--amend" in argv[:argv.index("--")] if "--" in argv else "--amend" in argv
+    no_edit = "--no-edit" in argv[:argv.index("--")] if "--" in argv else "--no-edit" in argv
     while at < len(argv):
         arg = argv[at]
         at += 1
@@ -102,7 +112,7 @@ def parse_invocation(argv: object) -> Invocation:
             terminated = True
         elif arg in long_modes:
             modes.add(long_modes[arg])
-        elif arg in flags:
+        elif arg in flags or arg in ("--amend", "--no-edit"):
             continue
         elif arg.startswith("--message="):
             messages.append(arg.split("=", 1)[1])
@@ -141,12 +151,17 @@ def parse_invocation(argv: object) -> Invocation:
     mode = next(iter(modes), "paths" if paths else "staged")
     if mode == "all" and paths:
         raise InvalidRequest("--all cannot be combined with commit pathspecs")
-    if mode in ("only", "include") and not paths:
-        raise InvalidRequest(f"--{mode} requires pathspecs; amend is not supported here")
+    # Git permits --amend --only without paths: rewrite HEAD from its own tree.
+    if mode == "include" and not paths or mode == "only" and not paths and not amend:
+        raise InvalidRequest(f"--{mode} requires pathspecs")
+    if no_edit and not amend:
+        raise UnsupportedCapability("--no-edit is supported only with --amend")
     selection = (() if mode in ("staged", "paths") else ("--" + mode,))
+    if amend:
+        selection = ("--amend",) + selection
     if paths:
         selection += ("--", *paths)
-    return Invocation(argv, mode, selection, tuple(messages))
+    return Invocation(argv, mode, selection, tuple(messages), amend, no_edit)
 
 
 def capabilities() -> dict:
@@ -155,7 +170,8 @@ def capabilities() -> dict:
             "alternate_index": "explicit absolute path", "pathspecs": "native argv grammar (except attribute magic)",
             "metadata": "final -m message identity bound as context 'message'; "
                         "author/committer/signature not qualified",
-            "unsupported": ["amend", "interactive/patch", "pathspec files", "message files",
+            "amend": "--amend with -m or --no-edit; parents are HEAD's parents",
+            "unsupported": ["interactive/patch", "pathspec files", "message files",
                             "signing/author options", "sparse/split indexes",
                             "active merge/rebase/cherry-pick/revert",
                             "worktree conversion attributes or autocrlf",
@@ -388,6 +404,8 @@ def capture_invocation(candidate_id: TypedID, path: object, argv: tuple[str, ...
         raise UnsupportedCapability("commit invocation capture does not support skip-worktree entries")
     if invocation.mode != "staged" and any(mode == "160000" for _, mode, _, _, _ in entries):
         raise UnsupportedCapability("worktree commit selection with submodules is unsupported")
+    if invocation.amend and not context.head.commit:
+        raise InvalidRequest("--amend needs an existing HEAD commit; an initial commit has none")
     oids = {oid for _, mode, oid, _, _ in entries if mode != "160000"}
     if context.head.commit:
         head = context.head.commit.split(":", 1)[1]
@@ -401,6 +419,15 @@ def capture_invocation(candidate_id: TypedID, path: object, argv: tuple[str, ...
             mode, _, oid = meta.split()
             if mode != b"160000":
                 oids.add(oid.decode())
+        if invocation.amend:
+            # Git reads the replaced commit's parents (and their root trees)
+            # to reuse them as the new commit's parents.
+            body = _objects(worktree, git, {head})[head][1].split(b"\n\n", 1)[0]
+            parents = {line[7:].decode() for line in body.split(b"\n")
+                       if line.startswith(b"parent ")}
+            for parent, (_, data) in _objects(worktree, git, parents).items():
+                oids.add(parent)
+                oids.add(data.split(b"\n", 1)[0][5:].decode())  # Its first line: "tree <oid>".
     objects = _objects(worktree, git, oids)
     executable = shutil.which(git)
     if executable is None:
@@ -450,6 +477,11 @@ def capture_invocation(candidate_id: TypedID, path: object, argv: tuple[str, ...
         native("commit", "--quiet", "--allow-empty", "--no-gpg-sign", "-m",
                "ledgislate private content capture", *invocation.selection)
         tree = native("rev-parse", "HEAD^{tree}").strip().decode()
+        # The native private commit is the parent oracle too: HEAD for an
+        # ordinary commit, HEAD's own parents for --amend, none for a first one.
+        produced = native("cat-file", "commit", "HEAD").split(b"\n\n", 1)[0]
+        parents = " ".join(f"{algorithm}:{line[7:].decode()}" for line in produced.split(b"\n")
+                           if line.startswith(b"parent "))
         listed = native("ls-tree", "-r", "-z", "--full-tree", "HEAD")
         inventory_entries = []
         for row in filter(None, listed.split(b"\0")):
@@ -491,14 +523,22 @@ def capture_invocation(candidate_id: TypedID, path: object, argv: tuple[str, ...
                 raise UnsupportedCapability("effective commit includes local ledger state; nothing was published")
         retained = {identity: str(stage_object(store, body, token="commitcapture")) for identity, body in sorted(blobs.items())}
         facts.append(("owned_git_blobs", json.dumps(retained, sort_keys=True, separators=(",", ":"))))
-    parents = context.head.commit or ""
+    if not invocation.amend and parents != (context.head.commit or ""):
+        raise Conflict("native commit parents differ from the observed HEAD; capture again")
+    message = None
+    if invocation.messages:
+        message = final_message(invocation.messages)
+    elif invocation.amend and invocation.no_edit:
+        message = cleanup(objects[head][1].split(b"\n\n", 1)[1]
+                          if b"\n\n" in objects[head][1] else b"")
     return CapturedCandidate(candidate_id, "git.commit", inventory,
                              Provenance(ADAPTER, VERSION, "immutable", tuple(facts)),
                              (("tree", algorithm + ":" + tree), ("parents", parents),
                               ("invocation", json.dumps(argv, ensure_ascii=True, separators=(",", ":"))),
                               ("invocation_cwd", str(cwd)), ("invocation_index", context.index))
-                             + ((("message", message_identity(final_message(invocation.messages))),)
-                                if invocation.messages else ()),
+                             + ((("message", message_identity(message)),)
+                                if message is not None else ())
+                             + ((("amends", context.head.commit),) if invocation.amend else ()),
                              "git.invocation")
 
 

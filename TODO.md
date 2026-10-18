@@ -9,26 +9,26 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 49.
+**Remaining required tasks:** 48.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 137 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 49.
+**Planned pending tasks:** 48.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [12.04](TASKS.md#todo-12-04) — Handle amend, detached and unborn commits without losing lineage (ready now).
-2. [12.05](TASKS.md#todo-12-05) — Qualify reset races and unsupported commit invocation paths (after earlier forecast work).
-3. [G12.1](TASKS.md#todo-g12-1) — Accept qualified commit and amend workflows (after earlier forecast work).
-4. [13.01](TASKS.md#todo-13-01) — Create branch and destination-bound integration cases (ready now).
-5. [13.02](TASKS.md#todo-13-02) — Capture and test proposed merge results without mutating the checkout (after earlier forecast work).
-6. [13.03](TASKS.md#todo-13-03) — Wrap merge commits and resumed conflict-resolution commits (after earlier forecast work).
-7. [13.04](TASKS.md#todo-13-04) — Handle fast-forward and squash as different action outcomes (after earlier forecast work).
-8. [13.05](TASKS.md#todo-13-05) — Explain and requalify merge-context changes (after earlier forecast work).
-9. [G13.1](TASKS.md#todo-g13-1) — Accept branch and merge qualification modes (after earlier forecast work).
-10. [14.01](TASKS.md#todo-14-01) — Install and remove owned hook components without clobbering others (after earlier forecast work).
+1. [12.05](TASKS.md#todo-12-05) — Qualify reset races and unsupported commit invocation paths (ready now).
+2. [G12.1](TASKS.md#todo-g12-1) — Accept qualified commit and amend workflows (after earlier forecast work).
+3. [13.01](TASKS.md#todo-13-01) — Create branch and destination-bound integration cases (ready now).
+4. [13.02](TASKS.md#todo-13-02) — Capture and test proposed merge results without mutating the checkout (after earlier forecast work).
+5. [13.03](TASKS.md#todo-13-03) — Wrap merge commits and resumed conflict-resolution commits (after earlier forecast work).
+6. [13.04](TASKS.md#todo-13-04) — Handle fast-forward and squash as different action outcomes (after earlier forecast work).
+7. [13.05](TASKS.md#todo-13-05) — Explain and requalify merge-context changes (after earlier forecast work).
+8. [G13.1](TASKS.md#todo-g13-1) — Accept branch and merge qualification modes (after earlier forecast work).
+9. [14.01](TASKS.md#todo-14-01) — Install and remove owned hook components without clobbering others (after earlier forecast work).
+10. [14.02](TASKS.md#todo-14-02) — Check effective commit candidates in pre-commit integration (after earlier forecast work).
 
 ## Deferrals
 
@@ -112,9 +112,8 @@ No remaining items.
 
 ### git-commit — Commit and amend qualification
 
-3/6 complete.
+4/6 complete.
 
-- [12.04](TASKS.md#todo-12-04) — Handle amend, detached and unborn commits without losing lineage
 - [12.05](TASKS.md#todo-12-05) — Qualify reset races and unsupported commit invocation paths
 - [G12.1](TASKS.md#todo-g12-1) — Accept qualified commit and amend workflows
 

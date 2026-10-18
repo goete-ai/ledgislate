@@ -407,6 +407,11 @@
       "task": "12.03",
       "reason": "Begin implementation",
       "at_commit": "901265041331eee3d072555bd453fa06d0159498"
+    },
+    {
+      "task": "12.04",
+      "reason": "Begin implementation",
+      "at_commit": "3467e55f89a92c48ec508b3825dd3c938040ba3c"
     }
   ],
   "removed": {},
@@ -1133,6 +1138,14 @@
         "recorded_at": "2026-10-18T00:53:45+00:00",
         "head": "901265041331eee3d072555bd453fa06d0159498"
       }
+    ],
+    "12.04": [
+      {
+        "cycle": "3b7b55f41a224ac1b395ce161db9838c",
+        "digest": "aad1991578c69766d955ed2a31ca0f888efe4531c4830529d9183226c64a8fa9",
+        "recorded_at": "2026-10-18T01:18:55+00:00",
+        "head": "3467e55f89a92c48ec508b3825dd3c938040ba3c"
+      }
     ]
   },
   "pending_completion": null,
@@ -1543,6 +1556,18 @@
       "request_id": null,
       "recorded_at": "2026-10-18T00:52:39+00:00",
       "head": "901265041331eee3d072555bd453fa06d0159498",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "92477d5f36f94d7a93f8bae57af3d722",
+      "task": "12.04",
+      "message": "12.04 implementation and verification (working tree on HEAD 3467e55).\n\nImplementation:\n- Invocation grammar accepts `--amend` and `--no-edit` (the latter only with --amend). `--amend --only` without paths is allowed (native message-only form). Amend on an unborn HEAD is refused at capture.\n- Capture copies the replaced commit's parent commits and their root trees into the private repository. It runs the private native commit with `--amend` and reads the parent vector from the native private commit (oracle). For non-amend commits it is cross-checked against HEAD.\n- Context adds `amends=<replaced commit>` for an amend. The message comes from -m, or with --no-edit the replaced commit's message after whitespace cleanup; otherwise it is absent (editor, unknown).\n- First commit: parents context is the explicit empty vector \"\" and expected head=none.\n- Detached HEAD: the verifier now inspects `HEAD` (previously ref_missing, so the wrapper could not settle); result fact ref=`HEAD`.\n- `rewrite_of(record)` exposes {operation: amend, old, new, source: verified_action, action, qualified} in action results and wrapper receipts.\n- Docs: actions (new 12.04 section), commit-invocations, git-integration, commit-wrapper, testing, README.\n- Tests updated where `--amend` was the unsupported example (now `--signoff`/`--no-edit`): test_candidate_invocation, test_action_invocation, test_git_commit_wrapper.\n\nNew tests/test_git_commit_amend.py (7 tests, real Git via the wrapper):\n- first commit: root commit, parents \"\" in context and result, head=none; amend on unborn refused;\n- detached commit: finalized via HEAD, ref fact HEAD, main unchanged;\n- message-only amend refresh: test/unit and test/integration stay current with the same selected result IDs, review/diff (message-bound) stale; after re-review the wrapper amend finalizes with the rewrite mapping old=WIP/new=HEAD, the same parents/tree and an unchanged commit count;\n- content-changing amend: all gates stale, wrapper not_ready, requalify, finalized with the new content;\n- --no-edit amend binds the existing message and finalizes; an editor amend has no message context and the message gate is not ready;\n- identical-object amend (pinned dates): pending `git_succeeded_without_commit`, no rewrite claimed, case open;\n- amending a commit finalized by an earlier action: the earlier case/records are unchanged, its wrapper request replays the original receipt (commit X, rewrite null), diagnose says finalized with X, the new receipt has rewrite old=X/new=X', and X still exists.\n\nResults:\n- macOS (git 2.54.0, Python 3.14.5): test_git_commit_amend, metadata, wrapper, test_action_* set, test_actions_gate, test_reset_actions, test_domain_actions, test_candidate_invocation, test_cli_input and test_cli_recording ran 156 tests, OK. One extra loader error came from a nonexistent module name I passed (test_staged_capture), not a test. check_architecture ok; git diff --check clean.\n- linux-vm-a (Ubuntu aarch64, Python 3.12.3, git 2.43.0), full discover on a scratch copy: exactly the 10 known baseline failures (also failing on pristine HEAD); nothing new.\n\nLimitations:\n- Cross-case/related-object result reuse is 15.03.\n- Rewrite mapping import and validation schemas are 15.01/15.02.\n- Author/signature metadata is not qualified.\n",
+      "digest": "9657dd2bbd24dc83ca6e66cd2cac544f380e7609e84fe4f39a3ccde38285ab83",
+      "request_id": null,
+      "recorded_at": "2026-10-18T01:17:48+00:00",
+      "head": "3467e55f89a92c48ec508b3825dd3c938040ba3c",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

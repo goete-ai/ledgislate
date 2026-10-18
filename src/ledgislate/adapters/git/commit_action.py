@@ -37,7 +37,8 @@ class GitCommitAction:
     def verify(self, intent, prepared, options, claim, *, explicit):
         repository = _repository(options)
         external = dict(intent.expected_external_state)
-        ref = None if external.get("ref") == "detached" else external.get("ref")
+        # A detached commit moves HEAD itself; it has no branch to inspect.
+        ref = "HEAD" if external.get("ref") == "detached" else external.get("ref")
         if claim is None:  # The destination as it is now: only the ref's own commit.
             claim = ref_value(repository, ref) if ref else None
             if claim is None:

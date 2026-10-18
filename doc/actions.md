@@ -322,3 +322,36 @@ A claim tagged with another format, or naming a non-commit object, is
 `unresolved` (`object_missing`). The stored result facts remain `commit`,
 `parents`, `tree` and `ref`. The message identity travels as verification
 metadata and is never stored as a result fact.
+
+## First, detached and amended commits (12.04)
+
+- **First commit.** On an unborn branch, the candidate's `parents` context is
+  the explicit empty vector `""`. The expected external state is `head=none`.
+  The produced root commit must have no parents; no HEAD is fabricated.
+  `--amend` on an unborn branch is refused at capture.
+- **Detached commit.** A detached HEAD is prepared with `ref=detached`, and the
+  verifier inspects `HEAD` itself. The result fact `ref` is `HEAD`, and no
+  branch is moved or consulted.
+- **Amend is a rewrite-related action.** The capture's private native
+  `git commit --amend` is the oracle for the new tree and for the parent
+  vector, which is HEAD's own parents. The candidate context adds
+  `amends=<replaced commit>`. The message identity comes from `-m`. With
+  `--no-edit` it is the replaced commit's own message after whitespace cleanup.
+  Without either, an editor writes it, so it is unknown. `--no-edit` is
+  accepted only with `--amend`, and `--amend --only` without paths is the
+  native message-only form.
+- **Reuse within a case.** A refresh from `--amend -m A` to `--amend -m B`
+  changes only the `message` context. Content-scoped results stay current and
+  are not re-recorded. A gate bound to `message` becomes stale, and changed
+  content makes content gates stale as usual. Reusing results *across* cases
+  or related objects is 15.03.
+- **Mapping.** A verified amend exposes `rewrite`: `operation=amend`, `old`
+  (from the frozen intent), `new` (the verified commit), `source=verified_action`,
+  `action` and `qualified`. It appears in action results and wrapper receipts,
+  for the later rewrite subsystem (sequence 15). The action that produced the
+  replaced commit keeps its case, records, uses and exact replayable receipt.
+  The replaced object is not deleted.
+
+A rewrite that reproduces a byte-identical object, so that the ref does not
+move, is reported as `pending` (`git_succeeded_without_commit`). It is not
+claimed as a rewrite.

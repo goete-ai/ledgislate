@@ -814,6 +814,21 @@ advisory comes from recorded facts only. Execution capture requires Linux, so a
 macOS run of these modules is not a pass. Record the Linux environment used.
 See [maximum-weight policies](weight-limits.md#overruns-in-command-responses-task-2203).
 
+## First, detached and amended commit checks (12.04)
+
+Run `test_git_commit_amend.py` with real Git through the wrapper. It covers:
+
+- the first commit on an unborn branch (empty parent vector; amend refused);
+- a detached commit (`ref` is `HEAD`, the branch unchanged);
+- a message-only amend refresh (content results reused unchanged, the message
+  gate stale);
+- a content-changing amend (content gates stale);
+- `--no-edit` and editor amends;
+- an identical-object amend reported as pending;
+- amending a commit finalized by an earlier action: that action's case,
+  records and replayed receipt stay unchanged, and the new receipt exposes the
+  old/new mapping.
+
 ## Produced commit metadata checks (12.03)
 
 Run `test_git_commit_metadata.py` with real Git and real hooks. It covers:

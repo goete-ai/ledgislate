@@ -162,6 +162,9 @@ qualification is checked after the commit exists (12.03): see
 [produced trees, parents and final metadata](actions.md#produced-trees-parents-and-final-metadata-1203).
 Capture adds the context value `message` (the digest of Git's default
 whitespace cleanup of the `-m` paragraphs) only when `-m`/`--message` is given.
+Task 12.04 accepts `--amend` (with `-m`, `--no-edit` or an editor) and
+records `amends`; see
+[first, detached and amended commits](actions.md#first-detached-and-amended-commits-1204).
 The [wrapped commit](commit-wrapper.md)
 (12.02) runs Git for exactly the captured invocation and hands its action
 identity to hooks.

@@ -1637,7 +1637,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-12-04"></a>
 
-- [ ] **12.04 — Handle amend, detached and unborn commits without losing lineage**
+- [x] **12.04 — Handle amend, detached and unborn commits without losing lineage**
 
 <!-- task: {"requires": ["12.03"], "after": [], "priority": 130, "unit": null} -->
 

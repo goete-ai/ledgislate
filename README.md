@@ -39,7 +39,8 @@ already support local qualification workflows:
   The produced tree, parents and, where a gate binds it, the final message are
   verified after the commit exists.
 
-Author/signature and amend qualification, merge wrappers, optional hook
+First, detached and amended commits are supported. Author/signature
+qualification, cross-commit result reuse, merge wrappers, optional hook
 installation, rewrite lineage, retention and broader maintenance remain planned
 work. Full product and release-platform qualification
 are also pending. Platform icon files do not imply runtime support on that platform.

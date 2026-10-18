@@ -4,7 +4,8 @@
 one action. It composes the existing [action](actions.md) operations:
 preparation, observation and finalization. There is no separate wrapper
 ledger. Produced tree, parent and bound-message checks (12.03) apply through
-the shared observation step. Amend and detached/unborn modes (12.04), the
+the shared observation step. First, detached and amended commits (12.04)
+are supported, and an amend receipt includes its `rewrite` mapping. The
 reset-race audit (12.05), author/signature qualification and hook
 installation (sequence 14) are not claimed.
 

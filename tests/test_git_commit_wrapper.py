@@ -200,8 +200,8 @@ class Refusals(WrapperFixture):
                  "--request-id", "reset")
         error = self.wrapper("-m", "x", request="unready", expect=2)[0]["error"]
         self.assertEqual(error["code"], "not_ready")
-        error = self.wrapper("--amend", "-m", "x", request="amend", expect=2)[0]["error"]
-        self.assertEqual(error["code"], "unsupported_capability")  # Amend is 12.04.
+        error = self.wrapper("--signoff", "-m", "x", request="signoff", expect=2)[0]["error"]
+        self.assertEqual(error["code"], "unsupported_capability")
         error = self.wrapper("-m", "x", request="nested", expect=2,
                              env={"LEDGISLATE_GIT_WRAPPER": "1"})[0]["error"]
         self.assertIn("nested", error["message"])
