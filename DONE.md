@@ -6279,3 +6279,48 @@ Limitations:
 - No evidence-store record was made; the notes carry the command outcomes.
 <!-- /task-completion: 15.01 cycle=8614b3b744ad4ffc8c70ff10d13766d6 b5e203f88be1d083c742e34b441d1cdfff2b69c8106b98b758b3b3030fc7fa37 -->
 
+<a id="todo-15-02"></a>
+## 15.02 — Import explicit mappings and native post-rewrite input
+
+### Completion recorded 2026-10-18T06:31:50+00:00
+
+Canonical task: [15.02](TASKS.md#todo-15-02). Recorded at HEAD `36275a04826312151324a31c7210168126535ed5`.
+
+<!-- task-completion: 15.02 cycle=1c1b2b02c6d946cfb8f1a8bfe2c92d83 e809c4a362aa40ef766f91c4ed0276829bc0e7cc901b31a54f21bc9d19543078 -->
+15.02: native post-rewrite input and versioned explicit mapping imports.
+
+Implementation:
+- domain/lineage.py `parse_post_rewrite(command, bytes, object_format)`: Git's post-rewrite stdin for amend or rebase. Lines are `<old> <new>` in the repository's object format. Several originals of one new commit become one many_to_one relation.
+- Native version policy 1: Git documents optional command-dependent extra info, but only two fields are understood. A line with extra fields refuses the whole input rather than truncating it, as does an unterminated last line. Non-ASCII input, IDs of the wrong length or format, unknown commands, empty input and input over 1 MiB are refused.
+- domain/lineage.py `parse_mapping_file`: a versioned explicit map (`ledgislate_rewrite_map: 1`, operation, object_format, optional tool, relations with originals and exactly one of replacements, dropped: true or unknown: true). It serves tools without the hook and the split, drop and unknown relations Git never reports. Unknown versions or fields, malformed relations and a declared format other than the repository's are refused.
+- cli/rewrite.py `ledgislate rewrite import --repository P (--post-rewrite amend|rebase | --file F) [--request-id ID]`:
+  - The input bytes are read once. Their sha256 binds the event's MappingSource (post-rewrite:<command>, or file:<name> with the optional tool), and the exact text is kept in the publication receipt.
+  - The default request ID derives from repository, source and bytes, so a repeated callback or import replays, and the same request with other bytes is refused.
+  - Publication goes through the shared _publish/transact path (workflow rewrite.import). record_rewrite runs against the recorded lineage under the writer lock, so conflicts and cycles are refused.
+  - Object presence is checked outside the lock with `cat-file -e`, with no fetch, and reported per relation as verified or unknown. clearance_copied is always false.
+- No heuristics: only the registered repository identity is resolved; no branch name, ref, newest commit or reflog is consulted.
+- storage/lineage.py `load_lineage` folds the rewrite.import receipts in publication order, revalidating each event.
+- Wiring and port: load_lineage, rewrite_repository, object_present. The command is registered in help, completion and COMMANDS (test_cli_input, test_bootstrap, and test_cli_envelopes with rewrite.import as a published mutation).
+- Docs: lineage.md "Importing native and explicit mappings (15.02)", cli.md, testing.md, README scope, the R26 reference in spec/requirements.json and doc/requirements.md, and MANIFEST.in.
+
+Verification: tests/test_rewrite_import.py, 9 tests, with real Git. A plain post-rewrite hook tees Git's actual input to a file and to the importer.
+- Actual callbacks:
+  - amend: exact bytes, digest, one_to_one verified; an exact repeat replays;
+  - rebase: two one_to_one relations;
+  - interactive fixup squash: intermediate amend events, then a many_to_one rebase summary keeping every original, with no clearance copied;
+  - a commit dropped in an interactive rebase gets no invented relation.
+- Explicit imports: a split (verified, tool in source) and a drop of a missing object (verification unknown); replay of the same file; a conflicting map refused with lineage unchanged. A mapping of objects unrelated to any ref is recorded exactly, and a branch rename changes nothing.
+- Bad input: eight native cases, including the extra-field version policy and an unterminated input; mapping-file version, unknown field, fate, format, shape and ID-format errors; non-JSON; and no input. Nothing is published for any of them.
+- Interrupted publication: with the transactions directory read-only, the import fails with storage_failure (exit 3). After restoring it and running explicit storage recovery, the exact retry finishes once, a further retry replays, and the same request ID with other bytes is refused.
+
+Results:
+- macos-host-a (Python 3.14.5, git 2.54.0): test_rewrite_import 9 OK. Also OK: test_domain_lineage 14, test_cli_input 15, test_bootstrap 13, test_storage_* 134, test_hooks_install 7. test_cli_envelopes fails only its known macOS-only run, result.evaluate and attempt.show rows; its rewrite.import row passes. check_architecture ok, validate_bundle ok, git diff --check clean.
+- Linux (linux-vm-a, Ubuntu aarch64, Python 3.12.3, git 2.43.0, working-tree copy): the full suite ran 1818 tests with 7 failures, 1 error and 1 skipped. All 8 are the known pristine-HEAD baseline; no new failures. test_rewrite_import and the full test_cli_envelopes pass.
+
+Limitations:
+- The owned post-rewrite forwarder and checkout observations are 14.06; the tests use a plain user hook calling the public command.
+- Reevaluating result applicability across rewrites (15.03) and reconciliation and lineage views (15.04) are not claimed.
+- Lineage is read by walking the published transaction chain.
+- No evidence-store record was made; the notes carry the command outcomes.
+<!-- /task-completion: 15.02 cycle=1c1b2b02c6d946cfb8f1a8bfe2c92d83 e809c4a362aa40ef766f91c4ed0276829bc0e7cc901b31a54f21bc9d19543078 -->
+

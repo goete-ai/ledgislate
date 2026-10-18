@@ -765,7 +765,11 @@
       "test_references": [
         {
           "id": "tests/test_domain_lineage.py::GitRewrites.test_interactive_squash_keeps_every_original_and_needs_explicit_coverage",
-          "scope": "Validated rewrite relations from real Git mappings keep every original and never copy clearance; post-rewrite import, reevaluation and reconciliation remain 15.02-15.04"
+          "scope": "Validated rewrite relations from real Git mappings keep every original and never copy clearance"
+        },
+        {
+          "id": "tests/test_rewrite_import.py::NativeCallbacks.test_interactive_squash_callbacks_record_every_original",
+          "scope": "Actual post-rewrite callbacks and versioned mapping files are imported idempotently as lineage only; reevaluation and reconciliation remain 15.03-15.04"
         }
       ]
     },

@@ -102,6 +102,60 @@ applicability reevaluation (15.03) and reconciliation and lineage views
   projection comparison, plus explicit coverage when a squash or split is
   involved.
 
+## Importing native and explicit mappings (15.02)
+
+```sh
+git ... | ledgislate rewrite import --repository /abs/repo --post-rewrite amend|rebase
+ledgislate rewrite import --repository /abs/repo --file /abs/map.json [--request-id ID]
+```
+
+- **Native input.** `--post-rewrite` reads Git's post-rewrite input from
+  standard input, as a `post-rewrite` hook receives it. Each line is
+  `<old> <new>`, with object IDs in the repository's format. Several
+  originals of one new commit (a squash or fixup in a rebase) become one
+  `many_to_one` relation. Git reports an interactive fixup's internal amends
+  as separate `amend` callbacks before the `rebase` summary. Each callback is
+  its own import, and they agree under the 15.01 rules.
+- **Native version policy.** Git documents optional, command-dependent extra
+  information after the two IDs. Native input version 1 understands exactly
+  two fields. A line with extra fields refuses the whole input instead of
+  truncating it, and so does a last line without a newline. Non-ASCII input,
+  IDs of the wrong length or format, unknown commands and empty input are
+  refused too.
+- **Explicit mapping files.** These serve tools that do not call the hook,
+  and split, drop or unknown relations that Git never reports:
+
+  ```json
+  {"ledgislate_rewrite_map": 1, "operation": "split", "object_format": "sha1",
+   "tool": "optional name",
+   "relations": [{"originals": ["<id>"], "replacements": ["<id>", "<id>"]},
+                 {"originals": ["<id>"], "dropped": true},
+                 {"originals": ["<id>"], "unknown": true}]}
+  ```
+
+  An unknown version, any unknown field, a relation without exactly one fate,
+  or an `object_format` other than the repository's is refused. IDs may be
+  plain hexadecimal or tagged with the declared format.
+- **Bytes, identity and idempotence.** The input is read once. Its sha256
+  binds the event's `MappingSource`, and its exact text is kept in the
+  publication's receipt. The default request ID derives from the repository,
+  the source and the bytes. A repeated callback or import therefore replays
+  the original publication, and the same request with other bytes is
+  refused.
+- **Publication.** Each import is one ordinary idempotent transaction. Its
+  batch receipt (workflow `rewrite.import`) holds the event. The event is
+  checked against all recorded lineage under the writer lock, so conflicts
+  and cycles are refused there. Lineage is read back by folding these
+  receipts in publication order, revalidating each event. A publication
+  interrupted by a storage failure needs explicit storage recovery; the exact
+  request then finishes once.
+- **No heuristics.** The repository is resolved to its registered identity
+  only. No branch name, ref, newest commit or reflog is consulted, so a
+  commit Git did not report, such as one dropped in an interactive rebase,
+  gets no invented relation. Object presence is checked outside the lock
+  without fetching, and reported per relation as `verified` or `unknown`.
+  `clearance_copied` is always false.
+
 Required acceptance includes actual amend/rebase callbacks, squash mappings,
 explicit split/drop imports, missing objects, changed target bases, branch rename,
 late mapping arrival after reset and duplicate conflicting imports. See

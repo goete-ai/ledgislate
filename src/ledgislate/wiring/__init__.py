@@ -254,6 +254,20 @@ class FileLedger:
         from ledgislate.storage.hooks import save_hook_manifest
         return save_hook_manifest(root, value, expected)
 
+    def load_lineage(self, root):
+        from ledgislate.storage.lineage import load_lineage
+        return load_lineage(root)
+
+    def rewrite_repository(self, root, path):
+        """The registered repository identity and object format of `path`."""
+        from ledgislate.adapters.git.discovery import discover
+        context = self.context(root, path)
+        return context.split("/", 1)[0], discover(path).observed.object_format
+
+    def object_present(self, path, object_id):
+        from ledgislate.adapters.git.hooks import object_present
+        return object_present(path, object_id)
+
     def hook_head(self, path):
         from ledgislate.adapters.git.hooks import head
         return head(path)

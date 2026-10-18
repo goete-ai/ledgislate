@@ -247,6 +247,9 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     if command == "hooks":
         from .hooks import run_hooks
         return run_hooks(argv, ledger)
+    if command == "rewrite":
+        from .rewrite import run_rewrite
+        return run_rewrite(argv, ledger)
     parser = _parser(command)
     if command == "init":
         parser.add_argument("--state-root")
@@ -1581,7 +1584,7 @@ def run_policy(argv: list[str], ledger) -> tuple[dict, int]:
 
 # --- 13.01: explicitly linking source evidence ---------------------------------
 
-COMMANDS = COMMANDS + ("link", "hooks")
+COMMANDS = COMMANDS + ("link", "hooks", "rewrite")
 
 
 def run_link(argv: list[str], ledger) -> tuple[dict, int]:

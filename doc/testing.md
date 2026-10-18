@@ -893,6 +893,20 @@ reported them, plus explicit split and drop mappings. It covers:
 - transitive reuse basis, strict encoding, and the module's isolation from
   cases and gate selections.
 
+## Rewrite import checks (15.02)
+
+Run `test_rewrite_import.py` with real Git. A plain post-rewrite hook passes
+Git's actual input to the importer and keeps a copy of the bytes. It covers:
+
+- amend, rebase and interactive fixup-squash callbacks;
+- a dropped rebase commit getting no invented relation;
+- explicit split and drop imports with a missing object, replay and a
+  conflicting mapping;
+- exact recording without branch or HEAD heuristics;
+- native input refusals, including the extra-field version policy;
+- mapping-file version and shape refusals;
+- an interrupted publication that is recovered and finished once.
+
 ## Reference-transaction checks (14.05)
 
 Run `test_hooks_reference_transaction.py` with real Git and the installed

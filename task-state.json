@@ -482,6 +482,11 @@
       "task": "15.01",
       "reason": "Begin implementation",
       "at_commit": "3876ea306d9a24e823b3d269dbe444d560c7878e"
+    },
+    {
+      "task": "15.02",
+      "reason": "Begin implementation",
+      "at_commit": "36275a04826312151324a31c7210168126535ed5"
     }
   ],
   "removed": {},
@@ -1328,6 +1333,14 @@
         "recorded_at": "2026-10-18T06:15:02+00:00",
         "head": "3876ea306d9a24e823b3d269dbe444d560c7878e"
       }
+    ],
+    "15.02": [
+      {
+        "cycle": "1c1b2b02c6d946cfb8f1a8bfe2c92d83",
+        "digest": "e809c4a362aa40ef766f91c4ed0276829bc0e7cc901b31a54f21bc9d19543078",
+        "recorded_at": "2026-10-18T06:31:50+00:00",
+        "head": "36275a04826312151324a31c7210168126535ed5"
+      }
     ]
   },
   "pending_completion": null,
@@ -1978,6 +1991,30 @@
       "request_id": null,
       "recorded_at": "2026-10-18T06:14:09+00:00",
       "head": "3876ea306d9a24e823b3d269dbe444d560c7878e",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "fd8995cac540477c96ef188147a645cf",
+      "task": "15.02",
+      "message": "Implemented native post-rewrite and explicit mapping imports.\n\nChanges:\n- domain/lineage.py:\n  - parse_post_rewrite (amend/rebase; per-new-commit grouping into many_to_one).\n  - Native version policy 1: exactly two fields; extra fields or an unterminated last line refuse the whole input; non-ASCII, wrong-length or wrong-format IDs, unknown commands and empty input are refused.\n  - parse_mapping_file for a versioned explicit map (`ledgislate_rewrite_map: 1`): unknown versions and fields refused, exactly one fate per relation, declared object_format must be the repository's.\n- storage/lineage.py load_lineage folds `rewrite.import` batch receipts in publication order, revalidating each.\n- cli/rewrite.py `rewrite import --repository P (--post-rewrite CMD | --file F) [--request-id]`:\n  - reads the bytes once and binds their sha256 digest in MappingSource;\n  - keeps the exact text in the receipt;\n  - derives the default request ID from repository, source and bytes;\n  - publishes via the shared _publish/transact path, with record_rewrite against loaded lineage under the writer lock;\n  - checks object presence outside the lock (verified/unknown); clearance_copied is always false.\n- Wiring and port: load_lineage, rewrite_repository (registered repo identity and object format), object_present (cat-file -e, no lazy fetch).\n- Help, completion, COMMANDS, and the test_cli_input/test_bootstrap/test_cli_envelopes registrations (rewrite.import is a published mutation).\n\nDocs: lineage.md 15.02 section, cli.md, testing.md, README scope, R26 reference, MANIFEST.in.\n\nVerification (macOS, git 2.54.0, Python 3.14.5):\n- test_rewrite_import: 9 OK. Plain post-rewrite hook with actual amend, rebase and interactive fixup-squash callbacks and an exact byte copy; a dropped rebase commit gets no invented relation; explicit split/drop with a missing object, replay and a conflicting map; no branch/HEAD heuristics; native and mapping-file bad input; an interrupted publication (read-only transactions) followed by storage recovery and an exact retry finishing once.\n- Also OK: test_domain_lineage 14, test_cli_input 15, test_bootstrap 13, test_storage_* 134, test_hooks_install 7. test_cli_envelopes fails only the macOS-only run/result.evaluate/attempt.show rows; its rewrite.import row passes.\n- Architecture, bundle and diff checks pass.\n- Linux full suite pending.\n",
+      "digest": "af36fd8dce5bfa97e0fec685615d353d16dac060fed78ffde5ab294bb54c242f",
+      "request_id": null,
+      "recorded_at": "2026-10-18T06:23:53+00:00",
+      "head": "36275a04826312151324a31c7210168126535ed5",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "9ed651042e804be69cbd5dadcaa35ef6",
+      "task": "15.02",
+      "message": "Linux full-suite verification for 15.02. Environment: linux-vm-a, Ubuntu aarch64, Python 3.12.3, git 2.43.0, working-tree copy including untracked files, via $TMPDIR/l2203-run.sh.\n\n`python3 -B -m unittest discover -s tests -t tests`: Ran 1818 tests, failures=7, errors=1, skipped=1.\n- All 8 are the known pristine-HEAD baseline: architecture doc-copy, bootstrap import probe, 2 foundations_integration, and 4 installed scripting tests.\n- No new failures. test_rewrite_import (9) passes on git 2.43.0, including the actual amend, rebase and fixup-squash callbacks and the interrupted-publication recovery (read-only transactions as a non-root user). test_cli_envelopes passes completely on Linux, including the rewrite.import row.\n",
+      "digest": "2235fa87d0de67ffca7ee207f85c9c301692d42bb900af362d794d110b2b6e58",
+      "request_id": null,
+      "recorded_at": "2026-10-18T06:30:54+00:00",
+      "head": "36275a04826312151324a31c7210168126535ed5",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

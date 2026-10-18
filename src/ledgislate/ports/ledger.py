@@ -92,6 +92,15 @@ class Ledger(Protocol):
     def save_hook_manifest(self, root: object, value: dict, expected: object) -> object:
         """Replace hook ownership records if unchanged since they were read."""
 
+    def load_lineage(self, root: object) -> object:
+        """Every published rewrite event, folded and revalidated (15.02)."""
+
+    def rewrite_repository(self, root: object, path: str) -> tuple[str, str]:
+        """The registered repository identity and object format of a worktree."""
+
+    def object_present(self, path: str, object_id: str) -> bool:
+        """Whether a tagged object ID names an object in the repository now."""
+
     def hook_head(self, path: str) -> dict:
         """The commit and ref HEAD names now, as a post-commit hook sees it (14.03)."""
 

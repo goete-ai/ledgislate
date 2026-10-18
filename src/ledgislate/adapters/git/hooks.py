@@ -119,3 +119,13 @@ def head(path: object, *, git: str = "git") -> dict:
     context = discover(path, git=git)
     return {"commit": context.head.commit, "ref": context.head.ref,
             "worktree": context.observed.worktree}
+
+
+def object_present(path: object, object_id: str, *, git: str = "git") -> bool:
+    """Whether the repository has the object now; nothing is fetched."""
+    context = discover(path, git=git)
+    algorithm, _, raw = object_id.partition(":")
+    if algorithm != context.observed.object_format or not raw:
+        return False
+    cwd = Path(context.observed.worktree or context.observed.git_dir)
+    return run_git(("cat-file", "-e", raw), cwd, git=git, check=False).returncode == 0

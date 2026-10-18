@@ -49,10 +49,11 @@ action, with a durable recovery spool. Installed `pre-merge-commit` and
 `post-merge` hooks check and observe automatic merges and fast-forwards, and
 report staged squashes without consuming them. An installed
 `reference-transaction` hook refuses a token-scoped ref update that is not
-the prepared outcome. Rewrite hook accounting, author/signature
-qualification, cross-commit result
-reuse, rewrite lineage, retention and broader maintenance remain planned
-work. Full product and release-platform qualification
+the prepared outcome. `ledgislate rewrite import` records validated rewrite
+lineage from Git's post-rewrite input or a versioned mapping file, without
+copying any clearance. Reevaluating results across rewrites, rewrite hook
+accounting, author/signature qualification, cross-commit result reuse,
+retention and broader maintenance remain planned work. Full product and release-platform qualification
 are also pending. Platform icon files do not imply runtime support on that platform.
 Use `ledgislate capabilities --json` for the installed command surface and
 [TASKS.md](TASKS.md) for implementation and acceptance status. Some design documents

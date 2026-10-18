@@ -20,8 +20,9 @@ uses one object format. Exact duplicate relations collapse; conflicting ones
 refused, within an event and against recorded lineage. A missing object keeps
 the claimed relation but makes its verification `unknown`.
 
-This module is pure: callers supply object presence and identities; storage,
-post-rewrite parsing and mapping imports are later members (15.02 onward).
+This module is pure: callers supply object presence, identities and input
+bytes. It also parses Git's post-rewrite input and versioned explicit mapping
+files (15.02); storage and publication live outside the domain.
 """
 
 from __future__ import annotations
@@ -357,6 +358,118 @@ def reuse_basis(lineage: Lineage, repository: str, new: str) -> dict:
                            else [])}
 
 
+# --- native and explicit mapping input (15.02) ---------------------------------
+#
+# Version policy. Git documents post-rewrite input as `<old> SP <new> [SP
+# <extra-info>] LF`, with extra-info command-dependent and currently empty.
+# Native input version 1 understands exactly two fields: a line with extra
+# fields, or an unterminated last line, refuses the whole input rather than
+# silently truncating it. Explicit mapping files carry their own version
+# (`ledgislate_rewrite_map: 1`); an unknown version or any unknown field is
+# refused. Neither input is ever completed from branch names or newest commits.
+
+NATIVE_VERSION = 1
+NATIVE_COMMANDS = ("amend", "rebase")
+MAP_VERSION = 1
+MAX_INPUT = 1 << 20
+
+
+def parse_post_rewrite(command: str, data: bytes, object_format_name: str
+                       ) -> tuple[str, tuple[RewriteRelation, ...]]:
+    """Git's post-rewrite stdin as relations; several originals of one new commit
+    (a squash or fixup in a rebase) become one many_to_one relation."""
+    if command not in NATIVE_COMMANDS:
+        raise InvalidRequest(f"Git runs post-rewrite for amend or rebase, not {command!r}")
+    if object_format_name not in _LENGTH:
+        raise InvalidRequest(f"unknown object format {object_format_name!r}")
+    if not isinstance(data, bytes) or not data:
+        raise InvalidRequest("post-rewrite input names no rewritten commit")
+    if len(data) > MAX_INPUT:
+        raise InvalidRequest("post-rewrite input exceeds the 1 MiB limit")
+    try:
+        text = data.decode("ascii")
+    except UnicodeDecodeError:
+        raise InvalidRequest("post-rewrite input is not ASCII object IDs") from None
+    if not text.endswith("\n"):
+        raise InvalidRequest("post-rewrite input ends without a newline; refusing a "
+                             "possibly truncated mapping")
+    groups: dict[str, list[str]] = {}
+    for number, line in enumerate(text[:-1].split("\n"), 1):
+        fields = line.split(" ")
+        if len(fields) > 2:
+            raise InvalidRequest(f"post-rewrite line {number} has extra fields that native "
+                                 f"input version {NATIVE_VERSION} does not understand; "
+                                 "refused rather than truncated")
+        if len(fields) != 2:
+            raise InvalidRequest(f"post-rewrite line {number} is not '<old> <new>'")
+        old, new = (f"{object_format_name}:{value}" for value in fields)
+        for value in (old, new):
+            if object_format(value) != object_format_name:
+                raise InvalidRequest(f"post-rewrite line {number} mixes object formats")
+        groups.setdefault(new, []).append(old)
+    relations = tuple(RewriteRelation(tuple(olds), (new,)) for new, olds in groups.items())
+    return command, relations
+
+
+def parse_mapping_file(document: object, object_format_name: str
+                       ) -> tuple[str, tuple[RewriteRelation, ...], str | None]:
+    """A versioned explicit mapping (already parsed JSON) for tools without the hook.
+
+    `{"ledgislate_rewrite_map": 1, "operation": ..., "object_format": ...,
+    "relations": [...], "tool": optional name}`; each relation has
+    `originals` and exactly one of `replacements`, `dropped: true` or
+    `unknown: true`. Object IDs are hexadecimal, optionally tagged with the
+    declared object format, which must be the repository's.
+    """
+    top = {"ledgislate_rewrite_map", "operation", "object_format", "relations", "tool"}
+    if type(document) is not dict or "ledgislate_rewrite_map" not in document:
+        raise InvalidRequest("a mapping file is a JSON object with ledgislate_rewrite_map")
+    if document["ledgislate_rewrite_map"] != MAP_VERSION:
+        raise InvalidRequest(f"mapping file version {document['ledgislate_rewrite_map']!r} is "
+                             f"not understood; this version reads {MAP_VERSION}")
+    unknown = set(document) - top
+    if unknown or not {"operation", "object_format", "relations"} <= set(document):
+        raise InvalidRequest("mapping file fields are not understood: "
+                             + ", ".join(sorted(unknown) or ["missing required fields"]))
+    declared = document["object_format"]
+    if declared != object_format_name:
+        raise InvalidRequest(f"the mapping declares {declared!r} objects; this repository "
+                             f"uses {object_format_name}")
+    tool = document.get("tool")
+    if tool is not None and (not isinstance(tool, str) or not tool.strip()):
+        raise InvalidRequest("a mapping file's tool is a nonblank name")
+    if type(document["relations"]) is not list or not document["relations"]:
+        raise InvalidRequest("a mapping file lists at least one relation")
+
+    def ids(values, label):
+        if type(values) is not list or any(not isinstance(v, str) for v in values):
+            raise InvalidRequest(f"mapping {label} is a list of object IDs")
+        tagged = tuple(v if ":" in v else f"{declared}:{v}" for v in values)
+        for value in tagged:
+            if object_format(value) != declared:
+                raise InvalidRequest(f"mapping object {value} is not a {declared} object")
+        return tagged
+
+    relations = []
+    for number, item in enumerate(document["relations"], 1):
+        if type(item) is not dict or "originals" not in item:
+            raise InvalidRequest(f"mapping relation {number} names its originals")
+        extra = set(item) - {"originals", "replacements", "dropped", "unknown"}
+        fates = [k for k in ("replacements", "dropped", "unknown") if k in item]
+        if extra or len(fates) != 1:
+            raise InvalidRequest(f"mapping relation {number} has exactly originals and one of "
+                                 "replacements, dropped or unknown")
+        if fates[0] != "replacements" and item[fates[0]] is not True:
+            raise InvalidRequest(f"mapping relation {number}: {fates[0]} is true when present")
+        relations.append(RewriteRelation(
+            ids(item["originals"], "originals"),
+            ids(item["replacements"], "replacements") if fates == ["replacements"] else (),
+            fates == ["unknown"]))
+    if document["operation"] not in OPERATIONS:
+        raise InvalidRequest(f"unknown rewrite operation {document['operation']!r}")
+    return document["operation"], tuple(relations), tool
+
+
 # --- canonical encoding --------------------------------------------------------
 
 def encode_event(event: RewriteEvent) -> dict:
@@ -401,4 +514,5 @@ def amend_event(rewrite: dict, repository: str, request: str, recorded_at: int) 
 
 __all__ = ["Lineage", "MappingSource", "OPERATIONS", "RewriteEvent", "RewriteRelation",
            "SHAPES", "SOURCES", "amend_event", "decode_event", "encode_event",
-           "object_format", "record_rewrite", "reuse_basis", "verification"]
+           "object_format", "parse_mapping_file", "parse_post_rewrite", "record_rewrite",
+           "reuse_basis", "verification"]

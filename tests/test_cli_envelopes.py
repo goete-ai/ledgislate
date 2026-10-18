@@ -31,10 +31,10 @@ COMMAND_IDS = ("init", "begin", "select", "cases", "attempt.start", "attempt.fin
                "done", "check", "refresh", "reset", "impact", "rules.test", "status", "commit-modes",
                "history", "evidence", "action.uses", "completion",
                "request.resolve", "apply", "stage", "policy.refresh", "link", "hooks.status",
-               "git.commit")
+               "rewrite.import", "git.commit")
 MUTATIONS = {"begin", "select", "attempt.start", "attempt.finish", "record", "done",
              "refresh", "reset", "apply", "run", "import-report", "result.evaluate", "result.select",
-             "link", "git.commit"}
+             "link", "rewrite.import", "git.commit"}
 
 
 class FailingStream(io.StringIO):
@@ -79,6 +79,11 @@ class Envelopes(RecordingFixture):
         here = self.here()
         rules = self.base / "rules.json"
         rules.write_text(json.dumps({"gates": {}, "cases": []}))
+        mapping = self.base / "rewrite map.json"
+        mapping.write_text(json.dumps({"ledgislate_rewrite_map": 1, "operation": "drop",
+                                       "object_format": "sha1",
+                                       "relations": [{"originals": ["1" * 40],
+                                                      "dropped": True}]}))
         other = self.base / "other-state"
         start = None
         observed = None
@@ -121,6 +126,8 @@ class Envelopes(RecordingFixture):
             "begin": ("begin", *here, "--profile", "commit", "--no-select", "--request-id", "b2"),
             "link": None,
             "hooks.status": ("hooks", "status", *here),
+            "rewrite.import": ("rewrite", "import", *here, "--file", str(mapping),
+                               "--request-id", "rewritten"),
             "git.commit": ("git", "commit", *here, "--request-id", "wrapped", "--",
                            "--quiet", "-m", "enveloped"),
         }

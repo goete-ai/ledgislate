@@ -186,6 +186,10 @@ mode-specific semantics, and coverage in `hooks status`; see
 [merge hooks](hooks.md#merge-hooks-with-mode-specific-semantics-1404).
 Task 14.05 adds token-scoped `reference-transaction` verification; see
 [reference-transaction verification](hooks.md#reference-transaction-verification-1405).
+Task 15.02 adds `rewrite import --repository PATH (--post-rewrite amend|rebase |
+--file PATH) [--request-id ID]`. It records Git's post-rewrite input from
+standard input, or a versioned explicit mapping file, as lineage only; see
+[importing mappings](lineage.md#importing-native-and-explicit-mappings-1502).
 
 Task 08.06 adds input conveniences that never prompt:
 

@@ -1229,7 +1229,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-15-02"></a>
 
-- [ ] **15.02 — Import explicit mappings and native post-rewrite input**
+- [x] **15.02 — Import explicit mappings and native post-rewrite input**
 
 <!-- task: {"requires": ["15.01", "12.04"], "after": [], "priority": 160, "unit": null} -->
 
