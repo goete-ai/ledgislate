@@ -1571,7 +1571,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-g17-1"></a>
 
-- [ ] **G17.1 — Accept integrity and local maintenance workflows**
+- [x] **G17.1 — Accept integrity and local maintenance workflows**
 
 <!-- task: {"requires": [], "after": [], "priority": 189, "unit": null} -->
 

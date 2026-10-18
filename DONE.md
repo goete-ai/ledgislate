@@ -7061,3 +7061,43 @@ Limitations:
 - Cases keep their recorded context after a relocation and are addressed by --qualification.
 <!-- /task-completion: 17.04 cycle=0049ec9dd60545b6bba0bce50f7ee74b 5acf3029cd3a478741ec0b0eedbbde5ce9fd6a495c0946cd4fd3a84ae7c210ca -->
 
+<a id="todo-g17-1"></a>
+## G17.1 — Accept integrity and local maintenance workflows
+
+### Completion recorded 2026-10-18T13:27:17+00:00
+
+Canonical task: [G17.1](TASKS.md#todo-g17-1). Recorded at HEAD `7539883477ad13770b79b1a9cbeae59cd58a90b7`.
+
+<!-- task-completion: G17.1 cycle=5e7388ee167e4397aa1c70f761e756f1 b3a007108d7fd689721e8cc3cd6c9ac1b7b23b1faf71496bfc682be7d156abe5 -->
+G17.1 — Accept integrity and local maintenance workflows: completed.
+
+Implementation:
+- tests/test_integrity_gate.py, MaintenanceWorkflows.test_inspect_preserve_and_recover_without_inventing_proof. Every workflow runs as a real `ledgislate` process (the installed build in the installed pass), against one repository and state root with message, file and directory evidence, a reset barrier and a prepared action:
+  1. verify --payloads and diagnose inspect with byte-identical state;
+  2. backup, restore to a new path and explicit rebind keep epochs and reset barriers, cancel the stale preparation, refuse path resolution until the rebind, and the restored root verifies;
+  3. full and metadata-only export and import into fresh roots both verify, with omitted payloads declared absent;
+  4. corrupted and incomplete controls:
+     - a damaged payload is detected by verify and diagnose --payloads; backup refuses with no partial copy; rebuild claims no repair;
+     - a missing capture record is detected;
+     - a truncated archive is refused, leaving the destination unchanged;
+     - an incomplete backup and a live directory copy are refused as restores;
+     - an interrupted publication is diagnosed as recognized, rolled forward by recover, then verifies;
+  5. in every resulting root, results and evidence equal the source's, no execution is recorded, and the source is untouched. No workflow invented proof or ran a check.
+- tools/run_integrity_gate_checks.py runs it with the 17.01-17.04 focused modules (storage_integrity, storage_repair, portable_records, storage_backups) and the affected regressions (evidence_lifetimes, retention_maintenance, retention_deletion, cli_inspection, cli_recording), from source and from an installed sdist-built wheel.
+- Docs: doc/integrity-gate.md, doc/index.md, doc/testing.md, MANIFEST.in, R31 crosswalk.
+
+Verification:
+- Attempt 001 passed on both platforms; there were no failed attempts:
+  - linux-001 (linux-vm-b, Ubuntu aarch64, Python 3.12.3, setuptools 84.0.0, git 2.43.0): 81/81 source, 81/81 installed;
+  - macos-001 (macos-host-a, Python 3.14.5 build venv, git 2.54.0): 81/81 source, 81/81 installed;
+  - runtime manifest d3ae1064251987aaea60ec694c5f980020fa6144b086876abc2f5a89b83cd8be on both.
+- Current inputs were rechecked against the report's build_inputs and runtime manifest: unchanged.
+- Members 17.01-17.04 are complete; check_architecture, validate_bundle and git diff --check pass.
+- Evidence: Ledgislate store capture cap_5a0384b701a144179df108fa7bb98d72 (sha256:45c860ea2a89b543b58bdde383796d7120f049169f122763f9301a42da5c1a70), holding both attempts' reports, logs, inventories and distributions.
+
+Limitations:
+- Only the Linux aarch64 and macOS arm64 platforms and Git versions listed above were executed.
+- test_storage_recovery, test_storage_versions and test_self_hosting import repository tooling absent from the copied test tree, so they are covered by the full suite, not the gate.
+- To make space for the Linux run, only my own earlier scratch source copies in the gate VM's /tmp were removed.
+<!-- /task-completion: G17.1 cycle=5e7388ee167e4397aa1c70f761e756f1 b3a007108d7fd689721e8cc3cd6c9ac1b7b23b1faf71496bfc682be7d156abe5 -->
+

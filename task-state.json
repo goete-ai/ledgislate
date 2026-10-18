@@ -567,6 +567,11 @@
       "task": "17.04",
       "reason": "Begin implementation",
       "at_commit": "d97f64f19a45c5e4fdf585831be3e44fa11eda7a"
+    },
+    {
+      "task": "G17.1",
+      "reason": "Begin implementation",
+      "at_commit": "7539883477ad13770b79b1a9cbeae59cd58a90b7"
     }
   ],
   "removed": {},
@@ -1548,6 +1553,14 @@
         "digest": "5acf3029cd3a478741ec0b0eedbbde5ce9fd6a495c0946cd4fd3a84ae7c210ca",
         "recorded_at": "2026-10-18T13:16:17+00:00",
         "head": "d97f64f19a45c5e4fdf585831be3e44fa11eda7a"
+      }
+    ],
+    "G17.1": [
+      {
+        "cycle": "5e7388ee167e4397aa1c70f761e756f1",
+        "digest": "b3a007108d7fd689721e8cc3cd6c9ac1b7b23b1faf71496bfc682be7d156abe5",
+        "recorded_at": "2026-10-18T13:27:17+00:00",
+        "head": "7539883477ad13770b79b1a9cbeae59cd58a90b7"
       }
     ]
   },
@@ -2583,6 +2596,18 @@
       "request_id": null,
       "recorded_at": "2026-10-18T13:15:32+00:00",
       "head": "d97f64f19a45c5e4fdf585831be3e44fa11eda7a",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "2194b0af82d64bcea6b37164ba295587",
+      "task": "G17.1",
+      "message": "G17.1 progress: integrated integrity and local maintenance gate implemented and executed.\n\nAdded:\n- tests/test_integrity_gate.py (MaintenanceWorkflows.test_inspect_preserve_and_recover_without_inventing_proof). Every workflow runs as a real `ledgislate` process (the installed build in the installed pass), against one repository and state root with message, file and directory evidence, a reset barrier and a prepared action:\n  1. verify --payloads passes and diagnose lists only the unsettled action, with byte-identical state;\n  2. backup, restore to a new path, and rebind: path resolution refused before the rebind, epochs and reset events identical, the stale preparation cancelled, the restored root verifies;\n  3. full and metadata-only export, each imported into a fresh root: both verify, and the metadata-only one reports declared_absent;\n  4. corrupted and incomplete controls:\n     - a damaged payload: verify and diagnose --payloads detect it, backup refuses with no partial copy, rebuild claims no repair;\n     - a missing capture record is detected;\n     - a truncated archive is refused with the destination unchanged;\n     - a backup missing an object, and a live directory copy, are refused as restores;\n     - an interrupted publication is diagnosed as recognized and rolled forward by recover, then verifies;\n  5. in every resulting root, results and evidence equal the source's, no execution is recorded, and the source is untouched.\n- tools/run_integrity_gate_checks.py: the gate plus the 17.01-17.04 focused modules (storage_integrity, storage_repair, portable_records, storage_backups) and the affected regressions (evidence_lifetimes, retention_maintenance, retention_deletion, cli_inspection, cli_recording), from source and from an installed sdist-built wheel. test_storage_recovery, test_storage_versions and test_self_hosting need repository tooling absent from the copied tree; they are covered by the full suite.\n- doc/integrity-gate.md, doc/index.md, doc/testing.md, MANIFEST.in, R31 crosswalk.\n\nAttempt 001 passed on both platforms; there were no failed attempts:\n- linux-001 (linux-vm-b, Ubuntu aarch64, Python 3.12.3, setuptools 84.0.0, git 2.43.0): 81/81 source, 81/81 installed;\n- macos-001 (macos-host-a, Python 3.14.5 build venv, git 2.54.0): 81/81 source, 81/81 installed;\n- runtime manifest d3ae1064251987aaea60ec694c5f980020fa6144b086876abc2f5a89b83cd8be on both;\n- current inputs rechecked against the report's build_inputs: unchanged.\n\nEvidence store: capture cap_5a0384b701a144179df108fa7bb98d72 (sha256:45c860ea...), holding both attempts' reports, logs, inventories and distributions.\n\nMembers 17.01-17.04 are complete. check_architecture, validate_bundle and git diff --check pass.\n\nEnvironment note: the linux-vm-b root filesystem was full. I removed only my own earlier scratch source-tree copies in scratch space (g121-src, g131-src, g141src, g151src, g161src, g161src.tar, about 470MB; those trees are committed in git). Earlier attempt directories and everything else were left untouched. About 325MB remain free, which may not be enough for the next gate run.\n",
+      "digest": "f64af35b223004e4c432681b9ba73e36401502703124ef9c2f928908f8976140",
+      "request_id": null,
+      "recorded_at": "2026-10-18T13:26:26+00:00",
+      "head": "7539883477ad13770b79b1a9cbeae59cd58a90b7",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

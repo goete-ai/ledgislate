@@ -971,6 +971,18 @@ forwarder. Process barriers come from the 12.05 race fixture. It covers:
   then replays);
 - nested callbacks inside a wrapped commit.
 
+## Integrity and maintenance gate checks (G17.1)
+
+Run `python3 -B tools/run_integrity_gate_checks.py --output-dir /absolute/new/output`
+with an interpreter that has `setuptools>=77`. The
+[integrity gate](integrity-gate.md) runs `test_integrity_gate.py`. Every
+workflow runs as a real `ledgislate` process: inspection, backup and restore
+with rebinding, full and metadata-only export and import, corrupted and
+incomplete controls, and recovery of an interrupted publication. The gate
+then checks that no workflow invented a result or ran a check. It also runs
+every 17.01–17.04 focused module and the affected regressions. Each runs from
+source and from an installed wheel built from the extracted sdist.
+
 ## Backup checks (17.04)
 
 Run `test_storage_backups.py`. It covers:

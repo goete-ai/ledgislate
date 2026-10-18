@@ -946,6 +946,10 @@
       ],
       "test_references": [
         {
+          "id": "tests/test_integrity_gate.py::MaintenanceWorkflows.test_inspect_preserve_and_recover_without_inventing_proof",
+          "scope": "G17.1 integrated verify/diagnose/backup/restore/rebind/export/import/recover workflows as real processes with corrupted and incomplete controls and no invented results"
+        },
+        {
           "id": "tests/test_storage_backups.py::RoundTrip.test_restore_keeps_epochs_records_itself_and_cancels_stale_permission",
           "scope": "Coherent backups while writers and collection run, verified restores to new paths that keep epochs and receipts, cancel stale preparations and require explicit rebinding; live copies and damaged backups are refused"
         },
