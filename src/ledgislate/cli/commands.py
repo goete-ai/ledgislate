@@ -253,6 +253,9 @@ def run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     if command == "retention":
         from .retention import run_retention
         return run_retention(argv, ledger)
+    if command == "maintenance":
+        from .maintenance import run_maintenance
+        return run_maintenance(argv, ledger)
     parser = _parser(command)
     if command == "init":
         parser.add_argument("--state-root")
@@ -1587,7 +1590,7 @@ def run_policy(argv: list[str], ledger) -> tuple[dict, int]:
 
 # --- 13.01: explicitly linking source evidence ---------------------------------
 
-COMMANDS = COMMANDS + ("link", "hooks", "rewrite", "retention")
+COMMANDS = COMMANDS + ("link", "hooks", "rewrite", "retention", "maintenance")
 
 
 def run_link(argv: list[str], ledger) -> tuple[dict, int]:

@@ -189,4 +189,34 @@ def propose(book, generation: str, attachments: tuple[Attachment, ...],
                     "this generation and every hold before any destructive step"}
 
 
-__all__ = ["Attachment", "Lease", "case_references", "propose"]
+def maintenance_steps(proposal: dict, attachments: tuple[Attachment, ...]) -> dict:
+    """The destructive and lossless work a proposal allows (16.06).
+
+    A capture's payload may be deleted only when every object it stores is
+    collectible; a shared object is deleted with its last attachment. Objects
+    due a lossless stage are packed. A due lossy derivative is never made
+    implicitly: it is listed for an explicit `retention derive`.
+    """
+    collectible = set(proposal["collectible"])
+    delete = sorted(a.capture for a in attachments
+                    if a.objects and all(o in collectible for o in a.objects))
+    rows = proposal["objects"]
+    return {"delete": delete,
+            "pack": sorted(r["object"] for r in rows if r.get("due") == "lossless"),
+            "derive": sorted(r["object"] for r in rows if r.get("due") == "lossy-derivative")}
+
+
+def blocking(proposal: dict, attachment: Attachment | None) -> str:
+    """Why a capture is no longer deletable under a fresh proposal."""
+    if attachment is None:
+        return "the capture record is gone"
+    rows = {r["object"]: r for r in proposal["objects"]}
+    reasons = sorted({h for o in attachment.objects for h in rows.get(o, {}).get("holds", ())})
+    if reasons:
+        return "held: " + ", ".join(reasons)
+    found = sorted({rows[o]["reason"] for o in attachment.objects
+                    if o in rows and not rows[o]["collectible"]})
+    return "; ".join(found) or "no longer collectible"
+
+
+__all__ = ["Attachment", "Lease", "blocking", "case_references", "maintenance_steps", "propose"]

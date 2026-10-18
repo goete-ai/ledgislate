@@ -185,7 +185,11 @@ class Boundaries(RewriteHooks):
             elif isinstance(node, ast.Import):
                 imported.update(alias.name for alias in node.names)
         forbidden = {"ledgislate.execution", "ledgislate.storage.lifetimes",
-                     "ledgislate.storage.versions", "ledgislate.services.batches"}
+                     "ledgislate.storage.versions", "ledgislate.services.batches",
+                     # No automatic retention work in hooks (16.06).
+                     "ledgislate.storage.deletion", "ledgislate.storage.representations",
+                     "ledgislate.storage.maintenance", "ledgislate.cli.maintenance",
+                     "ledgislate.cli.retention"}
         self.assertEqual({m for m in imported if any(m.startswith(f) for f in forbidden)},
                          set())
         self.assertNotIn("subprocess", imported)  # Hooks start no process of their own.

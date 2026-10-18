@@ -22,7 +22,8 @@ from ledgislate.domain.errors import Conflict, IntegrityFailure, InvalidRequest,
 from ledgislate.domain.identity import (ObjectID, TypedID, canonical_json, digest_bytes,
                                         parse_canonical, parse_digest, parse_id)
 
-from .files import FileOps, StateRoot, _OS, read_regular, sync_directory, write_durable
+from .files import (FileOps, StateRoot, _OS, collection_guard, read_regular, sync_directory,
+                    write_durable)
 from .format import admit_version
 from .publication import _ensure_directories, _exists, _object_path
 from .representations import read_object
@@ -432,3 +433,20 @@ def directory_manifest(root: StateRoot, record: Captured, *, ops: FileOps = _OS)
             if stored is None:
                 raise IntegrityFailure(f"object for {bytes.fromhex(path)!r} is missing or altered")
     return manifest
+
+
+
+def _guarded(function):
+    """Hold the collection guard (shared) across storing bytes and recording their use."""
+    import functools
+
+    @functools.wraps(function)
+    def wrapper(root, *args, **kwargs):
+        with collection_guard(root, ops=kwargs.get("ops", _OS)):
+            return function(root, *args, **kwargs)
+    return wrapper
+
+
+capture_message = _guarded(capture_message)
+capture_file = _guarded(capture_file)
+capture_directory = _guarded(capture_directory)

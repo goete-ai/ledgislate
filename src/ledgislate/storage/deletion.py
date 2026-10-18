@@ -35,8 +35,16 @@ from .representations import drop_packed, sweep_orphan_packs
 from .retention import load_attachments
 
 
-def delete_payloads(root: StateRoot, captures, *, policy: str, ops: FileOps = _OS) -> dict:
-    """Tombstone the captures, then reclaim objects no live attachment stores."""
+def delete_payloads(root: StateRoot, captures, *, policy: str, ops: FileOps = _OS,
+                    revalidate=None) -> dict:
+    """Tombstone the captures, then reclaim objects no live attachment stores.
+
+    Tombstones are written under the writer lock, so no publication (a new
+    reference, a preparation, a pin) can interleave with them. `revalidate`
+    (16.06), when given, is called there with the capture names not yet
+    tombstoned and returns {capture: reason} for those no longer deletable;
+    they are skipped and reported as `dropped`.
+    """
     if not isinstance(root, StateRoot):
         raise InvalidRequest("deletion needs an admitted state root")
     if not isinstance(policy, str) or not policy.strip():
@@ -44,31 +52,36 @@ def delete_payloads(root: StateRoot, captures, *, policy: str, ops: FileOps = _O
     requested = [c if isinstance(c, TypedID) else parse_id(c, "capture") for c in captures]
     if not requested:
         raise InvalidRequest("name at least one capture to delete")
-    attachments = {a.capture: a for a in load_attachments(root, ops=ops)}
-    unknown = [str(c) for c in requested if str(c) not in attachments]
-    if unknown:
-        raise InvalidRequest(f"no capture record for: {', '.join(unknown)}")
-    # 1. Availability transitions first: tombstones, durably, before any unlink.
-    tombstoned, already = [], []
-    for capture in requested:
-        if _exists(root.path / "tombstones" / f"{capture}.json", ops):
-            already.append(str(capture))
-        else:
-            record_policy_deletion(root, capture, policy, ops=ops)
-            tombstoned.append(str(capture))
-    dead = {name[:-5] for name in os.listdir(root.path / "tombstones")
-            if name.endswith(".json")}
-    # 2. Reclaim objects every storing attachment has released.
-    holders: dict[str, set[str]] = {}
-    for capture, attachment in attachments.items():
-        for item in attachment.objects:
-            holders.setdefault(item, set()).add(capture)
-    wanted = {item for capture in requested for item in attachments[str(capture)].objects}
-    reclaim = sorted(item for item in wanted if holders[item] <= dead)
-    kept = sorted(item for item in wanted if not holders[item] <= dead)
     with acquire_writer_lock(root, ops=ops):
         if pending_intents(root):
             raise Conflict("a pending publication requires recovery before deletion")
+        attachments = {a.capture: a for a in load_attachments(root, ops=ops)}
+        unknown = [str(c) for c in requested if str(c) not in attachments]
+        if unknown:
+            raise InvalidRequest(f"no capture record for: {', '.join(unknown)}")
+        fresh = [str(c) for c in requested
+                 if not _exists(root.path / "tombstones" / f"{c}.json", ops)]
+        skipped = dict(sorted(revalidate(fresh).items())) if revalidate and fresh else {}
+        requested = [c for c in requested if str(c) not in skipped]
+        # 1. Availability transitions first: tombstones, durably, before any unlink.
+        tombstoned, already = [], []
+        for capture in requested:
+            if str(capture) not in fresh:
+                already.append(str(capture))
+            else:
+                record_policy_deletion(root, capture, policy, ops=ops)
+                tombstoned.append(str(capture))
+        folder = root.path / "tombstones"
+        dead = ({name[:-5] for name in os.listdir(folder) if name.endswith(".json")}
+                if folder.is_dir() else set())
+        # 2. Reclaim objects every storing attachment has released.
+        holders: dict[str, set[str]] = {}
+        for capture, attachment in attachments.items():
+            for item in attachment.objects:
+                holders.setdefault(item, set()).add(capture)
+        wanted = {item for capture in requested for item in attachments[str(capture)].objects}
+        reclaim = sorted(item for item in wanted if holders[item] <= dead)
+        kept = sorted(item for item in wanted if not holders[item] <= dead)
         removed_loose = []
         for item in reclaim:
             path = _object_path(root, parse_digest(item))
@@ -85,7 +98,7 @@ def delete_payloads(root: StateRoot, captures, *, policy: str, ops: FileOps = _O
     sweep_orphan_packs(root, ops=ops)
     return {"policy": policy, "tombstoned": tombstoned, "already_tombstoned": already,
             "reclaimed": reclaim, "removed_loose": removed_loose, "removed_packed": dropped,
-            "kept_shared": kept}
+            "kept_shared": kept, "dropped": skipped}
 
 
 def purge_metadata(root: StateRoot, capture, *, referenced: set[str],

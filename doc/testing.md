@@ -971,6 +971,28 @@ forwarder. Process barriers come from the 12.05 race fixture. It covers:
   then replays);
 - nested callbacks inside a wrapped commit.
 
+## Maintenance checks (16.06)
+
+Run `test_retention_maintenance.py`. It covers:
+
+- plan, status and holds leaving the state root unchanged;
+- pack-then-delete applies with a clean reachability snapshot afterwards;
+- altered plans and changed policies refused;
+- a pin or lease taken after planning dropping its step;
+- barrier races between GC and a pin, and between GC and a capture of the
+  same bytes, in both orders each;
+- a GC race against a new case that records the same bytes and then
+  prepares an action;
+- a reference published inside apply's window, between the first
+  revalidation and the tombstones, that the writer-lock recheck still drops,
+  with a concurrent preparation waiting behind maintenance and then
+  succeeding;
+- injected disk failures during packing and deletion;
+- a process killed after the tombstones, resumed by an exact retry while an
+  open case's unrelated evidence stays intact;
+- `test_hooks_rewrite_checkout.py`, which keeps retention and maintenance
+  modules out of hook forwarders.
+
 ## Payload deletion checks (16.05)
 
 Run `test_retention_deletion.py`. It covers:

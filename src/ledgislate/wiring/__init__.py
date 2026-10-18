@@ -292,9 +292,36 @@ class FileLedger:
         return (book, generation, load_attachments(root), load_leases(root),
                 load_pins(root)[0])
 
-    def delete_payloads(self, root, captures, policy):
+    def delete_payloads(self, root, captures, policy, revalidate=None):
         from ledgislate.storage.deletion import delete_payloads
-        return delete_payloads(root, captures, policy=policy)
+        return delete_payloads(root, captures, policy=policy, revalidate=revalidate)
+
+    def collection_guard(self, root):
+        from ledgislate.storage.files import collection_guard
+        return collection_guard(root, exclusive=True)
+
+    def maintenance_intents(self, root):
+        from ledgislate.storage.maintenance import read_intents
+        return read_intents(root)
+
+    def write_maintenance_intent(self, root, plan, value):
+        from ledgislate.storage.maintenance import write_intent
+        return write_intent(root, plan, value)
+
+    def clear_maintenance_intent(self, root, plan):
+        from ledgislate.storage.maintenance import clear_intent
+        return clear_intent(root, plan)
+
+    def object_representations(self, root, digests):
+        from ledgislate.domain.identity import parse_digest
+        from ledgislate.storage.representations import representation
+        return {d: representation(root, parse_digest(d)) for d in digests}
+
+    def tombstoned(self, root):
+        import os
+        folder = root.path / "tombstones"
+        return ({n[:-5] for n in os.listdir(folder) if n.endswith(".json")}
+                if folder.is_dir() else set())
 
     def purge_metadata(self, root, capture):
         from ledgislate.domain.holds import case_references

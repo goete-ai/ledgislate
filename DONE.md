@@ -6778,3 +6778,52 @@ Limitations:
 - No evidence-store record was made; the notes carry the command outcomes.
 <!-- /task-completion: 16.05 cycle=80020c20894c448b828ac525176f3005 d0d3bbbd83d5c45db3082d7381ab800b079f56af8cbf86d4285e463982cba784 -->
 
+<a id="todo-16-06"></a>
+## 16.06 — Make reclamation race-safe, resumable and policy-visible
+
+### Completion recorded 2026-10-18T11:24:34+00:00
+
+Canonical task: [16.06](TASKS.md#todo-16-06). Recorded at HEAD `b13974e217af2a2c4935277abf378a19d38f75de`.
+
+<!-- task-completion: 16.06 cycle=1b63a70f0b38482b8deed45df46c376f 36deaf76170fd4c2dd757612f3c5a37601ab77a082782156cd6cde28bbc50c44 -->
+16.06 — Make reclamation race-safe, resumable and policy-visible: completed.
+
+Implementation:
+- Collection guard: storage/files.collection_guard, a flock on collect.lock. Evidence captures and staging holds (leases) take it shared; `maintenance apply` takes it exclusive. A capture that reuses an existing object can therefore never lose it to a concurrent deletion.
+- Revalidation before destructive work:
+  - delete_payloads now checks again and writes tombstones under the writer lock, with a revalidate callback.
+  - Captures that a new reference, preparation, pin, lease or capture holds are skipped and reported under "dropped" with a reason.
+  - A newly added pin of a capture whose payload was already deleted fails with a visible conflict.
+- `maintenance plan [--at TIME]`: read-only. It lists delete, pack and derive steps from the generation-bound 16.02 proposal. Derive steps are listed only, never applied. The plan is named by a digest of its content.
+- `maintenance apply --plan FILE [--request-id ID]`, run under the exclusive guard:
+  - refuses an altered plan or a changed policy;
+  - recovers interrupted packs first;
+  - writes a resumable intent file (maintenance/PLAN.json);
+  - applies only steps that both the plan and a fresh proposal allow;
+  - publishes a retained maintenance.apply receipt through the shared publication protocol, then clears the intent.
+  An exact retry resumes an interrupted apply; a further retry replays the receipt.
+- Snapshot reachability treats objects deleted by retention (every storing capture tombstoned) as recorded deletions, not missing objects.
+- Hooks, status, holds and plan never run maintenance. A static test keeps the retention and maintenance modules out of hook forwarders.
+- Docs: retention.md (16.06 section), cli.md, testing.md, R28 in doc/requirements.md and spec/requirements.json, MANIFEST.in.
+
+Verification run:
+- tests/test_retention_maintenance.py, 9 tests, through the public CLI with real Git cases and captures. They cover:
+  - plan, status and holds changing nothing;
+  - pack-then-delete with a clean reachability snapshot;
+  - an altered plan and a changed policy refused;
+  - a pin or lease taken after planning dropping its step;
+  - barrier races of GC vs pin and GC vs a capture of the same bytes, in both orders each;
+  - GC vs a new case recording the same bytes, then a prepared action;
+  - a reference published inside apply's window, dropped by the writer-lock recheck, with a concurrent `action prepare` process blocked behind maintenance and then succeeding;
+  - injected disk failures during pack and delete, then resumed;
+  - a subprocess killed with os._exit after the tombstones, then an exact retry and a replay, with an unrelated open case's evidence intact throughout.
+  Results: OK on macOS (Python 3.14.5, git 2.54.0); 5 of 5 repeat runs OK on the Linux VM (Ubuntu aarch64, Python 3.12.3, git 2.43.0).
+- Linux VM full suite (1884 tests), run before the final test was added; production code is unchanged since. Only the known baseline failures appeared: architecture_links doc-copy, bootstrap import probe, 2 foundations_integration, 4 installed scripting. That run surfaced an order-dependent capture selection in a new test, which was fixed and then passed 10 of 10 loops.
+- macOS full suite: the execution-capture tests fail as expected because they need Linux. Stray src/__pycache__ directories had caused extra foundations_integration errors; after removing them those tests match the baseline.
+- check_architecture, validate_bundle and git diff --check pass.
+
+Limitations:
+- The in-window reference race injects the reference through ledger.transact, because `link` correctly refuses a source whose commit context differs.
+- No retained evidence store record was made; routine notes suffice per tools/README.md.
+<!-- /task-completion: 16.06 cycle=1b63a70f0b38482b8deed45df46c376f 36deaf76170fd4c2dd757612f3c5a37601ab77a082782156cd6cde28bbc50c44 -->
+

@@ -48,8 +48,16 @@ def save_pins(root: StateRoot, pins: dict[str, str], expected: ObjectID, *,
         parse_id(capture, "capture")
     with acquire_writer_lock(root, ops=ops):
         sweep_temporaries(root, ops)
-        if load_pins(root, ops=ops)[1] != expected:
+        previous, digest = load_pins(root, ops=ops)
+        if digest != expected:
             raise Conflict("retention pins changed since they were read")
+        # A pin serializes with maintenance's tombstones under this lock: it
+        # either lands first (and is honoured) or finds the deletion (16.06).
+        deleted = sorted(c for c in pins if c not in previous
+                         and _exists(root.path / "tombstones" / f"{c}.json", ops))
+        if deleted:
+            raise Conflict(f"cannot pin {', '.join(deleted)}: its payload was deleted by a "
+                           "retention policy")
         write_durable(root.path, PINS, canonical_json({"schema": 1, "pins": dict(sorted(
             pins.items()))}), replace=True, token="pins", ops=ops)
 

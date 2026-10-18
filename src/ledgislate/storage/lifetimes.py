@@ -18,8 +18,8 @@ from ledgislate.domain.identity import (ObjectID, TypedID, canonical_json, diges
                                         parse_canonical, parse_digest, parse_id)
 
 from .evidence import Captured, directory_manifest, read_capture  # noqa: F401
-from .files import (FileOps, StateRoot, _OS, acquire_writer_lock, read_regular,
-                    sync_directory, write_durable)
+from .files import (FileOps, StateRoot, _OS, acquire_writer_lock, collection_guard,
+                    read_regular, sync_directory, write_durable)
 from .publication import _exists, _object_path, pending_intents, sweep_temporaries
 from .snapshots import transactions
 from .representations import read_object
@@ -93,6 +93,11 @@ def hold(root: StateRoot, token: TypedID, binding: Binding, *, expires: float,
         raise InvalidRequest("a hold is identified by a capture-kind token")
     if not isinstance(binding, Binding) or not isinstance(expires, (int, float)):
         raise InvalidRequest("a hold needs a binding and an expiry time")
+    with collection_guard(root, ops=ops):  # Never interleaves with destructive maintenance.
+        _hold(root, token, binding, expires, ops)
+
+
+def _hold(root, token, binding, expires, ops) -> None:
     verify_binding(root, binding, ops=ops)
     try:
         ops.mkdir(root.path / "holds", 0o700)

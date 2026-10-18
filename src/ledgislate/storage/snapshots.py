@@ -126,10 +126,33 @@ def _chain(root: StateRoot, head: RootPointer, ops: FileOps, problems: list[Prob
     return tuple(receipts), tuple(envelopes)
 
 
-def _verify_object(root: StateRoot, digest, ops: FileOps, problems: list) -> None:
-    """A loose object is checked as before; a packed one must decompress exactly (16.03)."""
+def _deleted_by_policy(root: StateRoot) -> set:
+    """Objects whose every storing capture carries a retention tombstone (16.05/16.06)."""
+    import os
+    from .retention import load_attachments
+    folder = root.path / "tombstones"
+    if not folder.is_dir():
+        return set()
+    dead = {name[:-5] for name in os.listdir(folder) if name.endswith(".json")}
+    holders: dict = {}
+    for attachment in load_attachments(root):
+        for item in attachment.objects:
+            holders.setdefault(item, set()).add(attachment.capture)
+    return {item for item, captures in holders.items() if captures <= dead}
+
+
+def _verify_object(root: StateRoot, digest, ops: FileOps, problems: list,
+                   deleted: set = frozenset()) -> None:
+    """A loose object is checked as before; a packed one must decompress exactly (16.03).
+
+    A missing object that retention deleted (every storing capture tombstoned)
+    is a recorded deletion, not a reachability problem.
+    """
     from .representations import read_object, representation
-    if representation(root, digest, ops=ops) != "packed":
+    where = representation(root, digest, ops=ops)
+    if where is None and str(digest) in deleted:
+        return
+    if where != "packed":
         _content(_object_path(root, digest), digest, "object", str(digest), ops, problems)
         return
     try:
@@ -170,13 +193,13 @@ def snapshot(root: StateRoot, *, history: bool = True, verify_objects: bool = Tr
     if not history:
         receipts, envelopes = receipts[:1], envelopes[:1]
     if verify_objects:
-        seen = set()
+        seen, deleted = set(), _deleted_by_policy(root)
         for envelope in envelopes:
             for record in envelope.records:
                 for reference in record.references:
                     if reference.kind == "object" and reference.digest not in seen:
                         seen.add(reference.digest)
-                        _verify_object(root, reference.digest, ops, problems)
+                        _verify_object(root, reference.digest, ops, problems, deleted)
     return Snapshot(pointer, envelopes[0] if envelopes else None, tuple(projections),
                     tuple(policies), receipts, tuple(problems), pending)
 

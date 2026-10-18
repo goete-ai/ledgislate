@@ -413,3 +413,56 @@ def acquire_writer_lock(root: StateRoot, *, ops: FileOps = _OS) -> WriterLock:
         _close(ops, descriptor)
         raise
     return WriterLock(path, opened.st_dev, opened.st_ino, descriptor, ops)
+
+
+GUARD_NAME = "collect.lock"
+
+
+class collection_guard:
+    """Coordinate object creation and pins with destructive maintenance (16.06).
+
+    Captures and pins take the guard shared: they never wait for each other,
+    only for maintenance. Maintenance takes it exclusive around revalidation
+    and every destructive unlink, so an object cannot be deleted between a
+    capture finding it already present (deduplication) and recording its use,
+    and a pin either lands before revalidation (and is honoured) or after the
+    deletion (and fails visibly). Waits up to `timeout` seconds.
+    """
+
+    def __init__(self, root: StateRoot, *, exclusive: bool = False, timeout: float = 600.0,
+                 ops: FileOps = _OS):
+        if not isinstance(root, StateRoot):
+            raise InvalidRequest("the collection guard belongs to an admitted state root")
+        self.root, self.exclusive, self.timeout, self.ops = root, exclusive, timeout, ops
+        self.descriptor = None
+
+    def __enter__(self):
+        import time
+        try:
+            self.descriptor = self.ops.open(self.root.path / GUARD_NAME,
+                                            os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o600)
+        except OSError as error:
+            raise _failure("open collection guard", self.root.path / GUARD_NAME, error) from None
+        mode = fcntl.LOCK_EX if self.exclusive else fcntl.LOCK_SH
+        deadline = time.monotonic() + self.timeout
+        while True:
+            try:
+                self.ops.flock(self.descriptor, mode | fcntl.LOCK_NB)
+                return self
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    self.ops.close(self.descriptor)
+                    raise Conflict("maintenance or a capture holds the collection guard; "
+                                   "try again") from None
+                time.sleep(0.02)
+            except OSError as error:
+                self.ops.close(self.descriptor)
+                raise _failure("lock collection guard", self.root.path / GUARD_NAME,
+                               error) from None
+
+    def __exit__(self, *exc):
+        try:
+            self.ops.flock(self.descriptor, fcntl.LOCK_UN)
+        finally:
+            self.ops.close(self.descriptor)
+        return False

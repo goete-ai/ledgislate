@@ -225,6 +225,7 @@ class Completion(unittest.TestCase):
                           "rewrite": ("import", "reuse", "suggest", "lineage", "reconcile"),
                           "retention": ("holds", "pin", "unpin", "pack", "recover-packs", "derive", "delete",
                           "purge-metadata"),
+                          "maintenance": ("plan", "apply"),
                           "hooks": ("install", "uninstall", "status", "forward", "spool", "replay",
                                     "discard"),
                           "action": ("prepare", "verify", "cancel", "observe",

@@ -74,6 +74,8 @@ ledger commands (state root: --state-root or LEDGISLATE_STATE_ROOT):
   retention derive  create or verify an explicit lossy derivative (never the original)
   retention delete  tombstone payloads under a policy, then reclaim unshared bytes
   retention purge-metadata  explicitly erase an unreferenced deleted capture's metadata
+  maintenance plan   list retention steps the policy allows now (read-only)
+  maintenance apply  revalidate a plan under the collection guard and apply what still holds
   git merge     merge a qualified integration; --no-commit/conflicts hand off to --continue
   completion    print a bash, zsh or fish completion script (reads no state)
 
@@ -143,6 +145,7 @@ _SUBCOMMANDS = {"attempt": ("start", "finish", "show"), "result": ("evaluate", "
                 "rewrite": ("import", "reuse", "suggest", "lineage", "reconcile"),
                 "retention": ("holds", "pin", "unpin", "pack", "recover-packs", "derive", "delete",
                       "purge-metadata"),
+                "maintenance": ("plan", "apply"),
                 "action": ("prepare", "verify", "cancel", "observe", "finalize",
                            "diagnose", "reconcile", "uses")}
 

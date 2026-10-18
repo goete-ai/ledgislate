@@ -66,6 +66,8 @@ OPTIONS: dict[str, tuple[str, ...]] = {
                          "--request-id"),
     "retention.delete": ("--capture", "--policy", "--request-id"),
     "retention.purge-metadata": ("--capture", "--confirm-history-loss"),
+    "maintenance.plan": ("--at",),
+    "maintenance.apply": ("--plan", "--request-id"),
     "rules.test": ("--cases",),
     "status": _CASE + ("--gate", "--not-ready", "--weight-environment"),
     "history": _CASE + ("--gate",) + _PAGE + ("--kind",),
@@ -96,6 +98,7 @@ SUBCOMMANDS = {"attempt": ("start", "finish", "show"), "result": ("evaluate", "s
                "rewrite": ("import", "reuse", "suggest", "lineage", "reconcile"),
                "retention": ("holds", "pin", "unpin", "pack", "recover-packs", "derive", "delete",
                       "purge-metadata"),
+               "maintenance": ("plan", "apply"),
                "action": ("prepare", "verify", "cancel", "observe", "finalize",
                           "diagnose", "reconcile", "uses")}
 FLAGS = frozenset({"--json", "--allow-inside-source", "--no-select", "--archived", "--edit",

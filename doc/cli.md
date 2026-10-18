@@ -215,6 +215,11 @@ derivatives that never count as original evidence); see
 Task 16.05 adds `retention delete` (tombstones before reclamation, shared
 objects kept) and the separate, explicit `retention purge-metadata`; see
 [payload deletion](retention.md#payload-deletion-and-metadata-purge-1605).
+Task 16.06 adds `maintenance plan [--at TIME]` (read-only) and
+`maintenance apply --plan FILE [--request-id ID]`. Apply revalidates every step
+under the collection guard and the writer lock, and an exact retry resumes an
+interrupted apply. See
+[maintenance plan and apply](retention.md#maintenance-plan-and-apply-1606).
 
 Task 08.06 adds input conveniences that never prompt:
 

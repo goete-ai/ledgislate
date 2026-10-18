@@ -857,7 +857,11 @@
         },
         {
           "id": "tests/test_retention_deletion.py::Deleting.test_deleted_message_is_reported_deleted_and_its_text_is_gone",
-          "scope": "Tombstones before reclamation, shared objects kept, bodies absent from every representation, history and request identities retained; race-safe maintenance remains 16.06"
+          "scope": "Tombstones before reclamation, shared objects kept, bodies absent from every representation, history and request identities retained"
+        },
+        {
+          "id": "tests/test_retention_maintenance.py::Revalidation.test_gc_against_a_capture_of_the_same_bytes_in_both_orders",
+          "scope": "Maintenance apply revalidates under the collection guard and writer lock, drops steps a new pin/lease/capture/reference holds, and resumes after disk failures or kills"
         }
       ]
     },

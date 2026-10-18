@@ -99,8 +99,31 @@ class Ledger(Protocol):
                         document=None) -> dict:
         """Create or verify a declared lossy derivative of one capture (16.04)."""
 
-    def delete_payloads(self, root: object, captures: list, policy: str) -> dict:
-        """Tombstone captures, then reclaim objects no live attachment stores (16.05)."""
+    def delete_payloads(self, root: object, captures: list, policy: str,
+                        revalidate=None) -> dict:
+        """Tombstone captures, then reclaim objects no live attachment stores (16.05).
+
+        `revalidate(captures) -> {capture: reason}` runs under the writer lock
+        before any tombstone; named captures are skipped (16.06).
+        """
+
+    def collection_guard(self, root: object):
+        """A context holding off captures and pins during maintenance (16.06)."""
+
+    def maintenance_intents(self, root: object) -> dict:
+        """Interrupted maintenance applies by plan (16.06)."""
+
+    def write_maintenance_intent(self, root: object, plan: str, value: dict) -> None:
+        """Durably record a maintenance apply before its first destructive step."""
+
+    def clear_maintenance_intent(self, root: object, plan: str) -> None:
+        """Remove a maintenance intent once its receipt is published."""
+
+    def object_representations(self, root: object, digests: list) -> dict:
+        """Each object's representation: loose, packed or None (16.03)."""
+
+    def tombstoned(self, root: object) -> set:
+        """Captures whose payload a retention policy deleted (16.05)."""
 
     def purge_metadata(self, root: object, capture: str) -> dict:
         """Explicitly erase an unreferenced deleted capture's remaining metadata."""

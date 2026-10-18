@@ -1375,7 +1375,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-16-06"></a>
 
-- [ ] **16.06 — Make reclamation race-safe, resumable and policy-visible**
+- [x] **16.06 — Make reclamation race-safe, resumable and policy-visible**
 
 <!-- task: {"requires": ["16.05", "09.04"], "after": [], "priority": 170, "unit": null} -->
 

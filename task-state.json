@@ -537,6 +537,11 @@
       "task": "16.05",
       "reason": "Begin implementation",
       "at_commit": "6e22c15eb326a1d3b142335d41f4c1f90b8bba99"
+    },
+    {
+      "task": "16.06",
+      "reason": "Begin implementation",
+      "at_commit": "b13974e217af2a2c4935277abf378a19d38f75de"
     }
   ],
   "removed": {},
@@ -1471,6 +1476,14 @@
         "recorded_at": "2026-10-18T10:39:44+00:00",
         "head": "6e22c15eb326a1d3b142335d41f4c1f90b8bba99"
       }
+    ],
+    "16.06": [
+      {
+        "cycle": "1b63a70f0b38482b8deed45df46c376f",
+        "digest": "36deaf76170fd4c2dd757612f3c5a37601ab77a082782156cd6cde28bbc50c44",
+        "recorded_at": "2026-10-18T11:24:34+00:00",
+        "head": "b13974e217af2a2c4935277abf378a19d38f75de"
+      }
     ]
   },
   "pending_completion": null,
@@ -2385,6 +2398,30 @@
       "request_id": null,
       "recorded_at": "2026-10-18T10:37:44+00:00",
       "head": "6e22c15eb326a1d3b142335d41f4c1f90b8bba99",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "9f1bb7a4440a432abb292aa760046df6",
+      "task": "16.06",
+      "message": "16.06 implementation notes.\n\nImplemented:\n- storage/files.collection_guard: a flock on collect.lock. Captures (evidence capture_*) and staging holds (lifetimes.hold) take it shared; maintenance apply takes it exclusive.\n- storage/deletion.delete_payloads: revalidates and writes tombstones under the writer lock. An optional revalidate callback drops captures that are no longer deletable and reports them under \"dropped\".\n- storage/retention.save_pins: refuses to newly pin a tombstoned capture (visible conflict).\n- storage/snapshots: object verification treats a missing object whose every storing capture is tombstoned as a recorded deletion. Reachability stays clean after deletion.\n- storage/maintenance: intent files under maintenance/PLAN.json.\n- domain/holds: maintenance_steps and blocking.\n- New CLI command `maintenance plan [--at]` (read-only, digest-named plan) and `maintenance apply --plan FILE [--request-id]`.\n  - Apply refuses on a policy change or an altered plan.\n  - Under the exclusive guard it runs recover_packs, writes an intent, revalidates deletion under the writer lock, re-checks pack steps against a fresh proposal, publishes a maintenance.apply receipt, then clears the intent.\n  - An exact retry resumes an interrupted apply; a further retry replays.\n- Registered in commands, help, completion, ports and wiring.\n- Hook forwarders are kept away from the retention/maintenance modules (test_hooks_rewrite_checkout).\n- Docs: retention.md (16.06 section), cli.md, testing.md, requirements R28 (md + spec json), MANIFEST.in.\n\nTests: tests/test_retention_maintenance.py (8 tests):\n- read-only plan/status/holds;\n- pack-then-delete with a clean snapshot;\n- altered plan and policy change refused;\n- a pin or lease after planning drops the step;\n- barrier races of GC vs pin (both orders) and GC vs a capture of the same bytes (both orders);\n- GC vs a new case recording the same bytes followed by a prepared action;\n- injected disk failures in pack and delete, then resumed;\n- a subprocess killed with os._exit after the tombstones, then an exact retry, with an unrelated open case's evidence intact.\n\nFixes found on the way:\n- A variable in delete_payloads was shadowed by drop_packed's result.\n- test_bootstrap used \"maintenance\" as its example of an unsupported command; it now uses \"vacuum\".\n- A new test picked a capture from an unordered set; it now selects by object digest. After the fix it passed 10 of 10 loops on Linux.\n\nVerification:\n- check_architecture, validate_bundle and git diff --check pass.\n- Linux VM full suite (Ubuntu aarch64, Python 3.12.3): only the known baseline failures (architecture_links doc-copy, bootstrap import probe, 2 foundations_integration, 4 installed scripting).\n- macOS full suite: execution-capture tests fail as expected (Linux-only). foundations_integration failed until stray src/__pycache__ directories were removed; afterwards it matches the baseline.\n",
+      "digest": "79ace992d663d1d87c01ca088b6e5bcd7efae09d70084b346a615ee4935d6cb4",
+      "request_id": null,
+      "recorded_at": "2026-10-18T11:17:30+00:00",
+      "head": "b13974e217af2a2c4935277abf378a19d38f75de",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "7378d606c2f34f7f927bcbf68cc4c25f",
+      "task": "16.06",
+      "message": "16.06 follow-up: a real GC-vs-reference/prepare barrier race.\n\nGap found in review: the earlier \"new reference and prepared action\" test prepared only after maintenance finished. It did not race a publication against apply's writer-lock recheck.\n\nAdded Revalidation.test_gc_against_a_reference_and_prepare_landing_inside_apply in tests/test_retention_maintenance.py:\n- Apply pauses after its first revalidation, holding the collection guard, just before delete_payloads.\n- An open case then adopts the closed case's log evidence row through ledger.transact. This publishes a reference without capturing bytes, so it does not wait for the guard.\n- `action prepare` is started as a concurrent process. It leases evidence, so it is asserted blocked behind maintenance.\n- On release, the writer-lock recheck drops the log captures (reason held: open_case:...) while still deleting the unrelated message capture. The prepare then succeeds, check is ready and the reachability snapshot is clean.\n\nNote: `link` could not supply this reference because the finalized commit changed the second case's parents, and link correctly refuses non-current sources. The test therefore adopts the row through the publication protocol.\n\nVerification:\n- test_retention_maintenance: 9 tests OK on macOS; 5 of 5 repeat runs OK on the Linux VM (Ubuntu aarch64, Python 3.12.3).\n- Related Linux suites (hooks_rewrite_checkout, retention_deletion, retention_holds, storage_representations, cli_input, bootstrap): only the known bootstrap import-probe baseline failure.\n- git diff --check clean.\n- doc/testing.md updated.\n",
+      "digest": "1b80e44ad7fa8596506fa7f865ff8f550980d10029a151343864120a5d6fcbb6",
+      "request_id": null,
+      "recorded_at": "2026-10-18T11:23:35+00:00",
+      "head": "b13974e217af2a2c4935277abf378a19d38f75de",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

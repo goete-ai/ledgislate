@@ -65,6 +65,8 @@ Stage transformations and compression run outside the writer lock. Publish new
 verified representations before removing old ones. Retain progress/intent so
 process death before/after representation switches or unlink can be diagnosed and
 safely resumed. A failed transformation leaves original qualifying evidence intact.
+Task 16.06 implements this; see
+[maintenance plan and apply](#maintenance-plan-and-apply-1606).
 Read-only commands and Git hooks never compact or delete data. An opt-in explicit
 maintenance invocation policy can run due stages; no resident scheduler is needed.
 
@@ -271,6 +273,56 @@ ledgislate retention purge-metadata --capture CAPTURE --confirm-history-loss
   `--confirm-history-loss`. It works only on a capture already deleted under
   a policy that no case and no derivative names, and its receipt lists what
   is lost. Ordinary retention never purges metadata.
+
+## Maintenance plan and apply (16.06)
+
+```sh
+ledgislate maintenance plan [--at TIME] > plan.json
+ledgislate maintenance apply --plan plan.json [--request-id ID]
+```
+
+`maintenance plan` is read-only. It evaluates the configured policy at one
+instant against one generation, using the 16.02 proposal, and lists three kinds
+of step:
+
+- `delete`: captures whose every stored object is collectible;
+- `pack`: loose objects due a lossless stage;
+- `derive`: objects due a lossy derivative.
+
+Derive steps are listed only and never applied. Make derivatives explicitly
+with `retention derive`. A plan is named by the digest of its content
+(`plan_id`). An edited plan is refused.
+
+`maintenance apply` treats the plan as a request, not a reservation:
+
+- **Coordination.** Apply takes a collection guard (`collect.lock`)
+  exclusively. Captures, which store bytes and record their use, and staging
+  holds take the guard shared. So an object cannot be deleted between a
+  capture finding it already present (deduplication) and recording that use.
+  A capture that is already running delays apply, which then sees it. A
+  capture that starts during apply waits, and then stores its bytes anew.
+- **Revalidation.** Apply refuses outright if the policy changed since the
+  plan was made. Otherwise it recomputes the proposal from the current
+  generation, attachments, leases and pins at the plan's instant. The
+  deletion check is repeated under the writer lock immediately before any
+  tombstone is written, so a reference, preparation or pin published after
+  the plan either appears in that check or is serialized after the
+  deletion. A pin of a capture whose payload was already deleted fails with a
+  visible conflict. Only steps that both the plan and the fresh proposal
+  allow are applied. Every other step is reported under `dropped` with its
+  reason, for example `held: pin:audit` or an unreferenced new attachment.
+- **Resume.** Before its first destructive step, apply records an intent in
+  `maintenance/PLAN.json`. Interrupted packs are recovered first (16.03).
+  The tombstone-first deletion (16.05) and packing are idempotent. The
+  `maintenance.apply` receipt is published, and only then is the intent
+  removed. After a disk failure or a killed process, repeating the exact
+  apply finishes the work and publishes the receipt; repeating it again
+  replays. Unrelated retained objects are never touched.
+- **Reachability.** Snapshot verification treats a missing object whose
+  every storing capture is tombstoned as a recorded deletion, not a missing
+  object. Any other unreachable object is still reported.
+
+Hooks, `status`, `holds` and `plan` never run maintenance.
 
 ## Required acceptance cases
 
