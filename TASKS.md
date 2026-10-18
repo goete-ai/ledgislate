@@ -1833,7 +1833,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-14-04"></a>
 
-- [ ] **14.04 — Integrate pre-merge-commit and post-merge with mode-specific semantics**
+- [x] **14.04 — Integrate pre-merge-commit and post-merge with mode-specific semantics**
 
 <!-- task: {"requires": ["14.03"], "after": [], "priority": 150, "unit": null} -->
 

@@ -80,9 +80,9 @@ ledgislate hooks uninstall --repository /abs/repo [--hook NAME]...
 - **Forwarders.** Each installed hook is a small POSIX `sh` script that runs
   `ledgislate hooks forward NAME --state-root … -- "$@"`. Every path is
   shell-quoted, so spaces and metacharacters stay single words, and no
-  repository text is interpolated. Apart from the `pre-commit` check and
-  `post-commit` accounting below (14.02, 14.03), the forwarders account for
-  nothing yet (14.04–14.06) and always succeed.
+  repository text is interpolated. Apart from the commit and merge hooks
+  described below (14.02–14.04), the forwarders account for nothing yet
+  (14.05–14.06) and always succeed.
 - **No clobbering.** Every requested name is checked first. If any target is
   an existing non-Ledgislate hook, or a Ledgislate hook that was edited, the
   whole request is refused with the exact line to add for manual composition.
@@ -188,6 +188,49 @@ The installed `post-commit` forwarder accounts for the commit HEAD now names:
 
 `git commit --no-verify` skips `pre-commit` but still runs `post-commit`.
 Commits made with hooks disabled or elsewhere are not seen at all.
+
+## Merge hooks with mode-specific semantics (14.04)
+
+Git has no universal pre-merge hook. Each integration mode is covered only
+where Git actually runs an installed hook:
+
+| Mode | Before | After | Concluding commit |
+|---|---|---|---|
+| Automatic (clean) merge | `pre-merge-commit` checks the result | `post-merge` observes and finalizes the merge commit | — |
+| Conflicted or `--no-commit` merge | no merge hook runs | no merge hook runs | `pre-commit` checks and `post-commit` finalizes the commit that concludes the merge |
+| Fast-forward | no hook runs | `post-merge` observes and finalizes the ref move | — |
+| Squash (`--squash`) | no hook runs | `post-merge` (squash flag `1`) reports the staging and records nothing | `pre-commit` checks and `post-commit` finalizes the single-parent squash commit |
+
+- **Exact result binding.** When the named case is a `git.integration`, the
+  `pre-merge-commit` and `pre-commit` checks compare the merge in progress
+  with the qualified integration, not with an ordinary staged commit:
+  - the tree of the index Git hands the hook equals the qualified
+    `result_tree`, which is a captured resolution once one exists;
+  - HEAD is the destination tip;
+  - for a concluding merge commit, MERGE_HEAD is the source tip;
+  - for a squash commit, a squash is staged with no MERGE_HEAD;
+  - an uncaptured conflict resolution is refused (`resolution_not_captured`);
+  - the named preparation is still usable, or, with only a case named, the
+    case is ready.
+
+  Git writes MERGE_HEAD only after `pre-merge-commit`, so that hook cannot
+  see the merged commit. It says so. Both parents are verified when
+  `post-merge` observes the commit. A refusal stops Git before the merge
+  commit and leaves the merge in progress.
+- **Same accounting path.** `post-merge` reuses the post-commit accounting
+  (14.03), including spool first, request IDs derived from case, action, commit
+  and hook, `hooks replay`, and unmatched entries for merges without a named
+  prepared action. The `git.merge`, `git.fast_forward` and `git.squash` action
+  adapters verify the outcome. The wrapper converges on the hook's record.
+- **Squash is not consumption.** A staged squash is not an action outcome.
+  Nothing is observed, consumed or spooled for it, whether or not an action is
+  named. Only the later commit is the `git.squash` outcome.
+- **Coverage is reported, not assumed.** `hooks status` lists in `accounting`
+  only the owned, unchanged hooks this Git runs, and lists in `not_covered`
+  the gaps: conflicted merges before their commit, nothing before a
+  fast-forward or squash, `--no-verify` (which skips `pre-commit` and
+  `pre-merge-commit`), and rebase, cherry-pick, `am` and reference
+  transactions.
 
 See [actions](actions.md), [Git integration](git-integration.md),
 [lineage](lineage.md) and [sources](sources.md).

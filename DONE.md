@@ -6138,3 +6138,50 @@ Limitations:
 - No evidence-store record was made; the notes carry the command outcomes.
 <!-- /task-completion: 14.03 cycle=a2052a79f140452bb65e6cbbfa96d1c6 7484403f8be49f573dc69636c243d618511d377dcc98aa24f94c8429cc24a4b6 -->
 
+<a id="todo-14-04"></a>
+## 14.04 — Integrate pre-merge-commit and post-merge with mode-specific semantics
+
+### Completion recorded 2026-10-18T05:45:56+00:00
+
+Canonical task: [14.04](TASKS.md#todo-14-04). Recorded at HEAD `955ff37509083a5dc2ddfe365f7040aca5f6649c`.
+
+<!-- task-completion: 14.04 cycle=575ff07a2b8b4756b3009a70d65368bc 53cdd1e8f623a11af5fa20979a51c9c3d2d682c3418c33961231d168ca1bc840 -->
+14.04: pre-merge-commit and post-merge with mode-specific semantics.
+
+Implementation (src/ledgislate/cli/hooks.py):
+- Exact result binding for integration cases. When the named case is a `git.integration`, the installed `pre-merge-commit` and `pre-commit` forwarders run `_integration_check` instead of the ordinary staged-commit check. It requires:
+  - the tree of the index Git hands the hook (index_tree with an explicit index) to equal the qualified result_tree, which is a captured resolution once one exists;
+  - HEAD to be the destination tip;
+  - MERGE_HEAD to be the source tip for a concluding merge commit;
+  - a staged squash with no MERGE_HEAD for a squash commit.
+  It refuses an uncaptured resolution (resolution_not_captured) and checks the named preparation's problems, or, with only a case named, readiness. pre-merge-commit with a non-merge case is refused.
+- Git writes MERGE_HEAD only after pre-merge-commit; this was observed with git 2.54.0 and 2.43.0. That hook says the merged commit is not visible yet, and both parents are verified when post-merge observes the commit. A refusal stops Git before the merge commit and leaves the merge in progress.
+- Conflicted and --no-commit merges run no merge hook. Their concluding commit goes through pre-commit/post-commit, the commit integration path.
+- `post-merge` reuses the 14.03 accounting: spool first, request IDs derived from case, action, commit and hook, replay, and unmatched entries for unnamed merges. The git.merge, git.fast_forward and git.squash adapters verify outcomes, and the wrapper converges on the hook's record.
+- Squash flag `1` (staged squash): nothing is observed, consumed or spooled. Only the later single-parent commit is the git.squash outcome.
+- `hooks status` gains `accounting` (only owned, unchanged hooks this Git runs) and `not_covered`: conflicted merges before their commit, nothing before ff or squash, --no-verify, and rebase, cherry-pick, am and reference transactions.
+- adapters/git/integration.py `index_tree(index_file=)`, with wiring and port updated.
+- Docs: hooks.md "Merge hooks with mode-specific semantics (14.04)" with a per-mode table, merge-wrapper.md, cli.md, testing.md, README scope, the R24 reference in spec/requirements.json and doc/requirements.md, and MANIFEST.in.
+
+Verification: tests/test_hooks_merge.py, 10 tests, with real Git and pre-commit, post-commit, pre-merge-commit and post-merge installed:
+- Automatic merges:
+  - wrapped: checked by pre-merge-commit and finalized by post-merge; the record's commit equals the wrapper receipt's commit, there is one record, and post-commit does not run;
+  - plain merge of a prepared action: the record facts equal the expected commit, parents, ref and tree;
+  - a moved source tip is refused before the merge commit (tree_differs), with no commit and no record;
+  - an unnamed plain merge is recorded as unmatched (post-merge).
+- Conflicted merge: no merge hooks run. A plain concluding commit is refused before the resolution is captured. After refresh --resolution and requalification, the wrapper's continue is checked by pre-commit and finalized by post-commit; the record commit equals the receipt and the handoff is completed.
+- Fast-forward: wrapped and plain runs are observed by post-merge only, with ref/old/new facts compared.
+- Squash: a wrapped staged squash is reported and never consumed (no actions, preparations or spool); its continue commit is checked and finalized as git.squash with one parent. A plain squash with a named action records nothing.
+- Coverage: status accounting lists only installed owned hooks, and removed or edited hooks claim nothing.
+
+Results:
+- macos-host-a (Python 3.14.5, git 2.54.0): test_hooks_merge 10 OK. Also OK: test_hooks_post_commit 8, test_hooks_pre_commit 11, test_hooks_install 7, test_merge_wrapper 9, test_ff_squash 7, test_merge_gate 6, test_git_commit_wrapper 13, test_cli_input 15, test_bootstrap 13. check_architecture ok, validate_bundle ok, git diff --check clean.
+- Linux (linux-vm-a, Ubuntu aarch64, Python 3.12.3, git 2.43.0, working-tree copy): the full suite ran 1785 tests with 7 failures, 1 error and 1 skipped. All 8 are the known pristine-HEAD baseline (architecture doc-copy, bootstrap import probe, 2 foundations_integration, 4 installed scripting tests). No new failures; test_hooks_merge passes.
+
+Limitations:
+- Cooperative accounting only. pre-merge-commit cannot see the merged commit, so parents are verified after the commit.
+- Nothing is checked before a fast-forward or squash.
+- Reference-transaction and rewrite hooks (14.05-14.06) and the G14.1 gate are not claimed.
+- No evidence-store record was made; the notes carry the command outcomes.
+<!-- /task-completion: 14.04 cycle=575ff07a2b8b4756b3009a70d65368bc 53cdd1e8f623a11af5fa20979a51c9c3d2d682c3418c33961231d168ca1bc840 -->
+

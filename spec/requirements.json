@@ -690,7 +690,11 @@
         },
         {
           "id": "tests/test_hooks_post_commit.py::Recovery.test_state_root_write_failure_spools_and_replay_finishes",
-          "scope": "Post-commit accounting spools durably when finalization fails and replays to one record; merge/ref hook accounting remains 14.04-14.05"
+          "scope": "Post-commit accounting spools durably when finalization fails and replays to one record"
+        },
+        {
+          "id": "tests/test_hooks_merge.py::FastForwardAndSquash.test_staged_squash_is_never_consumed_and_its_commit_is_the_outcome",
+          "scope": "Merge hooks follow each mode: staged squash is never consumed and its commit is the outcome; reference hook accounting remains 14.05"
         }
       ]
     },

@@ -37,6 +37,25 @@ from ledgislate.domain.readiness import assess
 from .commands import _parser, _request, state_root
 
 SCOPES = ("common", "hooks-path")
+# What each installed, owned hook actually accounts for (14.02-14.04).
+COVERAGE = {
+    "pre-commit": "pre-commit: checks a named commit candidate, or the staged result that "
+                  "concludes a resolved merge or staged squash, before the commit",
+    "post-commit": "post-commit: observes commits, including those concluding a resolved "
+                   "merge or staged squash, for a named prepared action",
+    "pre-merge-commit": "pre-merge-commit: checks an automatic merge result before Git "
+                        "creates the merge commit",
+    "post-merge": "post-merge: observes automatic merge commits and fast-forwards; a staged "
+                  "squash is reported and never consumed",
+}
+NOT_COVERED = (
+    "a conflicted or --no-commit merge runs no merge hook; only the commit that concludes it "
+    "is seen, through pre-commit/post-commit",
+    "no hook runs before a fast-forward or a squash; they are seen only afterwards",
+    "--no-verify skips pre-commit and pre-merge-commit; hooks never see commands run with "
+    "hooks disabled, other tools or other clones",
+    "rebase, cherry-pick, am and reference transactions are not accounted for by hooks",
+)
 SUBCOMMANDS = ("install", "uninstall", "status", "forward", "spool", "replay", "discard")
 
 
@@ -72,15 +91,18 @@ def _forward(argv, ledger) -> tuple[dict, int]:
     parser = _parser("hooks forward")
     parser.add_argument("name")
     args = parser.parse_args(argv[:split])
-    if args.name == "post-commit":
-        result = _post_commit(ledger, args.state_root)
-        sys.stderr.write("".join(f"ledgislate post-commit: {line}\n" for line in result["messages"]))
+    if args.name in ("post-commit", "post-merge"):
+        hook_args = argv[split + 1:]
+        squash = args.name == "post-merge" and hook_args[:1] == ["1"]
+        result = _post_commit(ledger, args.state_root, hook=args.name, squash=squash)
+        sys.stderr.write("".join(f"ledgislate {args.name}: {line}\n"
+                                 for line in result["messages"]))
         # Git ignores this status; it only tells a caller whether accounting is durable.
         return result, 0 if result["durable"] else 1
-    if args.name != "pre-commit":
+    if args.name not in ("pre-commit", "pre-merge-commit"):
         # Accounting for the other hooks is a later member's; never block Git meanwhile.
         return {}, 0
-    result = _pre_commit(ledger, args.state_root)
+    result = _pre_commit(ledger, args.state_root, hook=args.name)
     sys.stderr.write(_summary(result))
     return result, 0 if result["passed"] else 1
 
@@ -89,11 +111,11 @@ def _forward(argv, ledger) -> tuple[dict, int]:
 CONTEXT = ("LEDGISLATE_STATE_ROOT", "LEDGISLATE_QUALIFICATION", "LEDGISLATE_ACTION")
 
 
-def _pre_commit(ledger, state_root_option) -> dict:
+def _pre_commit(ledger, state_root_option, hook="pre-commit") -> dict:
     """Check the effective candidate against a named action or case; record nothing."""
     handoff = {name: os.environ.get(name) or None for name in CONTEXT}
     state = os.path.abspath(state_root(state_root_option))
-    base = {"hook": "pre-commit", "state_root": state, "qualification": None,
+    base = {"hook": hook, "state_root": state, "qualification": None,
             "action": None, "index": None, "checked": False, "passed": True,
             "reasons": [], "notes": []}
     if handoff["LEDGISLATE_STATE_ROOT"] and \
@@ -117,6 +139,17 @@ def _pre_commit(ledger, state_root_option) -> dict:
     book = ledger.load_cases(root)
     try:
         case = book.get(parse_id(base["qualification"], "qualification"))
+    except LedgislateError as error:
+        return {**base, "passed": False, "reasons": [f"{error.code}: {error.message}"]}
+    integration = bool(case.candidates) and case.candidates[-1].kind == "git.integration"
+    if hook == "pre-merge-commit" and not integration:
+        return {**base, "passed": False, "reasons": ["not_a_merge_integration"]}
+    if integration:
+        # A merge or squash result commit (pre-merge-commit, or the commit that
+        # concludes a resolved merge or staged squash) is checked against the
+        # integration's qualified result, never as an ordinary staged commit.
+        return _integration_check(ledger, root, book, case, base, hook)
+    try:
         observed = ledger.capture(root, "git.commit", ledger.new_id("candidate"), os.getcwd(),
                                   index=index, commit_args=(), retain=False)
     except LedgislateError as error:
@@ -175,6 +208,63 @@ def _pre_commit(ledger, state_root_option) -> dict:
             "head": head, "ref": ref}
 
 
+def _integration_check(ledger, root, book, case, base, hook) -> dict:
+    """The staged result of a merge in progress against its qualified integration."""
+    content = case.qualification.candidate.content_id
+    candidate = next((c for c in reversed(case.candidates) if str(c.content_id) == content),
+                     case.candidates[-1])
+    context = dict(candidate.context)
+    mode = context.get("mode")
+    try:
+        merge = ledger.merge_state(os.getcwd())
+        tree = ledger.index_tree(os.getcwd(), base["index"])
+    except LedgislateError as error:
+        return {**base, "passed": False, "reasons": [f"{error.code}: {error.message}"]}
+    reasons, notes = [], []
+    if mode == "fast-forward":
+        reasons.append("fast_forward_makes_no_commit")
+    elif hook == "pre-merge-commit" and mode != "merge":
+        reasons.append("not_a_merge_integration")
+    if merge["head"] != context.get("destination_tip"):
+        reasons.append("head_moved")
+    if mode == "merge" and merge["merge_head"] is None and hook == "pre-merge-commit":
+        # Git writes MERGE_HEAD only after this hook; the exact result tree is
+        # checked now, and both parents when the merge commit is observed.
+        notes.append("the merged commit is not visible before the merge commit; its parents "
+                     "are verified when post-merge observes it")
+    elif mode == "merge" and merge["merge_head"] != context.get("source_tip"):
+        reasons.append("not_merging_the_source_tip")
+    if mode == "squash" and (merge["merge_head"] is not None or not merge["squash"]):
+        reasons.append("not_a_staged_squash")
+    if not candidate.inventory.complete:
+        reasons.append("resolution_not_captured")
+    if tree != context.get("result_tree"):
+        reasons.append("tree_differs")
+    if base["action"] is not None:
+        try:
+            preparation = find(case, base["action"])
+        except LedgislateError as error:
+            return {**base, "passed": False, "reasons": [f"{error.code}: {error.message}"]}
+        reasons += problems(case, preparation, now=ledger.now())
+    else:
+        if case.state != "open":
+            reasons.append(f"case_{case.state}")
+        captures = tuple(sorted({e.capture for row in case.evidence for e in row.evidence}))
+        assessment = assess(book, case.id, now=ledger.now(),
+                            evidence=ledger.evidence_status(root, captures))
+        if not assessment.ready:
+            reasons.append("not_ready")
+            reasons += [f"{g.gate}: {', '.join(g.reasons) or g.outcome}"
+                        for g in assessment.gates if g.required and not g.ready]
+    if "message" in metadata_obligations(case.qualification.policy):
+        notes.append("the final message is not checked here")
+    notes.append(f"a {hook} pass is not finalization; --no-verify and other tools bypass "
+                 "this check")
+    return {**base, "passed": not reasons, "reasons": list(dict.fromkeys(reasons)),
+            "notes": notes, "tree": tree, "head": merge["head"], "ref": merge["ref"],
+            "mode": mode}
+
+
 def _summary(result) -> str:
     subject = " ".join(filter(None, (result["qualification"],
                                      result["action"] and f"action {result['action']}")))
@@ -185,23 +275,32 @@ def _summary(result) -> str:
     else:
         verdict = f"commit refused for {subject or 'the named action'}: " \
                   + "; ".join(result["reasons"])
-    lines = [f"ledgislate pre-commit: {verdict}", *result["notes"]]
-    return "".join(f"ledgislate pre-commit: {line}\n" if i else line + "\n"
-                   for i, line in enumerate(lines))
+    prefix = f"ledgislate {result['hook']}: "
+    return "".join(prefix + line + "\n" for line in (verdict, *result["notes"]))
 
 
-def _post_commit(ledger, state_root_option) -> dict:
-    """Account for the commit that exists; spool whatever cannot be finished now."""
+def _post_commit(ledger, state_root_option, hook="post-commit", squash=False) -> dict:
+    """Account for the outcome that exists; spool whatever cannot be finished now.
+
+    `post-merge` runs after a merge commit or a fast-forward, and after `git
+    merge --squash` with the squash flag. A staged squash is not an outcome:
+    nothing is observed, consumed or spooled for it.
+    """
     handoff = {name: os.environ.get(name) or None for name in CONTEXT}
     repository = os.environ.get("LEDGISLATE_REPOSITORY") or os.getcwd()
     state = os.path.abspath(state_root(state_root_option))
     head = ledger.hook_head(os.getcwd())
     commit = head["commit"]
-    result = {"hook": "post-commit", "state_root": state, "commit": commit,
+    result = {"hook": hook, "state_root": state, "commit": commit,
               "ref": head["ref"], "qualification": handoff["LEDGISLATE_QUALIFICATION"],
               "action": handoff["LEDGISLATE_ACTION"], "state": None, "spooled": None,
               "durable": True, "messages": []}
     say = result["messages"].append
+    if squash:
+        result["state"] = "squash_staged"
+        say("a staged squash is not an action outcome and consumes nothing; its later commit "
+            "is accounted for by post-commit")
+        return result
     if handoff["LEDGISLATE_STATE_ROOT"] and \
             os.path.abspath(handoff["LEDGISLATE_STATE_ROOT"]) != state:
         say(f"commit {commit} belongs to another state root's action; not accounted here")
@@ -216,7 +315,7 @@ def _post_commit(ledger, state_root_option) -> dict:
         return result
     matched, reason = _matched(ledger, root, result)
     entry = {"schema": 1, "id": _entry_id(result), "state": "pending" if matched else "unmatched",
-             "hook": "post-commit", "commit": commit, "ref": head["ref"],
+             "hook": hook, "commit": commit, "ref": head["ref"],
              "repository": repository, "qualification": result["qualification"],
              "action": result["action"],
              "request": _hook_request(result) if matched else None, "reason": reason,
@@ -280,12 +379,14 @@ def _entry_id(result) -> str:
     import hashlib
     from ledgislate.domain.identity import canonical_json
     return hashlib.sha256(canonical_json(["ledgislate.hook-spool.v1", result["qualification"],
-                                          result["action"], result["commit"]])).hexdigest()[:32]
+                                          result["action"], result["commit"],
+                                          *([] if result["hook"] == "post-commit"
+                                            else [result["hook"]])])).hexdigest()[:32]
 
 
 def _hook_request(result) -> str:
     """One request identity per (action, commit): every duplicate callback replays it."""
-    return "hook-post-commit-" + _entry_id(result)[:24]
+    return f"hook-{result['hook']}-" + _entry_id(result)[:24]
 
 
 def _account(ledger, state, entry):
@@ -469,6 +570,11 @@ def _status(ledger, root, context, args) -> dict:
             "hooks": rows,
             "spool": {state: sum(e["state"] == state for e in ledger.load_spool(root))
                       for state in ("pending", "unmatched")},
+            # Only owned, unchanged hooks that this Git runs count as coverage.
+            "accounting": [COVERAGE[r["hook"]] for r in rows
+                           if r["state"] == "owned" and r["hook"] in COVERAGE
+                           and context["supported"].get(r["hook"])],
+            "not_covered": list(NOT_COVERED),
             "coverage": "cooperative: only commits run with these hooks are seen; "
                         "--no-verify and other tools bypass them"}
 

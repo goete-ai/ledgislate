@@ -141,3 +141,8 @@ with real Git. It covers:
   commit;
 - a squash blocked by a destination move;
 - recording an abandoned squash.
+
+With the optional merge hooks installed (14.04), `pre-merge-commit`,
+`post-merge`, `pre-commit` and `post-commit` check and observe the same
+actions, and the wrapper converges on their records; see
+[merge hooks](hooks.md#merge-hooks-with-mode-specific-semantics-1404).

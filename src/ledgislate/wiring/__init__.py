@@ -274,9 +274,9 @@ class FileLedger:
         from ledgislate.adapters.git.integration import merge_state
         return merge_state(path)
 
-    def index_tree(self, path):
+    def index_tree(self, path, index=None):
         from ledgislate.adapters.git.integration import index_tree
-        return index_tree(path)
+        return index_tree(path, index_file=index)
 
     def merge_config(self):
         from ledgislate.adapters.git.integration import MERGE_CONFIG

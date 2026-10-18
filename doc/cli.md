@@ -181,6 +181,9 @@ candidate when the environment names an action or case; see
 Task 14.03 adds post-commit accounting and `hooks spool|replay|discard` for
 its durable recovery spool; see
 [post-commit observation](hooks.md#post-commit-observation-and-recovery-spools-1403).
+Task 14.04 adds `pre-merge-commit` and `post-merge` accounting with
+mode-specific semantics, and coverage in `hooks status`; see
+[merge hooks](hooks.md#merge-hooks-with-mode-specific-semantics-1404).
 
 Task 08.06 adds input conveniences that never prompt:
 

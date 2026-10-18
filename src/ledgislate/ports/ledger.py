@@ -107,8 +107,8 @@ class Ledger(Protocol):
     def merge_state(self, path: str) -> dict:
         """HEAD, its ref, MERGE_HEAD and unmerged paths of a worktree, read-only (13.03)."""
 
-    def index_tree(self, path: str) -> str:
-        """The tree a commit of the worktree's index would record, from an index copy."""
+    def index_tree(self, path: str, index: str | None = None) -> str:
+        """The tree a commit of the worktree's (or an explicit) index would record."""
 
     def merge_config(self) -> tuple[tuple[str, str], ...]:
         """The explicit merge settings used for proposed results and wrapped merges."""

@@ -861,6 +861,23 @@ covers:
 - multiple open, prepared cases never receiving an unmatched commit;
 - unmatched entries discarded explicitly, while pending ones cannot be.
 
+## Merge hook checks (14.04)
+
+Run `test_hooks_merge.py` with real Git and all four commit and merge hooks
+installed. It covers:
+
+- wrapped and plain automatic merges checked by `pre-merge-commit` and
+  finalized by `post-merge`, with the record compared to the wrapper receipt
+  and to the expected commit, parents, ref and tree;
+- a merge of a moved source tip refused before the merge commit;
+- an unnamed plain merge recorded as unmatched;
+- a conflicted merge whose concluding commit goes through
+  `pre-commit`/`post-commit`, including a refusal before the resolution is
+  captured;
+- wrapped and plain fast-forwards observed afterwards;
+- a staged squash never consumed, and its commit finalized;
+- `hooks status` coverage limited to owned, unchanged hooks.
+
 ## Branch and merge sequence gate checks (G13.1)
 
 Run `python3 -B tools/run_merge_gate_checks.py --output-dir /absolute/new/output`.

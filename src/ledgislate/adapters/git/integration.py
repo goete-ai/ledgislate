@@ -291,13 +291,17 @@ def merge_state(path: object, *, git: str = "git") -> dict:
             "unmerged": tuple(paths), "index": context.index, "cwd": str(cwd)}
 
 
-def index_tree(path: object, *, git: str = "git") -> str:
-    """The tree a commit of the current index would record, from an index copy."""
+def index_tree(path: object, *, index_file: object = None, git: str = "git") -> str:
+    """The tree a commit of the index would record, from an index copy.
+
+    `index_file` names an explicit index, such as the one Git hands a hook;
+    otherwise the worktree's own index is read.
+    """
     state = merge_state(path, git=git)
     algorithm = (state["head"] or "sha1:").split(":", 1)[0]
     with tempfile.TemporaryDirectory(prefix="ledgislate-index-") as temporary:
         copy = Path(temporary) / "index"
-        shutil.copy2(state["index"], copy)
+        shutil.copy2(index_file or state["index"], copy)
         tree = run_git(("write-tree",), Path(state["cwd"]), index_file=str(copy),
                        git=git).stdout.decode().strip()
     return f"{algorithm}:{tree}"

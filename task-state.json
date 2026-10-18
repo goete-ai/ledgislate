@@ -467,6 +467,11 @@
       "task": "14.03",
       "reason": "Begin implementation",
       "at_commit": "6cd95303d28e8b232f834c5460ecebe2c82bec0b"
+    },
+    {
+      "task": "14.04",
+      "reason": "Begin implementation",
+      "at_commit": "955ff37509083a5dc2ddfe365f7040aca5f6649c"
     }
   ],
   "removed": {},
@@ -1289,6 +1294,14 @@
         "recorded_at": "2026-10-18T05:27:51+00:00",
         "head": "6cd95303d28e8b232f834c5460ecebe2c82bec0b"
       }
+    ],
+    "14.04": [
+      {
+        "cycle": "575ff07a2b8b4756b3009a70d65368bc",
+        "digest": "53cdd1e8f623a11af5fa20979a51c9c3d2d682c3418c33961231d168ca1bc840",
+        "recorded_at": "2026-10-18T05:45:56+00:00",
+        "head": "955ff37509083a5dc2ddfe365f7040aca5f6649c"
+      }
     ]
   },
   "pending_completion": null,
@@ -1867,6 +1880,30 @@
       "request_id": null,
       "recorded_at": "2026-10-18T05:26:03+00:00",
       "head": "6cd95303d28e8b232f834c5460ecebe2c82bec0b",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "dbf812fff73c4639b1dccc790706e5e7",
+      "task": "14.04",
+      "message": "Implemented pre-merge-commit and post-merge with mode-specific semantics.\n\nsrc/ledgislate/cli/hooks.py:\n- `pre-merge-commit` and `pre-commit` route named `git.integration` cases to `_integration_check`. It compares the tree of the index Git hands the hook (via index_tree with an explicit index) against the qualified result_tree, HEAD against the destination tip, MERGE_HEAD against the source tip for a concluding merge commit, and squash state for a squash commit. It also refuses an uncaptured resolution and checks preparation problems or readiness.\n- During pre-merge-commit, Git has not yet written MERGE_HEAD (found by testing with git 2.54). The hook says so; parents are verified when post-merge observes the commit.\n- `post-merge` reuses the 14.03 accounting (spool first, derived request IDs, replay, unmatched entries). With the squash flag `1` it records and spools nothing (\"a staged squash is not an action outcome\").\n- `hooks status` gains `accounting` (only owned, unchanged hooks this Git runs) and `not_covered`.\n\nOther changes:\n- adapters/git/integration.py `index_tree(index_file=)`, with wiring and port updated.\n- Docs: hooks.md 14.04 section with the mode table; merge-wrapper.md, cli.md, testing.md, README; R24 reference; MANIFEST.in.\n\nVerification (macOS, git 2.54.0, Python 3.14.5):\n- test_hooks_merge: 10 OK, covering wrapped and plain automatic merges with receipt and fact comparisons, refusal of a moved source tip, unmatched plain merge, conflicted merge concluded through pre-commit/post-commit, wrapped and plain fast-forward, staged squash never consumed, plain squash, and status coverage.\n- Also OK: test_hooks_post_commit 8, test_hooks_pre_commit 11, test_hooks_install 7, test_merge_wrapper 9, test_ff_squash 7, test_merge_gate 6, test_git_commit_wrapper 13, test_cli_input 15, test_bootstrap 13.\n- check_architecture, validate_bundle and git diff --check pass.\n- Linux full suite pending.\n",
+      "digest": "7b4a8f921fb150d2818fee747c750b36caa0d8cc3d1e8864101be93e3d87e9bd",
+      "request_id": null,
+      "recorded_at": "2026-10-18T05:38:05+00:00",
+      "head": "955ff37509083a5dc2ddfe365f7040aca5f6649c",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "126f3d4ff4d6418aab65eeeda1f575cb",
+      "task": "14.04",
+      "message": "Linux full-suite verification for 14.04. Environment: linux-vm-a, Ubuntu aarch64, Python 3.12.3, git 2.43.0, working-tree copy including untracked files, via $TMPDIR/l2203-run.sh.\n\n`python3 -B -m unittest discover -s tests -t tests`: Ran 1785 tests, failures=7, errors=1, skipped=1.\n- All 8 are the known pre-existing baseline that also fails on pristine HEAD: architecture doc-copy (README icons), bootstrap import probe, 2 foundations_integration, and 4 installed scripting tests (LEDGISLATE_INSTALLED_PYTHON unset).\n- No new failures. test_hooks_merge (10) passes with git 2.43.0 as well as with git 2.54.0 on macOS, so the MERGE_HEAD-absent behaviour of pre-merge-commit holds on both versions. The other hook, merge-wrapper and ff/squash modules pass too.\n",
+      "digest": "0f815f97856d91f4ed5a22ab65e4dc521fe32d0609631cef1a12ebf08e6eb587",
+      "request_id": null,
+      "recorded_at": "2026-10-18T05:43:48+00:00",
+      "head": "955ff37509083a5dc2ddfe365f7040aca5f6649c",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false
