@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from .catalogue import InputContract
 from .changes import Diff
 from .errors import InvalidRequest
+from .retention import parse_retention
 from .identity import digest_value
 from .selectors import InputSet, Selector, parse_selector
 
@@ -98,6 +99,7 @@ def parse_input_policy(config: dict) -> InputPolicy:
             raise InvalidRequest("an irrelevant classification needs a written reason")
         irrelevant.append(Irrelevant(_selectors(item["include"], "irrelevant.include"),
                                      item["reason"]))
+    parse_retention(config)  # Strictly validated here (16.01); only maintenance applies it.
     return InputPolicy(tuple(sets), tuple(globals_), tuple(irrelevant), fallback)
 
 

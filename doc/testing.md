@@ -971,6 +971,20 @@ forwarder. Process barriers come from the 12.05 race fixture. It covers:
   then replays);
 - nested callbacks inside a wrapped commit.
 
+## Retention policy checks (16.01)
+
+Run `test_domain_retention.py` and `test_retention_reads.py`. They cover:
+
+- exact threshold boundaries in UTC seconds;
+- age from the latest closure or use, including a successor case;
+- open and reopened cases, pins and holds;
+- clock rollback and declared skew;
+- class conflicts and undefined classes;
+- policy revisions that never restore;
+- strict configuration, including ordering and fixed stage kinds;
+- an aggressive policy leaving every state-root byte unchanged across
+  `check`, `status` and `evidence`.
+
 ## Rewrite lineage sequence gate checks (G15.1)
 
 Run `python3 -B tools/run_lineage_gate_checks.py --output-dir /absolute/new/output`

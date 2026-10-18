@@ -1295,7 +1295,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-16-01"></a>
 
-- [ ] **16.01 — Implement retention policy classes, stages and injectable clocks**
+- [x] **16.01 — Implement retention policy classes, stages and injectable clocks**
 
 <!-- task: {"requires": ["04.06", "11.04"], "after": [], "priority": 170, "unit": null} -->
 

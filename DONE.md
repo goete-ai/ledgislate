@@ -6550,3 +6550,47 @@ Limitations:
 - Reflog hints are recorded only on explicit --apply, as claimed relations.
 <!-- /task-completion: G15.1 cycle=0657d8ebf8324b27a8eef6ba49fe85df c7ec91aba0bb69471309dd5dc9c286f8ffc6be04e773de947d682b71f5e3113b -->
 
+<a id="todo-16-01"></a>
+## 16.01 — Implement retention policy classes, stages and injectable clocks
+
+### Completion recorded 2026-10-18T08:41:42+00:00
+
+Canonical task: [16.01](TASKS.md#todo-16-01). Recorded at HEAD `1d0f65a44e52fa60998a725c45fd8259bb482be3`.
+
+<!-- task-completion: 16.01 cycle=e2ce53950c3f4017b2a9d37c9059286a 0675b73fd2ae9f601ab8205a9d0112a6f534c5b266ed8c51b265051d01bf01fc -->
+16.01: retention policy classes, ordered stages and injectable clocks.
+
+Implementation (src/ledgislate/domain/retention.py, pure domain; no clock, filesystem or ledger access):
+- Stages: `Stage(after_days, operation)`, where the kind is fixed by the operation: lossless-pack is lossless, retain-declared-derivatives is lossy-derivative, delete-payloads is payload-deletion. A configuration cannot set a kind or invent an operation, so compression can never be confused with lossy summarization.
+- `RetentionPolicy` is an explicit snapshot: clock utc, age_origin closed-use, optional skew_seconds 0..86400, and named classes. `default` comes from [[retention.stages]]; [retention.classes.NAME] defines classes such as failing or release. Each class's thresholds strictly increase and its stages never become less lossy. The `digest` identity is reported by every evaluation.
+- `parse_retention` admits [retention] strictly (unknown keys, operations and malformed stages are refused, with no permissive defaults). `parse_input_policy` now validates it, so an invalid retention policy makes ledgislate.toml invalid.
+- `evaluate(policy, references, now=, pins=, current=)` takes an injected clock:
+  - age is UTC seconds from the latest closure or use across every Reference (a successor case's use keeps evidence young), with exact `age >= after_days*86400` boundaries;
+  - open or reopened cases, explicit pins and supplied holds (current selection, staged request, prepared/unresolved action) block lossy and deleting stages, while a due lossless stage may apply;
+  - a recorded time after now+skew (clock rollback or skew) makes age uncertain, and nothing is eligible;
+  - undefined classes keep originals; class conflicts resolve to the least lossy due stage and are reported as `class_conflict`;
+  - it reports `validity: unaffected` (storage age is not validity), never proposes going back from the current representation (a longer revised policy says nothing is restored), and is proposal-only. Applying stages is 16.03-16.06.
+- Docs: retention.md "Policy classes, stages and clocks (16.01)", configuration.md, testing.md, the R27 reference in spec/requirements.json and doc/requirements.md, and MANIFEST.in (test_retention_reads.py; test_domain_* was already included).
+
+Verification:
+- tests/test_domain_retention.py, 8 tests:
+  - threshold boundaries at exact UTC-second offsets around 7, 30 and 180 days from a UTC datetime origin;
+  - age from the latest closure or use, including a younger successor reference and a later use;
+  - reopened and open cases, pins and current-selection holds (lossless only), and an open-only object with no age;
+  - clock rollback (uncertain, nothing eligible, advanced objects kept) and declared skew (age 0, never negative);
+  - class conflicts (failing vs default yields lossless), a release class keeping originals and an undefined class keeping originals;
+  - policy revisions with different digests, where a longer schedule cannot restore an earlier stage;
+  - strict configuration (unknown operation, compression after loss, equal thresholds, an extra kind key, a negative age, non-utc clock, other age origins, unknown keys, redefining default, uppercase class names, and invalid retention invalidating parse_input_policy), plus the example ledgislate.toml parsing;
+  - stage kinds fixed by operation.
+- tests/test_retention_reads.py, 1 test: an age-0 delete-payloads policy is written to the state root's ledgislate.toml, then `check`, `status` and `evidence` run through the CLI. Every state-root byte is unchanged and the evidence stays owned_original.
+
+Results:
+- macos-host-a (Python 3.14.5): test_domain_* 109 OK (including the 8 retention tests), test_retention_reads 1 OK. Also OK: test_cli_workspace 8, test_cli_recording 6, test_policy_* 28, test_architecture_requirements 24, test_evidence_inspection 7. check_architecture ok, validate_bundle ok, git diff --check clean.
+- Linux (linux-vm-a, Ubuntu aarch64, Python 3.12.3, git 2.43.0, working-tree copy): the full suite ran 1851 tests with 7 failures, 1 error and 1 skipped. All 8 are the known pristine-HEAD baseline; no new failures.
+
+Limitations:
+- Live reference and hold discovery (16.02), lossless packing (16.03), lossy derivatives (16.04), payload deletion (16.05) and maintenance plan/apply (16.06) are not claimed.
+- This task supplies the policy and evaluation those tasks will use.
+- No evidence-store record was made; the notes carry the command outcomes.
+<!-- /task-completion: 16.01 cycle=e2ce53950c3f4017b2a9d37c9059286a 0675b73fd2ae9f601ab8205a9d0112a6f534c5b266ed8c51b265051d01bf01fc -->
+

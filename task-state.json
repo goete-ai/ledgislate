@@ -512,6 +512,11 @@
       "task": "G15.1",
       "reason": "Begin implementation",
       "at_commit": "d9ed7dfb83c904911ade08f38d0df53ee870b7c7"
+    },
+    {
+      "task": "16.01",
+      "reason": "Begin implementation",
+      "at_commit": "1d0f65a44e52fa60998a725c45fd8259bb482be3"
     }
   ],
   "removed": {},
@@ -1406,6 +1411,14 @@
         "recorded_at": "2026-10-18T08:23:30+00:00",
         "head": "d9ed7dfb83c904911ade08f38d0df53ee870b7c7"
       }
+    ],
+    "16.01": [
+      {
+        "cycle": "e2ce53950c3f4017b2a9d37c9059286a",
+        "digest": "0675b73fd2ae9f601ab8205a9d0112a6f534c5b266ed8c51b265051d01bf01fc",
+        "recorded_at": "2026-10-18T08:41:42+00:00",
+        "head": "1d0f65a44e52fa60998a725c45fd8259bb482be3"
+      }
     ]
   },
   "pending_completion": null,
@@ -2200,6 +2213,30 @@
       "request_id": null,
       "recorded_at": "2026-10-18T08:12:50+00:00",
       "head": "d9ed7dfb83c904911ade08f38d0df53ee870b7c7",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "61773c03cd7c45be86ad7643f963679d",
+      "task": "16.01",
+      "message": "Implemented retention policy classes, ordered stages and injectable clocks: src/ledgislate/domain/retention.py (pure).\n\n- Stage kinds are fixed by operation: lossless-pack is lossless, retain-declared-derivatives is lossy-derivative, delete-payloads is payload-deletion. Unknown operations, explicit kinds, non-increasing thresholds and less-lossy-after-more-lossy are all refused.\n- RetentionPolicy: an explicit snapshot (clock utc, age_origin closed-use, skew_seconds 0..86400, named classes with `default` from [[retention.stages]]) whose digest identity every evaluation reports.\n- `parse_retention` is a strict [retention] parser; parse_input_policy now validates it, so an invalid policy is an invalid configuration.\n- `evaluate(policy, references, now=, pins=, current=)`:\n  - age is UTC seconds from the latest closure or use of every Reference, with exact `age >= after_days*86400` boundaries;\n  - open/reopened cases, pins and supplied holds block lossy and deletion (lossless still allowed);\n  - recorded times after now+skew make age uncertain, with no eligibility;\n  - undefined classes keep originals; class conflicts take the least lossy due stage and are reported;\n  - it reports `validity: unaffected`; it never proposes going back, and a longer revised policy says nothing is restored;\n  - it is proposal-only.\n- tests/test_domain_retention.py (8) and tests/test_retention_reads.py (1, CLI: an age-0 delete-payloads policy leaves every state-root byte unchanged across check, status and evidence).\n\nDocs: retention.md 16.01 section, configuration.md, testing.md, R27 reference, MANIFEST.in.\n\nVerification (macOS, Python 3.14.5):\n- test_domain_* 109 OK (including 8 retention), test_retention_reads 1 OK.\n- Also OK: test_cli_workspace 8, test_cli_recording 6, test_policy_* 28, test_architecture_requirements 24, test_evidence_inspection 7.\n- Architecture, bundle and diff checks pass.\n- Linux full suite pending.\n",
+      "digest": "f885fb641b5601100666d2f950a464fc66cdb61ac9f7f317ae53c1e38d3b8d3f",
+      "request_id": null,
+      "recorded_at": "2026-10-18T08:29:28+00:00",
+      "head": "1d0f65a44e52fa60998a725c45fd8259bb482be3",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "08ebba8fc7da4a47a6efbf8807ea3636",
+      "task": "16.01",
+      "message": "Linux full-suite verification for 16.01. Environment: linux-vm-a, Ubuntu aarch64, Python 3.12.3, git 2.43.0, working-tree copy including untracked files, via $TMPDIR/l2203-run.sh.\n\n`python3 -B -m unittest discover -s tests -t tests`: Ran 1851 tests, failures=7, errors=1, skipped=1.\n- All 8 are the known pristine-HEAD baseline: architecture doc-copy, bootstrap import probe, 2 foundations_integration, and 4 installed scripting tests.\n- No new failures. test_domain_retention (8) and test_retention_reads (1) pass on Linux, as do all configuration-loading modules now that [retention] is validated strictly.\n",
+      "digest": "b2672d1cfc7d55c8b56337a5a68b7cf029a23204f7c73f62e7fb2aac8c702437",
+      "request_id": null,
+      "recorded_at": "2026-10-18T08:40:43+00:00",
+      "head": "1d0f65a44e52fa60998a725c45fd8259bb482be3",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

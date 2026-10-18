@@ -814,7 +814,12 @@
         "G16.1",
         "19.04"
       ],
-      "test_references": []
+      "test_references": [
+        {
+          "id": "tests/test_domain_retention.py::Policy.test_threshold_boundaries_are_exact_utc_seconds",
+          "scope": "Retention policy snapshots with fixed stage kinds evaluated under an injected UTC clock; compression, derivatives and deletion remain 16.03-16.06"
+        }
+      ]
     },
     {
       "id": "R28",

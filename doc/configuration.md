@@ -37,7 +37,8 @@ targets reject; configuration and display order never supply implicit edges.
 
 `[execution]` controls explicit runner defaults, materialization policy and nonsecret
 environment capture. It never enables automatic execution during reads.
-`[retention]` and named classes specify ordered stage thresholds and operations.
+`[retention]` and named classes specify ordered stage thresholds and operations
+([policy classes, stages and clocks](retention.md#policy-classes-stages-and-clocks-1601)).
 `[hooks]` records explicit installation/coverage choices, not automatic installation.
 `[output]` may choose human display defaults; JSON contracts remain stable.
 

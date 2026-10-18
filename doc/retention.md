@@ -68,6 +68,55 @@ safely resumed. A failed transformation leaves original qualifying evidence inta
 Read-only commands and Git hooks never compact or delete data. An opt-in explicit
 maintenance invocation policy can run due stages; no resident scheduler is needed.
 
+## Policy classes, stages and clocks (16.01)
+
+`ledgislate.domain.retention` implements the policy model. It is pure: callers
+supply the policy snapshot, the reference facts and the clock.
+
+```toml
+[retention]
+clock = "utc"              # the only clock
+age_origin = "closed-use"  # latest closure or use of every reference
+skew_seconds = 0           # optional tolerance, at most 86400
+[[retention.stages]]       # the "default" class
+after_days = 7
+operation = "lossless-pack"
+[retention.classes.failing]
+stages = [{after_days = 30, operation = "lossless-pack"},
+          {after_days = 365, operation = "delete-payloads"}]
+```
+
+- **Snapshots.** `parse_retention` admits `[retention]` strictly, and
+  `ledgislate.toml` loading validates it, so an invalid policy is an invalid
+  configuration. A `RetentionPolicy` is an explicit snapshot with a `digest`
+  that every evaluation reports.
+- **Stage kinds are fixed.**
+  - `lossless-pack` is `lossless`.
+  - `retain-declared-derivatives` is `lossy-derivative`.
+  - `delete-payloads` is `payload-deletion`.
+
+  A configuration cannot set a kind, invent an operation, repeat a threshold
+  or place a less lossy stage after a more lossy one.
+- **Age.** Age is UTC seconds from the latest closure or use across every
+  reference to an object, so a successor case's use keeps it young.
+  Thresholds compare `age >= after_days × 86400` exactly.
+- **Conservative cases.**
+  - An open or reopened case, a pin, or any supplied hold (a current
+    selection, a staged request, a prepared or unresolved action) blocks
+    lossy and deleting stages. A due lossless stage may still apply.
+  - A recorded time later than the injected clock beyond `skew_seconds` makes
+    age uncertain, and then no stage becomes eligible.
+  - A class the policy does not define keeps originals.
+  - When references have different classes, the least lossy due stage wins,
+    and the conflict is reported.
+- **Validity is separate.** Evaluation reports storage stages only and states
+  that validity is unaffected.
+- **Proposals only.** `evaluate` reports what is due relative to the object's
+  current representation. It never proposes going back, and a revised longer
+  policy reports that nothing is restored. Applying a stage is explicit
+  maintenance (16.03–16.06). Ordinary reads never apply retention, even under
+  a policy that deletes payloads at age zero.
+
 ## Required acceptance cases
 
 Advance an injected clock through at least two different compaction stages and
