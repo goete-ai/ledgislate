@@ -62,6 +62,8 @@ OPTIONS: dict[str, tuple[str, ...]] = {
     "retention.unpin": ("--capture",),
     "retention.pack": ("--object", "--request-id"),
     "retention.recover-packs": (),
+    "retention.derive": ("--capture", "--transformation", "--config", "--document",
+                         "--request-id"),
     "rules.test": ("--cases",),
     "status": _CASE + ("--gate", "--not-ready", "--weight-environment"),
     "history": _CASE + ("--gate",) + _PAGE + ("--kind",),
@@ -90,7 +92,7 @@ SUBCOMMANDS = {"attempt": ("start", "finish", "show"), "result": ("evaluate", "s
                "policy": ("refresh",), "git": ("commit", "merge"),
                "hooks": ("install", "uninstall", "status", "forward", "spool", "replay", "discard"),
                "rewrite": ("import", "reuse", "suggest", "lineage", "reconcile"),
-               "retention": ("holds", "pin", "unpin", "pack", "recover-packs"),
+               "retention": ("holds", "pin", "unpin", "pack", "recover-packs", "derive"),
                "action": ("prepare", "verify", "cancel", "observe", "finalize",
                           "diagnose", "reconcile", "uses")}
 FLAGS = frozenset({"--json", "--allow-inside-source", "--no-select", "--archived", "--edit",

@@ -209,6 +209,9 @@ proposal of live references, holds and retention-eligible objects) and
 Task 16.03 adds `retention pack --object DIGEST...` (verified lossless packing)
 and `retention recover-packs`; see
 [lossless packing](retention.md#lossless-packing-1603).
+Task 16.04 adds `retention derive` (explicit, recomputation-verified lossy
+derivatives that never count as original evidence); see
+[explicit lossy derivatives](retention.md#explicit-lossy-derivatives-1604).
 
 Task 08.06 adds input conveniences that never prompt:
 

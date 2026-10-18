@@ -174,6 +174,8 @@ def reclaim(root: StateRoot, *, now: float | None = None, grace: float = DEFAULT
             if name[:-5] not in expired:
                 value = parse_canonical(read_regular(root.path / "holds" / name, ops=ops))
                 held.update(capture for capture, _ in value["attachments"])
+        # A recorded derivative (16.04) is retained evidence, not abandoned staging.
+        derived = {name[:-5] for name in _listing(root.path / "derivations")}
         abandoned = []
         for name in _listing(root.path / "staging"):
             path = root.path / "staging" / name
@@ -181,7 +183,7 @@ def reclaim(root: StateRoot, *, now: float | None = None, grace: float = DEFAULT
             value = parse_canonical(read_regular(path, ops=ops))
             # A capture whose content a published transaction references is
             # part of history, not abandoned staging, whatever its age.
-            if (capture in held or parse_digest(value["object"]) in published
+            if (capture in held or capture in derived or parse_digest(value["object"]) in published
                     or now - os.lstat(path).st_mtime < grace):
                 live.add(parse_digest(value["object"]))
                 _expand(root, parse_digest(value["object"]), live, ops)

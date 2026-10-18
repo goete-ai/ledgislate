@@ -167,8 +167,38 @@ class FileLedger:
 
 
     def evidence_status(self, root, captures):
-        return {capture: row["availability"]
+        # A lossy derivative (16.04) is never usable as original evidence.
+        return {capture: "derivative" if row["derived_from"] else row["availability"]
                 for capture, row in self.inspect_evidence(root, captures).items()}
+
+    def derive_evidence(self, root, source, transformation, config, document=None):
+        """Run or verify a declared transformation outside locks; record the derivative."""
+        import json
+        from ledgislate.adapters.files.derivatives import derive, verify
+        from ledgislate.domain.identity import parse_id
+        from ledgislate.storage.evidence import read_capture
+        from ledgislate.storage.inspection import record_derivation
+        from ledgislate.storage.representations import read_object
+        original = parse_id(source, "capture")
+        record = read_capture(root, original)  # Verified original bytes, or refused.
+        data = read_object(root, record.object)
+        if record.kind == "directory" or data is None:
+            from ledgislate.domain.errors import InvalidRequest
+            raise InvalidRequest("a transformation reads one file or message capture")
+        if document is None:
+            made = derive(transformation, config, data, capture=source,
+                          object_id=str(record.object))
+        else:
+            made = verify(document, data, capture=source, object_id=str(record.object))
+        text = json.dumps(made, sort_keys=True, indent=2) + "\n"
+        ref = self.capture_evidence(root, "message", text)
+        record_derivation(root, parse_id(ref.capture, "capture"), original,
+                          transformation=made["transformation"]["id"], lossy=True,
+                          details={"config": made["transformation"]["config"],
+                                   "source_object": str(record.object),
+                                   "completeness": made["completeness"],
+                                   "annotation_unverified": made["annotation"] is not None})
+        return {"derivative": ref.capture, "source": source, "document": made}
 
     def inspect_evidence(self, root, captures):
         from ledgislate.domain.errors import IntegrityFailure, LedgislateError

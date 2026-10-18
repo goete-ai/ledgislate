@@ -21,14 +21,16 @@ from ledgislate.domain.retention import parse_retention
 
 from .commands import _parser, state_root
 
-SUBCOMMANDS = ("holds", "pin", "unpin", "pack", "recover-packs")
+SUBCOMMANDS = ("holds", "pin", "unpin", "pack", "recover-packs", "derive")
 
 
 def run_retention(argv: list[str], ledger) -> tuple[dict, int]:
     if not argv or argv[0] not in SUBCOMMANDS:
-        raise InvalidRequest("use 'retention holds|pin|unpin|pack|recover-packs'")
+        raise InvalidRequest("use 'retention holds|pin|unpin|pack|recover-packs|derive'")
     sub, argv = argv[0], argv[1:]
     parser = _parser(f"retention {sub}")
+    if sub == "derive":
+        return _derive(parser, argv, ledger)
     if sub in ("pack", "recover-packs"):
         return _representations(sub, parser, argv, ledger)
     if sub == "holds":
@@ -71,6 +73,43 @@ def _representations(sub, parser, argv, ledger) -> tuple[dict, int]:
     pack = hashlib.sha256((args.request_id or str(ledger.new_id("operation"))).encode()
                           ).hexdigest()[:32]
     return ledger.pack_objects(root, digests, pack), 0
+
+
+def _derive(parser, argv, ledger) -> tuple[dict, int]:
+    """An explicit lossy derivative of one capture; idempotent by request (16.04)."""
+    import json
+    from ledgislate.domain.identity import canonical_json, digest_bytes
+    from ledgislate.services.execution import _body, _found, _publish
+    from .commands import _request
+    parser.add_argument("--capture", required=True)
+    parser.add_argument("--transformation", required=True)
+    parser.add_argument("--config")
+    parser.add_argument("--document")
+    parser.add_argument("--request-id")
+    args = parser.parse_args(argv)
+    root = ledger.admit_root(state_root(args.state_root))
+    try:
+        config = json.loads(args.config) if args.config else None
+    except ValueError:
+        raise InvalidRequest("--config is a JSON object") from None
+    document, document_digest = None, None
+    if args.document:
+        raw = ledger.read_path(args.document)
+        try:
+            document = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            raise InvalidRequest("--document is a UTF-8 JSON derivative document") from None
+        document_digest = str(digest_bytes(raw))
+    request = _request(args, ledger)
+    body = _body("evidence.derive", request, capture=args.capture,
+                 transformation=args.transformation, config=config, document=document_digest)
+    prior = _found(ledger, root, body, "derive")
+    if prior is not None:
+        return prior, 0
+    # Outside any lock: read and verify the source, transform, capture the result.
+    made = ledger.derive_evidence(root, args.capture, args.transformation, config, document)
+    return _publish(ledger, root, body, "derive", lambda book: book,
+                    lambda book: {"request_id": request, **made}), 0
 
 
 def _clock(text, ledger) -> int:

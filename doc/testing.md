@@ -971,6 +971,20 @@ forwarder. Process barriers come from the 12.05 race fixture. It covers:
   then replays);
 - nested callbacks inside a wrapped commit.
 
+## Lossy derivative checks (16.04)
+
+Run `test_retention_derivatives.py`. It covers:
+
+- JUnit summaries with known and unknown totals, and an idempotent replay;
+- log excerpts annotated as truncated;
+- failed and partial transformations that record nothing;
+- a missing source report;
+- hallucinated facts, completeness and source in supplied documents, and an
+  honest annotation;
+- derivatives refused as original evidence;
+- a pinned original across multiple reduction stages: pack, derive, then
+  payload deletion with history kept and the derivative retained.
+
 ## Lossless packing checks (16.03)
 
 Run `test_storage_representations.py`. It covers:

@@ -6689,3 +6689,51 @@ Limitations:
 - No evidence-store record was made; the notes carry the command outcomes.
 <!-- /task-completion: 16.03 cycle=41468c160d2541f2bcbec6de7dbb8da5 a41e91ac014a9869a9bde69d16c96d255367c5954939044bab1c4df883b85b94 -->
 
+<a id="todo-16-04"></a>
+## 16.04 — Create explicit lossy derivatives without laundering their authority
+
+### Completion recorded 2026-10-18T10:12:57+00:00
+
+Canonical task: [16.04](TASKS.md#todo-16-04). Recorded at HEAD `d7ceae92d58985dcd8426a671492ef99da3ccbd2`.
+
+<!-- task-completion: 16.04 cycle=cbe4d652832944699aa5ffee23e83165 8f734f468bb537c32eced8ed7ccf2fe30d7088ff531ece90961fe73196f2bca3 -->
+16.04: explicit lossy derivatives without laundering their authority.
+
+Implementation:
+- src/ledgislate/adapters/files/derivatives.py: declared, versioned, deterministic transformations. They live in the adapter layer because the architecture check refuses XML parsing in the pure domain.
+  - `junit-summary.v1`: suite count; tests, failures, errors and skipped totals only when every suite states them, otherwise listed as `unknown`; failing test cases up to `max_failures`.
+  - `log-excerpts.v1`: lines matching `patterns` up to `max_lines`, with totals.
+  - `derive` builds the derivative document: schema, kind, transformation {id, config}, source {capture, object, size}, facts, completeness {lossy: true, known, unknown, truncated, dropped} and an optional annotation.
+  - `verify` accepts a supplied document only if recomputing its transformation from the verified source bytes yields exactly its facts, completeness and source. Extra or altered facts, unknown fields claimed as known, hidden truncation and another source are refused. Free annotation text is kept and marked unverified.
+- Wiring `derive_evidence` reads verified original bytes (read_capture plus the 16.03 read_object), runs or verifies the transformation outside every lock with no model or external code, stores the document as new message evidence, and records the derivation with details (config, source object, completeness, annotation_unverified). storage/inspection.record_derivation gains the optional details.
+- No substitution for originals:
+  - wiring.evidence_status reports a derivative capture as `derivative`, which is outside USABLE, so it can never satisfy a gate.
+  - storage/references.require refuses a derivative for retained or verified evidence requirements.
+  - When an original's payload is removed and only derivatives remain it is `derivative_only`; its results become unavailable for readiness while their history stays.
+  - storage/lifetimes.reclaim keeps recorded derivatives as retained evidence.
+- cli/retention.py `ledgislate retention derive --capture C --transformation T [--config JSON] [--document FILE] [--request-id ID]` is idempotent through the shared publication helpers (workflow evidence.derive), with the transformation executed before any publication. Help, completion and test_cli_input are updated.
+- Docs: retention.md "Explicit lossy derivatives (16.04)", cli.md, testing.md, the R27 reference in spec/requirements.json and doc/requirements.md, and MANIFEST.in.
+
+Verification: tests/test_retention_derivatives.py, 7 tests, through the public CLI with real captures.
+- JUnit summary: exact facts (3 tests, 1 failure, failing case app::bad) and completeness. The derivative's inspection names its original, and evidence_status says `derivative`. An exact replay returns the same derivative ("replayed") with exactly one derivation record. A report without totals yields `unknown` totals that are never claimed.
+- Log excerpts: 30 lines, 10 matches, 4 kept, truncated with dropped counts annotated.
+- Failed and partial transforms: truncated XML, a non-UTF-8 log and an unknown transformation are refused and no derivation is recorded.
+- Missing source report: the original object is removed and tombstoned, and derive is refused with nothing recorded.
+- Hallucinated claims: a changed total, an extra `coverage` fact, a completeness claiming unknown totals as known, and another source size are each refused with nothing recorded. An honest supplied document with free annotation is accepted, and its record flags the annotation unverified.
+- Substitution: require(verified=True) and require(retained=True) refuse the derivative ("cannot substitute for original evidence") and accept the original.
+- Pinned original and multiple reduction stages:
+  1. The report is packed losslessly and the case stays ready.
+  2. It is pinned, and a derivative is made; retention holds shows the pin and lists the derivative.
+  3. It is unpinned, and its payload is removed and tombstoned (as 16.05 will do). The original is `derivative_only`, the dependent gate is no longer ready, the result history is kept, and the derivative stays owned_original even after reclaim.
+
+Results:
+- macos-host-a (Python 3.14.5): test_retention_derivatives 7 OK. Also OK: test_evidence_inspection 7, test_storage_* 141, test_retention_holds 5, test_retention_reads 1, test_cli_input 15, test_bootstrap 13, test_cli_recording 6. check_architecture ok, validate_bundle ok, git diff --check clean.
+- test_check_isolation failed one timing-sensitive git-timeout row once on macOS (unrelated code). It passed 3 of 3 isolated reruns, and the whole module passed on Linux.
+- Linux (linux-vm-a, Ubuntu aarch64, Python 3.12.3, git 2.43.0, working-tree copy): the full suite ran 1870 tests with 7 failures, 1 error and 1 skipped. All 8 are the known pristine-HEAD baseline; no new failures. test_retention_derivatives passes.
+
+Limitations:
+- Only the two built-in deterministic transformations exist; gates cannot opt into derivatives as evidence.
+- Payload deletion with tombstones (16.05) and policy-driven maintenance plan/apply (16.06) are not claimed; the test removed the payload directly.
+- No evidence-store record was made; the notes carry the command outcomes.
+<!-- /task-completion: 16.04 cycle=cbe4d652832944699aa5ffee23e83165 8f734f468bb537c32eced8ed7ccf2fe30d7088ff531ece90961fe73196f2bca3 -->
+

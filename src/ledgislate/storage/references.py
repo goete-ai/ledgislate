@@ -184,6 +184,9 @@ def require(root: StateRoot, capture: TypedID, *, retained: bool = False,
             verified: bool = False, ops: FileOps = _OS) -> Status:
     """Refuse evidence that does not meet a gate's retention or integrity needs."""
     current = status(root, capture, ops=ops)
+    if (retained or verified) and _exists(root.path / "derivations" / f"{capture}.json", ops):
+        raise InvalidRequest(f"{capture} is a lossy derivative; it cannot substitute for "
+                             "original evidence")
     if retained and current.ownership != "owned":
         raise InvalidRequest(f"{capture} is reference-only; this gate requires retained evidence")
     if (retained or verified) and current.availability not in (OWNED_ORIGINAL, AVAILABLE):

@@ -1343,7 +1343,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-16-04"></a>
 
-- [ ] **16.04 — Create explicit lossy derivatives without laundering their authority**
+- [x] **16.04 — Create explicit lossy derivatives without laundering their authority**
 
 <!-- task: {"requires": ["16.03"], "after": [], "priority": 170, "unit": null} -->
 

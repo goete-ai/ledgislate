@@ -46,6 +46,7 @@ include tests/test_hooks_rewrite_checkout.py
 include tests/test_rewrite_import.py
 include tests/test_rewrite_reconcile.py
 include tests/test_rewrite_reuse.py
+include tests/test_retention_derivatives.py
 include tests/test_retention_holds.py
 include tests/test_retention_reads.py
 include tools/run_merge_gate_checks.py

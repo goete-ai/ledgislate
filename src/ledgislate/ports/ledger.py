@@ -95,6 +95,10 @@ class Ledger(Protocol):
     def retention_inputs(self, root: object) -> tuple:
         """Cases and their generation, attachments, staging leases and pins (16.02)."""
 
+    def derive_evidence(self, root: object, source: str, transformation: str, config,
+                        document=None) -> dict:
+        """Create or verify a declared lossy derivative of one capture (16.04)."""
+
     def pack_objects(self, root: object, digests: list, pack: str) -> dict:
         """Pack loose objects losslessly, verified before locators change (16.03)."""
 

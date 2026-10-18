@@ -202,6 +202,43 @@ changing what they are.
   before or after locator publication never loses an original. Packing never
   runs implicitly; deciding what to pack is maintenance (16.06).
 
+## Explicit lossy derivatives (16.04)
+
+```sh
+ledgislate retention derive --capture CAPTURE --transformation junit-summary.v1|log-excerpts.v1 \
+  [--config JSON] [--document FILE] [--request-id ID]
+```
+
+- **Declared, deterministic transformations only.** `junit-summary.v1` reports
+  totals and failing test cases, with `max_failures`. `log-excerpts.v1` keeps
+  matching lines, with `patterns` and `max_lines`. They run only when
+  requested, outside every lock, over the original's verified bytes, read
+  through 16.03. No model or other external code is called.
+- **The document says what it is.** A derivative is new message evidence (a
+  JSON document) holding:
+  - its source capture, object and size;
+  - the transformation id and config;
+  - the extracted facts;
+  - a completeness annotation: `lossy`, `known`, `unknown` (facts the source
+    does not state, never guessed), `truncated` and `dropped`.
+
+  The derivation record keeps the config, source object and completeness
+  beside the relation.
+- **No laundering.** A supplied `--document`, for example from other explicit
+  tooling, is accepted only if recomputing its transformation from the source
+  yields exactly its facts, completeness and source. It cannot claim a
+  missing fact, mark an unknown field as known or hide truncation. Free
+  `annotation` text is stored and flagged unverified. Failed or partial
+  transformations (malformed or truncated XML, non-UTF-8 logs, unknown
+  transformations) and sources without verified bytes record nothing.
+- **Never the original.** A derivative capture's own bytes are available, but
+  `evidence_status` reports it as `derivative`, which is not usable for a
+  gate. A gate requirement for retained or verified evidence refuses it. When
+  an original's payload is deleted and only derivatives remain, it is
+  `derivative_only`: results that need it become unavailable for readiness,
+  while their history and the derivative stay. Reclamation keeps recorded
+  derivatives, and retention pins on the original still hold it.
+
 ## Required acceptance cases
 
 Advance an injected clock through at least two different compaction stages and

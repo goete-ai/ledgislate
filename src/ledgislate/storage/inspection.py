@@ -70,17 +70,24 @@ def record_policy_deletion(root: StateRoot, capture: TypedID, policy: str, *,
 
 
 def record_derivation(root: StateRoot, derivative: TypedID, original: TypedID, *,
-                      transformation: str, lossy: bool, ops: FileOps = _OS) -> None:
-    """Relate a derivative to its original immutably; both must exist now."""
+                      transformation: str, lossy: bool, details: dict | None = None,
+                      ops: FileOps = _OS) -> None:
+    """Relate a derivative to its original immutably; both must exist now.
+
+    `details` (16.04) keeps the transformation config, the source object and
+    the completeness annotation beside the relation.
+    """
     if type(lossy) is not bool:
         raise InvalidRequest("lossy must be a boolean")
     if derivative == original:
         raise InvalidRequest("evidence cannot derive from itself")
+    if details is not None and type(details) is not dict:
+        raise InvalidRequest("derivation details are a JSON object")
     read_capture(root, derivative, ops=ops)
     status(root, original, ops=ops)
     _record(root, "derivations", derivative, {
-        "original": str(original), "transformation": _reason(transformation), "lossy": lossy},
-        ops)
+        "original": str(original), "transformation": _reason(transformation), "lossy": lossy,
+        **({"details": details} if details is not None else {})}, ops)
 
 
 def _derivatives(root: StateRoot, original: TypedID, ops: FileOps) -> tuple[str, ...]:

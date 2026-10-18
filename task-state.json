@@ -527,6 +527,11 @@
       "task": "16.03",
       "reason": "Begin implementation",
       "at_commit": "d222183cdc92075bfc5018393deff0068eb73de5"
+    },
+    {
+      "task": "16.04",
+      "reason": "Begin implementation",
+      "at_commit": "d7ceae92d58985dcd8426a671492ef99da3ccbd2"
     }
   ],
   "removed": {},
@@ -1445,6 +1450,14 @@
         "recorded_at": "2026-10-18T09:44:17+00:00",
         "head": "d222183cdc92075bfc5018393deff0068eb73de5"
       }
+    ],
+    "16.04": [
+      {
+        "cycle": "cbe4d652832944699aa5ffee23e83165",
+        "digest": "8f734f468bb537c32eced8ed7ccf2fe30d7088ff531ece90961fe73196f2bca3",
+        "recorded_at": "2026-10-18T10:12:57+00:00",
+        "head": "d7ceae92d58985dcd8426a671492ef99da3ccbd2"
+      }
     ]
   },
   "pending_completion": null,
@@ -2311,6 +2324,30 @@
       "request_id": null,
       "recorded_at": "2026-10-18T09:42:37+00:00",
       "head": "d222183cdc92075bfc5018393deff0068eb73de5",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "73e92063757a419d9cf6200186012446",
+      "task": "16.04",
+      "message": "Implemented explicit lossy derivatives that cannot launder authority.\n\nChanges:\n- src/ledgislate/adapters/files/derivatives.py (adapter layer; the architecture check refused xml.etree in the domain): the deterministic declared transformations junit-summary.v1 (totals known only when every suite states them, otherwise `unknown`; failing cases up to max_failures) and log-excerpts.v1 (patterns, max_lines; truncation and dropped counts).\n  - `derive` builds a document: schema, kind, transformation {id, config}, source {capture, object, size}, facts, completeness {lossy, known, unknown, truncated, dropped}, annotation.\n  - `verify` accepts a supplied document only if recomputation from the source gives exactly the same facts, completeness and source; free annotation is kept as unverified.\n- Wiring `derive_evidence`: verified source bytes via read_capture/read_object, the transformation run outside locks, the derivative captured as message evidence, and record_derivation with details (config, source object, completeness, annotation_unverified).\n- storage/inspection.record_derivation gains optional details. storage/lifetimes.reclaim keeps recorded derivatives. storage/references.require refuses derivatives for retained/verified requirements. wiring.evidence_status reports derivatives as `derivative` (not usable).\n- cli/retention.py: `retention derive --capture --transformation [--config] [--document] [--request-id]`, idempotent through the shared _found/_publish (workflow evidence.derive). Help, completion and test_cli_input updated.\n\nDocs: retention.md 16.04 section, cli.md, testing.md, R27 reference, MANIFEST.in.\n\nVerification (macOS, Python 3.14.5):\n- tests/test_retention_derivatives.py: 7 OK.\n  - JUnit summary facts and completeness; evidence_status `derivative`; an exact replay with no second derivative; a sparse report giving unknown totals.\n  - Log excerpts with truncation and dropped counts.\n  - Failed and partial transforms (truncated XML, non-UTF-8 log, unknown transformation) record nothing.\n  - A missing source report (object removed and tombstoned) cannot be derived.\n  - Hallucinated fact, extra fact, completeness and source claims are refused with nothing recorded; an honest annotation is accepted and flagged unverified.\n  - require(verified/retained) refuses the derivative and accepts the original.\n  - Pinned original and multiple reduction stages (pack, derive while pinned, unpin, payload deletion): the original is derivative_only, the gate is not ready, history is retained and the derivative stays readable after reclaim.\n- Also OK: test_evidence_inspection 7, test_storage_* 141, test_retention_holds 5, test_retention_reads 1, test_cli_input 15, test_bootstrap 13, test_cli_recording 6.\n- test_check_isolation: one run failed test_git_timeout_kills_helper_descendants_without_pipe_hang, which is timing-sensitive and unrelated to these changes. It then passed 3 of 3 isolated reruns.\n- Architecture, bundle and diff checks pass.\n- Linux full suite pending.\n",
+      "digest": "e4ec98174e138914d48deb94d8630d58f2099f00cd80ccfd264e692ece92543a",
+      "request_id": null,
+      "recorded_at": "2026-10-18T09:56:05+00:00",
+      "head": "d7ceae92d58985dcd8426a671492ef99da3ccbd2",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "aed84137c3fa4c0bb6003637b2cc2cf7",
+      "task": "16.04",
+      "message": "Linux full-suite verification for 16.04. Environment: linux-vm-a, Ubuntu aarch64, Python 3.12.3, git 2.43.0, working-tree copy including untracked files, via $TMPDIR/l2203-run.sh.\n\n`python3 -B -m unittest discover -s tests -t tests`: Ran 1870 tests, failures=7, errors=1, skipped=1.\n- All 8 are the known pristine-HEAD baseline: architecture doc-copy, bootstrap import probe, 2 foundations_integration, and 4 installed scripting tests.\n- No new failures. test_retention_derivatives (7) passes on Linux.\n- test_check_isolation passes completely here, including the timing-sensitive git timeout row that failed once on macOS.\n",
+      "digest": "3ef89afd9ea40521dc16e7317bb5fe741418e95e86bb466e97efaf710f24f0f0",
+      "request_id": null,
+      "recorded_at": "2026-10-18T10:10:57+00:00",
+      "head": "d7ceae92d58985dcd8426a671492ef99da3ccbd2",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

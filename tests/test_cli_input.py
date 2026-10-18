@@ -223,7 +223,7 @@ class Completion(unittest.TestCase):
                           "rules": ("test",),
                           "request": ("resolve",), "policy": ("refresh",), "git": ("commit", "merge"),
                           "rewrite": ("import", "reuse", "suggest", "lineage", "reconcile"),
-                          "retention": ("holds", "pin", "unpin", "pack", "recover-packs"),
+                          "retention": ("holds", "pin", "unpin", "pack", "recover-packs", "derive"),
                           "hooks": ("install", "uninstall", "status", "forward", "spool", "replay",
                                     "discard"),
                           "action": ("prepare", "verify", "cancel", "observe",

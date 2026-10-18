@@ -821,7 +821,11 @@
         },
         {
           "id": "tests/test_storage_representations.py::Packing.test_a_corrupt_pack_is_never_available_original_evidence",
-          "scope": "Lossless packs keep identity, verify every read and recover interrupted packs; lossy derivatives and deletion remain 16.04-16.06"
+          "scope": "Lossless packs keep identity, verify every read and recover interrupted packs"
+        },
+        {
+          "id": "tests/test_retention_derivatives.py::Claims.test_hallucinated_facts_and_completeness_are_refused",
+          "scope": "Explicit lossy derivatives are recomputation-verified, annotated for loss and never usable as original evidence; deletion and maintenance remain 16.05-16.06"
         }
       ]
     },
