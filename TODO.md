@@ -9,26 +9,26 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 35.
+**Remaining required tasks:** 34.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 137 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 35.
+**Planned pending tasks:** 34.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [15.01](TASKS.md#todo-15-01) — Define validated rewrite mapping and event schemas (ready now).
-2. [15.02](TASKS.md#todo-15-02) — Import explicit mappings and native post-rewrite input (after earlier forecast work).
-3. [14.06](TASKS.md#todo-14-06) — Capture checkout and rewrite observations without unsafe inference (after earlier forecast work).
-4. [G14.1](TASKS.md#todo-g14-1) — Accept optional hooks and honest enforcement coverage (after earlier forecast work).
-5. [15.03](TASKS.md#todo-15-03) — Reevaluate result applicability across related objects (after earlier forecast work).
-6. [15.04](TASKS.md#todo-15-04) — Reconcile missing observations and maintain inspectable lineage (after earlier forecast work).
-7. [G15.1](TASKS.md#todo-g15-1) — Accept rewrite lineage without false requalification (after earlier forecast work).
-8. [16.01](TASKS.md#todo-16-01) — Implement retention policy classes, stages and injectable clocks (ready now).
-9. [16.02](TASKS.md#todo-16-02) — Compute live references and retention holds across cases/actions (after earlier forecast work).
-10. [16.03](TASKS.md#todo-16-03) — Implement reversible lossless compression and packing (after earlier forecast work).
+1. [15.02](TASKS.md#todo-15-02) — Import explicit mappings and native post-rewrite input (ready now).
+2. [14.06](TASKS.md#todo-14-06) — Capture checkout and rewrite observations without unsafe inference (after earlier forecast work).
+3. [G14.1](TASKS.md#todo-g14-1) — Accept optional hooks and honest enforcement coverage (after earlier forecast work).
+4. [15.03](TASKS.md#todo-15-03) — Reevaluate result applicability across related objects (after earlier forecast work).
+5. [15.04](TASKS.md#todo-15-04) — Reconcile missing observations and maintain inspectable lineage (after earlier forecast work).
+6. [G15.1](TASKS.md#todo-g15-1) — Accept rewrite lineage without false requalification (after earlier forecast work).
+7. [16.01](TASKS.md#todo-16-01) — Implement retention policy classes, stages and injectable clocks (ready now).
+8. [16.02](TASKS.md#todo-16-02) — Compute live references and retention holds across cases/actions (after earlier forecast work).
+9. [16.03](TASKS.md#todo-16-03) — Implement reversible lossless compression and packing (after earlier forecast work).
+10. [16.04](TASKS.md#todo-16-04) — Create explicit lossy derivatives without laundering their authority (after earlier forecast work).
 
 ## Deferrals
 
@@ -131,9 +131,8 @@ No remaining items.
 
 ### lineage — Rebase and history-rewrite lineage
 
-0/5 complete.
+1/5 complete.
 
-- [15.01](TASKS.md#todo-15-01) — Define validated rewrite mapping and event schemas
 - [15.02](TASKS.md#todo-15-02) — Import explicit mappings and native post-rewrite input
 - [15.03](TASKS.md#todo-15-03) — Reevaluate result applicability across related objects
 - [15.04](TASKS.md#todo-15-04) — Reconcile missing observations and maintain inspectable lineage

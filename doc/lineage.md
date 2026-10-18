@@ -47,6 +47,61 @@ objects, conflicting imports or unprovable action/reset ordering remain unresolv
 Read-only forward/backward lineage views expose all recorded relations and their
 verification scope without relabeling the past.
 
+## Rewrite relations and events (15.01)
+
+`ledgislate.domain.lineage` defines the validated schema. It is pure. Storage,
+post-rewrite parsing and mapping imports come later (15.02), as do
+applicability reevaluation (15.03) and reconciliation and lineage views
+(15.04).
+
+- **Relations.** A `RewriteRelation` holds the original and replacement object
+  IDs. Its shape is derived from them, not asserted:
+  - `one_to_one`;
+  - `many_to_one` (squash or fixup);
+  - `one_to_many` (explicit split);
+  - `dropped` (no replacement);
+  - `unknown` (the replacement is not known).
+
+  A many-to-many relation is ambiguous and refused. So is an object that
+  replaces itself.
+- **Events.** A `RewriteEvent` records:
+  - the request identity and repository identity (`repo_…`);
+  - the operation (`amend`, `rebase`, `cherry-pick`, `squash`, `fixup`,
+    `split`, `drop`, `unknown`), which limits the shapes it may produce;
+  - the relations;
+  - a `MappingSource` (`verified_action` and `post-rewrite` are `observed`;
+    `mapping-import` and `caller` are `claimed`) with a reference and an
+    optional sha256 digest of the exact callback or file bytes;
+  - the recording time.
+
+  `encode_event`/`decode_event` give the strict schema-1 form. `amend_event`
+  turns a verified amend action's `rewrite` relation (12.04) into an event.
+- **Object formats.** Object IDs are full, algorithm-tagged `sha1:` or
+  `sha256:` IDs. One event, and one repository's lineage, uses one format.
+- **Duplicates and conflicts.** Exact duplicate relations collapse within an
+  event. Repeating a request is idempotent, and the same request with other
+  content is a conflict. Within an event, an original has one fate, and a
+  replacement comes from one relation: Git's per-original squash lines must be
+  recorded as one `many_to_one` relation. Across events:
+  - an `unknown` relation may be resolved by a definite one;
+  - a definite fate is never replaced by `unknown`;
+  - dropped and mapped conflict;
+  - two mappings of one original agree only when one refines or summarizes
+    the other along recorded lineage.
+
+  Git really reports an interactive fixup as intermediate `amend` mappings
+  followed by a `rebase` summary, and in that order they agree. Cycles are
+  refused within and across events.
+- **Missing objects.** `verification(relation, present)` is `verified` only
+  when every named object exists. Otherwise it is `unknown`, and the recorded
+  relation still stands as a lineage claim. An `unknown` relation is never
+  verified.
+- **No clearance copying.** Lineage is separate from cases, results and gate
+  selections. `reuse_basis` lists the originals a new object descends from,
+  transitively, and states `clearance_copied: false`. It always requires input
+  projection comparison, plus explicit coverage when a squash or split is
+  involved.
+
 Required acceptance includes actual amend/rebase callbacks, squash mappings,
 explicit split/drop imports, missing objects, changed target bases, branch rename,
 late mapping arrival after reset and duplicate conflicting imports. See

@@ -1213,7 +1213,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-15-01"></a>
 
-- [ ] **15.01 — Define validated rewrite mapping and event schemas**
+- [x] **15.01 — Define validated rewrite mapping and event schemas**
 
 <!-- task: {"requires": ["11.03", "03.02"], "after": [], "priority": 160, "unit": null} -->
 

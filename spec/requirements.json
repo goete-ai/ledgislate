@@ -762,7 +762,12 @@
         "G15.1",
         "19.03"
       ],
-      "test_references": []
+      "test_references": [
+        {
+          "id": "tests/test_domain_lineage.py::GitRewrites.test_interactive_squash_keeps_every_original_and_needs_explicit_coverage",
+          "scope": "Validated rewrite relations from real Git mappings keep every original and never copy clearance; post-rewrite import, reevaluation and reconciliation remain 15.02-15.04"
+        }
+      ]
     },
     {
       "id": "R27",

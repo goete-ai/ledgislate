@@ -1,0 +1,404 @@
+"""Validated rewrite relations and lineage events (15.01).
+
+A rewrite never edits a receipt. It adds a relation between original and new
+Git objects of one repository, recorded with the operation that produced it
+and where the mapping came from. Five shapes exist, derived from the objects
+rather than asserted:
+
+- `one_to_one`: amend, rebase or cherry-pick of one commit;
+- `many_to_one`: squash or fixup of several originals into one commit;
+- `one_to_many`: an explicit split of one original;
+- `dropped`: originals with no replacement;
+- `unknown`: originals whose replacement is not known (an unresolved claim).
+
+Every original identity is kept: a squash names all its originals, and a split
+names its one original once for all its new objects. A relation never carries
+or implies gate clearance; `reuse_basis` says what a later reevaluation must
+compare. Object IDs are algorithm-tagged (`sha1:` or `sha256:`) and one event
+uses one object format. Exact duplicate relations collapse; conflicting ones
+(one original mapped twice differently, or dropped and mapped) and cycles are
+refused, within an event and against recorded lineage. A missing object keeps
+the claimed relation but makes its verification `unknown`.
+
+This module is pure: callers supply object presence and identities; storage,
+post-rewrite parsing and mapping imports are later members (15.02 onward).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+import re
+
+from .errors import Conflict, InvalidRequest
+
+SCHEMA = 1
+SHAPES = ("one_to_one", "many_to_one", "one_to_many", "dropped", "unknown")
+# Which shapes each operation may produce.
+OPERATIONS = {
+    "amend": ("one_to_one",),
+    "rebase": ("one_to_one", "many_to_one", "dropped"),  # Interactive squash/fixup/drop.
+    "cherry-pick": ("one_to_one",),
+    "squash": ("many_to_one",),
+    "fixup": ("many_to_one",),
+    "split": ("one_to_many",),
+    "drop": ("dropped",),
+    "unknown": ("unknown", "one_to_one", "many_to_one", "one_to_many", "dropped"),
+}
+# Where a mapping came from. `observed` sources were seen by Ledgislate itself
+# (a verified action, Git's post-rewrite input); `claimed` ones were supplied.
+SOURCES = {"verified_action": "observed", "post-rewrite": "observed",
+           "mapping-import": "claimed", "caller": "claimed"}
+VERIFICATION = ("verified", "unknown", "unchecked")
+_OBJECT = re.compile(r"(sha1|sha256):([0-9a-f]+)\Z")
+_LENGTH = {"sha1": 40, "sha256": 64}
+
+
+def object_format(object_id: object) -> str:
+    """The object format of one algorithm-tagged, full-length Git object ID."""
+    match = _OBJECT.fullmatch(object_id) if isinstance(object_id, str) else None
+    if match is None or len(match.group(2)) != _LENGTH[match.group(1)]:
+        raise InvalidRequest(f"a rewritten object is a full sha1:/sha256: object ID, not "
+                             f"{object_id!r}")
+    return match.group(1)
+
+
+def _ids(values: object, label: str) -> tuple[str, ...]:
+    if not isinstance(values, tuple):
+        raise InvalidRequest(f"{label} is a tuple of object IDs")
+    for value in values:
+        object_format(value)
+    if len(set(values)) != len(values):
+        raise InvalidRequest(f"{label} names an object twice")
+    return values
+
+
+@dataclass(frozen=True, slots=True)
+class RewriteRelation:
+    """Original objects and what replaced them; order is preserved as given."""
+
+    originals: tuple[str, ...]
+    replacements: tuple[str, ...]
+    unknown: bool = False  # The replacement is not known, not "nothing".
+
+    def __post_init__(self) -> None:
+        _ids(self.originals, "a relation's originals")
+        _ids(self.replacements, "a relation's replacements")
+        if not self.originals:
+            raise InvalidRequest("a relation names at least one original")
+        if type(self.unknown) is not bool:
+            raise InvalidRequest("a relation's unknown flag is a boolean")
+        if self.unknown and self.replacements:
+            raise InvalidRequest("an unknown relation names no replacement")
+        if set(self.originals) & set(self.replacements):
+            raise InvalidRequest("an object cannot replace itself")
+        if len(self.originals) > 1 and len(self.replacements) > 1:
+            raise InvalidRequest("a many-to-many rewrite is ambiguous; record each squash or "
+                                 "split explicitly")
+
+    @property
+    def shape(self) -> str:
+        if self.unknown:
+            return "unknown"
+        if not self.replacements:
+            return "dropped"
+        if len(self.originals) > 1:
+            return "many_to_one"
+        return "one_to_many" if len(self.replacements) > 1 else "one_to_one"
+
+    def edges(self) -> tuple[tuple[str, str], ...]:
+        return tuple((old, new) for old in self.originals for new in self.replacements)
+
+
+@dataclass(frozen=True, slots=True)
+class MappingSource:
+    """Provenance of a mapping: its kind, a stable reference and optional digest."""
+
+    kind: str
+    reference: str           # For example an action ID, hook invocation or file name.
+    digest: str | None = None  # Exact bytes of a callback or mapping file, when kept.
+
+    def __post_init__(self) -> None:
+        if self.kind not in SOURCES:
+            raise InvalidRequest(f"unknown mapping source {self.kind!r}")
+        if not isinstance(self.reference, str) or not self.reference.strip():
+            raise InvalidRequest("a mapping source has a nonblank reference")
+        if self.digest is not None and (not isinstance(self.digest, str)
+                                        or not self.digest.startswith("sha256:")):
+            raise InvalidRequest("a mapping source digest is sha256:-tagged")
+
+    @property
+    def status(self) -> str:
+        return SOURCES[self.kind]
+
+
+@dataclass(frozen=True, slots=True)
+class RewriteEvent:
+    """One recorded rewrite: repository, operation, relations and provenance."""
+
+    request: str
+    repository: str
+    operation: str
+    relations: tuple[RewriteRelation, ...]
+    source: MappingSource
+    recorded_at: int
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.request, str) or not self.request.strip():
+            raise InvalidRequest("a rewrite event has a nonblank request identity")
+        if not isinstance(self.repository, str) or not re.fullmatch(r"repo_[0-9a-f]{32}",
+                                                                    self.repository):
+            raise InvalidRequest("a rewrite event names its repository identity (repo_...)")
+        if self.operation not in OPERATIONS:
+            raise InvalidRequest(f"unknown rewrite operation {self.operation!r}")
+        if not isinstance(self.source, MappingSource):
+            raise InvalidRequest("a rewrite event records its mapping source")
+        if type(self.recorded_at) is not int or self.recorded_at < 0:
+            raise InvalidRequest("a rewrite event records a nonnegative time")
+        if not isinstance(self.relations, tuple) or not self.relations or any(
+                not isinstance(r, RewriteRelation) for r in self.relations):
+            raise InvalidRequest("a rewrite event has at least one relation")
+        allowed = OPERATIONS[self.operation]
+        for relation in self.relations:
+            if relation.shape not in allowed:
+                raise InvalidRequest(f"a {self.operation} cannot produce a {relation.shape} "
+                                     "relation")
+        formats = {object_format(o) for r in self.relations
+                   for o in r.originals + r.replacements}
+        if len(formats) != 1:
+            raise InvalidRequest("one rewrite event uses one object format; "
+                                 + " and ".join(sorted(formats)) + " are mixed")
+        # Exact duplicate relations collapse; everything else must agree.
+        unique = tuple(dict.fromkeys(self.relations))
+        object.__setattr__(self, "relations", unique)
+        _consistent(unique)
+
+    @property
+    def object_format(self) -> str:
+        return object_format(self.relations[0].originals[0])
+
+    @property
+    def status(self) -> str:
+        return self.source.status
+
+
+def _consistent(relations: tuple[RewriteRelation, ...]) -> None:
+    """Each original has one fate; the replacement graph has no cycle."""
+    fate: dict[str, RewriteRelation] = {}
+    for relation in relations:
+        for old in relation.originals:
+            known = fate.get(old)
+            if known is not None and known != relation:
+                raise Conflict(f"conflicting rewrite relations for {old}: "
+                               f"{known.shape} and {relation.shape}")
+            fate[old] = relation
+    produced: dict[str, RewriteRelation] = {}
+    for relation in relations:
+        for new in relation.replacements:
+            known = produced.get(new)
+            if known is not None and known != relation:
+                # Several originals becoming one object is one many_to_one relation.
+                raise Conflict(f"{new} is produced by several relations; record its "
+                               "originals in one many_to_one relation")
+            produced[new] = relation
+    _acyclic(edge for relation in relations for edge in relation.edges())
+
+
+def _acyclic(edges) -> None:
+    graph: dict[str, set[str]] = {}
+    for old, new in edges:
+        graph.setdefault(old, set()).add(new)
+    state: dict[str, int] = {}
+
+    def visit(node: str, path: list[str]) -> None:
+        state[node] = 1
+        for following in sorted(graph.get(node, ())):
+            if state.get(following) == 1:
+                raise Conflict("rewrite relations form a cycle: "
+                               + " -> ".join(path + [node, following]))
+            if state.get(following) is None:
+                visit(following, path + [node])
+        state[node] = 2
+
+    for node in sorted(graph):
+        if state.get(node) is None:
+            visit(node, [])
+
+
+@dataclass(frozen=True, slots=True)
+class Lineage:
+    """Every recorded rewrite event of a ledger, in recording order."""
+
+    events: tuple[RewriteEvent, ...] = ()
+
+    def relations(self, repository: str | None = None):
+        return tuple((event, relation) for event in self.events
+                     if repository in (None, event.repository) for relation in event.relations)
+
+
+def record_rewrite(lineage: Lineage, event: RewriteEvent) -> Lineage:
+    """Add one event; repeating the exact request changes nothing.
+
+    Within a repository an original keeps one consistent fate across events:
+
+    - the same relation again is a duplicate witness;
+    - an `unknown` relation may later be resolved by a definite one, but a
+      definite fate is never replaced by `unknown`;
+    - dropped and mapped are a conflict;
+    - two mappings agree only when one refines or summarizes the other along
+      recorded lineage: every replacement of one is reachable from a
+      replacement of the other. Git itself reports an interactive fixup as
+      intermediate `amend` mappings (A -> A', A' -> final) and then a
+      `rebase` summary (A, B, C -> final); in that order they agree.
+
+    Cycles across events are refused, and one repository's lineage uses one
+    object format. Mappings that only agree through relations not yet
+    recorded are conflicts until those arrive first.
+    """
+    if not isinstance(event, RewriteEvent):
+        raise InvalidRequest("record a RewriteEvent")
+    same = next((e for e in lineage.events if e.request == event.request), None)
+    if same is not None:
+        if same == event or replace(same, recorded_at=event.recorded_at) == event:
+            return lineage
+        raise Conflict(f"request {event.request} already recorded another rewrite")
+    prior = lineage.relations(event.repository)
+    formats = {e.object_format for e, _ in prior}
+    if formats and formats != {event.object_format}:
+        raise InvalidRequest(f"repository {event.repository} lineage uses "
+                             f"{formats.pop()} objects, not {event.object_format}")
+    fates: dict[str, list[RewriteRelation]] = {}
+    for _, relation in prior:
+        for old in relation.originals:
+            fates.setdefault(old, []).append(relation)
+    graph: dict[str, set[str]] = {}
+    for old, new in ([edge for _, relation in prior for edge in relation.edges()]
+                     + [edge for relation in event.relations for edge in relation.edges()]):
+        graph.setdefault(old, set()).add(new)
+    for relation in event.relations:
+        for old in relation.originals:
+            for known in fates.get(old, ()):
+                if not _agree(known, relation, graph):
+                    raise Conflict(f"{old} was already recorded as {known.shape} "
+                                   f"{list(known.replacements)}; refusing {relation.shape} "
+                                   f"{list(relation.replacements)}")
+    _acyclic([edge for _, relation in prior for edge in relation.edges()]
+             + [edge for relation in event.relations for edge in relation.edges()])
+    return Lineage(lineage.events + (event,))
+
+
+def _reaches(graph: dict[str, set[str]], start: str, goal: str) -> bool:
+    frontier, seen = [start], {start}
+    while frontier:
+        node = frontier.pop()
+        if node == goal:
+            return True
+        for following in graph.get(node, ()):
+            if following not in seen:
+                seen.add(following)
+                frontier.append(following)
+    return False
+
+
+def _agree(known: RewriteRelation, new: RewriteRelation, graph) -> bool:
+    if known == new or known.shape == "unknown":
+        return True
+    if new.shape == "unknown" or "dropped" in (known.shape, new.shape):
+        return False
+    forward = all(any(_reaches(graph, k, n) for k in known.replacements)
+                  for n in new.replacements)
+    backward = all(any(_reaches(graph, n, k) for n in new.replacements)
+                   for k in known.replacements)
+    return forward or backward
+
+
+def verification(relation: RewriteRelation, present) -> str:
+    """`verified` when every named object is present; otherwise `unknown`.
+
+    `present` answers whether an object exists in the repository now. A
+    missing object keeps the recorded relation as a lineage claim; it only
+    makes content verification unknown. An unknown relation is never verified.
+    """
+    if relation.unknown:
+        return "unknown"
+    objects = relation.originals + relation.replacements
+    return "verified" if all(present(o) for o in objects) else "unknown"
+
+
+def reuse_basis(lineage: Lineage, repository: str, new: str) -> dict:
+    """What a later reevaluation must compare for `new`; never a clearance.
+
+    Returns the originals `new` descends from (transitively, in recording
+    order) and the shapes involved. Every shape requires comparing each
+    result's actual input projection with the new candidate; squash and split
+    additionally require explicit coverage, because no original's pass covers
+    content it did not see, and one original's pass is not every part's pass.
+    """
+    object_format(new)
+    produced: dict[str, list[tuple[RewriteEvent, RewriteRelation]]] = {}
+    for event, relation in lineage.relations(repository):
+        for replacement in relation.replacements:
+            produced.setdefault(replacement, []).append((event, relation))
+    originals, shapes, sources, frontier, seen = [], [], [], [new], {new}
+    while frontier:
+        current = frontier.pop(0)
+        for event, relation in produced.get(current, ()):
+            shapes.append(relation.shape)
+            sources.append(event.source.kind)
+            for old in relation.originals:
+                if old not in seen:
+                    seen.add(old)
+                    originals.append(old)
+                    frontier.append(old)
+    shapes = list(dict.fromkeys(shapes))
+    return {"object": new, "originals": originals, "shapes": shapes,
+            "sources": list(dict.fromkeys(sources)), "clearance_copied": False,
+            "requires": ["input_projection_comparison"]
+                        + (["explicit_coverage"] if {"many_to_one", "one_to_many"} & set(shapes)
+                           else [])}
+
+
+# --- canonical encoding --------------------------------------------------------
+
+def encode_event(event: RewriteEvent) -> dict:
+    return {"schema": SCHEMA, "request": event.request, "repository": event.repository,
+            "operation": event.operation, "recorded_at": event.recorded_at,
+            "source": {"kind": event.source.kind, "reference": event.source.reference,
+                       "digest": event.source.digest},
+            "relations": [{"originals": list(r.originals), "replacements": list(r.replacements),
+                           "unknown": r.unknown} for r in event.relations]}
+
+
+def decode_event(value: object) -> RewriteEvent:
+    """Strictly decode one stored event; unknown fields or schemas are refused."""
+    fields = {"schema", "request", "repository", "operation", "recorded_at", "source",
+              "relations"}
+    if type(value) is not dict or set(value) != fields or value["schema"] != SCHEMA:
+        raise InvalidRequest("a rewrite event is malformed or of an unknown schema")
+    source = value["source"]
+    if type(source) is not dict or set(source) != {"kind", "reference", "digest"}:
+        raise InvalidRequest("a rewrite event source is malformed")
+    relations = value["relations"]
+    if type(relations) is not list or any(
+            type(r) is not dict or set(r) != {"originals", "replacements", "unknown"}
+            or type(r["originals"]) is not list or type(r["replacements"]) is not list
+            for r in relations):
+        raise InvalidRequest("a rewrite event relation is malformed")
+    return RewriteEvent(value["request"], value["repository"], value["operation"],
+                        tuple(RewriteRelation(tuple(r["originals"]), tuple(r["replacements"]),
+                                              r["unknown"]) for r in relations),
+                        MappingSource(source["kind"], source["reference"], source["digest"]),
+                        value["recorded_at"])
+
+
+def amend_event(rewrite: dict, repository: str, request: str, recorded_at: int) -> RewriteEvent:
+    """The amend relation of a verified action (`rewrite_of`, 12.04) as an event."""
+    if not rewrite or rewrite.get("operation") != "amend":
+        raise InvalidRequest("only a verified amend relation becomes an amend event")
+    return RewriteEvent(request, repository, "amend",
+                        (RewriteRelation((rewrite["old"],), (rewrite["new"],)),),
+                        MappingSource("verified_action", rewrite["action"]), recorded_at)
+
+
+__all__ = ["Lineage", "MappingSource", "OPERATIONS", "RewriteEvent", "RewriteRelation",
+           "SHAPES", "SOURCES", "amend_event", "decode_event", "encode_event",
+           "object_format", "record_rewrite", "reuse_basis", "verification"]

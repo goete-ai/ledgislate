@@ -878,6 +878,21 @@ installed. It covers:
 - a staged squash never consumed, and its commit finalized;
 - `hooks status` coverage limited to owned, unchanged hooks.
 
+## Rewrite relation checks (15.01)
+
+Run `test_domain_lineage.py`. Its fixtures come from real Git: amend, rebase
+and an interactive fixup squash, with mappings as Git's own post-rewrite input
+reported them, plus explicit split and drop mappings. It covers:
+
+- shapes and operation limits;
+- verified amend actions;
+- duplicate exact mappings;
+- conflicting relations within and across events, and their resolution;
+- cycles and object formats;
+- missing objects making verification unknown;
+- transitive reuse basis, strict encoding, and the module's isolation from
+  cases and gate selections.
+
 ## Reference-transaction checks (14.05)
 
 Run `test_hooks_reference_transaction.py` with real Git and the installed

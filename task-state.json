@@ -477,6 +477,11 @@
       "task": "14.05",
       "reason": "Begin implementation",
       "at_commit": "357cebce90f55b50607fa819d3463e1a7bd2df86"
+    },
+    {
+      "task": "15.01",
+      "reason": "Begin implementation",
+      "at_commit": "3876ea306d9a24e823b3d269dbe444d560c7878e"
     }
   ],
   "removed": {},
@@ -1315,6 +1320,14 @@
         "recorded_at": "2026-10-18T06:02:29+00:00",
         "head": "357cebce90f55b50607fa819d3463e1a7bd2df86"
       }
+    ],
+    "15.01": [
+      {
+        "cycle": "8614b3b744ad4ffc8c70ff10d13766d6",
+        "digest": "b5e203f88be1d083c742e34b441d1cdfff2b69c8106b98b758b3b3030fc7fa37",
+        "recorded_at": "2026-10-18T06:15:02+00:00",
+        "head": "3876ea306d9a24e823b3d269dbe444d560c7878e"
+      }
     ]
   },
   "pending_completion": null,
@@ -1941,6 +1954,30 @@
       "request_id": null,
       "recorded_at": "2026-10-18T06:01:37+00:00",
       "head": "357cebce90f55b50607fa819d3463e1a7bd2df86",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "834e51f37046496f860c351fed04d6f9",
+      "task": "15.01",
+      "message": "Implemented validated rewrite relations and event schemas: src/ledgislate/domain/lineage.py (pure domain).\n\n- RewriteRelation shapes are derived from the objects: one_to_one, many_to_one, one_to_many, dropped, unknown. Many-to-many and self mappings are refused.\n- RewriteEvent records the request, repository identity (repo_...), operation (limits allowed shapes), relations, MappingSource (verified_action/post-rewrite observed; mapping-import/caller claimed; optional sha256 digest of exact bytes) and recording time.\n- Strict encode_event/decode_event (schema 1). amend_event converts a verified amend `rewrite` relation (12.04).\n- Object IDs are full, algorithm-tagged sha1:/sha256: IDs; one format per event and per repository lineage.\n- Conflicts: exact duplicates collapse; repeated requests are idempotent and a same request with other content conflicts. Within an event each original has one fate and each replacement comes from one relation. Across events, unknown may be resolved by a definite fate (never the reverse); dropped vs mapped conflict; two mappings agree only when one refines or summarizes the other along recorded lineage. Cycles are refused.\n- Found with real Git (2.54): an interactive fixup rebase reports intermediate `amend` mappings via post-rewrite before the `rebase` summary. The refinement rule accepts that order; mappings that only agree through not-yet-recorded relations stay conflicts.\n- verification(relation, present) returns verified or unknown; missing objects keep the claim. reuse_basis lists transitive originals with clearance_copied=false and always requires projection comparison, plus explicit coverage for squash/split. The module imports only errors and dataclasses: no cases or gate selections.\n\nDocs: lineage.md 15.01 section, testing.md, R26 reference (spec/requirements.json and doc/requirements.md). MANIFEST.in already includes tests/test_domain_*.py.\n\nVerification (macOS, git 2.54.0, Python 3.14.5):\n- test_domain_lineage: 14 OK. Real Git amend/rebase/fixup-squash fixtures with post-rewrite captured mappings; explicit split/drop; duplicates; conflicts; cycles; formats; missing objects; codec; isolation.\n- test_domain_*: 101 OK. test_bootstrap 13 OK, test_git_commit_amend 7 OK.\n- check_architecture, validate_bundle and git diff --check pass. Architecture tests fail only the known README doc-copy baseline.\n- Linux full suite pending.\n",
+      "digest": "efc33cdf0f6014839b7acd537f3a4a863f7b5bbe048f1d04aac517f00a34b30c",
+      "request_id": null,
+      "recorded_at": "2026-10-18T06:09:19+00:00",
+      "head": "3876ea306d9a24e823b3d269dbe444d560c7878e",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "cb056f2cd16c486d9772f97e94be6e65",
+      "task": "15.01",
+      "message": "Linux full-suite verification for 15.01. Environment: linux-vm-a, Ubuntu aarch64, Python 3.12.3, git 2.43.0, working-tree copy including untracked files, via $TMPDIR/l2203-run.sh.\n\n`python3 -B -m unittest discover -s tests -t tests`: Ran 1809 tests, failures=7, errors=1, skipped=1.\n- All 8 are the known pristine-HEAD baseline: architecture doc-copy, bootstrap import probe, 2 foundations_integration, and 4 installed scripting tests.\n- No new failures. test_domain_lineage (14) passes on git 2.43.0 too, including the interactive fixup-squash fixture whose post-rewrite input (intermediate amends, then the rebase summary) is accepted.\n",
+      "digest": "c03a7ab82fd08430f770af01ad9946f5cc9bf19c7b86db9c435905c7f0687d32",
+      "request_id": null,
+      "recorded_at": "2026-10-18T06:14:09+00:00",
+      "head": "3876ea306d9a24e823b3d269dbe444d560c7878e",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

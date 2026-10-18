@@ -6230,3 +6230,52 @@ Limitations:
 - No evidence-store record was made; the notes carry the command outcomes.
 <!-- /task-completion: 14.05 cycle=686957b8125341c5827876b2c438aec2 9dba5162253a540e2eb8f8defa3d9cecf57df7db0eb7c9043d53887a13f87831 -->
 
+<a id="todo-15-01"></a>
+## 15.01 — Define validated rewrite mapping and event schemas
+
+### Completion recorded 2026-10-18T06:15:02+00:00
+
+Canonical task: [15.01](TASKS.md#todo-15-01). Recorded at HEAD `3876ea306d9a24e823b3d269dbe444d560c7878e`.
+
+<!-- task-completion: 15.01 cycle=8614b3b744ad4ffc8c70ff10d13766d6 b5e203f88be1d083c742e34b441d1cdfff2b69c8106b98b758b3b3030fc7fa37 -->
+15.01: validated rewrite mapping and event schemas.
+
+Implementation (src/ledgislate/domain/lineage.py, a pure domain module importing only dataclasses and errors):
+- RewriteRelation: original and replacement object IDs. The shape is derived from them: one_to_one, many_to_one (squash/fixup), one_to_many (split), dropped, or unknown (replacement not known). Many-to-many and self mappings are refused.
+- RewriteEvent records:
+  - the request identity and repository identity (repo_...);
+  - the operation (amend, rebase, cherry-pick, squash, fixup, split, drop, unknown), which limits the shapes it may produce;
+  - the relations;
+  - a MappingSource provenance (verified_action and post-rewrite are observed; mapping-import and caller are claimed), with a reference and an optional sha256 digest of the exact bytes;
+  - the recording time.
+  The strict schema-1 encode_event/decode_event refuses unknown fields and schemas. amend_event turns a verified amend action's rewrite relation (12.04) into an observed event.
+- Object formats: only full, algorithm-tagged sha1:/sha256: IDs are accepted. One format per event and per repository lineage; mixing or untagged IDs are refused.
+- Duplicates and conflicts:
+  - Exact duplicate relations collapse; a repeated request is idempotent; the same request with other content is a conflict.
+  - Within an event, one fate per original and one producing relation per replacement, so Git's per-original squash lines must be one many_to_one relation.
+  - Across events (record_rewrite): unknown may be resolved by a definite fate, never the reverse; dropped vs mapped conflict; two mappings of an original agree only when one refines or summarizes the other along recorded lineage.
+  - Cycles are refused within and across events.
+- Missing objects: verification(relation, present) is `verified` only when every named object exists, otherwise `unknown`; the recorded relation remains as a lineage claim. Unknown relations are never verified.
+- No clearance cloning: lineage never touches cases, results or gate selections. reuse_basis(new) lists every transitive original (squash keeps all of them; split parts each name their one original) with clearance_copied=false. It always requires input-projection comparison, plus explicit coverage for squash/split.
+- Docs: lineage.md "Rewrite relations and events (15.01)", testing.md, and the R26 test reference in spec/requirements.json and doc/requirements.md. MANIFEST.in already includes tests/test_domain_*.py.
+
+Finding from real Git: an interactive fixup rebase reports intermediate `amend` post-rewrite mappings (A -> A', A' -> final) before the `rebase` summary (A, B, C -> final). The refinement rule accepts this order, as the test shows. Mappings that agree only through relations not yet recorded remain conflicts until those arrive.
+
+Verification: tests/test_domain_lineage.py, 14 tests.
+- Real Git fixtures with a plain post-rewrite hook capturing Git's own mapping input:
+  - amend (verified one_to_one, reuse basis);
+  - rebase (two one_to_one, originals kept);
+  - interactive fixup squash (per-original pairs refused; intermediate amends then the many_to_one summary accepted; all originals kept; explicit coverage required).
+- Explicit split (one_to_many, each part names the whole) and drop (dropped; missing object leaves verification unknown).
+- A verified amend action event.
+- Duplicate exact mappings and idempotent repeats; conflicting relations within and across events; unknown resolution; cycles and self mappings; object formats; operation and shape limits; missing objects; transitive basis and strict codec; isolation from cases and gate selections.
+
+Results:
+- macos-host-a (Python 3.14.5, git 2.54.0): test_domain_lineage 14 OK. test_domain_* 101 OK, test_bootstrap 13 OK, test_git_commit_amend 7 OK. check_architecture ok, validate_bundle ok, git diff --check clean. Architecture tests fail only the known README doc-copy baseline.
+- Linux (linux-vm-a, Ubuntu aarch64, Python 3.12.3, git 2.43.0, working-tree copy): the full suite ran 1809 tests with 7 failures, 1 error and 1 skipped. All 8 are the known pristine-HEAD baseline; no new failures. test_domain_lineage passes, including the fixup fixture.
+
+Limitations:
+- Domain schema only. Storage and publication of events, post-rewrite parsing and versioned mapping-file import (15.02), applicability reevaluation (15.03) and reconciliation/lineage views (15.04) are not claimed.
+- No evidence-store record was made; the notes carry the command outcomes.
+<!-- /task-completion: 15.01 cycle=8614b3b744ad4ffc8c70ff10d13766d6 b5e203f88be1d083c742e34b441d1cdfff2b69c8106b98b758b3b3030fc7fa37 -->
+
