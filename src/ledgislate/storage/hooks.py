@@ -74,14 +74,26 @@ def save_hook_manifest(root: StateRoot, value: dict, expected: ObjectID, *,
 # publication can still leave a durable record of a commit that exists.
 
 SPOOL = "spool"
-SPOOL_STATES = ("pending", "unmatched")
+SPOOL_STATES = ("pending", "unmatched", "refused")
 _SPOOL_FIELDS = {"schema", "id", "state", "hook", "commit", "ref", "repository",
                  "qualification", "action", "request", "reason", "recorded_at"}
+# A post-rewrite entry keeps Git's exact input until it is imported (14.06).
+_REWRITE_FIELDS = {"schema", "id", "state", "hook", "repository", "command", "input",
+                   "request", "reason", "recorded_at"}
 
 
 def _spool_entry(value) -> dict:
+    if type(value) is dict and value.get("hook") == "post-rewrite":
+        if (set(value) != _REWRITE_FIELDS or value["schema"] != 1
+                or value["state"] not in ("pending", "refused")
+                or not all(isinstance(value[k], str) and value[k]
+                           for k in ("id", "repository", "command", "input", "request",
+                                     "reason"))
+                or type(value["recorded_at"]) is not int):
+            raise InvalidRequest("a post-rewrite spool entry is malformed")
+        return value
     if (type(value) is not dict or set(value) != _SPOOL_FIELDS or value["schema"] != 1
-            or value["state"] not in SPOOL_STATES
+            or value["state"] not in ("pending", "unmatched")
             or not all(isinstance(value[k], str) and value[k]
                        for k in ("id", "hook", "commit", "repository", "reason"))
             or not all(value[k] is None or isinstance(value[k], str)

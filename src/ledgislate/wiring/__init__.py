@@ -258,6 +258,10 @@ class FileLedger:
         from ledgislate.storage.lineage import load_lineage
         return load_lineage(root)
 
+    def load_checkout_hints(self, root):
+        from ledgislate.storage.lineage import load_checkout_hints
+        return load_checkout_hints(root)
+
     def rewrite_repository(self, root, path):
         """The registered repository identity and object format of `path`."""
         from ledgislate.adapters.git.discovery import discover

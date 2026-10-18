@@ -80,9 +80,9 @@ ledgislate hooks uninstall --repository /abs/repo [--hook NAME]...
 - **Forwarders.** Each installed hook is a small POSIX `sh` script that runs
   `ledgislate hooks forward NAME --state-root … -- "$@"`. Every path is
   shell-quoted, so spaces and metacharacters stay single words, and no
-  repository text is interpolated. Apart from the commit, merge and
-  reference hooks described below (14.02–14.05), the forwarders account for
-  nothing yet (14.06) and always succeed.
+  repository text is interpolated. What each forwarder does is described
+  below (14.02–14.06). A forwarder never runs a check, and only the
+  pre-commit, pre-merge-commit and reference-transaction checks can stop Git.
 - **No clobbering.** Every requested name is checked first. If any target is
   an existing non-Ledgislate hook, or a Ledgislate hook that was edited, the
   whole request is refused with the exact line to add for manual composition.
@@ -273,6 +273,43 @@ which the wrapper exports).
   A commit completes even while another process holds the ledger lock, and
   hooks running inside a wrapped commit may start their own unrelated ref
   transactions.
+
+## Checkout and rewrite observations (14.06)
+
+- **`post-checkout`: label and tip hints.** A branch checkout (Git's flag `1`)
+  publishes a `checkout.observe` receipt holding:
+  - the repository identity;
+  - the previous and new HEAD;
+  - the label: the checked-out ref, or `detached`.
+
+  A file checkout (flag `0`) moves no tip and records nothing. Identical
+  observations (same label and tips) collapse into one, because the request
+  identity derives from the facts. Hints are never used to select, refresh,
+  reset or clear anything. A hint that cannot be published is reported and
+  dropped, since nothing depends on it.
+- **`post-rewrite`: mappings through the lineage service.** Git's `amend` or
+  `rebase` input is read once and written to the spool first (`hook:
+  post-rewrite`, with its exact input). It is then imported through the same
+  path as `rewrite import --post-rewrite` (15.02), under the same request
+  identity. So the hook, `hooks replay` and a manual import of the same bytes
+  converge on one event. On success the entry is removed. If the import cannot
+  finish (for example a storage failure), the entry stays `pending` for `hooks
+  replay`: this is lost-callback recovery. Input that the lineage rules refuse
+  (bad input, version policy or a conflicting mapping) is kept as a `refused`
+  entry that changes no lineage. Only `hooks discard` removes it. An
+  interactive fixup's internal `amend` callbacks and its `rebase` summary are
+  imported one by one, and they agree.
+- **No unsafe inference.** No reflog, branch name or newest commit is
+  followed. Commits Git did not report (cherry-pick, `am`, a dropped rebase
+  commit) get no relation. No check is cleared, no result is reused, and no
+  history is reset. Evidence, selections, executions, preparations and
+  actions are unchanged.
+- **Small, idempotent, nonexecuting.** Forwarders start no process of their
+  own and only read Git. They cannot reach the execution or
+  maintenance/compaction code, so compaction never runs in a Git callback. A
+  forwarder sets `LEDGISLATE_HOOK_ACTIVE` for anything it starts. A hook fired
+  inside another forwarder's activity does nothing, so hook activity cannot
+  recurse.
 
 See [actions](actions.md), [Git integration](git-integration.md),
 [lineage](lineage.md) and [sources](sources.md).

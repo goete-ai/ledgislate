@@ -16,21 +16,34 @@ from .snapshots import _chain
 WORKFLOW = "rewrite.import"
 
 
-def load_lineage(root: StateRoot) -> Lineage:
-    """Every published rewrite event, oldest first."""
+HINTS = "checkout.observe"
+
+
+def _receipts(root: StateRoot, workflow: str) -> list[dict]:
+    """Published batch receipts of one workflow, oldest first."""
     if not isinstance(root, StateRoot):
         raise InvalidRequest("lineage belongs to an admitted state root")
     pointer = read_root(root, ops=_OS)
     if pointer is None:
-        return Lineage()
+        return []
     problems = []
     _, envelopes = _chain(root, pointer, _OS, problems)
     if problems:
         raise IntegrityFailure(f"cannot read lineage: {problems[0].kind} {problems[0].subject} "
                                f"{problems[0].name}")
+    return [record.fields for envelope in reversed(envelopes) for record in envelope.records
+            if record.kind == "batch_receipt" and record.fields.get("workflow") == workflow]
+
+
+def load_lineage(root: StateRoot) -> Lineage:
+    """Every published rewrite event, oldest first."""
     lineage = Lineage()
-    for envelope in reversed(envelopes):
-        for record in envelope.records:
-            if record.kind == "batch_receipt" and record.fields.get("workflow") == WORKFLOW:
-                lineage = record_rewrite(lineage, decode_event(record.fields["event"]))
+    for fields in _receipts(root, WORKFLOW):
+        lineage = record_rewrite(lineage, decode_event(fields["event"]))
     return lineage
+
+
+def load_checkout_hints(root: StateRoot) -> list[dict]:
+    """Recorded label/tip observations (14.06): hints only, oldest first."""
+    return [{k: fields[k] for k in ("repository", "old", "new", "label", "request_id")}
+            for fields in _receipts(root, HINTS)]

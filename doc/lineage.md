@@ -156,6 +156,10 @@ ledgislate rewrite import --repository /abs/repo --file /abs/map.json [--request
   without fetching, and reported per relation as `verified` or `unknown`.
   `clearance_copied` is always false.
 
+The owned `post-rewrite` forwarder (14.06) spools Git's input and imports it
+through this same path; see
+[checkout and rewrite observations](hooks.md#checkout-and-rewrite-observations-1406).
+
 Required acceptance includes actual amend/rebase callbacks, squash mappings,
 explicit split/drop imports, missing objects, changed target bases, branch rename,
 late mapping arrival after reset and duplicate conflicting imports. See

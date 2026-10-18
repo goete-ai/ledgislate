@@ -487,6 +487,11 @@
       "task": "15.02",
       "reason": "Begin implementation",
       "at_commit": "36275a04826312151324a31c7210168126535ed5"
+    },
+    {
+      "task": "14.06",
+      "reason": "Begin implementation",
+      "at_commit": "e7ae026cf95521dfa4c79c0db35b8055c061e8ad"
     }
   ],
   "removed": {},
@@ -1341,6 +1346,14 @@
         "recorded_at": "2026-10-18T06:31:50+00:00",
         "head": "36275a04826312151324a31c7210168126535ed5"
       }
+    ],
+    "14.06": [
+      {
+        "cycle": "12507c9ec7194105a39178c8cc98066b",
+        "digest": "7050308058bacd29fac075f44269b75f298a7fd19408adbbadf59e36ea55eaa3",
+        "recorded_at": "2026-10-18T06:50:08+00:00",
+        "head": "e7ae026cf95521dfa4c79c0db35b8055c061e8ad"
+      }
     ]
   },
   "pending_completion": null,
@@ -2015,6 +2028,30 @@
       "request_id": null,
       "recorded_at": "2026-10-18T06:30:54+00:00",
       "head": "36275a04826312151324a31c7210168126535ed5",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "c80895602e29463ba5e993c6d3544363",
+      "task": "14.06",
+      "message": "Implemented checkout and rewrite observations.\n\nsrc/ledgislate/cli/hooks.py:\n- `post-checkout`: a branch checkout (flag 1) publishes a `checkout.observe` hint receipt (repository, old/new HEAD, label = ref or detached). A file checkout records nothing; identical observations collapse through a fact-derived request ID; failures are reported and dropped (hints are optional). Hints are never used for selection, refresh, reset or clearance.\n- `post-rewrite`: the input is read once and spooled first (new spool variant with hook post-rewrite, command and exact input). It is then imported through the shared 15.02 path (cli/rewrite.py `import_mapping`, refactored from run_rewrite) with the same request identity as `rewrite import --post-rewrite`. On success the entry is removed. A transient failure leaves a pending entry (lost-callback recovery through `hooks replay`, which now imports rewrite entries). Lineage refusals become `refused` entries, removable only by `hooks discard`.\n- Recursion guard: forwarders set LEDGISLATE_HOOK_ACTIVE for anything they start (restored for in-process callers); a nested hook does nothing.\n- Status coverage and not_covered updated; discard handles entries without a commit (a KeyError bug found by the new test, fixed).\n- storage/lineage.py `load_checkout_hints` (shared receipt reader); wiring and port updated.\n\nDocs: hooks.md 14.06 section, cli.md, lineage.md, testing.md, README, R24 reference, MANIFEST.in.\n\nVerification (macOS, git 2.54.0, Python 3.14.5):\n- test_hooks_rewrite_checkout: 7 OK. Branch/file/detached checkout hints and the transaction count (no recursive callbacks); amend and rebase mappings imported as lineage; a lost callback (read-only transactions) spooled, then recovery, a manual import and replay converging on one event; refused input kept until discard; a nested hook doing nothing; forwarders importing no execution/maintenance code or subprocess. Every row checks evidence, selections, executions, preparations and actions are unchanged.\n- Also OK: test_hooks_* 53, test_rewrite_import 9, test_domain_lineage 14, test_git_commit_wrapper 13, test_git_commit_amend 7, test_cli_input 15, test_bootstrap 13.\n- check_architecture ok (after replacing a lazy __import__ it rejected), validate_bundle ok, git diff --check clean.\n- Linux full suite pending.\n",
+      "digest": "d6fcbed111ead7106bbc929c92e4001df092230ed2e36b6bc5d3e2ded2883b23",
+      "request_id": null,
+      "recorded_at": "2026-10-18T06:43:22+00:00",
+      "head": "e7ae026cf95521dfa4c79c0db35b8055c061e8ad",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "8c8f4d3774bc417cb1563a7852bd375a",
+      "task": "14.06",
+      "message": "Linux full-suite verification for 14.06. Environment: linux-vm-a, Ubuntu aarch64, Python 3.12.3, git 2.43.0, working-tree copy including untracked files, via $TMPDIR/l2203-run.sh.\n\n`python3 -B -m unittest discover -s tests -t tests`: Ran 1825 tests, failures=8, errors=1, skipped=1.\n- 8 are the known pristine-HEAD baseline: architecture doc-copy, bootstrap import probe, 2 foundations_integration, and 4 installed scripting tests.\n- The 9th is the known intermittent test_candidate_workspace ABA timing test: unrelated file-set code, which also failed on pristine earlier commits and failed 2 of 6 isolated runs during 14.03.\n- test_hooks_rewrite_checkout (7) passes on git 2.43.0, including the read-only lost-callback row as a non-root user, as do all other hook, rewrite-import and lineage modules.\n",
+      "digest": "958568ed15ee24a0dd942cb1003a3b4675e0ebae6759a80ed5b0a29207744783",
+      "request_id": null,
+      "recorded_at": "2026-10-18T06:49:08+00:00",
+      "head": "e7ae026cf95521dfa4c79c0db35b8055c061e8ad",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

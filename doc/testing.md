@@ -907,6 +907,23 @@ Git's actual input to the importer and keeps a copy of the bytes. It covers:
 - mapping-file version and shape refusals;
 - an interrupted publication that is recovered and finished once.
 
+## Checkout and rewrite hook checks (14.06)
+
+Run `test_hooks_rewrite_checkout.py` with real Git and the owned forwarders. It
+covers:
+
+- branch checkouts recording label and tip hints, while file checkouts record
+  nothing and identical observations collapse;
+- amend and rebase mappings imported as lineage only;
+- a lost callback (storage failure) spooled, then converging with a manual
+  import and `hooks replay`;
+- refused input kept until discarded;
+- a nested hook doing nothing;
+- the forwarders' isolation from execution and compaction code.
+
+Every row checks that evidence, selections, executions, preparations and
+actions are unchanged.
+
 ## Reference-transaction checks (14.05)
 
 Run `test_hooks_reference_transaction.py` with real Git and the installed

@@ -190,6 +190,10 @@ Task 15.02 adds `rewrite import --repository PATH (--post-rewrite amend|rebase |
 --file PATH) [--request-id ID]`. It records Git's post-rewrite input from
 standard input, or a versioned explicit mapping file, as lineage only; see
 [importing mappings](lineage.md#importing-native-and-explicit-mappings-1502).
+Task 14.06 adds owned `post-checkout` (label and tip hints) and `post-rewrite`
+(spooled lineage imports) forwarders. `hooks replay` also imports pending
+rewrite entries, and `hooks discard` also removes refused ones; see
+[checkout and rewrite observations](hooks.md#checkout-and-rewrite-observations-1406).
 
 Task 08.06 adds input conveniences that never prompt:
 

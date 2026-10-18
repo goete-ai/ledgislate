@@ -1865,7 +1865,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-14-06"></a>
 
-- [ ] **14.06 — Capture checkout and rewrite observations without unsafe inference**
+- [x] **14.06 — Capture checkout and rewrite observations without unsafe inference**
 
 <!-- task: {"requires": ["14.05", "15.02"], "after": [], "priority": 150, "unit": null} -->
 

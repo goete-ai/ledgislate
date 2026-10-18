@@ -95,6 +95,9 @@ class Ledger(Protocol):
     def load_lineage(self, root: object) -> object:
         """Every published rewrite event, folded and revalidated (15.02)."""
 
+    def load_checkout_hints(self, root: object) -> list[dict]:
+        """Recorded branch-checkout label/tip hints (14.06)."""
+
     def rewrite_repository(self, root: object, path: str) -> tuple[str, str]:
         """The registered repository identity and object format of a worktree."""
 

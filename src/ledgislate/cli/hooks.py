@@ -23,6 +23,7 @@ nothing and always succeed.
 
 from __future__ import annotations
 
+import hashlib
 import os
 from pathlib import Path
 import sys
@@ -47,6 +48,9 @@ COVERAGE = {
                         "creates the merge commit",
     "post-merge": "post-merge: observes automatic merge commits and fast-forwards; a staged "
                   "squash is reported and never consumed",
+    "post-rewrite": "post-rewrite: records Git's amend/rebase mapping as lineage only "
+                    "(spooled first, replayable); no check is cleared",
+    "post-checkout": "post-checkout: records branch-checkout label and tip hints only",
     "reference-transaction": "reference-transaction: refuses, at the prepared phase, an "
                              "update of a token's prepared ref from its prepared HEAD to "
                              "anything but the prepared outcome; other refs and updates "
@@ -58,8 +62,9 @@ NOT_COVERED = (
     "no hook runs before a fast-forward or a squash; they are seen only afterwards",
     "--no-verify skips pre-commit and pre-merge-commit; hooks never see commands run with "
     "hooks disabled, other tools or other clones",
-    "rebase, cherry-pick and am are not accounted for by hooks; reference transactions "
-    "without an action token are allowed unchecked",
+    "rewritten commits are related by lineage only; results are never reused or cleared "
+    "by a hook, and cherry-pick and am (which Git does not report) are not seen",
+    "reference transactions without an action token are allowed unchecked",
 )
 SUBCOMMANDS = ("install", "uninstall", "status", "forward", "spool", "replay", "discard")
 
@@ -96,6 +101,28 @@ def _forward(argv, ledger) -> tuple[dict, int]:
     parser = _parser("hooks forward")
     parser.add_argument("name")
     args = parser.parse_args(argv[:split])
+    if os.environ.get(ACTIVE):
+        # A hook fired by something a forwarder itself started: never account
+        # twice, never recurse. Forwarders only read Git, so this is a guard.
+        return {"hook": args.name, "nested": True}, 0
+    os.environ[ACTIVE] = args.name  # Inherited by anything this process starts.
+    try:
+        return _dispatch(args, argv, split, ledger)
+    finally:
+        os.environ.pop(ACTIVE, None)  # In-process callers get their environment back.
+
+
+def _dispatch(args, argv, split, ledger) -> tuple[dict, int]:
+    if args.name == "post-rewrite":
+        result = _post_rewrite(ledger, args.state_root, argv[split + 1:][:1])
+        sys.stderr.write("".join(f"ledgislate post-rewrite: {line}\n"
+                                 for line in result["messages"]))
+        return result, 0 if result["durable"] else 1
+    if args.name == "post-checkout":
+        result = _post_checkout(ledger, args.state_root, argv[split + 1:])
+        sys.stderr.write("".join(f"ledgislate post-checkout: {line}\n"
+                                 for line in result["messages"]))
+        return result, 0
     if args.name in ("post-commit", "post-merge"):
         hook_args = argv[split + 1:]
         squash = args.name == "post-merge" and hook_args[:1] == ["1"]
@@ -116,6 +143,121 @@ def _forward(argv, ledger) -> tuple[dict, int]:
     result = _pre_commit(ledger, args.state_root, hook=args.name)
     sys.stderr.write(_summary(result))
     return result, 0 if result["passed"] else 1
+
+
+ACTIVE = "LEDGISLATE_HOOK_ACTIVE"
+
+
+def _post_rewrite(ledger, state_root_option, command) -> dict:
+    """Spool Git's exact mapping input, then import it through the lineage service.
+
+    Nothing is inferred: the relations are exactly Git's input, imported with
+    the same request identity `rewrite import --post-rewrite` derives, so the
+    hook, a replay and a manual import of the same bytes converge. No case,
+    selection or check is touched.
+    """
+    from .rewrite import default_request
+    command = command[0] if command else ""
+    raw = sys.stdin.buffer.read(1 << 20) if sys.stdin is not None else b""
+    state = os.path.abspath(state_root(state_root_option))
+    result = {"hook": "post-rewrite", "command": command, "imported": None, "spooled": None,
+              "durable": True, "messages": []}
+    say = result["messages"].append
+    try:
+        root = ledger.admit_root(state)
+        repository, _ = ledger.rewrite_repository(root, os.getcwd())
+    except LedgislateError as error:
+        result["durable"] = False
+        say(f"the {command} mapping was NOT recorded or spooled ({error.code}: "
+            f"{error.message}); import it later with 'ledgislate rewrite import "
+            f"--post-rewrite {command}' from the same input")
+        return result
+    digest = "sha256:" + hashlib.sha256(raw).hexdigest()
+    request = default_request(repository, "post-rewrite", f"post-rewrite:{command}", digest)
+    entry = {"schema": 1, "id": request.split("-", 1)[1], "state": "pending",
+             "hook": "post-rewrite", "repository": os.getcwd(), "command": command or "?",
+             "input": raw.decode("utf-8", "backslashreplace") or "-", "request": request,
+             "reason": "importing", "recorded_at": ledger.now()}
+    try:
+        ledger.save_spool_entry(root, entry)  # First: an interrupted import stays replayable.
+        result["spooled"] = entry["id"]
+    except LedgislateError as error:
+        say(f"the mapping could not be spooled ({error.code}: {error.message})")
+    outcome = _import_entry(ledger, root, entry, raw)
+    if outcome is None:
+        result["imported"] = request
+        if result["spooled"]:
+            ledger.remove_spool_entry(root, entry["id"])
+            result["spooled"] = None
+        say(f"recorded the {command} mapping as lineage ({request}); no check was cleared")
+        return result
+    code, message = outcome
+    if code in ("invalid_request", "conflict"):
+        say(f"Git's {command} mapping was refused ({code}: {message}); it is kept as a "
+            "refused spool entry and changes no lineage")
+        if result["spooled"]:
+            ledger.save_spool_entry(root, {**entry, "state": "refused", "reason": message})
+    else:
+        say(f"the {command} mapping is not recorded yet ({code}: {message}); "
+            + (f"spooled as {entry['id']}: run 'ledgislate hooks replay'" if result["spooled"]
+               else "import it later with 'ledgislate rewrite import'"))
+        result["durable"] = bool(result["spooled"])
+    return result
+
+
+def _import_entry(ledger, root, entry, raw=None):
+    """Import one spooled rewrite input; None on success, else (code, message)."""
+    from .rewrite import import_mapping
+    data = raw if raw is not None else entry["input"].encode("utf-8")
+    try:
+        import_mapping(ledger, root, entry["repository"], data, native=entry["command"],
+                       request_id=entry["request"])
+    except LedgislateError as error:
+        return error.code, error.message
+    return None
+
+
+def _post_checkout(ledger, state_root_option, hook_args) -> dict:
+    """Record a branch checkout's label and tips as a hint; nothing else.
+
+    Git passes the previous HEAD, the new HEAD and a flag (1 for a branch
+    checkout, 0 for a file checkout). A file checkout moves no tip and is
+    ignored. The observation is published as its own receipt and is never
+    used to select, refresh, reset or clear anything.
+    """
+    result = {"hook": "post-checkout", "recorded": None, "messages": []}
+    if len(hook_args) != 3 or hook_args[2] != "1":
+        return result
+    old, new = hook_args[0], hook_args[1]
+    try:
+        root = ledger.admit_root(os.path.abspath(state_root(state_root_option)))
+        repository, object_format = ledger.rewrite_repository(root, os.getcwd())
+        head = ledger.hook_head(os.getcwd())
+        result["recorded"] = _publish_checkout(ledger, root, repository, object_format, old, new,
+                                               head["ref"])
+    except LedgislateError as error:
+        result["messages"].append(f"the label/tip hint was not recorded ({error.code}: "
+                                  f"{error.message}); hints are optional and nothing depends "
+                                  "on them")
+    return result
+
+
+def _publish_checkout(ledger, root, repository, object_format, old, new, ref) -> str:
+    import hashlib
+    from ledgislate.domain.identity import canonical_json
+    from ledgislate.domain.lineage import object_format as format_of
+    from ledgislate.services.execution import _body, _publish
+    tag = lambda value: None if set(value) <= {"0"} else f"{object_format}:{value}"
+    old, new = tag(old), tag(new)
+    for value in (old, new):
+        if value is not None:
+            format_of(value)
+    facts = {"repository": repository, "old": old, "new": new, "label": ref or "detached"}
+    request = "checkout-" + hashlib.sha256(canonical_json(
+        ["ledgislate.checkout-hint.v1", facts])).hexdigest()[:32]
+    _publish(ledger, root, _body("checkout.observe", request, **facts), "observe",
+             lambda book: book, lambda book: {**facts, "hint": True})
+    return request
 
 
 # Hand-off names a hook may honour; the wrapper (12.02) exports all of them.
@@ -439,19 +581,31 @@ def _spool_command(sub, argv, ledger) -> tuple[dict, int]:
     if sub == "spool":
         return {"entries": entries,
                 "pending": sum(e["state"] == "pending" for e in entries),
-                "unmatched": sum(e["state"] == "unmatched" for e in entries)}, 0
+                "unmatched": sum(e["state"] == "unmatched" for e in entries),
+                "refused": sum(e["state"] == "refused" for e in entries)}, 0
     if sub == "discard":
         entry = next((e for e in entries if e["id"] == args.entry), None)
         if entry is None:
             raise InvalidRequest(f"no spool entry {args.entry}")
-        if entry["state"] != "unmatched":
-            raise Conflict("only an unmatched observation can be discarded; replay a pending "
-                           "one so its commit is accounted for")
+        if entry["state"] not in ("unmatched", "refused"):
+            raise Conflict("only an unmatched or refused entry can be discarded; replay a "
+                           "pending one so it is accounted for")
         ledger.remove_spool_entry(root, entry["id"])
-        return {"discarded": entry["id"], "commit": entry["commit"]}, 0
+        return {"discarded": entry["id"], "hook": entry["hook"],
+                "commit": entry.get("commit")}, 0
     replayed, failed = [], []
     for entry in entries:
         if entry["state"] != "pending":
+            continue
+        if entry["hook"] == "post-rewrite":
+            failure = _import_entry(ledger, root, entry)
+            if failure is None:
+                ledger.remove_spool_entry(root, entry["id"])
+                replayed.append({"entry": entry["id"], "hook": "post-rewrite",
+                                 "request": entry["request"], "state": "imported"})
+            else:
+                failed.append({"entry": entry["id"], "hook": "post-rewrite",
+                               "error": {"code": failure[0], "message": failure[1]}})
             continue
         outcome, error = _account(ledger, state, entry)
         if error is None:
@@ -682,7 +836,7 @@ def _status(ledger, root, context, args) -> dict:
             "unsupported": sorted(n for n, ok in context["supported"].items() if not ok),
             "hooks": rows,
             "spool": {state: sum(e["state"] == state for e in ledger.load_spool(root))
-                      for state in ("pending", "unmatched")},
+                      for state in ("pending", "unmatched", "refused")},
             # Only owned, unchanged hooks that this Git runs count as coverage.
             "accounting": [COVERAGE[r["hook"]] for r in rows
                            if r["state"] == "owned" and r["hook"] in COVERAGE

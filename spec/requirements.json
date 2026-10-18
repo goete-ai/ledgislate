@@ -699,6 +699,10 @@
         {
           "id": "tests/test_hooks_reference_transaction.py::Transactions.test_multi_ref_transaction_with_a_wrong_outcome_is_refused_whole",
           "scope": "Token-scoped reference-transaction check refuses a wrong prepared-ref outcome at the prepared phase and leaves unrelated or token-less updates alone"
+        },
+        {
+          "id": "tests/test_hooks_rewrite_checkout.py::Rewrites.test_a_lost_callback_is_spooled_and_replayed_through_the_lineage_service",
+          "scope": "Owned post-rewrite and post-checkout forwarders record lineage and hints only, spool lost callbacks for replay and leave evidence unchanged"
         }
       ]
     },

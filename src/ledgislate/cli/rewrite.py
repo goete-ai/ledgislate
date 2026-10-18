@@ -54,10 +54,25 @@ def run_rewrite(argv: list[str], ledger) -> tuple[dict, int]:
     raw = _stdin() if args.native is not None else _file(ledger, args.file)
     state = state_root(args.state_root)
     root = ledger.admit_root(state)
-    repository, object_format = ledger.rewrite_repository(root, args.repository)
-    if args.native is not None:
-        operation, relations = parse_post_rewrite(args.native, raw, object_format)
-        source_kind, reference, tool = "post-rewrite", f"post-rewrite:{args.native}", None
+    return import_mapping(ledger, root, args.repository, raw, native=args.native,
+                          file_name=None if args.file is None else os.path.basename(args.file),
+                          request_id=args.request_id), 0
+
+
+def default_request(repository: str, source_kind: str, reference: str, digest: str) -> str:
+    """Repository, source and exact bytes: a repeated callback or import replays."""
+    return "rewrite-" + hashlib.sha256(canonical_json(
+        ["ledgislate.rewrite-import.v1", repository, source_kind, reference, digest])
+    ).hexdigest()[:32]
+
+
+def import_mapping(ledger, root, repository_path: str, raw: bytes, *, native: str | None = None,
+                   file_name: str | None = None, request_id: str | None = None) -> dict:
+    """Parse, validate and publish one mapping; shared by the command and the hook."""
+    repository, object_format = ledger.rewrite_repository(root, repository_path)
+    if native is not None:
+        operation, relations = parse_post_rewrite(native, raw, object_format)
+        source_kind, reference = "post-rewrite", f"post-rewrite:{native}"
     else:
         try:
             document = json.loads(raw.decode("utf-8"))
@@ -65,15 +80,13 @@ def run_rewrite(argv: list[str], ledger) -> tuple[dict, int]:
             raise InvalidRequest("a mapping file is UTF-8 JSON") from None
         operation, relations, tool = parse_mapping_file(document, object_format)
         source_kind = "mapping-import"
-        reference = f"file:{os.path.basename(args.file)}" + (f" ({tool})" if tool else "")
+        reference = f"file:{file_name}" + (f" ({tool})" if tool else "")
     digest = "sha256:" + hashlib.sha256(raw).hexdigest()
-    request = args.request_id or "rewrite-" + hashlib.sha256(canonical_json(
-        ["ledgislate.rewrite-import.v1", repository, source_kind, reference, digest])
-    ).hexdigest()[:32]
+    request = request_id or default_request(repository, source_kind, reference, digest)
     event = RewriteEvent(request, repository, operation, relations,
                          MappingSource(source_kind, reference, digest), ledger.now())
     # Outside any lock: whether each named object exists now. Nothing is fetched.
-    checked = [verification(relation, lambda o: ledger.object_present(args.repository, o))
+    checked = [verification(relation, lambda o: ledger.object_present(repository_path, o))
                for relation in event.relations]
     timeless = {k: v for k, v in encode_event(event).items() if k != "recorded_at"}
     body = _body("rewrite.import", request, event=timeless, input=digest)
@@ -90,7 +103,7 @@ def run_rewrite(argv: list[str], ledger) -> tuple[dict, int]:
     return {"request_id": request, "repository": repository, "operation": operation,
             "source": receipt["event"]["source"], "relations": receipt["event"]["relations"],
             "shapes": receipt["shapes"], "verification": receipt["verification"],
-            "clearance_copied": False, "publication": receipt["publication"]}, 0
+            "clearance_copied": False, "publication": receipt["publication"]}
 
 
 def _stdin() -> bytes:
@@ -114,4 +127,4 @@ def _file(ledger, path: str) -> bytes:
     return data
 
 
-__all__ = ["run_rewrite"]
+__all__ = ["default_request", "import_mapping", "run_rewrite"]

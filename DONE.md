@@ -6324,3 +6324,51 @@ Limitations:
 - No evidence-store record was made; the notes carry the command outcomes.
 <!-- /task-completion: 15.02 cycle=1c1b2b02c6d946cfb8f1a8bfe2c92d83 e809c4a362aa40ef766f91c4ed0276829bc0e7cc901b31a54f21bc9d19543078 -->
 
+<a id="todo-14-06"></a>
+## 14.06 — Capture checkout and rewrite observations without unsafe inference
+
+### Completion recorded 2026-10-18T06:50:08+00:00
+
+Canonical task: [14.06](TASKS.md#todo-14-06). Recorded at HEAD `e7ae026cf95521dfa4c79c0db35b8055c061e8ad`.
+
+<!-- task-completion: 14.06 cycle=12507c9ec7194105a39178c8cc98066b 7050308058bacd29fac075f44269b75f298a7fd19408adbbadf59e36ea55eaa3 -->
+14.06: checkout and rewrite observations without unsafe inference.
+
+Implementation (src/ledgislate/cli/hooks.py, storage/hooks.py, storage/lineage.py, cli/rewrite.py):
+- Owned `post-checkout` forwarder: a branch checkout (Git flag 1) publishes a `checkout.observe` receipt holding the repository identity, the previous and new HEAD, and the label (ref or "detached"). A file checkout (flag 0) records nothing. Identical observations collapse through a fact-derived request ID. A hint that cannot be published is reported and dropped (hints are optional). Hints are never used to select, refresh, reset or clear anything. `load_checkout_hints` reads them back.
+- Owned `post-rewrite` forwarder:
+  - Git's amend/rebase input is read once and spooled first, in a new spool variant (hook post-rewrite, command, exact input, request).
+  - It is then imported through the lineage service: cli/rewrite.py `import_mapping`, refactored out of `rewrite import` and shared by command, hook and replay, under the same request identity, so all three converge on one event.
+  - On success the entry is removed. A transient failure leaves a pending entry for `hooks replay`, which now imports rewrite entries: lost-callback recovery.
+  - Lineage refusals (bad input, version policy, conflicts) become `refused` entries that change no lineage and are removable only by `hooks discard`.
+  - Interactive fixup amend callbacks and the rebase summary are imported one by one and agree.
+- No unsafe inference: no reflog, branch name or newest commit is followed. No check is cleared, no result reused, no history reset. Evidence, selections, executions, preparations and actions are unchanged.
+- Small, idempotent, nonexecuting:
+  - Forwarders start no process of their own and import no execution, retention/lifetime, version-maintenance or batch code, so compaction cannot run in a Git callback.
+  - A recursion guard (LEDGISLATE_HOOK_ACTIVE, set for anything a forwarder starts and restored for in-process callers) makes a nested hook do nothing.
+- `hooks status` coverage includes post-rewrite and post-checkout, and not_covered states that rewrites are lineage only. A bug where `hooks discard` assumed a commit field was found by the new test and fixed.
+- Docs: hooks.md "Checkout and rewrite observations (14.06)", cli.md, lineage.md, testing.md, README scope, the R24 reference in spec/requirements.json and doc/requirements.md, and MANIFEST.in.
+
+Verification: tests/test_hooks_rewrite_checkout.py, 7 tests, with real Git and the owned post-checkout/post-rewrite forwarders installed through `hooks install`.
+- Checkout: branch, detached and repeated checkouts give exactly the expected hints; a file checkout records nothing. A branch checkout adds exactly one transaction, so there was no recursive callback.
+- Amend: the mapping is imported as lineage only and the spool is empty.
+- Rebase: per-commit relations plus the checkout hint Git's rebase produces.
+- Lost callback: with the transactions directory read-only, Git's amend still succeeds and the mapping stays pending in the spool. After storage recovery, a manual `rewrite import` of the same bytes and `hooks replay` converge on one lineage event and an empty spool.
+- Refused input (an extra native field) is kept as a refused entry, skipped by replay and removed only by discard.
+- A nested hook (LEDGISLATE_HOOK_ACTIVE set) does nothing and adds no transaction.
+- Static check: the forwarders import no execution or maintenance code and no subprocess.
+- Every Git-driven row asserts unchanged evidence: qualification, evidence, executions, tickets, preparations, actions and case state.
+
+Results:
+- macos-host-a (Python 3.14.5, git 2.54.0): test_hooks_rewrite_checkout 7 OK. Also OK: test_hooks_* 53, test_rewrite_import 9, test_domain_lineage 14, test_git_commit_wrapper 13, test_git_commit_amend 7, test_cli_input 15, test_bootstrap 13. check_architecture ok (after replacing a lazy __import__ it rejected), validate_bundle ok, git diff --check clean.
+- Linux (linux-vm-a, Ubuntu aarch64, Python 3.12.3, git 2.43.0, working-tree copy): the full suite ran 1825 tests with 8 failures, 1 error and 1 skipped.
+  - 8 are the known pristine-HEAD baseline.
+  - The 9th is the known intermittent test_candidate_workspace ABA timing test, which is unrelated and also failed on pristine commits.
+  - test_hooks_rewrite_checkout passes on git 2.43.0.
+
+Limitations:
+- Hints and lineage are recorded only; reevaluating result applicability (15.03), reconciliation and lineage views (15.04), and the G14.1 sequence gate are not claimed.
+- Commits made with hooks disabled, by cherry-pick or am, or elsewhere are not seen.
+- No evidence-store record was made; the notes carry the command outcomes.
+<!-- /task-completion: 14.06 cycle=12507c9ec7194105a39178c8cc98066b 7050308058bacd29fac075f44269b75f298a7fd19408adbbadf59e36ea55eaa3 -->
+

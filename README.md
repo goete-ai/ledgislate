@@ -49,9 +49,10 @@ action, with a durable recovery spool. Installed `pre-merge-commit` and
 `post-merge` hooks check and observe automatic merges and fast-forwards, and
 report staged squashes without consuming them. An installed
 `reference-transaction` hook refuses a token-scoped ref update that is not
-the prepared outcome. `ledgislate rewrite import` records validated rewrite
-lineage from Git's post-rewrite input or a versioned mapping file, without
-copying any clearance. Reevaluating results across rewrites, rewrite hook
+the prepared outcome. `ledgislate rewrite import` and the owned `post-rewrite`
+hook record validated rewrite lineage from Git's post-rewrite input or a
+versioned mapping file, without copying any clearance. An owned
+`post-checkout` hook records label and tip hints. Reevaluating results across rewrites, rewrite hook
 accounting, author/signature qualification, cross-commit result reuse,
 retention and broader maintenance remain planned work. Full product and release-platform qualification
 are also pending. Platform icon files do not imply runtime support on that platform.
