@@ -35,3 +35,9 @@ Materialization raises `UnsupportedCapability` and leaves no destination when:
 The destination must not exist and may not be inside the source checkout.
 Profiles that apply filters, fetch LFS content or materialize submodules would
 each need their own explicit implementation and receipt.
+
+Task 13.02 extends Git-blob handling to `git.branch` and `git.integration`
+candidates. Their retained `owned_git_blobs` are verified against both the
+SHA-256 store digest and the Git blob identity, and the captured attributes
+are checked as for commits. A proposed merge result can therefore be
+materialized and run after the source repository is gone.

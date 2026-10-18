@@ -814,6 +814,23 @@ advisory comes from recorded facts only. Execution capture requires Linux, so a
 macOS run of these modules is not a pass. Record the Linux environment used.
 See [maximum-weight policies](weight-limits.md#overruns-in-command-responses-task-2203).
 
+## Proposed merge result checks (13.02)
+
+Run `test_integration_results.py` with real Git. A native `git merge` in a
+separate clone is the oracle for each proposed tree and its bytes. It covers:
+
+- a clean merge materialized from owned blobs after the source is removed;
+- the source checkout left untouched;
+- target drift changing exactly the drifted manifest entry, while history
+  stays materializable;
+- conflicts staying incomplete, never materialized or qualified;
+- `-X ours` and `-X theirs` changing the result and its identity;
+- ambient merge configuration having no effect, and custom drivers refused;
+- missing objects failing explicitly with nothing published;
+- criss-cross bases requiring `--merge-base`.
+
+The private `run` row requires Linux execution capture.
+
 ## Branch and integration case checks (13.01)
 
 Run `test_integration_cases.py` and `test_candidate_integration.py` with real

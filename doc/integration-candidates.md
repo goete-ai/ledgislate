@@ -85,6 +85,45 @@ A linked declared-input result therefore stays current exactly while the
 integration result keeps its inputs, and goes stale when the destination
 changes them. Merge actions and their wrappers are later members.
 
+## Proposed merge results (13.02)
+
+Since adapter version 3, `merge-tree` runs with system and global
+configuration disabled and every result-affecting merge setting fixed:
+
+- `diff.renames=true`
+- `merge.renames=true`
+- `merge.directoryRenames=conflict`
+- `merge.renameLimit=7000`
+- `merge.renormalize=false`
+- `merge.conflictStyle=merge`
+
+These are recorded in context as `merge_config`, so repository configuration
+cannot change a proposed result.
+
+The following fail explicitly, and nothing is fetched or guessed:
+
+- a repository configuring custom `merge.*.driver` programs, which would run
+  external code;
+- several merge bases (criss-cross), unless one is chosen with
+  `--merge-base COMMIT`, which must be one of them and is recorded as
+  `merge_base` and reused by refresh;
+- missing objects;
+- an option this Git cannot apply.
+
+A durable capture retains every blob of a complete branch or integration
+result in the ledger object store (`owned_git_blobs`), after checking its Git
+identity. Generation publication references those objects. Materialization and
+private `run` rebuild exactly that tree without the source checkout, and the
+receipt manifest is the tested tree. A conflicted merge stays incomplete:
+
+- nothing is retained;
+- materialization refuses it;
+- gate projections are incomplete, so no result can be current;
+- no conflict is resolved, applied or written into the checkout.
+
+Capturing a conflict resolution belongs to the merge workflow (13.03).
+`impact` and `action verify` capture without retaining anything.
+
 ## Artifact candidates
 
 `capture_artifact(id, root, files, receipt=())` captures named files into owned

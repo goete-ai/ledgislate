@@ -178,6 +178,10 @@ class CapturedCandidate:
                          self.inventory.unknown)
 
 
+# Candidate kinds whose inventory identities are Git blob IDs (13.02 adds trees).
+GIT_BLOB_KINDS = ("git.commit", "git.branch", "git.integration")
+
+
 def retained_git_blobs(candidate: CapturedCandidate) -> tuple[tuple[str, ObjectID], ...]:
     """Validate owned raw-byte mappings for an invocation's Git blob identities.
 
@@ -194,7 +198,7 @@ def retained_git_blobs(candidate: CapturedCandidate) -> tuple[tuple[str, ObjectI
         value = json.loads(text)
         expected = {e.identity for e in candidate.inventory.entries
                     if e.type in ("file", "symlink")}
-        if candidate.kind != "git.commit" or not isinstance(value, dict) or set(value) != expected:
+        if candidate.kind not in GIT_BLOB_KINDS or not isinstance(value, dict) or set(value) != expected:
             raise ValueError("mapping does not cover exactly the captured blobs")
         return tuple((key, parse_digest(value[key])) for key in sorted(value))
     except (ValueError, TypeError, InvalidRequest) as error:

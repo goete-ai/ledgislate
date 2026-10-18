@@ -427,6 +427,11 @@
       "task": "13.01",
       "reason": "Begin implementation",
       "at_commit": "96dafeee88d3b1a2613017b29c8b9d8fb98b3c7c"
+    },
+    {
+      "task": "13.02",
+      "reason": "Begin implementation",
+      "at_commit": "6b1d897d575112b0580b94838adfc6ee91a9d98d"
     }
   ],
   "removed": {},
@@ -1185,6 +1190,14 @@
         "recorded_at": "2026-10-18T02:54:39+00:00",
         "head": "96dafeee88d3b1a2613017b29c8b9d8fb98b3c7c"
       }
+    ],
+    "13.02": [
+      {
+        "cycle": "0ee3c5a9048d4421adcd4b6c784e0425",
+        "digest": "8649b124a84109b79ea9bfe8cc1a28f8230d8936e4bcba4a2ca89b390eecb7b9",
+        "recorded_at": "2026-10-18T03:14:54+00:00",
+        "head": "6b1d897d575112b0580b94838adfc6ee91a9d98d"
+      }
     ]
   },
   "pending_completion": null,
@@ -1643,6 +1656,18 @@
       "request_id": null,
       "recorded_at": "2026-10-18T02:53:25+00:00",
       "head": "96dafeee88d3b1a2613017b29c8b9d8fb98b3c7c",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "fadcb11b1e8c44e1b0194d484b23bb7b",
+      "task": "13.02",
+      "message": "13.02 implementation and verification (working tree on HEAD 6b1d897).\n\nImplementation:\n- adapters/git/integration.py (adapter v3):\n  - merge-tree runs with GIT_CONFIG_NOSYSTEM, GIT_CONFIG_GLOBAL=/dev/null and GIT_NO_REPLACE_OBJECTS, with fixed result-affecting settings recorded in context `merge_config`: diff.renames=true, merge.conflictStyle=merge, merge.directoryRenames=conflict, merge.renameLimit=7000, merge.renames=true, merge.renormalize=false.\n  - A repository with custom merge.*.driver programs is refused.\n  - Several merge bases are refused unless `--merge-base` names one of them (recorded as `merge_base`, reused by refresh).\n  - merge-tree failure (missing objects, old Git, inapplicable option) is UnsupportedCapability with Git's detail; nothing is fetched (GIT_NO_LAZY_FETCH from the shared environment).\n  - A complete branch/integration result's blobs are retained (Git identity verified, staged to the store) as `owned_git_blobs`.\n- domain/candidates: GIT_BLOB_KINDS = git.commit, git.branch, git.integration for retained mappings (publication references them generically).\n- adapters/files/materialize: treats those kinds as Git-blob candidates (owned blobs or repository, Git blob identity check, captured attribute check), so private `run` executes in the exact proposed tree.\n- Wiring and CLI:\n  - wiring retains on durable capture;\n  - CLI adds `--merge-base`;\n  - `impact` and `action verify` capture without retention (read-only).\n- The 03.07 criss-cross test now expects the explicit-base refusal and choice.\n- Docs: integration-candidates (13.02 section), materialization, testing, cli. R05 crosswalk; MANIFEST.\n\nNew tests/test_integration_results.py (8 tests). A native `git merge` in a separate clone with the same settings is the oracle. Rows:\n- clean merge: result_tree equals native; merge_config recorded; owned blobs cover the inventory; materialized from retained blobs with the source repository moved away; files and receipt digests equal the native checkout; source work tree, index, refs, HEAD and status untouched;\n- target drift: refreshed candidate differs, the manifest changes exactly test/unit/t.py, the old candidate still materializes identically;\n- private run (Linux): a child reads the merged files in the private tree and exits 0;\n- conflict: inventory incomplete naming src/app.py, no retained blobs, materialization refused, review/diff passed but `unknown`, not ready; checkout unchanged and no MERGE_HEAD;\n- changed strategies: -X ours / -X theirs are complete, equal to native, and differ in content and identity;\n- ambient merge.renames/directoryRenames config gives identical content and context; custom driver refused;\n- missing loose blob: unsupported_capability naming the blob, no transaction published;\n- criss-cross refused without --merge-base; an explicit base is recorded and kept on refresh.\n\nResults:\n- macOS (git 2.54.0, Python 3.14.5): test_integration_results, test_integration_cases, test_candidate_integration, test_candidate_materialize, test_cli_input, test_bootstrap, test_action_invocation, test_candidate_invocation and test_git_commit_wrapper ran 102 tests, 101 OK. The 1 failure is the Linux-only execution row (unsupported_capability on macOS by design). check_architecture ok; git diff --check clean.\n- Linux, linux-vm-a (Ubuntu aarch64, Python 3.12.3, git 2.43.0):\n  - test_integration_results, test_integration_cases, test_candidate_integration and test_candidate_materialize ran 32 tests, OK, including the run row;\n  - full discover: exactly the 8 known baseline failures, nothing new.\n\nLimits:\n- Conflict-resolution capture and merge actions are 13.03; ff/squash outcomes 13.04; requalification explanations 13.05.\n- No platform claims beyond these runs.\n",
+      "digest": "d63f04ce6befc2862a40e98630fd6f91a4bc10620bd2c9f6249456ce3243eeb5",
+      "request_id": null,
+      "recorded_at": "2026-10-18T03:13:46+00:00",
+      "head": "6b1d897d575112b0580b94838adfc6ee91a9d98d",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

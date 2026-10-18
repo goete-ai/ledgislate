@@ -125,6 +125,7 @@ def _subject_options(parser) -> None:
     parser.add_argument("--into")
     parser.add_argument("--mode", choices=MODES)
     parser.add_argument("--strategy-option", action="append", default=[])
+    parser.add_argument("--merge-base")
 
 
 def subject_of(args, previous=None) -> tuple[str, dict] | None:
@@ -136,15 +137,16 @@ def subject_of(args, previous=None) -> tuple[str, dict] | None:
     branch, source = getattr(args, "branch", None), getattr(args, "integrate", None)
     into, mode = getattr(args, "into", None), getattr(args, "mode", None)
     options = tuple(getattr(args, "strategy_option", None) or ())
+    base = getattr(args, "merge_base", None)
     kind = previous.kind if previous is not None and previous.kind in SUBJECTS else None
-    if branch and (source or into or mode or options):
+    if branch and (source or into or mode or options or base):
         raise InvalidRequest("--branch and --integrate/--into describe different subjects")
     if branch or kind == "git.branch":
         if kind not in (None, "git.branch"):
             raise InvalidRequest("this case qualifies an integration, not a branch")
         recorded = dict(previous.provenance.facts) if previous is not None else {}
         return "git.branch", {"ref": branch or recorded["source_ref"]}
-    if source or into or mode or options or kind == "git.integration":
+    if source or into or mode or options or base or kind == "git.integration":
         if kind not in (None, "git.integration"):
             raise InvalidRequest("this case qualifies a branch, not an integration")
         recorded = dict(previous.provenance.facts) if previous is not None else {}
@@ -155,12 +157,15 @@ def subject_of(args, previous=None) -> tuple[str, dict] | None:
             raise InvalidRequest("an integration names --integrate SOURCE and --into DESTINATION")
         if previous is not None and not options and not getattr(args, "strategy_option", None):
             options = tuple(json.loads(context.get("strategy_options", "[]")))
+        # An explicitly chosen merge base is reused only while it still is one.
+        base = base or (context["merge_base"].split(":", 1)[1] if "merge_base" in context
+                        else None)
         return "git.integration", {"integration": (source, into, mode or context.get("mode")
-                                                   or "merge", options)}
+                                                   or "merge", options, base)}
     return None
 
 
-def capture_subject(ledger, root, args, candidate_id, previous=None):
+def capture_subject(ledger, root, args, candidate_id, previous=None, *, retain=True):
     found = subject_of(args, previous)
     if found is None:
         raise InvalidRequest("name --branch, or --integrate with --into")
@@ -168,7 +173,8 @@ def capture_subject(ledger, root, args, candidate_id, previous=None):
         raise InvalidRequest("a branch or integration is captured from --repository")
     kind, options = found
     try:
-        return ledger.capture(root, kind, candidate_id, args.repository, **options)
+        return ledger.capture(root, kind, candidate_id, args.repository, retain=retain,
+                              **options)
     except InvalidRequest as error:
         raise InvalidRequest(error.message + "; a renamed or deleted label must be named "
                              "explicitly (--branch, --integrate, --into)") from None
@@ -697,7 +703,8 @@ def run_analysis(command: str, argv: list[str], ledger) -> tuple[dict, int]:
             observed = ledger.capture(root, "fileset", observed_id, args.path,
                                       include=tuple(args.include))
         elif kind in SUBJECTS:
-            observed = capture_subject(ledger, root, args, observed_id, case.candidates[-1])
+            observed = capture_subject(ledger, root, args, observed_id, case.candidates[-1],
+                                       retain=False)  # Impact is read-only.
         else:
             if args.repository is None:
                 raise InvalidRequest("impact on a repository case needs --repository")
@@ -1009,7 +1016,8 @@ def _capture_current(args, ledger, root, case, request: str, *, retain=True):
         return ledger.capture(root, "fileset", candidate_id, args.path,
                               include=tuple(args.include))
     if kind in SUBJECTS:
-        return capture_subject(ledger, root, args, candidate_id, case.candidates[-1])
+        return capture_subject(ledger, root, args, candidate_id, case.candidates[-1],
+                               retain=retain)
     if args.repository is None:
         raise InvalidRequest("a repository case is observed with --repository")
     if kind == "git.commit":

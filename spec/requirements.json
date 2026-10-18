@@ -128,7 +128,11 @@
       "test_references": [
         {
           "id": "tests/test_integration_cases.py::IntegrationCases.test_destination_advancement_stales_bound_and_changed_inputs_only",
-          "scope": "Destination movement stales integration-bound and changed inputs; merge result construction tests remain 13.02"
+          "scope": "Destination movement stales integration-bound and changed inputs"
+        },
+        {
+          "id": "tests/test_integration_results.py::CleanResults.test_clean_merge_is_the_native_tree_and_materializes_from_owned_blobs",
+          "scope": "The proposed integration tree equals a native merge and materializes exactly from retained blobs"
         },
         {
           "id": "tests/test_integration_cases.py::IntegrationCases.test_source_evidence_is_linked_explicitly_and_only_where_inputs_match",

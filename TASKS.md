@@ -1703,7 +1703,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-13-02"></a>
 
-- [ ] **13.02 — Capture and test proposed merge results without mutating the checkout**
+- [x] **13.02 — Capture and test proposed merge results without mutating the checkout**
 
 <!-- task: {"requires": ["13.01", "03.05"], "after": [], "priority": 140, "unit": null} -->
 

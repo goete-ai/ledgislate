@@ -95,8 +95,14 @@ class Integrations(GitFixture):
         self.git(self.path, "merge", "--quiet", "--no-edit", b)
         self.git(self.path, "checkout", "--quiet", "b")
         self.git(self.path, "merge", "--quiet", "--no-edit", a)
-        criss = capture_integration(cand(1), self.path, "a", "b", "merge")
+        # 13.02: an implicit virtual base is never qualified; choose one explicitly.
+        with self.assertRaisesRegex(UnsupportedCapability, "2 merge bases"):
+            capture_integration(cand(1), self.path, "a", "b", "merge")
+        criss = capture_integration(cand(1), self.path, "a", "b", "merge", merge_base=a)
         self.assertEqual(len(dict(criss.context)["merge_bases"].split()), 2)
+        self.assertEqual(dict(criss.context)["merge_base"], "sha1:" + a)
+        with self.assertRaisesRegex(InvalidRequest, "not a merge base"):
+            capture_integration(cand(1), self.path, "a", "b", "merge", merge_base="main")
 
     def test_source_only_evidence_cannot_qualify_a_changed_target_integration(self):
         first = capture_integration(cand(1), self.path, "feature", "main", "merge")

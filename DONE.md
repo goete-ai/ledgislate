@@ -5729,3 +5729,59 @@ tests/test_integration_cases.py (6 tests, real Git):
 - No evidence-store record; Queuetie note 44bfc7f6… holds the detail.
 <!-- /task-completion: 13.01 cycle=f1a456e6f0a7453ebb37949c8c483073 65138cc4ea036f2c8d402224a0f0c54d530a524167ab8d70ffb3dc3a5a83262c -->
 
+<a id="todo-13-02"></a>
+## 13.02 — Capture and test proposed merge results without mutating the checkout
+
+### Completion recorded 2026-10-18T03:14:54+00:00
+
+Canonical task: [13.02](TASKS.md#todo-13-02). Recorded at HEAD `6b1d897d575112b0580b94838adfc6ee91a9d98d`.
+
+<!-- task-completion: 13.02 cycle=0ee3c5a9048d4421adcd4b6c784e0425 8649b124a84109b79ea9bfe8cc1a28f8230d8936e4bcba4a2ca89b390eecb7b9 -->
+13.02 — Capture and test proposed merge results without mutating the checkout
+
+## Implementation
+
+The git.integration adapter is now version 3.
+
+- **Supported construction path with explicit strategy/config inputs.** `git merge-tree --write-tree` runs with system and global config disabled and replacement objects off. All result-affecting merge settings are fixed and recorded in context `merge_config`: diff.renames=true, merge.conflictStyle=merge, merge.directoryRenames=conflict, merge.renameLimit=7000, merge.renames=true, merge.renormalize=false. Ambient repository config therefore cannot change a proposed result.
+- **Explicit failures** (nothing is fetched and no conflict is resolved):
+  - a repository with custom merge.*.driver programs is refused;
+  - multiple merge bases are refused unless `--merge-base` names one of them (recorded as `merge_base` and reused by refresh);
+  - merge-tree failures (missing objects, an old Git, an inapplicable option) are unsupported_capability with Git's detail;
+  - the strategy-option grammar is closed (13.01).
+- **The tested candidate is the actual proposed tree.** Durable capture of a complete branch or integration result retains every blob (Git identity verified) as `owned_git_blobs`, which generation publication references.
+  - GIT_BLOB_KINDS extends retained-blob validation and materialization to git.branch and git.integration (both identities, attribute check).
+  - Materialization and private `run` therefore rebuild exactly the proposed tree without the source checkout; the receipt is the manifest.
+  - `impact` and `action verify` capture without retention.
+- **Conflicts** stay incomplete candidates: nothing is retained, materialization refuses, gate projections are incomplete, and the checkout gets no MERGE_HEAD or changes. Resolution capture is 13.03.
+- **CLI, docs and tests:** `--merge-base`; docs in integration-candidates (13.02 section), materialization, testing, cli; R05 crosswalk; MANIFEST. The 03.07 criss-cross test was updated for the explicit-base rule.
+
+## Required verification
+
+tests/test_integration_results.py has 8 tests. A native `git merge` in a separate clone with the same settings is the independent oracle.
+- **Clean merge.**
+  - The result tree equals the native merge; owned blobs cover the inventory.
+  - Materialized from retained blobs with the source repository moved away, the files and receipt SHA-256 manifest equal the native checkout.
+  - The source work tree, index, refs, HEAD and status are untouched.
+- **Conflicted merge.** The candidate is incomplete and names the conflicted path; it is never materialized or retained, a recorded pass stays `unknown` and not ready, and no merge state is written.
+- **Changed strategies.** -X ours and -X theirs each equal native, and they differ in content and identity.
+- **Explicit config.** Ambient merge.renames/directoryRenames give identical content and context; a custom driver is refused.
+- **Missing objects.** A deleted loose blob fails explicitly, naming the blob, and nothing is published.
+- **Multiple bases.** Criss-cross history is refused without --merge-base; an explicit base is recorded and kept by refresh.
+- **Target drift with manifest verification.** The manifest of the refreshed candidate differs exactly in the drifted file, and the old candidate still materializes identically.
+- **Private run (Linux).** A test executes inside the proposed tree and sees the merged files.
+
+## Checks actually run (inputs unchanged since)
+
+- **macos-host-a** (git 2.54.0, Python 3.14.5): test_integration_results, test_integration_cases, test_candidate_integration, test_candidate_materialize, test_cli_input, test_bootstrap, test_action_invocation, test_candidate_invocation and test_git_commit_wrapper ran 102 tests. 101 passed; the 1 failure is the private-run row, because execution capture is Linux-only by design. tools/check_architecture.py ok; git diff --check clean.
+- **Linux**, linux-vm-a (Ubuntu aarch64, Python 3.12.3, git 2.43.0), scratch copy of the final tree:
+  - test_integration_results, test_integration_cases, test_candidate_integration and test_candidate_materialize ran 32 tests, OK, including the private-run row;
+  - full discover: exactly the 8 known baseline failures (README-icon link fixture, bootstrap import probe, 2 foundations, 4 installed-scripting needing LEDGISLATE_INSTALLED_PYTHON); nothing new.
+
+## Limitations
+
+- Conflict-resolution capture and merge action wrapping (13.03), ff/squash outcomes (13.04), requalification explanations (13.05) and G13.1 remain.
+- The private-run row is verified on Linux only.
+- No evidence-store record; Queuetie note fadcb11b… holds the detail.
+<!-- /task-completion: 13.02 cycle=0ee3c5a9048d4421adcd4b6c784e0425 8649b124a84109b79ea9bfe8cc1a28f8230d8936e4bcba4a2ca89b390eecb7b9 -->
+

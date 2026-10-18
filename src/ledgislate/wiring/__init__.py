@@ -78,12 +78,13 @@ class FileLedger:
                 commit_args=None, retain=True, ref=None, integration=None):
         if kind == "git.branch":
             from ledgislate.adapters.git.integration import capture_branch
-            return capture_branch(candidate, path, ref)
+            return capture_branch(candidate, path, ref, store=root if retain else None)
         if kind == "git.integration":
             from ledgislate.adapters.git.integration import capture_integration
-            source, destination, mode, options = integration
+            source, destination, mode, options, base = integration
             return capture_integration(candidate, path, source, destination, mode,
-                                       options=tuple(options))
+                                       options=tuple(options), merge_base=base,
+                                       store=root if retain else None)
         if commit_args is not None:
             from ledgislate.adapters.git.invocation import capture_invocation
             from ledgislate.domain.errors import Conflict, InvalidRequest

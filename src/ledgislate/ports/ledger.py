@@ -65,7 +65,8 @@ class Ledger(Protocol):
         """Capture a candidate: staged commit, workspace, file set, branch or integration.
 
         `ref` names a `git.branch` tip; `integration` is the exact
-        (source, destination, mode, strategy options) of a `git.integration`.
+        (source, destination, mode, strategy options, merge base or None)
+        of a `git.integration`; `retain` stages result blobs for materialization.
         """
 
     def commit_modes(self) -> dict:

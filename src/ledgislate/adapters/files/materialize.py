@@ -18,7 +18,7 @@ import shutil
 import subprocess
 import tempfile
 
-from ledgislate.domain.candidates import CapturedCandidate, retained_git_blobs
+from ledgislate.domain.candidates import GIT_BLOB_KINDS, CapturedCandidate, retained_git_blobs
 from ledgislate.domain.errors import InvalidRequest, UnsupportedCapability
 from ledgislate.domain.identity import verify_bytes
 from ledgislate.storage.evidence import colliding
@@ -124,7 +124,7 @@ def _source(candidate: CapturedCandidate, store: StateRoot | None, repository: P
     if gitlinks:
         raise UnsupportedCapability("submodule content is not available to materialize: "
                                     + ", ".join(os.fsdecode(p) for p in gitlinks))
-    if candidate.kind == "git.commit":
+    if candidate.kind in GIT_BLOB_KINDS:
         if "owned_git_blobs" in dict(candidate.provenance.facts):
             if store is None:
                 raise UnsupportedCapability("retained commit blobs need their owning state root")
@@ -140,7 +140,8 @@ def _source(candidate: CapturedCandidate, store: StateRoot | None, repository: P
                 data[entry.path] = body
             return data
         if repository is None:
-            raise InvalidRequest("a git.commit candidate is materialized from its repository")
+            raise InvalidRequest(f"a {candidate.kind} candidate is materialized from its "
+                                 "repository or its retained blobs")
         blobs = _git_blobs(repository, sorted({e.identity.split(":", 1)[1] for e in entries}))
         return {e.path: blobs[e.identity.split(":", 1)[1]] for e in entries}
     if store is None:
@@ -159,7 +160,7 @@ def _source(candidate: CapturedCandidate, store: StateRoot | None, repository: P
 def _object_id(candidate: CapturedCandidate, data: bytes) -> str:
     algorithm = candidate.inventory.entries[0].identity.split(":", 1)[0] if \
         candidate.inventory.entries else "sha256"
-    if candidate.kind == "git.commit":
+    if candidate.kind in GIT_BLOB_KINDS:
         return f"{algorithm}:" + _HASH[algorithm](b"blob %d\0" % len(data) + data).hexdigest()
     return "sha256:" + hashlib.sha256(data).hexdigest()
 
@@ -195,7 +196,7 @@ def materialize(candidate: CapturedCandidate, destination: object, *,
                 f"{os.fsdecode(path)} is a Git LFS pointer; its content is not available")
         if _object_id(candidate, data) != entry.identity:
             raise UnsupportedCapability(f"content of {os.fsdecode(path)} does not match its identity")
-    if candidate.kind == "git.commit":
+    if candidate.kind in GIT_BLOB_KINDS:
         paths = [entry.path for entry in candidate.inventory.entries if entry.type == "file"]
         attributes = {path: content[path] for path in paths
                       if path.rsplit(b"/", 1)[-1] == b".gitattributes"}

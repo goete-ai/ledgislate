@@ -10,28 +10,75 @@ file objects; its relation to any source exists only if a receipt states it.
 
 import hashlib
 import json
+import os
 from pathlib import Path
+import subprocess
 
 from ledgislate.domain.candidates import (CapturedCandidate, Inventory, InventoryEntry,
                                           Provenance)
 from ledgislate.domain.contracts import Projection
-from ledgislate.domain.errors import Conflict, InvalidRequest, UnsupportedCapability
+from ledgislate.domain.errors import (Conflict, InvalidRequest, StorageFailure,
+                                      UnsupportedCapability)
 from ledgislate.domain.identity import TypedID
 from ledgislate.storage.evidence import capture_file
 from ledgislate.storage.files import StateRoot
 from ledgislate.storage.lifetimes import handle
 
-from .discovery import discover, run_git
+from .discovery import discover, git_environment, run_git
 from .staged import _TYPES
 
 ADAPTER = "git.integration"
-VERSION = "2"  # 13.01: ref labels are provenance, not identity; strategy options.
+VERSION = "3"  # 13.01 labels/options; 13.02 explicit merge config, retained blobs.
 MODES = ("merge", "fast-forward", "squash")
 # Content-affecting `merge-tree -X` options with no attribute or external input.
 STRATEGY_OPTIONS = ("ours", "theirs", "ignore-space-change", "ignore-all-space",
                     "ignore-space-at-eol", "ignore-cr-at-eol", "no-renames", "find-renames")
 STRATEGY_VALUES = ("find-renames=", "rename-threshold=", "diff-algorithm=")
 DIFF_ALGORITHMS = ("myers", "minimal", "patience", "histogram")
+# Every merge-ort setting that changes a result tree is fixed here, so the
+# proposed result never depends on ambient system, global or repository config.
+# (`merge.conflictStyle` only shapes conflicted blobs, which are never qualified.)
+MERGE_CONFIG = (("diff.renames", "true"), ("merge.conflictStyle", "merge"),
+                ("merge.directoryRenames", "conflict"), ("merge.renameLimit", "7000"),
+                ("merge.renames", "true"), ("merge.renormalize", "false"))
+
+
+def _merge_git(arguments: tuple[str, ...], cwd: Path, git: str):
+    """Git under explicit merge configuration: no system/global config, no fetching."""
+    environment = git_environment()
+    environment.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull,
+                       GIT_NO_REPLACE_OBJECTS="1")
+    command = [git, *(part for key, value in MERGE_CONFIG for part in ("-c", f"{key}={value}")),
+               *arguments]
+    try:
+        return subprocess.run(command, cwd=cwd, env=environment, capture_output=True,
+                              timeout=120, check=False, stdin=subprocess.DEVNULL)
+    except FileNotFoundError:
+        raise UnsupportedCapability(f"Git executable is unavailable: {git}") from None
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise StorageFailure(f"cannot run git {arguments[0]}: {error}") from None
+
+
+def _retain(cwd: Path, inventory: Inventory, store: StateRoot | None, git: str
+            ) -> tuple[tuple[str, str], ...]:
+    """Stage every result blob into the ledger, checking its Git identity first.
+
+    A missing local object fails explicitly; nothing is fetched or guessed.
+    The mapping lets materialization rebuild the exact tree without the source.
+    """
+    if store is None or not inventory.complete:
+        return ()
+    from .invocation import _objects
+    from ledgislate.storage.publication import stage_object
+    oids = sorted({e.identity.split(":", 1)[1] for e in inventory.entries
+                   if e.type in ("file", "symlink")})
+    objects = _objects(cwd, git, set(oids))
+    if any(kind != "blob" for kind, _ in objects.values()):
+        raise UnsupportedCapability("a proposed result entry names a non-blob object")
+    algorithm = next((e.identity.split(":", 1)[0] for e in inventory.entries), "sha1")
+    owned = {f"{algorithm}:{oid}": str(stage_object(store, body, token="integration"))
+             for oid, (_, body) in sorted(objects.items())}
+    return (("owned_git_blobs", json.dumps(owned, sort_keys=True, separators=(",", ":"))),)
 
 
 def strategy_options(values) -> tuple[str, ...]:
@@ -72,7 +119,7 @@ def _tree_inventory(cwd: Path, tree: str, algorithm: str, git: str) -> Inventory
 
 
 def capture_branch(candidate_id: TypedID, path: object, ref: str, *,
-                   git: str = "git") -> CapturedCandidate:
+                   store: StateRoot | None = None, git: str = "git") -> CapturedCandidate:
     """Capture the tree of one branch tip as a `git.branch` candidate.
 
     The tip commit and its tree are the identity. The ref name is only the label
@@ -84,15 +131,18 @@ def capture_branch(candidate_id: TypedID, path: object, ref: str, *,
     algorithm = context.observed.object_format
     tip = _commit(cwd, ref, git)
     tree = run_git(("rev-parse", f"{tip}^{{tree}}"), cwd, git=git).stdout.decode().strip()
+    inventory = _tree_inventory(cwd, tree, algorithm, git)
     return CapturedCandidate(
-        candidate_id, "git.branch", _tree_inventory(cwd, tree, algorithm, git),
+        candidate_id, "git.branch", inventory,
         Provenance(ADAPTER, VERSION, "immutable", (("git_dir", context.observed.git_dir),
-                                                   ("source_ref", ref))),
+                                                   ("source_ref", ref))
+                   + _retain(cwd, inventory, store, git)),
         (("source_tip", f"{algorithm}:{tip}"), ("tree", f"{algorithm}:{tree}")), "git.tree")
 
 
 def capture_integration(candidate_id: TypedID, path: object, source: str, destination: str,
                         mode: str, *, options: tuple[str, ...] = (),
+                        merge_base: str | None = None, store: StateRoot | None = None,
                         git: str = "git") -> CapturedCandidate:
     """Capture a proposed integration of `source` into `destination`.
 
@@ -112,10 +162,28 @@ def capture_integration(candidate_id: TypedID, path: object, source: str, destin
                     check=False).stdout.decode().split()
     if not bases:
         raise UnsupportedCapability("source and destination share no history")
+    chosen = None
+    if merge_base is not None:
+        chosen = _commit(cwd, merge_base, git)
+        if chosen not in bases:
+            raise InvalidRequest(f"{merge_base!r} is not a merge base of the source and destination")
+    elif len(bases) > 1 and mode != "fast-forward":
+        # Criss-cross history: Git would synthesize a virtual base. Ask for an
+        # explicit, inspected choice rather than qualifying an implicit one.
+        raise UnsupportedCapability(f"{len(bases)} merge bases; name one explicitly with "
+                                    "--merge-base after inspecting them")
+    if mode != "fast-forward":
+        drivers = _merge_git(("config", "--get-regexp", r"^merge\..+\.driver$"), cwd, git)
+        if drivers.stdout.strip():
+            raise UnsupportedCapability("custom merge drivers would run external programs; "
+                                        "a proposed result is not computed with them")
     facts = [("mode", mode), ("strategy_options", json.dumps(list(options))),
              ("source_tip", f"{algorithm}:{source_tip}"),
              ("destination_tip", f"{algorithm}:{destination_tip}"),
-             ("merge_bases", " ".join(f"{algorithm}:{b}" for b in sorted(bases)))]
+             ("merge_bases", " ".join(f"{algorithm}:{b}" for b in sorted(bases))),
+             ("merge_config", json.dumps([list(pair) for pair in MERGE_CONFIG]))]
+    if chosen is not None:
+        facts.append(("merge_base", f"{algorithm}:{chosen}"))
     if mode == "fast-forward":
         if destination_tip not in bases:
             raise Conflict("the destination is not an ancestor of the source; "
@@ -123,11 +191,16 @@ def capture_integration(candidate_id: TypedID, path: object, source: str, destin
         tree = run_git(("rev-parse", f"{source_tip}^{{tree}}"), cwd, git=git).stdout.decode().strip()
         inventory = _tree_inventory(cwd, tree, algorithm, git)
     else:
-        merged = run_git(("merge-tree", "--write-tree", "--name-only", "--no-messages", "-z",
-                          *(f"-X{o}" for o in options), destination_tip, source_tip),
-                         cwd, git=git, check=False)
+        merged = _merge_git(("merge-tree", "--write-tree", "--name-only", "--no-messages", "-z",
+                             *(("--merge-base", chosen) if chosen else ()),
+                             *(f"-X{o}" for o in options), destination_tip, source_tip),
+                            cwd, git)
         if merged.returncode not in (0, 1):
-            raise InvalidRequest("git merge-tree could not compute the proposed result")
+            # Missing objects, an old Git without `merge-tree --write-tree`, or an
+            # option this Git cannot apply: fail explicitly, never fetch or guess.
+            detail = merged.stderr.decode("utf-8", "backslashreplace").strip()
+            raise UnsupportedCapability("git merge-tree could not compute the proposed result: "
+                                        + (detail or f"exit {merged.returncode}"))
         parts = merged.stdout.split(b"\0")
         tree = parts[0].decode().strip()
         if merged.returncode == 1:
@@ -148,7 +221,8 @@ def capture_integration(candidate_id: TypedID, path: object, source: str, destin
         candidate_id, "git.integration", inventory,
         Provenance(ADAPTER, VERSION, "immutable", (("git_dir", context.observed.git_dir),
                                                    ("source_ref", source),
-                                                   ("destination_ref", destination))),
+                                                   ("destination_ref", destination))
+                   + _retain(cwd, inventory, store, git)),
         tuple(facts), "git.tree")
 
 
