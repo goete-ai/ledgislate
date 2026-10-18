@@ -13,7 +13,7 @@ def arguments(document, previous=None):
         document = dict(previous.provenance.facts).get("argv")
     try:
         value = json.loads(document)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, RecursionError):
         raise InvalidRequest("--commit-args must be a JSON array of argument strings") from None
     if not isinstance(value, list) or any(not isinstance(v, str) or "\0" in v for v in value):
         raise InvalidRequest("--commit-args must be a JSON array of NUL-free argument strings")

@@ -43,6 +43,65 @@ full metadata purge has different consequences and must not silently remove
 idempotency/recovery barriers. Backups may retain previously deleted data under
 their separate policy; make that fact operationally clear.
 
+## Hostile input audit (18.01)
+
+`tests/test_hostile_inputs.py` runs the real `ledgislate` executable as a
+process with a timeout for every probe. Each probe must end in a typed JSON
+failure, never a traceback, an `internal_error` or a hang. The corpora:
+
+- **JSON boundaries:**
+  - batch requests and maintenance plans;
+  - rule cases (from a file and from standard input);
+  - rewrite mapping files and environment files;
+  - `--commit-args`, `--config` and derivative documents;
+  - archive and backup manifests.
+
+  Each boundary receives empty, truncated, deeply nested (200,000 levels),
+  duplicate-key, non-finite, BOM, invalid UTF-8, NUL, control-character,
+  wrong-shape and oversized input.
+- **Markdown catalogues:** invalid UTF-8, NUL, terminal escapes, half a
+  million lines, deeply quoted text and unbalanced fences.
+- **Special files and paths:** FIFOs, `/dev/zero`, a descriptor that never
+  ends, unreadable files, symlink loops, missing paths, and names with
+  terminal escapes and newlines. A `GATES.md` that is a FIFO is refused before
+  any blocking read.
+- **Damaged state files and argv oddities.**
+
+The audit found one defect class: input nested deeper than the JSON decoder
+allows raised `RecursionError` and surfaced as `internal_error` at eight
+boundaries. Every JSON input site now reports it as a typed
+`invalid_request`, and so do canonical state and manifest parsing and case
+decoding during import. This bounds nesting; it is not a parser sandbox.
+
+**Path boundaries.** Directory capture records internal links as links and
+refuses any symbolic link that points outside the captured directory. It
+never reads the target. Archive import refuses absolute and `..` member
+paths, links and devices (17.03).
+
+**Output.** Human output escapes terminal controls (ESC, OSC, BEL) and
+bidirectional overrides in messages and file names.
+
+**Secrets.** Message text, inline batch evidence and log bytes are stored
+only as payload objects, which retention deletion removes from every file
+(16.05). Transactions, projections, receipts and capture records hold only
+digests and sizes. Ambient environment variables are never captured. Only
+explicitly whitelisted, non-secret names may be captured, and the
+secret-name filter refuses whitelisting for names such as:
+
+- tokens, keys, secrets and passwords (including `*PWD`);
+- JWTs and `*_AUTH_*` names;
+- session and cookie values;
+- DSNs and webhooks;
+- `NETRC`;
+- database, broker and cache URLs;
+- SSH and Git credential helpers.
+
+It is a conservative name filter, not a detector: it also refuses the
+harmless `PWD`. It cannot see secrets inside other values or files.
+
+Hashing is not encryption, worker separation is not a sandbox, and none of
+these checks claims either.
+
 ## Races
 
 Use exact revisions, identities and epochs at publication. Never hold ledger locks

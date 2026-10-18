@@ -77,7 +77,7 @@ def _identify(plan: dict) -> str:
 def _load(raw: bytes) -> dict:
     try:
         value = json.loads(raw.decode("utf-8"))
-    except (UnicodeDecodeError, ValueError):
+    except (UnicodeDecodeError, ValueError, RecursionError):
         raise InvalidRequest("--plan is the UTF-8 JSON written by 'maintenance plan'") from None
     if type(value) is dict and type(value.get("result")) is dict:
         value = value["result"]  # A saved --json envelope.

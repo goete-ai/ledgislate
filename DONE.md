@@ -7101,3 +7101,53 @@ Limitations:
 - To make space for the Linux run, only my own earlier scratch source copies in the gate VM's /tmp were removed.
 <!-- /task-completion: G17.1 cycle=5e7388ee167e4397aa1c70f761e756f1 b3a007108d7fd689721e8cc3cd6c9ac1b7b23b1faf71496bfc682be7d156abe5 -->
 
+<a id="todo-18-01"></a>
+## 18.01 — Audit hostile inputs, path boundaries and secret retention
+
+### Completion recorded 2026-10-18T13:48:11+00:00
+
+Canonical task: [18.01](TASKS.md#todo-18-01). Recorded at HEAD `a721451bbd499210306e0a225ad8a9c3a6834260`.
+
+<!-- task-completion: 18.01 cycle=05477437063d444d98ca6b1314332dcd e0786378ac2079fd009b613c75ca0c0609e94cfa812c44e74be3b7712321f2d4 -->
+18.01 — Audit hostile inputs, path boundaries and secret retention: completed.
+
+Audit:
+- An empirical probe ran the real CLI as subprocesses with timeouts against a real repository and state root, flagging tracebacks, internal_error, hangs and raw terminal controls. Inputs:
+  - JSON corpora at every JSON boundary;
+  - hostile Markdown catalogues;
+  - FIFOs, devices, endless descriptors, unreadable files, symlink loops, escaping symlinks and hostile names;
+  - damaged state files;
+  - argv oddities;
+  - terminal escapes.
+- One defect class was found: JSON nested deeper than the decoder allows raised RecursionError, surfacing as internal_error at eight boundaries (apply --request, maintenance apply --plan, rules test --cases from file and stdin, rewrite import --file, --commit-args on begin and action prepare, retention derive --config).
+- Fixed: every JSON input site, canonical state and manifest parsing (archive and backup manifests) and import/integrity case decoding now report it as a typed invalid_request. After the fix the probe reported 0 findings.
+
+Secrets:
+- Message text and inline batch evidence are stored only in deletable payload objects, and policy deletion removes them.
+- Ambient secret environment variables never reach the state root.
+- The capture whitelist's secret-name filter now also refuses *PWD, JWT, *_AUTH_*, session, DSN, webhook, NETRC and database/broker/cache URL names (previously missed: MYSQL_PWD, DOCKER_AUTH_CONFIG, CI_JOB_JWT, DATABASE_URL, SLACK_WEBHOOK_URL, SENTRY_DSN, NETRC). Ordinary names stay allowed. Known false positive: PWD.
+
+Verification:
+- tests/test_hostile_inputs.py, 9 tests. Every probe is a real process with a timeout and must end in a typed envelope (exit 2/3, known code; never a traceback, internal_error or hang). It covers:
+  - 14 JSON corpus kinds at 10 boundaries plus stdin, and deep archive and backup manifests;
+  - hostile catalogues and damaged state files;
+  - FIFO, device, an endless pipe descriptor, unreadable, loop and missing paths, a FIFO GATES.md, hostile names;
+  - directory capture refusing links out of the tree without reading their targets;
+  - argv oddities;
+  - terminal controls escaped in human output;
+  - secret canaries confined to payload objects and removed by policy deletion, and the whitelist filter.
+  The JSON boundary test fails with internal_error without the fixes.
+- macOS: test_hostile_inputs 9 OK; with test_specification, 83 OK.
+- Linux VM (Ubuntu aarch64, Python 3.12.3), full suite of 1935 tests: the 8 known baselines plus the intermittent aba_change, plus 3 harness errors from a 200 KB argv string exceeding Linux's per-argument limit. Argv corpora were capped at 100 KB, with a 50,000-level argv-sized deep input added; test_hostile_inputs then passed on Linux (9 OK).
+- check_architecture, validate_bundle and git diff --check pass.
+
+Docs: security.md "Hostile input audit (18.01)", testing.md, R32 crosswalk, MANIFEST.in.
+
+Limitations:
+- Nesting is bounded by the decoder's recursion limit; this is not a parser sandbox.
+- Hashing is not encryption and worker separation is not a sandbox; no such guarantee is claimed.
+- The name filter cannot detect secrets inside other values or files.
+- Permission probes are skipped when running as root.
+- The positive-controlled sentinel audit is 18.04.
+<!-- /task-completion: 18.01 cycle=05477437063d444d98ca6b1314332dcd e0786378ac2079fd009b613c75ca0c0609e94cfa812c44e74be3b7712321f2d4 -->
+

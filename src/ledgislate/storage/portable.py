@@ -262,7 +262,7 @@ def _decoded_cases(manifest, members):
                                  "interpreted")
         try:
             case = _decode_cases(((qualification, value),)).cases[0]
-        except (LedgislateError, KeyError, TypeError, ValueError) as error:
+        except (LedgislateError, KeyError, TypeError, ValueError, RecursionError) as error:
             raise InvalidRequest(f"case {qualification} does not decode: "
                                  f"{getattr(error, 'message', error)}") from None
         cases[qualification] = (case, digest_bytes(data))

@@ -140,6 +140,8 @@ def parse_request(raw: bytes) -> BatchRequest:
         data = json.loads(bytes(raw).decode("utf-8"), object_pairs_hook=_pairs)
     except UnicodeDecodeError:
         raise InvalidRequest("the request is not UTF-8") from None
+    except RecursionError:
+        raise InvalidRequest("the request is nested too deeply") from None
     except ValueError as error:
         if isinstance(error, InvalidRequest):
             raise

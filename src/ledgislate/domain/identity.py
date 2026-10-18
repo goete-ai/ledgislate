@@ -165,6 +165,8 @@ def parse_canonical(data: bytes) -> object:
                            parse_float=refuse, parse_constant=refuse)
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise InvalidRequest(f"malformed canonical JSON: {exc}") from None
+    except RecursionError:
+        raise InvalidRequest("canonical JSON is nested too deeply") from None
     if canonical_json(value) != data:
         raise InvalidRequest("JSON bytes are not in canonical form")
     return value

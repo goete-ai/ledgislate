@@ -285,7 +285,7 @@ def _decode(name, value, report, decoded):
     if key not in decoded:
         try:
             decoded[key] = _decode_cases(((name, value),)).cases[0]
-        except (LedgislateError, KeyError, TypeError, ValueError) as error:
+        except (LedgislateError, KeyError, TypeError, ValueError, RecursionError) as error:
             report.problem("corrupt", "projection", name,
                            f"does not decode: {getattr(error, 'message', error)}")
             decoded[key] = None

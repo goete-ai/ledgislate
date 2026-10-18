@@ -9,26 +9,26 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 16.
+**Remaining required tasks:** 15.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 137 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 16.
+**Planned pending tasks:** 15.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [18.01](TASKS.md#todo-18-01) — Audit hostile inputs, path boundaries and secret retention (ready now).
-2. [18.02](TASKS.md#todo-18-02) — Measure and optimize storage, projection and query work (after earlier forecast work).
-3. [18.03](TASKS.md#todo-18-03) — Audit lock ordering and concurrent external-action paths (after earlier forecast work).
-4. [18.04](TASKS.md#todo-18-04) — Verify pure reads and optional execution boundaries (after earlier forecast work).
-5. [G18.1](TASKS.md#todo-g18-1) — Accept measured hardening without semantic caps (after earlier forecast work).
-6. [19.01](TASKS.md#todo-19-01) — Complete model-based and mutation-based invariant coverage (after earlier forecast work).
-7. [19.02](TASKS.md#todo-19-02) — Run complete agent workflows through CLI and temporary scripts (after earlier forecast work).
-8. [19.03](TASKS.md#todo-19-03) — Run the real Git action and rewrite acceptance matrix (after earlier forecast work).
-9. [19.04](TASKS.md#todo-19-04) — Run comprehensive crash and concurrent-publication qualification (after earlier forecast work).
-10. [19.05](TASKS.md#todo-19-05) — Reconcile documentation, public schemas and executable examples (after earlier forecast work).
+1. [18.02](TASKS.md#todo-18-02) — Measure and optimize storage, projection and query work (ready now).
+2. [18.03](TASKS.md#todo-18-03) — Audit lock ordering and concurrent external-action paths (after earlier forecast work).
+3. [18.04](TASKS.md#todo-18-04) — Verify pure reads and optional execution boundaries (after earlier forecast work).
+4. [G18.1](TASKS.md#todo-g18-1) — Accept measured hardening without semantic caps (after earlier forecast work).
+5. [19.01](TASKS.md#todo-19-01) — Complete model-based and mutation-based invariant coverage (after earlier forecast work).
+6. [19.02](TASKS.md#todo-19-02) — Run complete agent workflows through CLI and temporary scripts (after earlier forecast work).
+7. [19.03](TASKS.md#todo-19-03) — Run the real Git action and rewrite acceptance matrix (after earlier forecast work).
+8. [19.04](TASKS.md#todo-19-04) — Run comprehensive crash and concurrent-publication qualification (after earlier forecast work).
+9. [19.05](TASKS.md#todo-19-05) — Reconcile documentation, public schemas and executable examples (after earlier forecast work).
+10. [G19.1](TASKS.md#todo-g19-1) — Accept the integrated Ledgislate feature set (after earlier forecast work).
 
 ## Deferrals
 
@@ -148,9 +148,8 @@ No remaining items.
 
 ### hardening — Correctness-preserving scalability and adversarial boundaries
 
-0/5 complete.
+1/5 complete.
 
-- [18.01](TASKS.md#todo-18-01) — Audit hostile inputs, path boundaries and secret retention
 - [18.02](TASKS.md#todo-18-02) — Measure and optimize storage, projection and query work
 - [18.03](TASKS.md#todo-18-03) — Audit lock ordering and concurrent external-action paths
 - [18.04](TASKS.md#todo-18-04) — Verify pure reads and optional execution boundaries

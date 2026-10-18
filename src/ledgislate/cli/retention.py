@@ -94,14 +94,14 @@ def _derive(parser, argv, ledger) -> tuple[dict, int]:
     root = ledger.admit_root(state_root(args.state_root))
     try:
         config = json.loads(args.config) if args.config else None
-    except ValueError:
+    except (ValueError, RecursionError):  # Nesting deeper than the decoder allows.
         raise InvalidRequest("--config is a JSON object") from None
     document, document_digest = None, None
     if args.document:
         raw = ledger.read_path(args.document)
         try:
             document = json.loads(raw.decode("utf-8"))
-        except (UnicodeDecodeError, ValueError):
+        except (UnicodeDecodeError, ValueError, RecursionError):
             raise InvalidRequest("--document is a UTF-8 JSON derivative document") from None
         document_digest = str(digest_bytes(raw))
     request = _request(args, ledger)

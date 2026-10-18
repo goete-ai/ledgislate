@@ -102,7 +102,7 @@ def import_mapping(ledger, root, repository_path: str, raw: bytes, *, native: st
     else:
         try:
             document = json.loads(raw.decode("utf-8"))
-        except (UnicodeDecodeError, ValueError):
+        except (UnicodeDecodeError, ValueError, RecursionError):
             raise InvalidRequest("a mapping file is UTF-8 JSON") from None
         operation, relations, tool = parse_mapping_file(document, object_format)
         source_kind = "mapping-import"

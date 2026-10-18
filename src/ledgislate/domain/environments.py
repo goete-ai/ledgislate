@@ -15,8 +15,10 @@ from .identity import digest_value
 Facts = tuple[tuple[str, str], ...]
 PREFIX = "environment:"
 CATEGORIES = ("toolchain", "platform", "runner", "variable", "service", "data", "executable", "ticket")
-_SECRET = re.compile(r"(?:secret|password|passwd|passphrase|token|credential|authorization|"
-                     r"(?:api|private|access|signing)[_.-]?key|cookie)", re.IGNORECASE)
+_SECRET = re.compile(r"(?:secret|password|passwd|passphrase|pwd|token|jwt|credential|"
+                     r"authorization|(?:^|[_.-])auth(?:[_.-]|$)|(?:api|private|access|signing)"
+                     r"[_.-]?key|cookie|session|dsn|webhook|netrc|"
+                     r"(?:database|db|redis|mongo(?:db)?|amqp|broker)[_.-]?url)", re.IGNORECASE)
 
 
 def text(value: object, label: str, *, empty: bool = False) -> None:

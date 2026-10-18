@@ -971,6 +971,26 @@ forwarder. Process barriers come from the 12.05 race fixture. It covers:
   then replays);
 - nested callbacks inside a wrapped commit.
 
+## Hostile input checks (18.01)
+
+Run `test_hostile_inputs.py`. Each probe is a real `ledgislate` process with
+a timeout. It covers:
+
+- JSON corpora at every JSON boundary, including standard input and archive
+  and backup manifests;
+- hostile Markdown catalogues;
+- damaged state files;
+- FIFOs, devices, an endless descriptor, unreadable files, symlink loops and
+  hostile file names;
+- directory captures whose links escape the tree;
+- argv oddities;
+- terminal controls in human output;
+- secret canaries in messages, batch text and the ambient environment, before
+  and after policy deletion, and the secret-name whitelist filter.
+
+Every probe must fail typed, never with a traceback, an `internal_error` or a
+hang.
+
 ## Integrity and maintenance gate checks (G17.1)
 
 Run `python3 -B tools/run_integrity_gate_checks.py --output-dir /absolute/new/output`

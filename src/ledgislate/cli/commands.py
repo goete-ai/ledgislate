@@ -745,7 +745,7 @@ def run_analysis(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         raw = _read_stdin() if args.cases == "-" else ledger.read_path(args.cases)
         try:
             document = json.loads(raw.decode("utf-8"))
-        except (UnicodeDecodeError, ValueError) as error:
+        except (UnicodeDecodeError, ValueError, RecursionError) as error:
             raise InvalidRequest(f"rule cases are not valid JSON: {error}") from None
         if type(document) is not dict or set(document) != {"gates", "cases"}:
             raise InvalidRequest("rule cases have exactly 'gates' and 'cases'")

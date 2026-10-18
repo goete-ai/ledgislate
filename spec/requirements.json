@@ -986,6 +986,10 @@
         {
           "id": "tests/test_bootstrap.py::Bootstrap.test_all_module_imports_are_silent_and_guarded",
           "scope": "Bootstrap imports only; full product audit remains planned"
+        },
+        {
+          "id": "tests/test_hostile_inputs.py::JsonBoundaries.test_every_json_boundary_fails_typed",
+          "scope": "Hostile JSON, Markdown, path, special-file, state-file and argv corpora fail typed before publication without tracebacks or hangs; links never escape captures; controls render escaped; secret canaries stay deletable or uncaptured; the 18.04 sentinel audit remains planned"
         }
       ]
     },

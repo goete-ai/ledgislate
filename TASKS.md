@@ -1899,7 +1899,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-18-01"></a>
 
-- [ ] **18.01 — Audit hostile inputs, path boundaries and secret retention**
+- [x] **18.01 — Audit hostile inputs, path boundaries and secret retention**
 
 <!-- task: {"requires": ["17.04", "10.05", "14.06"], "after": [], "priority": 190, "unit": null} -->
 

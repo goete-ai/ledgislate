@@ -572,6 +572,11 @@
       "task": "G17.1",
       "reason": "Begin implementation",
       "at_commit": "7539883477ad13770b79b1a9cbeae59cd58a90b7"
+    },
+    {
+      "task": "18.01",
+      "reason": "Begin implementation",
+      "at_commit": "a721451bbd499210306e0a225ad8a9c3a6834260"
     }
   ],
   "removed": {},
@@ -1561,6 +1566,14 @@
         "digest": "b3a007108d7fd689721e8cc3cd6c9ac1b7b23b1faf71496bfc682be7d156abe5",
         "recorded_at": "2026-10-18T13:27:17+00:00",
         "head": "7539883477ad13770b79b1a9cbeae59cd58a90b7"
+      }
+    ],
+    "18.01": [
+      {
+        "cycle": "05477437063d444d98ca6b1314332dcd",
+        "digest": "e0786378ac2079fd009b613c75ca0c0609e94cfa812c44e74be3b7712321f2d4",
+        "recorded_at": "2026-10-18T13:48:11+00:00",
+        "head": "a721451bbd499210306e0a225ad8a9c3a6834260"
       }
     ]
   },
@@ -2608,6 +2621,18 @@
       "request_id": null,
       "recorded_at": "2026-10-18T13:26:26+00:00",
       "head": "7539883477ad13770b79b1a9cbeae59cd58a90b7",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "9f987e7c2472457ca0d7f566817baf95",
+      "task": "18.01",
+      "message": "18.01 progress: hostile input, path boundary and secret retention audit implemented.\n\nAudit method: an empirical probe ($TMPDIR/l1801/probe.py, outside the checkout) ran the real CLI as subprocesses with timeouts against a real repository and state root, flagging tracebacks, internal_error envelopes, hangs and raw terminal controls. It covered:\n- JSON corpora at every JSON boundary;\n- hostile Markdown catalogues;\n- FIFOs, /dev/zero, /dev/stdin, /dev/fd/0, unreadable files, symlink loops, escaping symlinks and names with escapes or newlines;\n- damaged state files;\n- argv oddities;\n- terminal escapes in human output.\n\nFinding: one defect class. JSON nested deeper than the decoder allows (200,000 '[') raised RecursionError, reported as internal_error, at eight boundaries: apply --request, maintenance apply --plan, rules test --cases (file and stdin), rewrite import --file, --commit-args (begin and action prepare), and retention derive --config. Everything else already failed typed.\n\nFix: RecursionError from JSON decoding is now a typed invalid_request at cli/retention (--config, --document), cli/maintenance, cli/rewrite, cli/commands (rule cases), services/batches, services/commit_capture and domain/identity.parse_canonical (state files, archive and backup manifests), plus storage/portable and storage/integrity case decoding. This follows the existing pattern in services/execution, report_contract and catalogue. The probe then reported 0 findings, including deep archive and backup manifests.\n\nSecret retention probe: a recorded message canary and an inline batch-evidence canary each appear only in their own payload object (deletable; 16.05 deletion removes them). Ambient secret environment variables (GITHUB_TOKEN, AWS_SECRET_ACCESS_KEY, DATABASE_URL) appear nowhere in the state root.\n\nCapture whitelist hardening: the environment secret-name filter (domain/environments._SECRET) missed MYSQL_PWD, DOCKER_AUTH_CONFIG, CI_JOB_JWT, DATABASE_URL, SLACK_WEBHOOK_URL, SENTRY_DSN and NETRC. It now also matches pwd, jwt, *_AUTH_*, session, dsn, webhook, netrc and database/broker/cache URLs. PATH, LANG, HOME, CC, JAVA_HOME and AUTHOR stay allowed. Known false positive: PWD.\n\nTests: tests/test_hostile_inputs.py, 9 tests. Every probe is a real process with a timeout and must end in a typed envelope:\n- the JSON corpus (14 kinds, including a 50,000-level argv-sized deep input) at 10 boundaries plus stdin;\n- deep archive and backup manifests;\n- hostile catalogues;\n- damaged state files;\n- FIFO, device, an endless pipe descriptor, unreadable, loop and missing paths, a FIFO GATES.md, hostile names;\n- directory capture refusing links out of the tree without reading their targets;\n- argv oddities;\n- terminal controls escaped in human output (evidence, history, status, check, cases, diagnose, verify);\n- secret canaries confined to payload objects and removed by policy deletion, and the secret-name filter.\nWithout the fixes, the JSON boundary test fails with internal_error.\n\nVerification:\n- macOS: test_hostile_inputs 9 OK; test_specification plus the hostile suite, 83 OK.\n- Linux VM full suite (1935 tests): the 8 known baselines plus the intermittent aba_change, plus 3 errors in the new test. These came from the test harness: a 200 KB argument exceeds Linux's per-argument limit (MAX_ARG_STRLEN), so subprocess failed before ledgislate ran. Argv corpora are now capped at 100 KB, and test_hostile_inputs passes on Linux (9 OK).\n- check_architecture, validate_bundle and git diff --check pass.\n\nDocs: security.md \"Hostile input audit (18.01)\" (method, finding and fix, path boundaries, output escaping, secrets and whitelist filter, no sandbox or encryption claim), testing.md, R32 crosswalk, MANIFEST.in.\n",
+      "digest": "f1bee4a9e1eeefe25239e3761893a56cde7aadd1e2c3e4b40d154154ef579c47",
+      "request_id": null,
+      "recorded_at": "2026-10-18T13:47:15+00:00",
+      "head": "a721451bbd499210306e0a225ad8a9c3a6834260",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false
