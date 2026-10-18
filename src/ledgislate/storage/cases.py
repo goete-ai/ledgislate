@@ -183,15 +183,15 @@ def _load_cases_at(root: StateRoot, pointer: RootPointer) -> CaseBook:
     return _book(root, _manifest(root, pointer, _OS))
 
 
-def lookup_request(root: StateRoot, operation: TypedID, request: bytes
-                   ) -> tuple[Receipt, dict | None] | None:
+def lookup_request(root: StateRoot, operation: TypedID, request: bytes, *,
+                   wait: float = 0.0) -> tuple[Receipt, dict | None] | None:
     """Return the original publication and its optional immutable service receipt.
 
     Older transactions have no ``batch_receipt`` record. The caller may replay
     those against ``load_request_cases`` instead of reconstructing effects from
     a later, potentially changed qualification or population.
     """
-    published = lookup(root, operation, request)
+    published = lookup(root, operation, request, wait=wait)
     if published is None:
         return None
     pointer = published.pointer
@@ -213,7 +213,7 @@ def load_request_cases(root: StateRoot, operation: TypedID, request: bytes) -> C
 
 
 def save_cases(root: StateRoot, before: CaseBook, after: CaseBook, *, operation: TypedID,
-               generation: TypedID, request: bytes) -> Receipt:
+               generation: TypedID, request: bytes, wait: float = 0.0) -> Receipt:
     """Publish the cases that differ between two books as one generation.
 
     `before` must be the book the change was computed from; the request is
@@ -254,7 +254,7 @@ def save_cases(root: StateRoot, before: CaseBook, after: CaseBook, *, operation:
                             None if head is None else head.transaction, records)
         return Batch(envelope, tuple(changed))
 
-    return submit(root, operation, request, build)
+    return submit(root, operation, request, build, wait=wait)
 
 
 def imported_cases(root: StateRoot) -> frozenset[str]:
@@ -285,7 +285,8 @@ def _refuse_imported_changes(root: StateRoot, before: CaseBook, after: CaseBook)
 def transact(root: StateRoot, operation: TypedID, request: bytes,
              change, *, receipt=None, checkpoint=None,
              policies: tuple[bytes, ...] = (),
-             unavailable: frozenset = frozenset()) -> tuple[Receipt, CaseBook]:
+             unavailable: frozenset = frozenset(),
+             wait: float = 0.0) -> tuple[Receipt, CaseBook]:
     """Apply `change(book) -> book` to the current cases as one idempotent publication.
 
     The change runs under the writer lock against the current generation, so
@@ -343,5 +344,5 @@ def transact(root: StateRoot, operation: TypedID, request: bytes,
                             None if head is None else head.transaction, records)
         return Batch(envelope, tuple(changed), tuple(policies))
 
-    published = submit(root, operation, request, build, checkpoint=checkpoint)
+    published = submit(root, operation, request, build, checkpoint=checkpoint, wait=wait)
     return published, result.get("book") or _load_cases_at(root, published.pointer)

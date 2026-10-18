@@ -582,6 +582,11 @@
       "task": "18.02",
       "reason": "Begin implementation",
       "at_commit": "703b5b06ab7552355e0acd4fd87761b6407de240"
+    },
+    {
+      "task": "18.03",
+      "reason": "Begin implementation",
+      "at_commit": "1d80ff3eb1e3298a34502ae4e2c7e29f313d2fb2"
     }
   ],
   "removed": {},
@@ -1587,6 +1592,14 @@
         "digest": "bd49e7e109e5643c26acd34789e7ad4c8c800973a0a0bd89a2d781354f96e57e",
         "recorded_at": "2026-10-18T14:27:46+00:00",
         "head": "703b5b06ab7552355e0acd4fd87761b6407de240"
+      }
+    ],
+    "18.03": [
+      {
+        "cycle": "6ccaa700aab246349fa0695d3401ce6c",
+        "digest": "284db78e1c6e0762d005681257fbad73e9e848d00a2f980579263caa3907fa8e",
+        "recorded_at": "2026-10-18T15:21:32+00:00",
+        "head": "1d80ff3eb1e3298a34502ae4e2c7e29f313d2fb2"
       }
     ]
   },
@@ -2670,6 +2683,30 @@
       "request_id": null,
       "recorded_at": "2026-10-18T14:26:58+00:00",
       "head": "703b5b06ab7552355e0acd4fd87761b6407de240",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "aedbd80386b7431ab1b1d4e9f3a89eda",
+      "task": "18.03",
+      "message": "18.03 progress: lock ordering and concurrent external-action paths audited; two concurrency defects fixed.\n\nInventory: the writer lock (`lock`, exclusive flock) and the collection guard (`collect.lock`; shared for captures, holds, imports and backups; exclusive for maintenance apply and format upgrades). The order is always guard first, then writer; nothing takes the guard while holding the writer lock.\n\nDefects found with real processes ($TMPDIR/l1803/race.py: 8 concurrent `done` commands on independent cases):\n1. Independent cases could not make progress. The writer lock never waited, so 5 of 8 racers failed with \"another writer holds the lock\".\n2. The temporary-file sweep run by every publication deleted live temporaries of captures, holds, spool entries, import markers, packs and maintenance intents, which are written outside the writer lock. The result was \"cannot publish .../staging/cap_...: No such file\", or a sweep failing when another sweeper removed the file first.\n\nFixes:\n- An explicit writer wait policy. files.writer_wait_seconds(): LEDGISLATE_WRITER_WAIT, default 30 s, 0 for fail-fast, validated. acquire_writer_lock(wait=...) polls, then raises a typed conflict saying it waited and that the same request is retryable.\n- Storage functions take wait=0 by default (library callers keep fail-fast). The wiring passes the policy for every CLI write: transactions and lookups, registrations, pins, hook manifest, recover, recover-packs, reclaim, rebuild, deletion (including drop_packed and sweep_orphan_packs) and packing.\n- sweep_temporaries sweeps only lock-owned files and directories (root.json, registrations.json, retention-pins.json, hooks.json, format.json, transactions, generations, projections, policy, pending) and tolerates a concurrent unlink.\n- Format upgrades take the collection guard exclusively, then the writer lock, and sweep everything outside objects/ with everything=True, because upgrade steps may write derived files anywhere. The upgrade refuses a newer format before creating any lock file.\nAfter the fixes, 8 of 8 racers succeed, repeatably.\n\nLock-discipline audit: a tracer followed lock descriptors (FileOps open/flock/close, per thread) and Popen spawns.\n- macOS: 440 tests (wrappers, hooks, actions, maintenance, recovery, backups, portable records, batches).\n- Linux VM: 332 tests (including execution runs, reports, runner, weights, envelopes, batches, recovery, maintenance), 0 failures.\n- 0 product violations: no spawn and no guard request while holding the writer lock. The only hits were two tests that hold the lock on purpose while running Git (hooks must not block on it).\n\nTests: tests/test_lock_ordering.py, 9 tests. Real CLI processes start behind a writer lock held by the test, are shown to be waiting, then are released; traces record exit status, error code, publication sequence and elapsed time. Covered:\n- 8 independent cases all succeed in consecutive sequences;\n- reset vs result on one gate, with outcomes consistent with the serialized order; two guarded resets (--expect-revision/--expect-policy), of which exactly one wins and the other gets a typed conflict;\n- prepare vs reset, never a valid preparation of a stale epoch;\n- recover vs a writer;\n- a capture waiting for an exclusive collection guard, then succeeding;\n- the wait policy: immediate (0), bounded (1 s, \"waited 1s\"), an invalid value, then a successful retry;\n- the sweep regression (live staging/holds/spool temporaries survive while dead writer temporaries are swept), which fails on the old sweep;\n- a wrapped commit with an installed post-commit forwarder racing 3 writers: finalized, no spool entries, no deadlock;\n- an in-process LockDiscipline tracer around a wrapped commit, recover, backup and diagnose, with 0 violations and Git spawns observed as a positive control.\n\nRegressions found by the full suite and fixed:\n- The test_scripting_equivalence_faults fake `lookup` now accepts the wait option.\n- test_storage_versions killed-upgrade cleanup (the full sweep under the exclusive guard) and newer-format refusal (pre-check).\n\nVerification:\n- macOS: 139 tests across the lock, version, recovery, publication, files, batch, hook, maintenance, backup and equivalence suites, OK.\n- Linux VM full suite (1953 tests): only the 8 known baselines plus the intermittent aba_change.\n- check_architecture, validate_bundle and git diff --check pass.\n\nDocs: storage-and-recovery.md \"Locks, ordering and wait policy (18.03)\" (lock table, order, no external work under locks, hooks, sweep scope, audit), performance.md pointer, testing.md. No requirement row names 18.03.\n",
+      "digest": "46c52f7c9ad7f93e150b83ffcb8c37c4bd2ae54f9dac35e8b5af6e686c59a21b",
+      "request_id": null,
+      "recorded_at": "2026-10-18T15:15:24+00:00",
+      "head": "1d80ff3eb1e3298a34502ae4e2c7e29f313d2fb2",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "b0a85636512b49c7ae37fed5e449ea66",
+      "task": "18.03",
+      "message": "18.03 follow-up: real GC process in the races, and retained traces.\n\nGaps found in review:\n- The verification asks for GC permutations with real processes; earlier GC coverage held the collection guard from the test process.\n- It asks for retained traces; traces were only kept in assertion messages.\n\nAdded GarbageCollection.test_gc_capture_and_pin_processes_serialize_without_losing_bytes to tests/test_lock_ordering.py:\n- A finalized case has evidence collectible at +200 days, and a second open case exists.\n- Behind the writer-lock barrier, three real processes race: `maintenance apply` of the plan; `done` in the second case recording the same log bytes; and `retention pin` of the message capture the plan deletes.\n- Assertions: GC and capture succeed. The pin is either honoured (the message stays owned_original) or refused with a typed conflict (the message is deleted_by_policy). The new capture's bytes are present and exact, and `verify --payloads` passes.\n\nRetained traces: each race round writes a JSON trace (racer label, exit status, error code, publication sequence, elapsed seconds) to LEDGISLATE_TRACE_DIR, read at import before fixtures sanitize the environment, or else to the test's temporary directory. Rounds are numbered so multi-round tests keep every trace.\n\nA local run with traces shows real interleavings, for example:\n- the 8 independent writers published in non-start order (sequences 10-17);\n- prepare vs reset went reset-first, so prepare was refused not_ready;\n- the guarded resets: one conflict, one published;\n- GC vs capture vs pin: the capture published at sequence 13, the GC at 14, and the pin was honoured;\n- recover vs writer: the writer was refused pending_recovery and recover succeeded.\n\nVerification:\n- macOS: test_lock_ordering 10 OK with 6 trace files retained.\n- Linux VM: 4 repeated runs OK, plus a run with LEDGISLATE_TRACE_DIR set (OK, 6 traces).\n- git diff --check clean.\n- doc/testing.md updated.\n",
+      "digest": "3d934b1cf5965d55d80853c078d32703b67b882670eb5ea30b68a3dc63a22a57",
+      "request_id": null,
+      "recorded_at": "2026-10-18T15:20:37+00:00",
+      "head": "1d80ff3eb1e3298a34502ae4e2c7e29f313d2fb2",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

@@ -22,6 +22,9 @@ changes.
 
 ## Concurrency
 
+Locks, their order and the explicit wait policy are described under
+[locks, ordering and wait policy](storage-and-recovery.md#locks-ordering-and-wait-policy-1803).
+
 Capture files, run scripts, launch editors and invoke Git outside short publication
 locks. Validate proposed changes before lock acquisition and revalidate relevant
 identities under lock. Granular expected-gate revisions can permit independent

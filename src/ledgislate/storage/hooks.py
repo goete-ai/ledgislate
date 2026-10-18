@@ -54,10 +54,10 @@ def load_hook_manifest(root: StateRoot, *, ops: FileOps = _OS) -> tuple[dict, Ob
 
 
 def save_hook_manifest(root: StateRoot, value: dict, expected: ObjectID, *,
-                       ops: FileOps = _OS) -> ObjectID:
+                       ops: FileOps = _OS, wait: float = 0.0) -> ObjectID:
     """Replace ownership records if they are unchanged since `expected` was read."""
     _check(value)
-    with acquire_writer_lock(root, ops=ops):
+    with acquire_writer_lock(root, ops=ops, wait=wait):
         sweep_temporaries(root, ops)
         if load_hook_manifest(root, ops=ops)[1] != expected:
             raise Conflict("hook ownership records changed since they were read")

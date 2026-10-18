@@ -7205,3 +7205,53 @@ Limitations:
 - Timings are observations from one machine; the work counts are the comparable measure.
 <!-- /task-completion: 18.02 cycle=5629977f6ae94014ae9cc756e03072b3 bd49e7e109e5643c26acd34789e7ad4c8c800973a0a0bd89a2d781354f96e57e -->
 
+<a id="todo-18-03"></a>
+## 18.03 — Audit lock ordering and concurrent external-action paths
+
+### Completion recorded 2026-10-18T15:21:32+00:00
+
+Canonical task: [18.03](TASKS.md#todo-18-03). Recorded at HEAD `1d80ff3eb1e3298a34502ae4e2c7e29f313d2fb2`.
+
+<!-- task-completion: 18.03 cycle=6ccaa700aab246349fa0695d3401ce6c 284db78e1c6e0762d005681257fbad73e9e848d00a2f980579263caa3907fa8e -->
+18.03 — Audit lock ordering and concurrent external-action paths: completed.
+
+Audit and defects:
+- Locks: the writer lock (exclusive flock) and the collection guard (shared for captures, holds, imports and backups; exclusive for maintenance apply and format upgrades). The order is always guard, then writer.
+- Real-process races found two defects, both fixed:
+  1. Independent cases could not progress: the writer lock never waited, so 5 of 8 concurrent `done` commands on independent cases failed.
+  2. Every publication's temporary sweep deleted live temporaries of captures, holds, the spool, imports, packs and maintenance intents, which are written outside the writer lock, causing storage failures.
+
+Fixes:
+- An explicit lock wait policy: CLI writes wait for the writer lock up to LEDGISLATE_WRITER_WAIT seconds (default 30, 0 for fail-fast, validated), then raise a typed, retryable conflict. Storage library calls default to no wait. The wiring threads the policy through transactions and lookups, registrations, pins, hook manifest, recover, recover-packs, reclaim, rebuild, deletion and packing. The collection guard polls up to 600 s.
+- The sweep covers only lock-owned files and directories and tolerates concurrent unlinks.
+- Format upgrades take the collection guard exclusively before the writer lock and sweep every temporary outside objects/; a newer format is refused before any lock file is created.
+
+Audit result: a lock-descriptor and spawn tracer over 440 macOS tests and 332 Linux tests (including execution runs) found 0 product spawns and 0 guard requests under the writer lock. The only hits were tests that hold the lock deliberately to prove hooks never block on it. Git, scripts, editors and captures run outside ledger locks, so waits are bounded by storage work.
+
+Verification:
+- tests/test_lock_ordering.py, 10 tests. Real CLI processes start behind a writer lock held by the test, are shown to be waiting, and are released. Each round retains a JSON trace (racer, exit, error code, published sequence, elapsed time) in LEDGISLATE_TRACE_DIR or the test directory. Covered:
+  - 8 independent cases all progress in consecutive sequences;
+  - reset vs result on one gate, consistent with the serialized order;
+  - guarded resets: exactly one wins, the other gets a typed conflict;
+  - prepare vs reset: never a valid stale preparation;
+  - recover vs writer;
+  - a capture waiting for exclusive collection;
+  - a real `maintenance apply` racing a same-bytes capture and a pin: bytes never lost, the pin honoured or refused visibly, verify ok;
+  - the wait policy: 0, bounded, invalid, then a retry;
+  - the sweep regression, which fails on the old sweep;
+  - a wrapped commit with a re-entrant post-commit hook racing 3 writers: finalized, no deadlock;
+  - an in-process tracer around a wrapped commit, recover, backup and diagnose: 0 violations, with Git spawns observed as a positive control.
+- macOS: affected suites, 139 OK; test_lock_ordering 10 OK with 6 traces retained.
+- Linux VM (Ubuntu aarch64, Python 3.12.3):
+  - the first full run found two regressions from these changes, both fixed and rerun: test_scripting_equivalence_faults' fake lookup signature, and test_storage_versions' killed-upgrade cleanup and newer-format refusal;
+  - the final full suite (1953 tests) showed only the 8 known baselines plus the intermittent aba_change;
+  - test_lock_ordering passed 4 repeated runs and a traced run.
+- check_architecture, validate_bundle and git diff --check pass.
+
+Docs: storage-and-recovery.md "Locks, ordering and wait policy (18.03)", performance.md pointer, testing.md.
+
+Limitations:
+- Waits are bounded polling, not fair queuing.
+- Library callers of storage functions keep fail-fast semantics unless they pass a wait.
+<!-- /task-completion: 18.03 cycle=6ccaa700aab246349fa0695d3401ce6c 284db78e1c6e0762d005681257fbad73e9e848d00a2f980579263caa3907fa8e -->
+

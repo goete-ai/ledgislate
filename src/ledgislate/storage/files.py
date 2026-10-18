@@ -379,13 +379,35 @@ class WriterLock:
         self.release()
 
 
-def acquire_writer_lock(root: StateRoot, *, ops: FileOps = _OS) -> WriterLock:
-    """Take the exclusive writer lock without waiting and without creating it.
+def writer_wait_seconds() -> float:
+    """The explicit wait for the writer lock on ordinary writes (18.03).
 
+    Ordinary publications and saves wait up to this long (default 30 seconds,
+    `LEDGISLATE_WRITER_WAIT` to change it, 0 to fail at once) for another
+    writer's short critical section, then fail with a typed conflict. Nothing
+    holds the writer lock while running Git, scripts or editors, so a wait is
+    bounded by storage work only.
+    """
+    import os as _os
+    try:
+        value = float(_os.environ.get("LEDGISLATE_WRITER_WAIT", "30"))
+    except ValueError:
+        raise InvalidRequest("LEDGISLATE_WRITER_WAIT is a number of seconds") from None
+    if value < 0 or value != value:
+        raise InvalidRequest("LEDGISLATE_WRITER_WAIT is a nonnegative number of seconds")
+    return value
+
+
+def acquire_writer_lock(root: StateRoot, *, ops: FileOps = _OS,
+                        wait: float = 0.0) -> WriterLock:
+    """Take the exclusive writer lock, waiting up to `wait` seconds; never create it.
+
+    With the default `wait` of 0 a held lock is an immediate typed conflict.
     A missing lock means the root was not initialized; it is reported, not
     created. The lock file must be a regular file that is still the same inode
     under its name after the lock is taken.
     """
+    import time
     if not isinstance(root, StateRoot):
         raise InvalidRequest("locking requires an admitted state root")
     path = root.path / LOCK_NAME
@@ -396,13 +418,20 @@ def acquire_writer_lock(root: StateRoot, *, ops: FileOps = _OS) -> WriterLock:
     except OSError as error:
         raise _failure("inspect lock", path, error) from None
     descriptor, opened = _open_same(path, os.O_RDWR, ops, "open lock")
+    deadline = time.monotonic() + wait
     try:
-        try:
-            ops.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            raise Conflict(f"another writer holds the lock on {root.path}") from None
-        except OSError as error:
-            raise _failure("lock", path, error) from None
+        while True:
+            try:
+                ops.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    waited = f" (waited {wait:g}s)" if wait else ""
+                    raise Conflict(f"another writer holds the lock on {root.path}{waited}; "
+                                   "retry the same request") from None
+                time.sleep(0.01)
+            except OSError as error:
+                raise _failure("lock", path, error) from None
         try:
             current = ops.lstat(path)
         except OSError as error:

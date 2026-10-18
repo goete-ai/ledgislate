@@ -334,6 +334,55 @@ location still matches by path and filesystem identity. With
 repository. Until a restored repository is rebound, every command that
 resolves it by path refuses.
 
+## Locks, ordering and wait policy (18.03)
+
+A state root has two locks, both advisory `flock` locks on files that are
+never removed.
+
+| Lock | Mode | Held by | Wait |
+| --- | --- | --- | --- |
+| `lock` (writer) | exclusive | the short critical section of every publication and of every save of registrations, pins and the hook manifest; recovery, rebuild, deletion, packing and reclamation | CLI writes wait up to `LEDGISLATE_WRITER_WAIT` seconds (default 30; 0 fails at once), then fail with a typed `conflict` that is safe to retry with the same request. Library callers fail at once unless they pass a wait. |
+| `collect.lock` (collection guard) | shared for captures, staging holds, imports and backups; exclusive for `maintenance apply` and format upgrades | storing bytes and recording their use, and destructive collection | Polls for up to 600 seconds, then fails with a typed `conflict`. |
+
+- **Order.** When both locks are needed, the collection guard is taken first
+  and the writer lock second, as maintenance does. Nothing takes the guard
+  while it holds the writer lock. Waits are bounded, so even a violation
+  could not hang forever, but a tracer confirms the order holds.
+- **No external work under the writer lock.** Git, runners, scripts, editors,
+  capture of files or directories, and transformations all run before or
+  after the critical section, never inside it. Inside it, only storage reads,
+  domain decisions and durable writes happen, which is what bounds every
+  wait.
+- **Hooks.** A Git hook that re-enters the ledger during a wrapped commit
+  runs while the wrapper holds no lock, so it cannot deadlock finalization.
+  Spool entries are written without the writer lock, so a busy ledger still
+  records the commit.
+- **Temporary-file sweeps.** A publication removes stale temporaries only
+  from what is written under the writer lock: `root.json`,
+  `registrations.json`, `retention-pins.json`, `hooks.json`, `format.json`,
+  `transactions/`, `generations/`, `projections/`, `policy/` and `pending/`.
+  Captures, holds, the spool, import markers, packs and maintenance intents
+  are written without the writer lock, so their temporaries may belong to a
+  live process. They are never swept, except by a format upgrade. An upgrade
+  takes the collection guard exclusively and then the writer lock, so no
+  capture can be in flight, and it sweeps every temporary outside `objects/`
+  that a killed upgrade step may have left.
+
+**Audit.** The 18.03 audit found two defects.
+
+1. Concurrent writers to independent cases failed: the writer lock never
+   waited, and 5 of 8 racing `done` commands were refused.
+2. The sweep deleted live capture temporaries. This turned a concurrent
+   capture into a `storage_failure`, or a sweep into one when another sweeper
+   removed the same file first.
+
+Both are fixed. A tracer then followed every lock descriptor and every child
+process across 440 tests on macOS and 332 tests on Linux (including
+execution, runs, reports, wrapped commits, hooks, batches, recovery and
+maintenance). It found no process spawned, and no guard requested, while
+product code held the writer lock. The only hits were tests that hold the
+lock on purpose to prove hooks never block on it.
+
 ## External action boundary
 
 Preparation and observation have durable IDs. Do not hold ledger locks over Git,

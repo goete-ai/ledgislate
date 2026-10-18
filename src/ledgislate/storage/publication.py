@@ -277,22 +277,57 @@ def pending_intents(root: StateRoot) -> tuple[str, ...]:
         raise StorageFailure(f"cannot list pending intents: {error.strerror}") from None
 
 
-def sweep_temporaries(root: StateRoot, ops: FileOps = _OS) -> None:
+# Files and directories that are only ever written under the writer lock.
+_LOCKED_FILES = frozenset({"root.json", "registrations.json", "retention-pins.json",
+                           "hooks.json", "format.json"})
+_LOCKED_DIRECTORIES = ("transactions", "generations", "projections", "policy", "pending")
+
+
+def sweep_temporaries(root: StateRoot, ops: FileOps = _OS, *, everything: bool = False) -> None:
     """Remove temporary files a terminated writer left; needs the writer lock.
 
-    Every temporary file outside `objects/` is written under the writer lock,
-    so while the caller holds it any such file belongs to a writer that died.
-    Evidence staging runs without the lock and its temporaries are left alone.
+    Only files written under the writer lock are swept: while the caller holds
+    it, such a temporary belongs to a writer that died. Captures, holds, the
+    hook spool, import markers, packs and maintenance intents are written
+    without the writer lock (18.03), so their temporaries may belong to a live
+    process and are never touched here. Another sweeper may remove the same
+    file first; that is not an error.
+
+    `everything=True` sweeps every temporary outside `objects/`. Only a caller
+    that also holds the collection guard exclusively (no capture, hold,
+    import or backup can be in flight) may use it, such as a format upgrade
+    whose steps may write derived files anywhere.
     """
+    if everything:
+        try:
+            for folder, names, files in os.walk(root.path):
+                if folder == str(root.path):
+                    names[:] = [name for name in names if name != "objects"]
+                for name in files:
+                    if name.startswith(TEMP_PREFIX):
+                        try:
+                            ops.unlink(Path(folder) / name)
+                        except FileNotFoundError:
+                            pass
+        except OSError as error:
+            raise StorageFailure(f"cannot remove stale temporary files: {error.strerror}") from None
+        return
+    folders = [(root.path, lambda name: name.split("-", 2)[-1] in _LOCKED_FILES)]
+    folders += [(root.path / name, lambda name: True) for name in _LOCKED_DIRECTORIES]
     try:
-        for folder, names, files in os.walk(root.path):
-            if folder == str(root.path):
-                names[:] = [name for name in names if name != "objects"]
-            stale = [name for name in files if name.startswith(TEMP_PREFIX)]
+        for folder, ours in folders:
+            try:
+                names = os.listdir(folder)
+            except FileNotFoundError:
+                continue
+            stale = [name for name in names if name.startswith(TEMP_PREFIX) and ours(name)]
             for name in stale:
-                ops.unlink(Path(folder) / name)
+                try:
+                    ops.unlink(folder / name)
+                except FileNotFoundError:
+                    pass
             if stale:
-                sync_directory(Path(folder), ops=ops)
+                sync_directory(folder, ops=ops)
     except OSError as error:
         raise StorageFailure(f"cannot remove stale temporary files: {error.strerror}") from None
 

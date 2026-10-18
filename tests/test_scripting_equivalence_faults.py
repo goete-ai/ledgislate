@@ -166,8 +166,8 @@ def recovery_fault(point):
             reached.append(current)
             raise StorageFailure(f"injected recovery fault at {current}")
 
-    def lookup(root, operation, request):
-        return recovery_lookup(root, operation, request, checkpoint=stop)
+    def lookup(root, operation, request, **options):
+        return recovery_lookup(root, operation, request, checkpoint=stop, **options)
 
     with patch.object(case_storage, "lookup", lookup):
         yield reached

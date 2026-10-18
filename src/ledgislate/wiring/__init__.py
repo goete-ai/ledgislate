@@ -12,6 +12,12 @@ import sys
 from ledgislate.cli import main as cli_main
 
 
+def _writer_wait() -> float:
+    """CLI writes wait for the writer lock under the explicit policy (18.03)."""
+    from ledgislate.storage.files import writer_wait_seconds
+    return writer_wait_seconds()
+
+
 class FileLedger:
     """Ledger operations backed by a state root on the local filesystem."""
 
@@ -57,7 +63,8 @@ class FileLedger:
                  unavailable=frozenset()):
         from ledgislate.storage.cases import transact
         published, book = transact(root, operation, request, change, receipt=receipt,
-                                   policies=tuple(policies), unavailable=frozenset(unavailable))
+                                   policies=tuple(policies), unavailable=frozenset(unavailable),
+                                   wait=_writer_wait())
         self.publications.append({"state": "replayed" if published.replayed else "published",
                                   "generation": str(published.pointer.generation),
                                   "sequence": published.pointer.sequence})
@@ -65,7 +72,7 @@ class FileLedger:
 
     def lookup_request(self, root, operation, request):
         from ledgislate.storage.cases import lookup_request
-        found = lookup_request(root, operation, request)
+        found = lookup_request(root, operation, request, wait=_writer_wait())
         if found is None:
             return None
         published, receipt = found
@@ -153,7 +160,7 @@ class FileLedger:
         from ledgislate.storage.backups import require_rebound
         require_rebound(root, str(repository.id))  # A restored root rebinds explicitly (17.04).
         if updated != registrations:
-            save_registrations(root, updated, digest)
+            save_registrations(root, updated, digest, wait=_writer_wait())
         return context_name(found.key(repository, worktree))
 
     def capture_evidence(self, root, kind, value):
@@ -286,7 +293,7 @@ class FileLedger:
 
     def save_hook_manifest(self, root, value, expected):
         from ledgislate.storage.hooks import save_hook_manifest
-        return save_hook_manifest(root, value, expected)
+        return save_hook_manifest(root, value, expected, wait=_writer_wait())
 
     def retention_inputs(self, root):
         """Cases with their generation, attachments, leases and pins (16.02)."""
@@ -298,7 +305,8 @@ class FileLedger:
 
     def delete_payloads(self, root, captures, policy, revalidate=None):
         from ledgislate.storage.deletion import delete_payloads
-        return delete_payloads(root, captures, policy=policy, revalidate=revalidate)
+        return delete_payloads(root, captures, policy=policy, revalidate=revalidate,
+                               wait=_writer_wait())
 
     def create_backup(self, root, output):
         from ledgislate.storage.backups import create_backup
@@ -386,14 +394,14 @@ class FileLedger:
         from ledgislate.storage.lifetimes import reclaim
         from ledgislate.storage.recovery import recover
         from ledgislate.storage.representations import recover_packs
-        acted = recover(root)
+        acted = recover(root, wait=_writer_wait())
         result = {"publication": {"state": acted.state, "operation": acted.operation,
                                   "detail": acted.detail},
-                  "packs": recover_packs(root), "staging": None,
+                  "packs": recover_packs(root, wait=_writer_wait()), "staging": None,
                   "not_touched": "external actions, maintenance applies and anything "
                                  "unrecognized; see 'ledgislate diagnose'"}
         if reclaim_staging:
-            done = reclaim(root, now=self.now(), grace=grace)
+            done = reclaim(root, now=self.now(), grace=grace, wait=_writer_wait())
             result["staging"] = {"abandoned_captures": list(done.abandoned_captures),
                                  "deleted_objects": [str(o) for o in done.deleted_objects],
                                  "expired_holds": list(done.expired_holds)}
@@ -409,7 +417,7 @@ class FileLedger:
     def rebuild_projections(self, root, operation, restore, accept_loss):
         from ledgislate.storage.repair import rebuild_projections
         return rebuild_projections(root, operation, restore_earlier=restore,
-                                   accept_loss=accept_loss)
+                                   accept_loss=accept_loss, wait=_writer_wait())
 
     def verify_integrity(self, root, payloads):
         from ledgislate.storage.integrity import verify
@@ -450,11 +458,11 @@ class FileLedger:
 
     def pack_objects(self, root, digests, pack):
         from ledgislate.storage.representations import pack_objects
-        return pack_objects(root, digests, pack=pack)
+        return pack_objects(root, digests, pack=pack, wait=_writer_wait())
 
     def recover_packs(self, root):
         from ledgislate.storage.representations import recover_packs
-        return recover_packs(root)
+        return recover_packs(root, wait=_writer_wait())
 
     def retention_pins(self, root):
         from ledgislate.storage.retention import load_pins
@@ -462,7 +470,7 @@ class FileLedger:
 
     def save_retention_pins(self, root, pins, expected):
         from ledgislate.storage.retention import save_pins
-        return save_pins(root, pins, expected)
+        return save_pins(root, pins, expected, wait=_writer_wait())
 
     def load_lineage(self, root):
         from ledgislate.storage.lineage import load_lineage

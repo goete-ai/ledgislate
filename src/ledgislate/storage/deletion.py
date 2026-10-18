@@ -36,7 +36,7 @@ from .retention import load_attachments
 
 
 def delete_payloads(root: StateRoot, captures, *, policy: str, ops: FileOps = _OS,
-                    revalidate=None) -> dict:
+                    revalidate=None, wait: float = 0.0) -> dict:
     """Tombstone the captures, then reclaim objects no live attachment stores.
 
     Tombstones are written under the writer lock, so no publication (a new
@@ -52,7 +52,7 @@ def delete_payloads(root: StateRoot, captures, *, policy: str, ops: FileOps = _O
     requested = [c if isinstance(c, TypedID) else parse_id(c, "capture") for c in captures]
     if not requested:
         raise InvalidRequest("name at least one capture to delete")
-    with acquire_writer_lock(root, ops=ops):
+    with acquire_writer_lock(root, ops=ops, wait=wait):
         if pending_intents(root):
             raise Conflict("a pending publication requires recovery before deletion")
         attachments = {a.capture: a for a in load_attachments(root, ops=ops)}
@@ -94,8 +94,8 @@ def delete_payloads(root: StateRoot, captures, *, policy: str, ops: FileOps = _O
                 raise StorageFailure(f"cannot remove {item}: {error.strerror}") from None
         if (root.path / "objects" / "sha256").is_dir():
             sync_directory(root.path / "objects" / "sha256", ops=ops)
-    dropped = drop_packed(root, [parse_digest(i) for i in reclaim], ops=ops)
-    sweep_orphan_packs(root, ops=ops)
+    dropped = drop_packed(root, [parse_digest(i) for i in reclaim], ops=ops, wait=wait)
+    sweep_orphan_packs(root, ops=ops, wait=wait)
     return {"policy": policy, "tombstoned": tombstoned, "already_tombstoned": already,
             "reclaimed": reclaim, "removed_loose": removed_loose, "removed_packed": dropped,
             "kept_shared": kept, "dropped": skipped}

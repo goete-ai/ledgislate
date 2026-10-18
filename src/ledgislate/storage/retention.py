@@ -43,10 +43,10 @@ def load_pins(root: StateRoot, *, ops: FileOps = _OS) -> tuple[dict[str, str], O
 
 
 def save_pins(root: StateRoot, pins: dict[str, str], expected: ObjectID, *,
-              ops: FileOps = _OS) -> None:
+              ops: FileOps = _OS, wait: float = 0.0) -> None:
     for capture in pins:
         parse_id(capture, "capture")
-    with acquire_writer_lock(root, ops=ops):
+    with acquire_writer_lock(root, ops=ops, wait=wait):
         sweep_temporaries(root, ops)
         previous, digest = load_pins(root, ops=ops)
         if digest != expected:

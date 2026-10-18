@@ -298,7 +298,8 @@ def rebuild_plan(root: StateRoot, *, restore_earlier=(), accept_loss: bool = Fal
 
 
 def rebuild_projections(root: StateRoot, operation: TypedID, *, restore_earlier=(),
-                        accept_loss: bool = False, ops: FileOps = _OS) -> dict:
+                        accept_loss: bool = False, ops: FileOps = _OS,
+                        wait: float = 0.0) -> dict:
     """Republish the projections the records derive, as one new generation."""
     from ledgislate.domain.records import Envelope, Record
     from .publication import Batch
@@ -309,7 +310,7 @@ def rebuild_projections(root: StateRoot, operation: TypedID, *, restore_earlier=
         raise InvalidRequest("rebuild is identified by an operation ID")
     request = canonical_json({"rebuild": "projections", "restore": sorted(restore_earlier),
                               "accept_loss": accept_loss})
-    with acquire_writer_lock(root, ops=ops):
+    with acquire_writer_lock(root, ops=ops, wait=wait):
         if pending_intents(root):
             raise Conflict("a pending publication requires 'ledgislate recover' before rebuild")
         found = _published(root, operation, ops)

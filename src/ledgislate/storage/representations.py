@@ -115,7 +115,7 @@ def _read_member(root, digest, locator, ops) -> bytes:
 
 
 def pack_objects(root: StateRoot, digests, *, pack: str, ops: FileOps = _OS,
-                 checkpoint=None) -> dict:
+                 checkpoint=None, wait: float = 0.0) -> dict:
     """Pack loose objects losslessly; verified before any locator changes.
 
     Already packed objects and duplicates are skipped. Returns the members
@@ -152,7 +152,7 @@ def pack_objects(root: StateRoot, digests, *, pack: str, ops: FileOps = _OS,
     for name, member in members.items():
         _read_member(root, parse_digest(name), {"pack": pack, **member, "codec": CODEC}, ops)
     hit("after:pack")
-    with acquire_writer_lock(root, ops=ops):
+    with acquire_writer_lock(root, ops=ops, wait=wait):
         if pending_intents(root):
             raise Conflict("a pending publication requires recovery before packing")
         _ensure(root.path / "objects" / "packed", ops)
@@ -176,13 +176,13 @@ def pack_objects(root: StateRoot, digests, *, pack: str, ops: FileOps = _OS,
             "skipped": [str(d) for d in digests if d not in wanted]}
 
 
-def recover_packs(root: StateRoot, *, ops: FileOps = _OS) -> dict:
+def recover_packs(root: StateRoot, *, ops: FileOps = _OS, wait: float = 0.0) -> dict:
     """Finish or roll back every interrupted pack; never loses an original."""
     folder = root.path / "packs"
     if not folder.is_dir():
         return {"finished": [], "rolled_back": []}
     finished, rolled_back = [], []
-    with acquire_writer_lock(root, ops=ops):
+    with acquire_writer_lock(root, ops=ops, wait=wait):
         for name in sorted(os.listdir(folder)):
             if not name.endswith(".intent.json"):
                 continue
@@ -256,7 +256,8 @@ def _ensure(directory, ops) -> None:
 __all__ = ["object_present", "pack_objects", "read_object", "recover_packs", "representation"]
 
 
-def drop_packed(root: StateRoot, digests, *, ops: FileOps = _OS) -> list[str]:
+def drop_packed(root: StateRoot, digests, *, ops: FileOps = _OS,
+                wait: float = 0.0) -> list[str]:
     """Remove packed members' bytes by rewriting their packs without them (16.05).
 
     Each affected pack's remaining members are written to a new pack and
@@ -298,7 +299,7 @@ def drop_packed(root: StateRoot, digests, *, ops: FileOps = _OS) -> list[str]:
             for name, member in located.items():
                 _read_member(root, parse_digest(name),
                              {"pack": replacement, **member, "codec": CODEC}, ops)
-        with acquire_writer_lock(root, ops=ops):
+        with acquire_writer_lock(root, ops=ops, wait=wait):
             if replacement is not None:
                 for name, member in located.items():
                     write_durable(folder, f"{parse_digest(name).hex}.json", canonical_json(
@@ -314,7 +315,8 @@ def drop_packed(root: StateRoot, digests, *, ops: FileOps = _OS) -> list[str]:
     return dropped
 
 
-def sweep_orphan_packs(root: StateRoot, *, ops: FileOps = _OS) -> list[str]:
+def sweep_orphan_packs(root: StateRoot, *, ops: FileOps = _OS,
+                       wait: float = 0.0) -> list[str]:
     """Unlink packs no locator names (left by an interrupted rewrite); intents stay."""
     folder = root.path / "packs"
     if not folder.is_dir():
@@ -327,7 +329,7 @@ def sweep_orphan_packs(root: StateRoot, *, ops: FileOps = _OS) -> list[str]:
                 named.add(_locator(root, parse_digest("sha256:" + name[:-5]), ops)["pack"])
     intents = {n[:-len(".intent.json")] for n in os.listdir(folder) if n.endswith(".intent.json")}
     removed = []
-    with acquire_writer_lock(root, ops=ops):
+    with acquire_writer_lock(root, ops=ops, wait=wait):
         for name in sorted(os.listdir(folder)):
             if name.endswith(".pack") and name[:-5] not in named and name[:-5] not in intents:
                 ops.unlink(folder / name)

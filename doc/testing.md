@@ -971,6 +971,34 @@ forwarder. Process barriers come from the 12.05 race fixture. It covers:
   then replays);
 - nested callbacks inside a wrapped commit.
 
+## Lock ordering checks (18.03)
+
+Run `test_lock_ordering.py`. Racers are real `ledgislate` processes, started
+while the test holds the writer lock as a barrier, then released. Each race
+round retains a JSON trace of every racer's exit status, error code, published
+sequence and elapsed time. The traces go to `LEDGISLATE_TRACE_DIR` when it is
+set, and otherwise to the test's temporary directory. The module covers:
+
+- eight independent cases all making progress, serialized into consecutive
+  generations;
+- a reset racing a result for the same gate, with an outcome consistent
+  with the serialized order, and two guarded resets of which exactly one
+  wins with a typed conflict;
+- a preparation racing a reset, never valid for a stale epoch;
+- recovery racing a writer;
+- captures waiting for exclusive collection and then succeeding;
+- a real `maintenance apply` process racing a capture of the same bytes and
+  a pin of its target. The bytes are never lost, the pin is either honoured
+  or refused visibly, and `verify --payloads` passes;
+- the explicit writer wait: immediate, bounded, invalid, and then a
+  successful retry;
+- a publication never sweeping another process's live temporaries;
+- a wrapped commit whose installed hook re-enters the ledger, finishing
+  while independent writers race it;
+- an in-process lock tracer around a wrapped commit, recovery, backup and
+  diagnosis, asserting that nothing is spawned and no guard is taken under
+  the writer lock, with Git spawns observed as a positive control.
+
 ## Storage work checks (18.02)
 
 Run `test_storage_performance.py`. It uses deterministic work counts and no

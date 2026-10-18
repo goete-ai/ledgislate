@@ -177,7 +177,7 @@ def _recover_locked(root: StateRoot, ops: FileOps, checkpoint: Checkpoint | None
 
 
 def recover(root: StateRoot, *, ops: FileOps = _OS,
-            checkpoint: Checkpoint | None = None) -> Diagnosis:
+            checkpoint: Checkpoint | None = None, wait: float = 0.0) -> Diagnosis:
     """Resolve a recognized pending publication under the writer lock.
 
     Returns the diagnosis that was acted on. A complete staged generation is
@@ -187,7 +187,7 @@ def recover(root: StateRoot, *, ops: FileOps = _OS,
     """
     if not isinstance(root, StateRoot):
         raise InvalidRequest("recovery requires an admitted state root")
-    with acquire_writer_lock(root, ops=ops):
+    with acquire_writer_lock(root, ops=ops, wait=wait):
         return _recover_locked(root, ops, checkpoint)
 
 
@@ -272,7 +272,7 @@ def _lookup_locked(root: StateRoot, operation: TypedID, body: ObjectID, ops: Fil
 
 
 def lookup(root: StateRoot, operation: TypedID, request: bytes, *, ops: FileOps = _OS,
-           checkpoint: Checkpoint | None = None) -> Receipt | None:
+           checkpoint: Checkpoint | None = None, wait: float = 0.0) -> Receipt | None:
     """Recognize a request before acquiring its mutable inputs again.
 
     A recognized retry is checked against the original body and may resume its
@@ -283,13 +283,13 @@ def lookup(root: StateRoot, operation: TypedID, request: bytes, *, ops: FileOps 
     this lookup grants no reservation and cannot create duplicate publications.
     """
     body = _request_digest(root, operation, request)
-    with acquire_writer_lock(root, ops=ops):
+    with acquire_writer_lock(root, ops=ops, wait=wait):
         return _lookup_locked(root, operation, body, ops, checkpoint)
 
 
 def submit(root: StateRoot, operation: TypedID, request: bytes,
            build: Callable[[RootPointer | None], Batch], *, ops: FileOps = _OS,
-           checkpoint: Checkpoint | None = None) -> Receipt:
+           checkpoint: Checkpoint | None = None, wait: float = 0.0) -> Receipt:
     """Publish a request exactly once, however many times it is submitted.
 
     `request` is the canonical request body. `build` receives the current head
@@ -298,7 +298,7 @@ def submit(root: StateRoot, operation: TypedID, request: bytes,
     other operation is left alone and reported as needing explicit recovery.
     """
     body = _request_digest(root, operation, request)
-    with acquire_writer_lock(root, ops=ops):
+    with acquire_writer_lock(root, ops=ops, wait=wait):
         found = _lookup_locked(root, operation, body, ops, checkpoint)
         if found is not None:
             return found

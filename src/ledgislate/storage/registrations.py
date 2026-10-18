@@ -53,12 +53,12 @@ def load_registrations(root: StateRoot, *, ops: FileOps = _OS) -> tuple[Registra
 
 
 def save_registrations(root: StateRoot, value: Registrations, expected: ObjectID, *,
-                       ops: FileOps = _OS) -> ObjectID:
+                       ops: FileOps = _OS, wait: float = 0.0) -> ObjectID:
     """Replace registrations if they are unchanged since `expected` was read."""
     if not isinstance(value, Registrations) or not isinstance(expected, ObjectID):
         raise InvalidRequest("saving needs Registrations and the digest that was read")
     value.__post_init__()
-    with acquire_writer_lock(root, ops=ops):
+    with acquire_writer_lock(root, ops=ops, wait=wait):
         sweep_temporaries(root, ops)
         if load_registrations(root, ops=ops)[1] != expected:
             raise Conflict("registrations changed since they were read")

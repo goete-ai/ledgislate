@@ -143,8 +143,15 @@ def upgrade(root: StateRoot, operation: TypedID, *, target: int = CURRENT,
         raise InvalidRequest("an upgrade is identified by an operation ID")
     hit = checkpoint or (lambda point: None)
     token = _token(operation)
-    with acquire_writer_lock(root, ops=ops):
-        sweep_temporaries(root, ops)
+    from .files import collection_guard
+    if storage_version(root, ops=ops) > target:  # Refuse before creating any lock file.
+        raise UnsupportedVersion(f"state root uses storage format "
+                                 f"{storage_version(root, ops=ops)}, newer than the requested "
+                                 f"{target}")
+    # An upgrade is exclusive maintenance: no capture may be in flight, so every
+    # temporary a killed upgrade left can be swept (guard first, then writer; 18.03).
+    with collection_guard(root, exclusive=True, ops=ops), acquire_writer_lock(root, ops=ops):
+        sweep_temporaries(root, ops, everything=True)
         if pending_intents(root):
             raise Conflict("a pending publication requires recovery before upgrade")
         current = storage_version(root, ops=ops)

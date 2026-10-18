@@ -1931,7 +1931,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-18-03"></a>
 
-- [ ] **18.03 — Audit lock ordering and concurrent external-action paths**
+- [x] **18.03 — Audit lock ordering and concurrent external-action paths**
 
 <!-- task: {"requires": ["18.02"], "after": [], "priority": 190, "unit": null} -->
 

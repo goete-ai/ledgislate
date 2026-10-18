@@ -145,7 +145,7 @@ def _case_captures(root: StateRoot) -> set[str]:
 
 
 def reclaim(root: StateRoot, *, now: float | None = None, grace: float = DEFAULT_GRACE,
-            dry_run: bool = False, ops: FileOps = _OS) -> Reclamation:
+            dry_run: bool = False, ops: FileOps = _OS, wait: float = 0.0) -> Reclamation:
     """Remove expired holds, abandoned captures and objects nothing can need.
 
     Runs under the writer lock and refuses while a publication is pending.
@@ -160,7 +160,7 @@ def reclaim(root: StateRoot, *, now: float | None = None, grace: float = DEFAULT
     now = time.time() if now is None else now
     if not isinstance(now, (int, float)) or not isinstance(grace, (int, float)) or grace < 0:
         raise InvalidRequest("reclamation needs a time and a nonnegative grace period")
-    with acquire_writer_lock(root, ops=ops):
+    with acquire_writer_lock(root, ops=ops, wait=wait):
         if not dry_run:
             sweep_temporaries(root, ops)
         if pending_intents(root):
