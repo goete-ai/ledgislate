@@ -70,6 +70,7 @@ ledger commands (state root: --state-root or LEDGISLATE_STATE_ROOT):
   rewrite reconcile retained records, object checks and reflog hints (--apply)
   retention holds   live references, holds and retention-eligible objects (read-only)
   retention pin     pin or unpin evidence explicitly, with a reason
+  retention pack    pack objects losslessly (verified); recover-packs resumes interrupted packs
   git merge     merge a qualified integration; --no-commit/conflicts hand off to --continue
   completion    print a bash, zsh or fish completion script (reads no state)
 
@@ -137,7 +138,7 @@ _SUBCOMMANDS = {"attempt": ("start", "finish", "show"), "result": ("evaluate", "
                 "policy": ("refresh",), "git": ("commit", "merge"),
                 "hooks": ("install", "uninstall", "status", "forward", "spool", "replay", "discard"),
                 "rewrite": ("import", "reuse", "suggest", "lineage", "reconcile"),
-                "retention": ("holds", "pin", "unpin"),
+                "retention": ("holds", "pin", "unpin", "pack", "recover-packs"),
                 "action": ("prepare", "verify", "cancel", "observe", "finalize",
                            "diagnose", "reconcile", "uses")}
 

@@ -6641,3 +6641,51 @@ Limitations:
 - No evidence-store record was made; the notes carry the command outcomes.
 <!-- /task-completion: 16.02 cycle=62a9052c4d654d0399f49eb10b70d4f8 b166c2937f983a14f062f6c501e8981e7f02a498437b2f97942fec79d04ea28c -->
 
+<a id="todo-16-03"></a>
+## 16.03 — Implement reversible lossless compression and packing
+
+### Completion recorded 2026-10-18T09:44:17+00:00
+
+Canonical task: [16.03](TASKS.md#todo-16-03). Recorded at HEAD `d222183cdc92075bfc5018393deff0068eb73de5`.
+
+<!-- task-completion: 16.03 cycle=41468c160d2541f2bcbec6de7dbb8da5 a41e91ac014a9869a9bde69d16c96d255367c5954939044bab1c4df883b85b94 -->
+16.03: reversible lossless compression and packing.
+
+Implementation (src/ledgislate/storage/representations.py and reader integration):
+- Representation objects: a packed object keeps its original SHA-256 digest, size, capture records and provenance. Only its representation moves, from a loose `objects/sha256/HEX` file to a zlib-compressed member of `packs/PACK.pack`, found through a locator `objects/packed/HEX.json` (object, pack, offset, length, original size, codec). Duplicate content is one object and is packed once; already-packed objects are skipped.
+- Exact verified reads: `read_object` returns the exact decompressed original bytes, or raises IntegrityFailure when a member does not decompress to the recorded size and digest, or the locator or pack is missing or altered. A loose copy is preferred when present. Every object reader goes through it:
+  - evidence `read_capture` and `directory_manifest` (manifest and every member);
+  - references, which give packed presence for CORRUPT detection and report a verified packed object as `owned_original` with the detail "lossless packed representation, verified";
+  - publication's required-object presence;
+  - lifetimes directory expansion;
+  - snapshot object verification (`_verify_object`);
+  - version migration, which copies verified original bytes as loose objects.
+  A corrupt compressed representation is therefore never reported as available original evidence.
+- Verify before changing locators, with recovery intent:
+  1. The pack is written durably and every member decompressed and verified outside the writer lock, with an intent file whose phases are written, located and removing.
+  2. Under the writer lock, with no pending publication, each loose original is verified again and the locators are published durably.
+  3. Only then are the loose copies removed and the intent cleared.
+  `recover_packs` finishes a pack whose members all verify after its locators were published. It rolls back any other pack (its locators and pack file) while the loose originals are still present, and refuses rather than guessing if a pack is unsound after loose copies were removed. Partial packs never replace originals.
+- CLI: `ledgislate retention pack --object DIGEST... [--request-id]` and `ledgislate retention recover-packs`, with wiring and port, plus help, completion and test_cli_input registrations.
+- Docs: retention.md "Lossless packing (16.03)", the storage-and-recovery.md layout note, cli.md, testing.md, and the R27 reference in spec/requirements.json and doc/requirements.md. MANIFEST.in already includes tests/test_storage_*.py.
+
+Verification: tests/test_storage_representations.py, 7 tests, on a real state root.
+- Round trips: text, binary (with random tail) and a nested directory capture (manifest and members) all read back byte-identical after packing. The text really compresses, loose files are gone, capture metadata is unchanged, read_capture verifies, inspection says owned_original and the snapshot has no problems.
+- Duplicate content: two captures of identical bytes share one object packed once, a repack is skipped, and both captures verify.
+- Corrupted packs: a byte flipped inside one member (located through its locator) makes read_object and read_capture raise and inspection report `corrupt`, while the other member of the same pack stays owned_original. A truncated pack makes every member `corrupt`.
+- Failures:
+  - before locator publication (after:pack): recovery rolls back, the pack is removed and the loose originals are intact and verify;
+  - after locator publication (after:locators) and after the first loose unlink (after:unlink): recovery finishes, the objects are packed and exact, and the intent is removed;
+  - a pack corrupted during recovery of a located pack is rolled back, keeping the original loose and owned_original.
+- Public boundary: recorded gate evidence is packed through `retention pack`, after which `check` stays ready, `evidence` shows owned_original, and `retention recover-packs` has nothing to do.
+
+Results:
+- macos-host-a (Python 3.14.5): test_storage_representations 7 OK, test_storage_* 141 OK, test_evidence_inspection 7, test_retention_holds 5, test_retention_reads 1, test_cli_input 15, test_bootstrap 13, test_check_isolation 25 OK. test_execution_capture fails on macOS as always (Linux-only capture); the architecture-links doc-copy baseline is unchanged. check_architecture ok, validate_bundle ok, git diff --check clean.
+- Linux (linux-vm-a, Ubuntu aarch64, Python 3.12.3, git 2.43.0, working-tree copy): the full suite ran 1863 tests with 7 failures, 1 error and 1 skipped. All 8 are the known pristine-HEAD baseline; no new failures. All execution-capture (including snapshot-verified output objects), storage, snapshot, evidence and migration modules pass with reads routed through the verified reader.
+
+Limitations:
+- Packing is explicit only. Choosing what to pack by policy and running it is maintenance (16.06); lossy derivatives (16.04) and payload deletion (16.05) are not claimed.
+- Packs are not yet reclaimed.
+- No evidence-store record was made; the notes carry the command outcomes.
+<!-- /task-completion: 16.03 cycle=41468c160d2541f2bcbec6de7dbb8da5 a41e91ac014a9869a9bde69d16c96d255367c5954939044bab1c4df883b85b94 -->
+

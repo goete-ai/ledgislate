@@ -258,7 +258,14 @@ def backup(root: StateRoot, destination: object, *, ops: FileOps = _OS) -> State
                        for record in envelope.records for reference in record.references
                        if reference.kind == "object"}
             for digest in sorted(objects, key=str):
-                _copy(_object_path(root, digest), _object_path(target, digest), digest, ops)
+                if _exists(_object_path(root, digest), ops):
+                    _copy(_object_path(root, digest), _object_path(target, digest), digest, ops)
+                else:  # A packed original is copied as its exact, verified bytes (16.03).
+                    from .representations import read_object
+                    data = read_object(root, digest, ops=ops)
+                    if data is not None:
+                        write_durable(_object_path(target, digest).parent, digest.hex, data,
+                                      token="migrate", ops=ops)
             if _exists(root.path / FORMAT_NAME, ops):
                 _copy(root.path / FORMAT_NAME, target.path / FORMAT_NAME, None, ops)
             for folder in ("pending",):

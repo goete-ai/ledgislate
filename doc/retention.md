@@ -158,6 +158,50 @@ snapshot. `retention holds` reports it read-only.
 - **Nothing is deleted.** The proposal says that maintenance must revalidate
   this generation and every hold before any destructive step (16.05/16.06).
 
+## Lossless packing (16.03)
+
+```sh
+ledgislate retention pack --object sha256:HEX [--object ...] [--request-id ID]
+ledgislate retention recover-packs
+```
+
+`ledgislate.storage.representations` moves loose objects into packs without
+changing what they are.
+
+- **Identity is unchanged.** A packed object keeps its SHA-256, size,
+  capture records and provenance. Only its representation moves:
+  - before: a loose file `objects/sha256/HEX`;
+  - after: a zlib member of `packs/PACK.pack`, found through
+    `objects/packed/HEX.json`.
+
+  Duplicate content is one object and is packed once. Packing an
+  already-packed object is skipped.
+- **Every read is verified.** All object readers go through `read_object`,
+  which returns the exact original bytes or raises. Those readers are:
+  - capture verification and directory manifests and members;
+  - reclamation's directory expansion;
+  - publication's required-object check;
+  - snapshot verification;
+  - version migration, which writes verified loose bytes.
+
+  A member that does not decompress to the recorded size and digest is
+  corrupt. A corrupt or truncated pack is never reported as available
+  original evidence: inspection says `corrupt`, while a verified packed
+  object is `owned_original` with the detail "lossless packed representation,
+  verified". A loose copy, when present, is preferred.
+- **Crash-safe order.**
+  1. The pack is written and every member is verified, outside the writer
+     lock.
+  2. Under the lock, each loose original is verified again and the locators
+     are published.
+  3. The loose copies are removed.
+
+  An intent file records each phase. `recover-packs` finishes a pack whose
+  locators all verify. It rolls back any other pack (removing its locators
+  and pack file) while the loose originals are still present, so a failure
+  before or after locator publication never loses an original. Packing never
+  runs implicitly; deciding what to pack is maintenance (16.06).
+
 ## Required acceptance cases
 
 Advance an injected clock through at least two different compaction stages and

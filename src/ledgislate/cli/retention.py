@@ -1,5 +1,7 @@
 """`ledgislate retention holds|pin|unpin`: live references and explicit pins (16.02).
 
+`pack` stores loose objects losslessly in a verified pack and
+`recover-packs` finishes or rolls back an interrupted one (16.03).
 `holds` reports, for one generation and the configured policy snapshot,
 every stored object with the attachments and cases that reference it, the
 holds keeping it (open cases, unsettled actions, staging leases, pins,
@@ -19,14 +21,16 @@ from ledgislate.domain.retention import parse_retention
 
 from .commands import _parser, state_root
 
-SUBCOMMANDS = ("holds", "pin", "unpin")
+SUBCOMMANDS = ("holds", "pin", "unpin", "pack", "recover-packs")
 
 
 def run_retention(argv: list[str], ledger) -> tuple[dict, int]:
     if not argv or argv[0] not in SUBCOMMANDS:
-        raise InvalidRequest("use 'retention holds|pin|unpin'")
+        raise InvalidRequest("use 'retention holds|pin|unpin|pack|recover-packs'")
     sub, argv = argv[0], argv[1:]
     parser = _parser(f"retention {sub}")
+    if sub in ("pack", "recover-packs"):
+        return _representations(sub, parser, argv, ledger)
     if sub == "holds":
         parser.add_argument("--at")
     else:
@@ -50,6 +54,23 @@ def run_retention(argv: list[str], ledger) -> tuple[dict, int]:
     ledger.save_retention_pins(root, pins, digest)
     return {"capture": capture, "pinned": sub == "pin", "changed": True,
             "reason": pins.get(capture)}, 0
+
+
+def _representations(sub, parser, argv, ledger) -> tuple[dict, int]:
+    """Explicit lossless packing and its crash recovery (16.03); no policy decides here."""
+    import hashlib
+    from ledgislate.domain.identity import parse_digest
+    if sub == "pack":
+        parser.add_argument("--object", action="append", default=[], required=True)
+        parser.add_argument("--request-id")
+    args = parser.parse_args(argv)
+    root = ledger.admit_root(state_root(args.state_root))
+    if sub == "recover-packs":
+        return ledger.recover_packs(root), 0
+    digests = [parse_digest(text) for text in args.object]
+    pack = hashlib.sha256((args.request_id or str(ledger.new_id("operation"))).encode()
+                          ).hexdigest()[:32]
+    return ledger.pack_objects(root, digests, pack), 0
 
 
 def _clock(text, ledger) -> int:

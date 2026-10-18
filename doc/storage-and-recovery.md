@@ -15,13 +15,15 @@ agent-workspace/ledgislate/
     generations/<generation-id>/manifest.json
     projections/<digest>.json
     objects/<algorithm>/<digest>/...
-    representations/<representation-id>.json
+    objects/packed/<digest>.json        (16.03: lossless pack locators)
+    packs/<pack>.pack, <pack>.intent.json
     pending/<operation-id>.json
     staging/<capture-id>/...
     views/<qualification-id>/LEDGER.md
 ```
 
-Names are a proposed storage contract, not a demand to maintain several redundant
+Task 16.03 realizes representations as verified lossless pack locators and
+packs ([lossless packing](retention.md#lossless-packing-1603)). Names are a proposed storage contract, not a demand to maintain several redundant
 authorities. `root.json` names the currently published generation and transaction
 head. Immutable transaction records preserve structural decisions. Generation
 manifests reference current per-case projections, policy snapshots and object

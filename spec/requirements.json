@@ -817,7 +817,11 @@
       "test_references": [
         {
           "id": "tests/test_domain_retention.py::Policy.test_threshold_boundaries_are_exact_utc_seconds",
-          "scope": "Retention policy snapshots with fixed stage kinds evaluated under an injected UTC clock; compression, derivatives and deletion remain 16.03-16.06"
+          "scope": "Retention policy snapshots with fixed stage kinds evaluated under an injected UTC clock"
+        },
+        {
+          "id": "tests/test_storage_representations.py::Packing.test_a_corrupt_pack_is_never_available_original_evidence",
+          "scope": "Lossless packs keep identity, verify every read and recover interrupted packs; lossy derivatives and deletion remain 16.04-16.06"
         }
       ]
     },

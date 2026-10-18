@@ -95,6 +95,12 @@ class Ledger(Protocol):
     def retention_inputs(self, root: object) -> tuple:
         """Cases and their generation, attachments, staging leases and pins (16.02)."""
 
+    def pack_objects(self, root: object, digests: list, pack: str) -> dict:
+        """Pack loose objects losslessly, verified before locators change (16.03)."""
+
+    def recover_packs(self, root: object) -> dict:
+        """Finish or roll back interrupted packs without losing an original."""
+
     def retention_pins(self, root: object) -> tuple[dict, object]:
         """Explicit retention pins and the digest to present when saving."""
 

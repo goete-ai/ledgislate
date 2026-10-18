@@ -971,6 +971,18 @@ forwarder. Process barriers come from the 12.05 race fixture. It covers:
   then replays);
 - nested callbacks inside a wrapped commit.
 
+## Lossless packing checks (16.03)
+
+Run `test_storage_representations.py`. It covers:
+
+- text, binary and directory round trips with unchanged capture records;
+- duplicate content packed once, and repacking skipped;
+- a corrupt member and a truncated pack never reported available;
+- failures before locator publication (rolled back) and after it (finished);
+- a pack corrupted during recovery keeping the originals;
+- a public-boundary row: packing recorded evidence keeps the case ready and
+  the evidence `owned_original`.
+
 ## Retention hold checks (16.02)
 
 Run `test_retention_holds.py` with real cases, captures and the commit

@@ -25,6 +25,7 @@ from ledgislate.domain.identity import (ObjectID, TypedID, canonical_json, diges
 from .files import FileOps, StateRoot, _OS, read_regular, sync_directory, write_durable
 from .format import admit_version
 from .publication import _ensure_directories, _exists, _object_path
+from .representations import read_object
 
 CHUNK = 1 << 20
 DEFAULT_LIMIT = 1 << 30
@@ -282,8 +283,10 @@ def read_capture_metadata(root: StateRoot, capture: TypedID, *, ops: FileOps = _
 def read_capture(root: StateRoot, capture: TypedID, *, ops: FileOps = _OS) -> Captured:
     """Load a capture record and confirm its object still has the recorded bytes."""
     record = read_capture_metadata(root, capture, ops=ops)
-    path = _object_path(root, record.object)
-    data = read_regular(path, ops=ops) if _exists(path, ops) else None
+    try:
+        data = read_object(root, record.object, ops=ops)
+    except IntegrityFailure:
+        data = None
     # A directory record's size is its files' total; its object is the manifest.
     if (data is None or digest_bytes(data) != record.object
             or (record.kind != "directory" and len(data) != record.size)):
@@ -413,14 +416,19 @@ def directory_manifest(root: StateRoot, record: Captured, *, ops: FileOps = _OS)
     """Load and verify a directory capture's manifest and every object it names."""
     if record.kind != "directory":
         raise InvalidRequest("only a directory capture has a manifest")
-    data = read_regular(_object_path(root, record.object), ops=ops)
-    if digest_bytes(data) != record.object:
+    try:
+        data = read_object(root, record.object, ops=ops)
+    except IntegrityFailure:
+        data = None
+    if data is None or digest_bytes(data) != record.object:
         raise IntegrityFailure("directory manifest differs from its digest")
     manifest = parse_canonical(data)
     for path, kind, _, identity, size in manifest["entries"]:
         if kind == "file":
-            stored = _object_path(root, parse_digest(identity))
-            if not _exists(stored, ops) or digest_bytes(read_regular(stored, ops=ops)) != \
-                    parse_digest(identity):
+            try:
+                stored = read_object(root, parse_digest(identity), ops=ops)
+            except IntegrityFailure:
+                stored = None
+            if stored is None:
                 raise IntegrityFailure(f"object for {bytes.fromhex(path)!r} is missing or altered")
     return manifest

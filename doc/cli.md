@@ -206,6 +206,9 @@ Task 16.02 adds `retention holds [--at TIME]` (a read-only, generation-bound
 proposal of live references, holds and retention-eligible objects) and
 `retention pin|unpin`; see
 [live references and holds](retention.md#live-references-and-holds-1602).
+Task 16.03 adds `retention pack --object DIGEST...` (verified lossless packing)
+and `retention recover-packs`; see
+[lossless packing](retention.md#lossless-packing-1603).
 
 Task 08.06 adds input conveniences that never prompt:
 

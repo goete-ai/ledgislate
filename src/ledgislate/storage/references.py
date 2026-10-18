@@ -24,6 +24,7 @@ from .evidence import read_capture
 from .files import FileOps, StateRoot, _OS, read_regular, write_durable
 from .format import admit_version
 from .publication import _exists
+from .representations import object_present, representation
 
 # Availability of evidence, distinct for owned and external material.
 OWNED_ORIGINAL, CORRUPT, MISSING = "owned_original", "corrupt", "missing"
@@ -166,13 +167,17 @@ def status(root: StateRoot, capture: TypedID, *, ops: FileOps = _OS) -> Status:
                       _object_present(root, capture, ops) else MISSING, error.message)
     except StorageFailure:
         raise InvalidRequest(f"no capture or reference named {capture}") from None
-    return Status(str(capture), "owned", OWNED_ORIGINAL)
+    # A verified packed member is the exact original bytes, losslessly stored (16.03).
+    value = parse_canonical(read_regular(root.path / "staging" / f"{capture}.json", ops=ops))
+    packed = representation(root, parse_digest(value["object"]), ops=ops) == "packed"
+    return Status(str(capture), "owned", OWNED_ORIGINAL,
+                  "lossless packed representation, verified" if packed else "")
 
 
 def _object_present(root: StateRoot, capture: TypedID, ops: FileOps) -> bool:
     value = parse_canonical(read_regular(root.path / "staging" / f"{capture}.json", ops=ops))
     digest = parse_digest(value["object"])
-    return _exists(root.path / "objects" / digest.algorithm / digest.hex, ops)
+    return object_present(root, digest, ops=ops)
 
 
 def require(root: StateRoot, capture: TypedID, *, retained: bool = False,

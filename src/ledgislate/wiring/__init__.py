@@ -262,6 +262,14 @@ class FileLedger:
         return (book, generation, load_attachments(root), load_leases(root),
                 load_pins(root)[0])
 
+    def pack_objects(self, root, digests, pack):
+        from ledgislate.storage.representations import pack_objects
+        return pack_objects(root, digests, pack=pack)
+
+    def recover_packs(self, root):
+        from ledgislate.storage.representations import recover_packs
+        return recover_packs(root)
+
     def retention_pins(self, root):
         from ledgislate.storage.retention import load_pins
         return load_pins(root)

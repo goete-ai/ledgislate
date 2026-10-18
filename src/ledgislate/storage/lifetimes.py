@@ -13,7 +13,7 @@ from dataclasses import dataclass
 import os
 import time
 
-from ledgislate.domain.errors import Conflict, InvalidRequest, StorageFailure
+from ledgislate.domain.errors import Conflict, IntegrityFailure, InvalidRequest, StorageFailure
 from ledgislate.domain.identity import (ObjectID, TypedID, canonical_json, digest_bytes,
                                         parse_canonical, parse_digest, parse_id)
 
@@ -22,6 +22,7 @@ from .files import (FileOps, StateRoot, _OS, acquire_writer_lock, read_regular,
                     sync_directory, write_durable)
 from .publication import _exists, _object_path, pending_intents, sweep_temporaries
 from .snapshots import transactions
+from .representations import read_object
 
 DEFAULT_GRACE = 3600.0
 
@@ -209,10 +210,12 @@ def reclaim(root: StateRoot, *, now: float | None = None, grace: float = DEFAULT
 
 def _expand(root: StateRoot, digest: ObjectID, live: set, ops: FileOps) -> None:
     """Add the files of a directory manifest object to the live set."""
-    path = _object_path(root, digest)
-    if not _exists(path, ops):
+    try:
+        data = read_object(root, digest, ops=ops)
+    except IntegrityFailure:
         return
-    data = read_regular(path, ops=ops)
+    if data is None:
+        return
     if not data.startswith(b'{"empty_directories":'):
         return
     try:

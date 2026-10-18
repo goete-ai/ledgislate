@@ -522,6 +522,11 @@
       "task": "16.02",
       "reason": "Begin implementation",
       "at_commit": "fabb8e048198a21d71b112f13105e312ec2f3882"
+    },
+    {
+      "task": "16.03",
+      "reason": "Begin implementation",
+      "at_commit": "d222183cdc92075bfc5018393deff0068eb73de5"
     }
   ],
   "removed": {},
@@ -1432,6 +1437,14 @@
         "recorded_at": "2026-10-18T09:22:56+00:00",
         "head": "fabb8e048198a21d71b112f13105e312ec2f3882"
       }
+    ],
+    "16.03": [
+      {
+        "cycle": "41468c160d2541f2bcbec6de7dbb8da5",
+        "digest": "a41e91ac014a9869a9bde69d16c96d255367c5954939044bab1c4df883b85b94",
+        "recorded_at": "2026-10-18T09:44:17+00:00",
+        "head": "d222183cdc92075bfc5018393deff0068eb73de5"
+      }
     ]
   },
   "pending_completion": null,
@@ -2274,6 +2287,30 @@
       "request_id": null,
       "recorded_at": "2026-10-18T09:18:48+00:00",
       "head": "fabb8e048198a21d71b112f13105e312ec2f3882",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "58ffbb68ac4343f2a3339acf37b8c529",
+      "task": "16.03",
+      "message": "Implemented reversible lossless compression and packing: src/ledgislate/storage/representations.py.\n\n- Representation: a packed object keeps its SHA-256, size, capture records and provenance. Only the representation moves, from loose `objects/sha256/HEX` to a zlib member of `packs/PACK.pack` found through `objects/packed/HEX.json`. Duplicates are packed once and already-packed objects are skipped.\n- Verified reads: `read_object` returns exact original bytes or raises IntegrityFailure, and loose copies are preferred. All readers now use it: evidence read_capture and directory_manifest (manifest and members), references (presence, with CORRUPT detection for packed objects, and an owned_original detail \"lossless packed representation, verified\"), publication required-object presence, lifetimes._expand, snapshot verification (_verify_object) and version migration (verified loose bytes).\n- Crash safety: the pack is written and every member verified outside the writer lock, with an intent phase file (written, located, removing). Under the lock, loose originals are re-verified, locators published and loose copies removed. `recover_packs` finishes packs whose locators all verify and otherwise rolls back locators and the pack while the originals are loose.\n- CLI: `retention pack --object DIGEST... [--request-id]` and `retention recover-packs`, with wiring and port. Help, completion and test_cli_input updated.\n\nDocs: retention.md 16.03 section, storage-and-recovery.md layout, cli.md, testing.md, R27 reference. MANIFEST.in already includes test_storage_*.\n\nVerification (macOS, Python 3.14.5):\n- tests/test_storage_representations.py: 7 OK.\n  - Text, binary and nested-directory round trips are exact with unchanged capture metadata, owned_original inspection, a clean snapshot and real compression.\n  - Duplicate content is packed once and repacking is skipped.\n  - A corrupt member (byte flipped inside it via its locator) makes read_object and read_capture raise and inspection report `corrupt`, while the other member stays owned_original. A truncated pack makes every member `corrupt`.\n  - A crash after the pack (before locators) is rolled back with originals intact. Crashes after locators and after the first unlink are finished by recovery, and the intent is removed.\n  - A pack corrupted during recovery is rolled back and the original stays loose.\n  - CLI: packing recorded evidence keeps `check` ready and `evidence` owned_original; recover-packs has nothing to do.\n- Also OK: test_storage_* 141 (including the 7), test_evidence_inspection 7, test_retention_holds 5, test_retention_reads 1, test_cli_input 15, test_bootstrap 13, test_check_isolation 25.\n- test_execution_capture fails on macOS as always (Linux-only capture); the architecture-links doc-copy baseline is unchanged.\n- check_architecture, validate_bundle and git diff --check pass.\n- Linux full suite pending.\n",
+      "digest": "cba65dc5acad94ff9db6ddcfab45ccfe449d41bfc06f60f506cd1fc799690107",
+      "request_id": null,
+      "recorded_at": "2026-10-18T09:36:02+00:00",
+      "head": "d222183cdc92075bfc5018393deff0068eb73de5",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "4f046a0d49c443a5992e68de48806df9",
+      "task": "16.03",
+      "message": "Linux full-suite verification for 16.03. Environment: linux-vm-a, Ubuntu aarch64, Python 3.12.3, git 2.43.0, working-tree copy including untracked files, via $TMPDIR/l2203-run.sh.\n\n`python3 -B -m unittest discover -s tests -t tests`: Ran 1863 tests, failures=7, errors=1, skipped=1.\n- All 8 are the known pristine-HEAD baseline: architecture doc-copy, bootstrap import probe, 2 foundations_integration, and 4 installed scripting tests.\n- No new failures. test_storage_representations (7) passes on Linux.\n- Every execution-capture, storage, snapshot, evidence and migration module passes on Linux with object reads routed through the verified representation reader, including test_execution_capture's snapshot-verification and output-object rows that cannot run on macOS.\n",
+      "digest": "302a34613c0404dc597f4fafd0eeba35518d3efe245c7205da6ca9fbe1c766af",
+      "request_id": null,
+      "recorded_at": "2026-10-18T09:42:37+00:00",
+      "head": "d222183cdc92075bfc5018393deff0068eb73de5",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

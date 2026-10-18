@@ -126,6 +126,18 @@ def _chain(root: StateRoot, head: RootPointer, ops: FileOps, problems: list[Prob
     return tuple(receipts), tuple(envelopes)
 
 
+def _verify_object(root: StateRoot, digest, ops: FileOps, problems: list) -> None:
+    """A loose object is checked as before; a packed one must decompress exactly (16.03)."""
+    from .representations import read_object, representation
+    if representation(root, digest, ops=ops) != "packed":
+        _content(_object_path(root, digest), digest, "object", str(digest), ops, problems)
+        return
+    try:
+        read_object(root, digest, ops=ops)
+    except IntegrityFailure as error:
+        problems.append(Problem("corrupt", "object", str(digest), error.message))
+
+
 def snapshot(root: StateRoot, *, history: bool = True, verify_objects: bool = True,
              ops: FileOps = _OS) -> Snapshot:
     """Read the published generation and report, without repairing, what is wrong.
@@ -164,8 +176,7 @@ def snapshot(root: StateRoot, *, history: bool = True, verify_objects: bool = Tr
                 for reference in record.references:
                     if reference.kind == "object" and reference.digest not in seen:
                         seen.add(reference.digest)
-                        _content(_object_path(root, reference.digest), reference.digest,
-                                 "object", str(reference.digest), ops, problems)
+                        _verify_object(root, reference.digest, ops, problems)
     return Snapshot(pointer, envelopes[0] if envelopes else None, tuple(projections),
                     tuple(policies), receipts, tuple(problems), pending)
 

@@ -1327,7 +1327,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-16-03"></a>
 
-- [ ] **16.03 — Implement reversible lossless compression and packing**
+- [x] **16.03 — Implement reversible lossless compression and packing**
 
 <!-- task: {"requires": ["16.02"], "after": [], "priority": 170, "unit": null} -->
 

@@ -314,8 +314,9 @@ def publish_locked(root: StateRoot, batch: Batch, *, ops: FileOps = _OS,
     if (envelope.sequence, envelope.previous_generation,
             envelope.previous_transaction) != expected:
         raise Conflict("batch was prepared against a different published generation")
+    from .representations import object_present  # A packed object is present (16.03).
     missing = [str(item) for item in batch.required_objects()
-               if not _exists(_object_path(root, item), ops)]
+               if not object_present(root, item, ops=ops)]
     if missing:
         raise InvalidRequest(f"batch references unstaged evidence: {', '.join(missing)}")
     previous = None if head is None else _manifest(root, head, ops)
