@@ -12,25 +12,35 @@ from __future__ import annotations
 from pathlib import Path
 
 from ledgislate.domain.errors import InvalidRequest
+from ledgislate.domain.identity import digest_bytes
 
 from .discovery import discover, run_git
 
 
 def inspect_commit(path: str, commit: str, ref: str | None) -> dict | None:
-    """Actual facts for `commit` and `ref`, with algorithm-tagged object IDs."""
+    """Actual facts for `commit` and `ref`, with algorithm-tagged object IDs.
+
+    A claim is a (possibly abbreviated) hexadecimal object ID, optionally tagged
+    with the repository's object format; a revision expression is not an ID.
+    A claim tagged with another object format names no object here.
+    """
     if not isinstance(commit, str) or not commit.strip() or commit.startswith("-"):
         raise InvalidRequest("a commit is named by its object ID")
+    tag, _, raw = commit.rpartition(":")
+    if len(raw) < 4 or any(c not in "0123456789abcdef" for c in raw.lower()):
+        raise InvalidRequest("a commit is named by its hexadecimal object ID")
     context = discover(path)
     cwd = Path(context.observed.worktree or context.observed.git_dir)
     algorithm = context.observed.object_format
-    raw = commit.split(":", 1)[1] if ":" in commit else commit
+    if tag and tag != algorithm:
+        return None
     kind = run_git(("cat-file", "-t", raw), cwd, check=False)
     if kind.returncode != 0 or kind.stdout.strip() != b"commit":
         return None
     full = run_git(("rev-parse", "--verify", "--end-of-options", raw + "^{commit}"), cwd)
-    body = run_git(("cat-file", "commit", raw), cwd).stdout.split(b"\n\n", 1)[0]
+    header, _, message = run_git(("cat-file", "commit", raw), cwd).stdout.partition(b"\n\n")
     tree, parents = None, []
-    for line in body.split(b"\n"):
+    for line in header.split(b"\n"):
         if line.startswith(b"tree "):
             tree = f"{algorithm}:{line[5:].decode()}"
         elif line.startswith(b"parent "):
@@ -48,7 +58,8 @@ def inspect_commit(path: str, commit: str, ref: str | None) -> dict | None:
                            check=False)
         reachable = ancestry.returncode == 0
     return {"commit": f"{algorithm}:{oid}", "tree": tree, "parents": " ".join(parents),
-            "ref": ref, "ref_value": current, "reachable": reachable}
+            "ref": ref, "ref_value": current, "reachable": reachable,
+            "message": str(digest_bytes(message))}
 
 
 def ref_value(path: str, ref: str) -> str | None:

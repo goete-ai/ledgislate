@@ -37,10 +37,18 @@ class Verification:
     mismatches: tuple[str, ...] = ()
     reason: str = ""
     notes: tuple[str, ...] = ()
+    # Actual metadata identities (for example `message`), compared only where
+    # the frozen policy binds them; never part of the stored result facts.
+    metadata: tuple[tuple[str, str], ...] = ()
 
     def __post_init__(self) -> None:
         if self.status not in STATUSES:
             raise InvalidRequest(f"unknown verification status {self.status!r}")
+        if (not isinstance(self.metadata, tuple) or any(
+                not isinstance(pair, tuple) or len(pair) != 2
+                or not all(isinstance(v, str) and v for v in pair) for pair in self.metadata)
+                or len({k for k, _ in self.metadata}) != len(self.metadata)):
+            raise InvalidRequest("verification metadata is distinct name/identity pairs")
         if self.status == "present" and (not self.outcome or not self.facts):
             raise InvalidRequest("a present outcome has an identity and result facts")
         if self.status != "present" and not self.reason:
@@ -59,6 +67,35 @@ def derive(preparation: Preparation, verification: Verification, problems: tuple
     reasons += [code for code in problems if code not in _EXPECTED_MOVES]
     state = "observed-unqualified" if reasons else "observed"
     return state, result, verification.notes + tuple(reasons)
+
+
+# Action metadata a gate can bind as a named input-context value. Its qualified
+# identity is in the prepared candidate's context; the actual one is reported by
+# the adapter only once the outcome exists, never assumed before the action.
+METADATA = ("message",)
+
+
+def metadata_obligations(policy) -> tuple[str, ...]:
+    """Metadata that some active gate of the frozen policy certifies."""
+    return tuple(name for name in METADATA
+                 if any(name in (revision.inputs.context or ()) for revision in policy.gates))
+
+
+def metadata_mismatches(obligations: tuple[str, ...], expected: tuple[tuple[str, str], ...],
+                        verification: Verification) -> tuple[str, ...]:
+    """Mismatch codes for bound metadata; an unknown value never matches."""
+    if verification.status != "present":
+        return ()
+    qualified, actual = dict(expected), dict(verification.metadata)
+    codes = []
+    for name in obligations:
+        if name not in qualified:
+            codes.append(f"{name}_unbound")
+        elif name not in actual:
+            codes.append(f"{name}_unverified")
+        elif actual[name] != qualified[name]:
+            codes.append(f"{name}_differs")
+    return tuple(codes)
 
 
 # Advice never tells anyone to perform an action again once it may have happened.
@@ -94,4 +131,5 @@ def diagnose(preparation: Preparation, record, current: Verification, *, now: in
     return "ambiguous", None
 
 
-__all__ = ["ADVICE", "STATUSES", "Verification", "derive", "diagnose"]
+__all__ = ["ADVICE", "METADATA", "STATUSES", "Verification", "derive", "diagnose",
+           "metadata_mismatches", "metadata_obligations"]

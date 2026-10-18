@@ -36,8 +36,10 @@ already support local qualification workflows:
   artifact publication.
 - Wrap one real `git commit` as one prepared, observed and finalized action
   (`ledgislate git commit ... -- ARGS`), recoverable without committing twice.
+  The produced tree, parents and, where a gate binds it, the final message are
+  verified after the commit exists.
 
-Final commit metadata and amend qualification, merge wrappers, optional hook
+Author/signature and amend qualification, merge wrappers, optional hook
 installation, rewrite lineage, retention and broader maintenance remain planned
 work. Full product and release-platform qualification
 are also pending. Platform icon files do not imply runtime support on that platform.

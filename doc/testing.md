@@ -814,6 +814,25 @@ advisory comes from recorded facts only. Execution capture requires Linux, so a
 macOS run of these modules is not a pass. Record the Linux environment used.
 See [maximum-weight policies](weight-limits.md#overruns-in-command-responses-task-2203).
 
+## Produced commit metadata checks (12.03)
+
+Run `test_git_commit_metadata.py` with real Git and real hooks. It covers:
+
+- a matching final message (checked against Git's own cleanup);
+- a `commit-msg` hook altering the message, with and without a message-bound
+  gate;
+- a different `-m` message and an editor message, both refused before Git;
+- parent movement with a correct tree;
+- a commit with the correct tree and parents but a different message, through
+  diagnose and reconcile;
+- the index changed by another hook;
+- qualified and refused empty commits;
+- commit-object claim mismatches: a tree ID, a wrong object-format tag and a
+  revision expression.
+
+Affected action, invocation-capture, wrapper and CLI regressions also apply.
+Author/committer/signature qualification is not claimed.
+
 ## Wrapped commit checks (12.02)
 
 Run `test_git_commit_wrapper.py`. Each wrapper invocation is a real process

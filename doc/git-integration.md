@@ -5,7 +5,10 @@ Task 12.01 implements [effective commit invocation capture](commit-invocations.m
 through explicit CLI arguments and the shared publication boundary. Task 12.02
 adds the [wrapped commit](commit-wrapper.md): one real `git commit` per request,
 prepared, observed and finalized through the action operations with no lock held
-around Git. Amendment and final-metadata capabilities are not implied. Git behavior summaries are grounded
+around Git. Task 12.03 verifies produced trees, parents and, where a gate binds
+`message`, the final message after the commit exists
+([actions](actions.md#produced-trees-parents-and-final-metadata-1203)).
+Amendment and author/signature qualification are not implied. Git behavior summaries are grounded
 in the official references listed in [sources](sources.md); capability support must
 still be tested against the actual executable used by each release.
 

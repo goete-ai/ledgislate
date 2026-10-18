@@ -402,6 +402,11 @@
       "task": "12.02",
       "reason": "Begin implementation",
       "at_commit": "c2752473b6d9845f9d328779e77757ca3e2f7f8d"
+    },
+    {
+      "task": "12.03",
+      "reason": "Begin implementation",
+      "at_commit": "901265041331eee3d072555bd453fa06d0159498"
     }
   ],
   "removed": {},
@@ -1120,6 +1125,14 @@
         "recorded_at": "2026-10-18T00:26:36+00:00",
         "head": "c2752473b6d9845f9d328779e77757ca3e2f7f8d"
       }
+    ],
+    "12.03": [
+      {
+        "cycle": "b23d779747ba4ec5a882a30778e03261",
+        "digest": "82a55d8fc745c1e5eab806ae3ef47eae6870b898a123c39ec4b270cd5e081e9b",
+        "recorded_at": "2026-10-18T00:53:45+00:00",
+        "head": "901265041331eee3d072555bd453fa06d0159498"
+      }
     ]
   },
   "pending_completion": null,
@@ -1518,6 +1531,18 @@
       "request_id": null,
       "recorded_at": "2026-10-18T00:25:14+00:00",
       "head": "c2752473b6d9845f9d328779e77757ca3e2f7f8d",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "3b60c5c1c6d34c91aecd792ac4c31976",
+      "task": "12.03",
+      "message": "12.03 implementation and verification (working tree on HEAD 9012650).\n\nImplementation:\n- Invocation capture collects every -m/--message value (Invocation.messages). It adds candidate context `message` = sha256 of Git's default `whitespace` cleanup of the -m paragraphs (`final_message`), only when a message is given.\n- `inspect_commit`:\n  - rejects non-hex claims (revision expressions such as HEAD);\n  - treats a claim tagged with another object format as no object;\n  - reads the actual message bytes.\n- The git.commit adapter reports `metadata=((\"message\", digest),)`. New Verification.metadata is never stored as result facts; the result schema is unchanged.\n- Domain: `metadata_obligations(policy)` (active gates whose inputs.context names `message`) and `metadata_mismatches` (`message_differs` / `message_unbound` / `message_unverified`).\n- The CLI `_bound` applies these at observe, diagnose and reconcile. A mismatch leaves the action observed-unqualified, diagnose says ambiguous, and nothing is reset or amended. Tree/parents checks are unchanged (always compared).\n- Docs: actions (new 12.03 section), commit-invocations, git-integration, commit-wrapper, rule-language, testing, README.\n\nRequired verification, new tests/test_git_commit_metadata.py (11 tests, real Git and hooks):\n- matching final message finalizes; the digest equals the native commit message;\n- commit-msg hook altering the message: observed-unqualified `message_differs`, commit kept, epochs unchanged;\n- without a message gate an altered message still finalizes;\n- a different -m message refuses before Git (not_ready);\n- an editor message has no `message` context, so the message gate is unknown and refused before Git;\n- parent movement (branch advanced via commit-tree/update-ref) with the correct tree: `parents_differ` only, finalize refused;\n- correct tree+parents but a different message: diagnose ambiguous, reconcile observed-unqualified, case open;\n- index changed by another (pre-commit) hook: `tree_differs`;\n- empty commits: `--allow-empty` qualified and finalized (tree == parent tree); a plain empty commit is refused by Git and recorded as aborted;\n- commit object mismatch: a tree ID is object_missing, a sha256 tag on a sha1 repo is object_missing, `HEAD` is invalid_request, a correct sha1 tag is observed;\n- message parser/cleanup oracle.\n\nResults:\n- macos-host-a (git 2.54.0, Python 3.14.5): test_git_commit_metadata, test_git_commit_wrapper, test_action_invocation/observation/preparation/reconcile/conformance/states, test_actions_gate, test_reset_actions, test_domain_actions, test_candidate_invocation, test_cli_input and test_cli_recording ran 149 tests, OK. check_architecture ok; git diff --check clean.\n- Linux, linux-vm-a (Ubuntu aarch64, Python 3.12.3, git 2.43.0), scratch copy of the final tree: full discover exited 1 with exactly the 10 known baseline failures (also failing on pristine HEAD, recorded in 22.03 and 12.02). Nothing new; the metadata and wrapper modules passed.\n\nLimitations:\n- Author/committer/signature are not bindable or qualified.\n- Message identity assumes Git's default cleanup for -m; other cleanup configuration or hooks become observed-unqualified mismatches rather than guesses.\n",
+      "digest": "ede04dd0230a7cca2f5e93faccd785c764a8d0a2619f04437dfcccc512111486",
+      "request_id": null,
+      "recorded_at": "2026-10-18T00:52:39+00:00",
+      "head": "901265041331eee3d072555bd453fa06d0159498",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

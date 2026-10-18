@@ -286,3 +286,39 @@ by a ledger failure is reported as `pending`, and the exact retry settles it.
 The receipt keeps `external_outcome` and `ledger_outcome` separate. `action
 prepare` and `action verify` accept `--commit-args` to bind an explicit
 invocation. See the [wrapped commit contract](commit-wrapper.md).
+
+## Produced trees, parents and final metadata (12.03)
+
+The `git.commit` verifier reads the actual commit object: its algorithm-tagged
+ID, tree, parent vector and message. Tree and parents are always compared with
+the prepared candidate. A correct tree with moved parents is
+`observed-unqualified` (`parents_differ`).
+
+Final metadata is compared only when the frozen policy certifies it. An active
+gate binds the message by naming the input context key `message`, for example
+`"inputs":{"mode":"candidate","context":["message"]}`. The qualified identity
+is the prepared invocation's `message` context: the digest of the message
+Git's default cleanup builds from its `-m` values. The actual identity exists
+only once the commit does, so it is never assumed before the action. Results:
+
+- `message_differs`: a `commit-msg` hook, cleanup configuration or another
+  commit changed the message;
+- `message_unbound`: no qualified value was available.
+
+Either one makes the observation `observed-unqualified`. `diagnose` then
+reports `ambiguous` rather than `external_succeeded_ledger_pending`, and
+`reconcile` records the mismatch without finalizing. Nothing resets, amends or
+reverts the produced commit. An invocation without `-m` (an editor message)
+has no qualified message identity. A message-bound gate is therefore unknown,
+and preparation refuses before Git runs.
+
+Without such a gate, message differences are not obligations and do not block
+finalization. Author, committer and signature are not yet bindable metadata.
+They are not qualified, and nothing claims otherwise.
+
+A claimed commit is a hexadecimal object ID: abbreviated, or tagged with the
+repository's object format. A revision expression such as `HEAD` is refused.
+A claim tagged with another format, or naming a non-commit object, is
+`unresolved` (`object_missing`). The stored result facts remain `commit`,
+`parents`, `tree` and `ref`. The message identity travels as verification
+metadata and is never stored as a result fact.

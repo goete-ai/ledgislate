@@ -158,7 +158,11 @@ produced object's tree and parents against the prepared candidate. A hook-edited
 object is observed-unqualified; finalization refuses and does not consume the
 case's clearance. Renew qualification and prepare an appropriate action rather
 than relabeling the mismatched object. Final message/author/signature-sensitive
-qualification remains a later member. The [wrapped commit](commit-wrapper.md)
+qualification is checked after the commit exists (12.03): see
+[produced trees, parents and final metadata](actions.md#produced-trees-parents-and-final-metadata-1203).
+Capture adds the context value `message` (the digest of Git's default
+whitespace cleanup of the `-m` paragraphs) only when `-m`/`--message` is given.
+The [wrapped commit](commit-wrapper.md)
 (12.02) runs Git for exactly the captured invocation and hands its action
 identity to hooks.
 

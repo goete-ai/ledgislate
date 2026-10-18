@@ -88,6 +88,13 @@ is unknown, not a wildcard. Secrets should not be stored as context; use a
 nonsecret version identity or mark the dependency unverifiable. Hashing a secret
 is not a general secrecy guarantee.
 
+A Git commit invocation candidate supplies the context keys `tree`, `parents`,
+`invocation`, `invocation_cwd` and `invocation_index`. It supplies `message`
+(the final `-m` message identity) only when a message was given. A gate naming
+`message` is therefore unknown for an editor-written message. The produced
+commit's message is compared after the action
+([12.03](actions.md#produced-trees-parents-and-final-metadata-1203)).
+
 Generated dependency manifests declare whether they are complete for the gate,
 the candidate/contract that produced them and the tool/config identity. Unioning
 partial observed dependencies does not prove a closed input set. Dynamic discovery

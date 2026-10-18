@@ -1621,7 +1621,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-12-03"></a>
 
-- [ ] **12.03 — Verify produced trees, parents and final commit metadata**
+- [x] **12.03 — Verify produced trees, parents and final commit metadata**
 
 <!-- task: {"requires": ["12.02"], "after": [], "priority": 130, "unit": null} -->
 

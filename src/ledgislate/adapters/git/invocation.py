@@ -19,7 +19,7 @@ import zlib
 
 from ledgislate.domain.candidates import CapturedCandidate, Inventory, InventoryEntry, Provenance
 from ledgislate.domain.errors import Conflict, InvalidRequest, StorageFailure, UnsupportedCapability
-from ledgislate.domain.identity import TypedID
+from ledgislate.domain.identity import TypedID, digest_bytes
 from ledgislate.storage.files import StateRoot
 from ledgislate.storage.publication import stage_object
 
@@ -42,6 +42,41 @@ class Invocation:
     argv: tuple[str, ...]
     mode: str
     selection: tuple[str, ...]
+    messages: tuple[str, ...] = ()  # Each -m/--message value, in order.
+
+
+def final_message(messages: tuple[str, ...]) -> bytes:
+    """The commit message Git builds from -m values under its default cleanup.
+
+    Each value is a paragraph. Without an editor Git's default cleanup mode is
+    `whitespace`: trailing whitespace is removed, runs of blank lines collapse
+    and leading/trailing blank lines are dropped (`git stripspace`). A message
+    edited by a hook or other cleanup configuration is compared after the
+    commit exists; this is the qualified expectation, not a final observation.
+    """
+    text = b""
+    for value in messages:
+        if text:
+            text += b"\n"
+        text += os.fsencode(value)
+        if text and not text.endswith(b"\n"):
+            text += b"\n"
+    lines, blank = [], False
+    for line in text.split(b"\n"):
+        line = line.rstrip(b" \t\n\v\f\r")
+        if not line:
+            blank = bool(lines)
+            continue
+        if blank:
+            lines.append(b"")
+        blank = False
+        lines.append(line)
+    return b"".join(line + b"\n" for line in lines)
+
+
+def message_identity(message: bytes) -> str:
+    """The comparable identity of a commit message's exact bytes."""
+    return str(digest_bytes(message))
 
 
 def parse_invocation(argv: object) -> Invocation:
@@ -53,7 +88,7 @@ def parse_invocation(argv: object) -> Invocation:
     """
     if (not isinstance(argv, tuple) or any(not isinstance(a, str) or "\0" in a for a in argv)):
         raise InvalidRequest("commit argv must be an immutable tuple of NUL-free strings")
-    modes, paths = set(), []
+    modes, paths, messages = set(), [], []
     at, terminated = 0, False
     long_modes = {"--all": "all", "--only": "only", "--include": "include"}
     flags = {"--quiet", "--verbose", "--allow-empty", "--allow-empty-message",
@@ -67,11 +102,14 @@ def parse_invocation(argv: object) -> Invocation:
             terminated = True
         elif arg in long_modes:
             modes.add(long_modes[arg])
-        elif arg in flags or arg.startswith("--message="):
+        elif arg in flags:
             continue
+        elif arg.startswith("--message="):
+            messages.append(arg.split("=", 1)[1])
         elif arg == "--message":
             if at == len(argv):
                 raise InvalidRequest("--message requires a value")
+            messages.append(argv[at])
             at += 1
         elif arg.startswith("--"):
             raise UnsupportedCapability(f"unsupported commit option: {arg}")
@@ -86,7 +124,10 @@ def parse_invocation(argv: object) -> Invocation:
                     if offset == len(arg) - 1:
                         if at == len(argv):
                             raise InvalidRequest("-m requires a value")
+                        messages.append(argv[at])
                         at += 1
+                    else:
+                        messages.append(arg[offset + 1:])
                     break
                 else:
                     raise UnsupportedCapability(f"unsupported commit option: -{flag} (in {arg})")
@@ -105,14 +146,15 @@ def parse_invocation(argv: object) -> Invocation:
     selection = (() if mode in ("staged", "paths") else ("--" + mode,))
     if paths:
         selection += ("--", *paths)
-    return Invocation(argv, mode, selection)
+    return Invocation(argv, mode, selection, tuple(messages))
 
 
 def capabilities() -> dict:
     """Detached capability information; performs no discovery or execution."""
     return {"adapter": ADAPTER, "version": VERSION, "modes": list(MODES),
             "alternate_index": "explicit absolute path", "pathspecs": "native argv grammar (except attribute magic)",
-            "metadata": "argv retained; final message/author/signature not qualified",
+            "metadata": "final -m message identity bound as context 'message'; "
+                        "author/committer/signature not qualified",
             "unsupported": ["amend", "interactive/patch", "pathspec files", "message files",
                             "signing/author options", "sparse/split indexes",
                             "active merge/rebase/cherry-pick/revert",
@@ -434,7 +476,8 @@ def capture_invocation(candidate_id: TypedID, path: object, argv: tuple[str, ...
              ("index", context.index), ("head", context.head.state), ("cwd", str(cwd)),
              ("git", executable), ("git_version", version), ("mode", invocation.mode),
              ("argv", json.dumps(argv, ensure_ascii=True, separators=(",", ":"))),
-             ("metadata", "final message/author/signature not qualified")]
+             ("metadata", "message identity from -m when given; author/committer/signature "
+                          "not qualified")]
     if context.head.ref:
         facts.append(("ref", context.head.ref))
     if store is not None:
@@ -453,7 +496,9 @@ def capture_invocation(candidate_id: TypedID, path: object, argv: tuple[str, ...
                              Provenance(ADAPTER, VERSION, "immutable", tuple(facts)),
                              (("tree", algorithm + ":" + tree), ("parents", parents),
                               ("invocation", json.dumps(argv, ensure_ascii=True, separators=(",", ":"))),
-                              ("invocation_cwd", str(cwd)), ("invocation_index", context.index)),
+                              ("invocation_cwd", str(cwd)), ("invocation_index", context.index))
+                             + ((("message", message_identity(final_message(invocation.messages))),)
+                                if invocation.messages else ()),
                              "git.invocation")
 
 

@@ -5455,3 +5455,50 @@ Linux, linux-vm-a (Ubuntu aarch64, Linux 6.8.0, Python 3.12.3, git 2.43.0), on a
 - No Ledgislate evidence-store record was made. Queuetie notes ead1e77e… and 994f1745… hold the command and outcome detail.
 <!-- /task-completion: 12.02 cycle=22c4bd4e632b4f6087bdc28be6976fea e89e9cae3e7fe0c73307455921cde7d76c725bc050c37f347e2f79a194a68164 -->
 
+<a id="todo-12-03"></a>
+## 12.03 — Verify produced trees, parents and final commit metadata
+
+### Completion recorded 2026-10-18T00:53:45+00:00
+
+Canonical task: [12.03](TASKS.md#todo-12-03). Recorded at HEAD `901265041331eee3d072555bd453fa06d0159498`.
+
+<!-- task-completion: 12.03 cycle=b23d779747ba4ec5a882a30778e03261 82a55d8fc745c1e5eab806ae3ef47eae6870b898a123c39ec4b270cd5e081e9b -->
+12.03 — Verify produced trees, parents and final commit metadata
+
+## Implementation
+
+- **Commit object inspection.** The git.commit verifier reads the actual object: algorithm-tagged ID, tree, parent vector and message bytes. Tree and parents are always compared with the prepared candidate. A correct tree with moved parents is observed-unqualified (`parents_differ`).
+- **Claims.** A claim must be a hexadecimal object ID, abbreviated or tagged with the repository's object format. Revision expressions are refused. A claim with another format's tag, or naming a non-commit, is unresolved (`object_missing`).
+- **Configured metadata obligations.** A gate binds the final message by naming input context `message`. Invocation capture collects every -m/--message value and adds context `message`: the sha256 of Git's default `whitespace` cleanup of those paragraphs. The value is present only when a message is given, so an editor-written message is unknown and a message gate refuses before Git, not at an early pre-commit assumption.
+- **Comparison after the commit exists.** The adapter reports the actual message identity as Verification.metadata; it is not a stored result fact, so the result schema is unchanged. The shared domain functions `metadata_obligations`/`metadata_mismatches` run in observe, diagnose and reconcile (CLI `_bound`). They yield `message_differs` or `message_unbound`, which make the observation observed-unqualified. diagnose reports ambiguous rather than ledger-pending, and reconcile records without finalizing. No automatic reset/amend/revert is used.
+- **Docs:** actions (new 12.03 section), commit-invocations, git-integration, commit-wrapper, rule-language, testing, README.
+
+## Required verification
+
+tests/test_git_commit_metadata.py has 11 tests using real Git, real hooks, the public CLI and wrapper processes. Rows:
+- **altered messages:**
+  - commit-msg hook appending a trailer: observed-unqualified `message_differs`, the commit is kept, the case stays open, epochs unchanged;
+  - the same hook with no message gate: finalized;
+  - a different -m than qualified: not_ready before Git;
+  - an editor message: refresh shows review/diff `unknown` while content gates stay ready, and the wrapper refuses before Git;
+  - a matching message finalizes, and the digest equals the native commit message;
+- **parent movement:** branch advanced via commit-tree/update-ref with the index untouched; the native commit has the qualified tree but `parents_differ` only, and finalize is refused;
+- **correct tree and parents, other message:** diagnose ambiguous with `message_differs`; reconcile observed-unqualified; case open;
+- **index changed by another hook:** pre-commit rewrites and stages a file; wrapper reports observed-unqualified `tree_differs`;
+- **empty commits:** `--allow-empty` qualified and finalized (tree == parent tree); a plain empty commit is refused by Git and recorded as an aborted action with no new commit;
+- **commit object mismatch:** a tree ID is object_missing; a sha256 tag on a sha1 repo is object_missing; `HEAD` is invalid_request; a correct `sha1:` tag is observed;
+- the message parser and cleanup oracle.
+
+## Checks actually run (final inputs unchanged since)
+
+- **macos-host-a** (git 2.54.0, Python 3.14.5): test_git_commit_metadata, test_git_commit_wrapper, test_action_invocation/observation/preparation/reconcile/conformance/states, test_actions_gate, test_reset_actions, test_domain_actions, test_candidate_invocation, test_cli_input and test_cli_recording ran 149 tests, OK. tools/check_architecture.py ok; git diff --check clean.
+- **Linux**, linux-vm-a (Ubuntu aarch64, Python 3.12.3, git 2.43.0), scratch copy of the final tree: full discover failures equal exactly the 10 known baseline failures (also failing on pristine HEAD, recorded in 22.03/12.02). Nothing new; the metadata and wrapper modules passed.
+
+## Limitations
+
+- Author/committer/signature are not bindable metadata and are not qualified.
+- The expected message assumes Git's default cleanup for -m; other cleanup configuration surfaces as a mismatch, not a guess.
+- Amend/detached/unborn (12.04), the reset-race audit (12.05) and G12.1 remain separate.
+- No evidence-store record was made; Queuetie note 3b60c5c1… holds the command and outcome detail.
+<!-- /task-completion: 12.03 cycle=b23d779747ba4ec5a882a30778e03261 82a55d8fc745c1e5eab806ae3ef47eae6870b898a123c39ec4b270cd5e081e9b -->
+

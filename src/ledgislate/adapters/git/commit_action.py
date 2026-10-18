@@ -2,7 +2,8 @@
 
 A commit is present only when the prepared ref points at it (or, when a
 person names it explicitly during reconciliation, when it is reachable from
-the ref). Its tree and parents must equal the prepared candidate's.
+the ref). Its tree and parents must equal the prepared candidate's; its actual
+message identity is reported as metadata for policies that bind `message`.
 """
 
 from __future__ import annotations
@@ -60,5 +61,7 @@ class GitCommitAction:
             mismatches.append("parents_differ")
         facts = (("commit", inspected["commit"]), ("parents", inspected["parents"]),
                  ("ref", ref or ""), ("tree", inspected["tree"] or ""))
+        # The message identity is reported for the shared metadata check; only a
+        # policy that binds `message` makes a difference a mismatch.
         return Verification("present", inspected["commit"], facts, tuple(mismatches),
-                            notes=notes)
+                            notes=notes, metadata=(("message", inspected["message"]),))

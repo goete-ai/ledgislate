@@ -3,9 +3,10 @@
 `ledgislate git commit` runs the real `git commit` once and accounts for it as
 one action. It composes the existing [action](actions.md) operations:
 preparation, observation and finalization. There is no separate wrapper
-ledger. Final message/author/signature qualification (12.03), amend and
-detached/unborn modes (12.04), the reset-race audit (12.05) and hook
-installation (sequence 14) are later members. This wrapper does not claim them.
+ledger. Produced tree, parent and bound-message checks (12.03) apply through
+the shared observation step. Amend and detached/unborn modes (12.04), the
+reset-race audit (12.05), author/signature qualification and hook
+installation (sequence 14) are not claimed.
 
 ```sh
 ledgislate git commit --state-root /absolute/state \

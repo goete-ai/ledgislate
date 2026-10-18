@@ -1043,7 +1043,8 @@ def run_preparation(sub: str, argv: list[str], ledger) -> tuple[dict, int]:
 from ledgislate.domain.action_states import ActionRecord, record_observation  # noqa: E402
 from ledgislate.domain.action_states import finalize as finalize_record  # noqa: E402
 from ledgislate.domain.cases import close_case  # noqa: E402
-from ledgislate.domain.observations import ADVICE, Verification, derive, diagnose  # noqa: E402,E501
+from ledgislate.domain.observations import (ADVICE, Verification, derive, diagnose,  # noqa: E402
+                                            metadata_mismatches, metadata_obligations)
 
 
 def _record_of(case, action_id: str):
@@ -1065,7 +1066,21 @@ def _verification_data(verification) -> dict:
     return {"status": verification.status, "outcome": verification.outcome,
             "facts": [list(f) for f in verification.facts],
             "mismatches": list(verification.mismatches), "reason": verification.reason,
-            "notes": list(verification.notes)}
+            "notes": list(verification.notes),
+            "metadata": [list(m) for m in verification.metadata]}
+
+
+def _bound(case, prepared, verification):
+    """Add mismatches for metadata the frozen policy binds (12.03).
+
+    The qualified identity is the prepared candidate's context value; the
+    actual one exists only now that the outcome does.
+    """
+    from dataclasses import replace
+    extra = metadata_mismatches(metadata_obligations(case.qualification.policy),
+                                prepared.context if prepared is not None else (), verification)
+    return replace(verification, mismatches=verification.mismatches + extra) if extra \
+        else verification
 
 
 def _apply_observation(current, case_id, action_id, intent, verification, outcome, now,
@@ -1155,7 +1170,8 @@ def run_observation(sub: str, argv: list[str], ledger) -> tuple[dict, int]:
 
     if sub in ("diagnose", "reconcile"):
         record = _record_of(case, args.action)
-        current = adapter.verify(preparation.intent, prepared, options, None, explicit=False)
+        current = _bound(case, prepared, adapter.verify(preparation.intent, prepared, options,
+                                                        None, explicit=False))
         diagnosis, proven = diagnose(preparation, record, current, now=now)
         facts = {"diagnosis": diagnosis, "advice": ADVICE[diagnosis],
                  "current": _verification_data(current)}
@@ -1170,8 +1186,8 @@ def run_observation(sub: str, argv: list[str], ledger) -> tuple[dict, int]:
 
     if sub == "observe":
         # Verify outside any lock; the claimed ID only says where to look.
-        verification = adapter.verify(preparation.intent, prepared, options, args.commit,
-                                      explicit=False)
+        verification = _bound(case, prepared, adapter.verify(
+            preparation.intent, prepared, options, args.commit, explicit=False))
         outcome = verification.outcome or args.commit or verification.reason
         book = ledger.transact(root, operation, canonical_json(
             {"observe": str(case_id), "action": args.action, "claimed": args.commit,
@@ -1201,8 +1217,8 @@ def run_observation(sub: str, argv: list[str], ledger) -> tuple[dict, int]:
                 **facts, "reconciled": False, "request_id": None}, 0
     verification = None
     if args.commit is not None:
-        verification = adapter.verify(preparation.intent, prepared, options, args.commit,
-                                      explicit=True)
+        verification = _bound(case, prepared, adapter.verify(
+            preparation.intent, prepared, options, args.commit, explicit=True))
         outcome = verification.outcome or args.commit
     elif proven is not None:
         verification, outcome = current, proven
