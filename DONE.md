@@ -7255,3 +7255,31 @@ Limitations:
 - Library callers of storage functions keep fail-fast semantics unless they pass a wait.
 <!-- /task-completion: 18.03 cycle=6ccaa700aab246349fa0695d3401ce6c 284db78e1c6e0762d005681257fbad73e9e848d00a2f980579263caa3907fa8e -->
 
+<a id="todo-18-04"></a>
+## 18.04 — Verify pure reads and optional execution boundaries
+
+### Completion recorded 2026-10-18T16:36:14+00:00
+
+Canonical task: [18.04](TASKS.md#todo-18-04). Recorded at HEAD `58138aa77dc37a692458575560b63b500e2e13ca`.
+
+<!-- task-completion: 18.04 cycle=27bf65e3e0b741e1b973e1d4e1719775 6d4884bfb0fa511c3db7bb48039d51bdcd0255257548c6b29be7743f19662bb3 -->
+Verify pure reads and optional execution boundaries.
+
+Implementation
+- Read-only commands (check, status, history, evidence, impact, cases, action verify/diagnose/uses) resolve a repository context without persisting a first registration: `ledger.context(..., persist=False)`; the port documents the choice.
+- `impact` and `actions verify` observe file-set and workspace candidates without retaining payloads (wiring `capture` honours `retain=False` for those kinds).
+- Every Ledgislate Git child gets `core.fsmonitor=false` through GIT_CONFIG_COUNT (ambient entries preserved), so a repository-configured monitor program never runs; the commit-invocation guard reads the real value with `exact_config=True`.
+- `rules test` validates documents and inventories, returning typed `invalid_request` instead of internal_error.
+- Inspection runs only Git plumbing (rev-parse, symbolic-ref, ls-files, cat-file), opens no sockets, and loads no runner, process, editor, materialization, derivative or action module. check/status/impact never read the hook spool, checkout hints or lineage: check evaluates the recorded candidate, impact observes the live repository, refresh records it.
+
+Verification
+- tests/test_pure_reads.py (10 tests): audit-hook sentinels (writes, mutations, network, child processes, loaded modules, repository imports) in fresh interpreters for status, check, impact, history, evidence, cases, rules test, verify, diagnose, help, --version, capabilities, completion and commit-modes; in-process socket/Popen sentinels; entry-by-entry listings of the state root, .git and the working tree; a repository whose source, conftest.py and configured fsmonitor/filter/textconv/pager/external diff/ssh/askpass record execution. Every sentinel fires on a positive control (a write command, a lookup plus an import, plain git status). Hook spool deleted and spool/hint/lineage readers made to fail: results identical; a change staged with no hook installed is seen by impact immediately and recorded by refresh. Reverting the source fixes makes 10 subtests fail.
+- Linux (linux-vm-a, Ubuntu aarch64, Python 3.12.3, git 2.43.0): full suite, 1963 tests, only the 8 known baseline failures (architecture_links doc-copy, bootstrap import probe, 2 foundations_integration, 4 installed scripting); test_pure_reads (10), candidate (103) and hooks (55) suites OK after the final change.
+- macOS (Python 3.14.5, git 2.54.0): test_pure_reads and candidate suites OK; for every module with failures in the full run, the current failure set equals a clean HEAD worktree's (Linux-only execution capture, doc-copy, foundations probes).
+- tools/check_architecture.py, tools/validate_bundle.py and git diff --check pass.
+
+Docs: doc/security.md "Pure inspection (18.04)", doc/testing.md "Pure inspection checks (18.04)", doc/architecture.md read path; R20 and R32 in spec/requirements.json and doc/requirements.md; MANIFEST.in.
+
+Limitations: the audit hook observes Python-level operations; Git children are covered by allowlisted plumbing plus .git/tree/state listings and execution sentinels. The git.workspace impact path is fixed in wiring but not reachable for a CLI-begun case, so it is not separately exercised. No stored evidence capture was added for this task.
+<!-- /task-completion: 18.04 cycle=27bf65e3e0b741e1b973e1d4e1719775 6d4884bfb0fa511c3db7bb48039d51bdcd0255257548c6b29be7743f19662bb3 -->
+

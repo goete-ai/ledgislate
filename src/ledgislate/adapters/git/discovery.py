@@ -45,24 +45,39 @@ class GitContext:
         return ContextKey(repository.id, worktree.id, self.index)
 
 
-def git_environment(index_file: str | None = None) -> dict[str, str]:
-    """A child environment without inherited Git location overrides."""
+def git_environment(index_file: str | None = None, *,
+                    exact_config: bool = False) -> dict[str, str]:
+    """A child environment without inherited Git location overrides.
+
+    `exact_config` leaves configuration unoverridden, for `git config` reads
+    that inspect the very values the overrides would mask; they run no program.
+    """
     environment = {name: value for name, value in os.environ.items()
                    if name not in _LOCATION_OVERRIDES}
     # No optional index refresh, no prompts and no fetching of missing objects.
     environment.update(GIT_OPTIONAL_LOCKS="0", LC_ALL="C", GIT_TERMINAL_PROMPT="0",
                        GIT_NO_LAZY_FETCH="1")
+    if not exact_config:
+        # Never run a repository-configured file-system monitor program (18.04):
+        # environment configuration outranks the repository's own.
+        try:
+            count = int(environment.get("GIT_CONFIG_COUNT", "0"))
+        except ValueError:
+            count = 0
+        environment.update({"GIT_CONFIG_COUNT": str(count + 1), f"GIT_CONFIG_KEY_{count}":
+                            "core.fsmonitor", f"GIT_CONFIG_VALUE_{count}": "false"})
     if index_file is not None:
         environment["GIT_INDEX_FILE"] = index_file
     return environment
 
 
 def run_git(arguments: tuple[str, ...], cwd: Path, *, index_file: str | None = None,
-            git: str = "git", check: bool = True,
-            stdin: bytes | None = None) -> subprocess.CompletedProcess:
+            git: str = "git", check: bool = True, stdin: bytes | None = None,
+            exact_config: bool = False) -> subprocess.CompletedProcess:
     """Run one explicit Git command with bytes output and no shell."""
     try:
-        result = subprocess.run([git, *arguments], cwd=cwd, env=git_environment(index_file),
+        result = subprocess.run([git, *arguments], cwd=cwd,
+                                env=git_environment(index_file, exact_config=exact_config),
                                 capture_output=True, timeout=_TIMEOUT, check=False,
                                 input=stdin if stdin is not None else b"")
     except FileNotFoundError:

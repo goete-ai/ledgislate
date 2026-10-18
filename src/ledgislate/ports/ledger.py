@@ -234,8 +234,13 @@ class Ledger(Protocol):
     def commit_modes(self) -> dict:
         """Static commit invocation capabilities, without repository discovery."""
 
-    def context(self, root: object, path: str, *, index: str | None = None) -> str:
-        """Register the repository and worktree at `path` and return its case context."""
+    def context(self, root: object, path: str, *, index: str | None = None,
+                persist: bool = True) -> str:
+        """Return the case context of the repository and worktree at `path`.
+
+        With `persist`, a first or changed registration is saved; inspection
+        passes `persist=False` and resolves it without writing (18.04).
+        """
 
     def capture_evidence(self, root: object, kind: str, value: str) -> object:
         """Capture message, file or directory evidence and return an EvidenceRef."""

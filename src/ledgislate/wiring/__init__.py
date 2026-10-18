@@ -114,9 +114,11 @@ class FileLedger:
             return capture_staged(candidate, path, index_file=index)
         if kind == "git.workspace":
             from ledgislate.adapters.files.workspace import capture_workspace
-            return capture_workspace(candidate, path, untracked=True, store=root)
+            return capture_workspace(candidate, path, untracked=True,
+                                     store=root if retain else None)
         from ledgislate.adapters.files.workspace import capture_fileset
-        return capture_fileset(candidate, path, tuple(include), store=root)
+        return capture_fileset(candidate, path, tuple(include),
+                               store=root if retain else None)
 
     def commit_modes(self):
         from ledgislate.adapters.git.invocation import capabilities
@@ -147,7 +149,7 @@ class FileLedger:
         from ledgislate.execution.reports import validate_import
         return validate_import(root, case_id, ticket_id, capture_id, operation=operation, origin=origin)
 
-    def context(self, root, path, *, index=None):
+    def context(self, root, path, *, index=None, persist=True):
         from ledgislate.adapters.git.discovery import discover
         from ledgislate.domain.cases import context_name
         from ledgislate.domain.repositories import register
@@ -159,7 +161,7 @@ class FileLedger:
             worktree_id=self.new_id("worktree"))
         from ledgislate.storage.backups import require_rebound
         require_rebound(root, str(repository.id))  # A restored root rebinds explicitly (17.04).
-        if updated != registrations:
+        if persist and updated != registrations:
             save_registrations(root, updated, digest, wait=_writer_wait())
         return context_name(found.key(repository, worktree))
 

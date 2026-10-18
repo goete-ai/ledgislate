@@ -971,6 +971,39 @@ forwarder. Process barriers come from the 12.05 race fixture. It covers:
   then replays);
 - nested callbacks inside a wrapped commit.
 
+## Pure inspection checks (18.04)
+
+Run `test_pure_reads.py`. Each sentinel is first shown to fire on a
+deliberate control, so a silent sentinel cannot pass by being broken. The
+module covers:
+
+- an audit hook, loaded through `sitecustomize` into a fresh interpreter for
+  every command. It records files opened for writing, mutating file
+  operations, socket connections and name lookups, child processes, loaded
+  `ledgislate` modules, and modules imported from the repository. Its
+  controls are a `done` (writes, Git children) and a lookup plus an import
+  of repository source;
+- `status`, `check`, `impact`, `history`, `evidence`, `cases`, `rules test`,
+  `verify` and `diagnose` writing nothing, spawning only `git rev-parse`,
+  `symbolic-ref`, `ls-files` and `cat-file`, and loading no runner, process,
+  editor, materialization, derivative or action module;
+- help, `--version`, `capabilities`, completion and `commit-modes` spawning
+  nothing at all;
+- a repository whose source and `conftest.py` record their own execution,
+  and whose configured fsmonitor, clean/smudge filter, textconv, pager,
+  external diff, ssh and askpass programs do too (control: plain
+  `git status`). Each configured path is shell-quoted, because Git runs
+  them through the shell and the fixture path has a space;
+- the state root, `.git` and the working tree compared entry by entry
+  (type, size, modification time) around all of the above;
+- the same commands in process, with sockets refused and `Popen` recorded;
+- an unregistered repository inspected without registering it (control:
+  `begin` registers it), and file-set `impact` retaining no payloads;
+- malformed `rules test` documents failing with typed `invalid_request`;
+- applicability identical with the hook spool deleted and the spool, hint and
+  lineage readers made to fail, and a change staged with no hook installed
+  seen by `impact` at once and recorded by `refresh`.
+
 ## Lock ordering checks (18.03)
 
 Run `test_lock_ordering.py`. Racers are real `ledgislate` processes, started

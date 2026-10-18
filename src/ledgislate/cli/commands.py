@@ -208,13 +208,18 @@ def context_of(args, ledger, root) -> str:
         return args.context
     if not os.path.isabs(args.repository):
         raise InvalidRequest("--repository is an absolute path")
-    return ledger.context(root, args.repository, index=args.index)
+    # Inspection resolves a repository without registering it (18.04).
+    running = _RUNNING[-1] if _RUNNING else None
+    return ledger.context(root, args.repository, index=args.index,
+                          persist=running not in _READ_ONLY)
 
 
 # Commands that only read a case; every other command resolving a case changes
 # it or acts on it, which an imported case refuses up front (17.03).
 _READS_CASE = frozenset({"check", "status", "history", "evidence", "impact", "attempt.show",
                          "action.verify", "action.diagnose", "action.uses"})
+# Commands that never write state, even a first repository registration (18.04).
+_READ_ONLY = _READS_CASE | {"cases"}
 _RUNNING: list[str] = []
 
 
@@ -725,11 +730,36 @@ def _inventory(value) -> Inventory:
         raise InvalidRequest("an inventory maps paths to {type, mode, identity}")
     entries = []
     for path, spec in sorted(value.items()):
-        if type(spec) is not dict:
-            raise InvalidRequest(f"inventory entry {path!r} is an object")
+        if type(spec) is not dict or any(type(v) is not str for v in spec.values()):
+            raise InvalidRequest(f"inventory entry {path!r} is an object of strings")
         entries.append(InventoryEntry(path.encode("utf-8"), spec.get("type", "file"),
                                       spec.get("mode", "100644"), spec.get("identity", "")))
     return Inventory(tuple(entries), True)
+
+
+def _rule_cases(document: dict) -> tuple[dict, tuple]:
+    """Validate a rule-test document; a malformed one is a typed request error (18.04)."""
+    if type(document["gates"]) is not dict or type(document["cases"]) is not list:
+        raise InvalidRequest("rule cases map 'gates' to an object and 'cases' to a list")
+    gates = {}
+    for name, spec in document["gates"].items():
+        sets = spec.get("sets", []) if type(spec) is dict else None
+        if (type(spec) is not dict or type(spec.get("mode", "declared")) is not str
+                or type(sets) is not list or any(type(item) is not str for item in sets)):
+            raise InvalidRequest(f"rule gate {name!r} is an object with a string 'mode' "
+                                 "and a list of string 'sets'")
+        gates[name] = (InputContract(spec.get("mode", "declared"), tuple(sets)),
+                       bool(spec.get("required", True)))
+    cases = []
+    for number, case in enumerate(document["cases"], 1):
+        if (type(case) is not dict or not {"name", "before", "after", "expected"} <= set(case)
+                or type(case["name"]) is not str or type(case["expected"]) is not dict
+                or any(type(v) is not str for v in case["expected"].values())):
+            raise InvalidRequest(f"rule case {number} has a string 'name', 'before' and "
+                                 "'after' inventories, and 'expected' gate decisions")
+        cases.append(RuleCase(case["name"], _inventory(case["before"]),
+                              _inventory(case["after"]), tuple(sorted(case["expected"].items()))))
+    return gates, tuple(cases)
 
 
 def run_analysis(command: str, argv: list[str], ledger) -> tuple[dict, int]:
@@ -749,13 +779,7 @@ def run_analysis(command: str, argv: list[str], ledger) -> tuple[dict, int]:
             raise InvalidRequest(f"rule cases are not valid JSON: {error}") from None
         if type(document) is not dict or set(document) != {"gates", "cases"}:
             raise InvalidRequest("rule cases have exactly 'gates' and 'cases'")
-        gates = {}
-        for name, spec in document["gates"].items():
-            gates[name] = (InputContract(spec.get("mode", "declared"), tuple(spec.get("sets", ()))),
-                           bool(spec.get("required", True)))
-        cases = tuple(RuleCase(c["name"], _inventory(c["before"]), _inventory(c["after"]),
-                               tuple(sorted(c["expected"].items())))
-                      for c in document["cases"])
+        gates, cases = _rule_cases(document)
         report = rule_test(policy, gates, cases)
         failures = [{"case": name, "mismatches": list(rows)} for name, rows in report if rows]
         return {"cases": len(report), "failed": failures}, (1 if failures else 0)
@@ -776,7 +800,7 @@ def run_analysis(command: str, argv: list[str], ledger) -> tuple[dict, int]:
             if not args.path or not args.include:
                 raise InvalidRequest("a file-set case is observed with --path and --include")
             observed = ledger.capture(root, "fileset", observed_id, args.path,
-                                      include=tuple(args.include))
+                                      include=tuple(args.include), retain=False)
         elif kind in SUBJECTS:
             observed = capture_subject(ledger, root, args, observed_id, case.candidates[-1],
                                        retain=False)  # Impact is read-only.
@@ -788,7 +812,8 @@ def run_analysis(command: str, argv: list[str], ledger) -> tuple[dict, int]:
                     index=args.index, previous=case.candidates[-1] if case.candidates else None,
                     retain=False)
             else:
-                observed = ledger.capture(root, kind, observed_id, args.repository, index=args.index)
+                observed = ledger.capture(root, kind, observed_id, args.repository,
+                                          index=args.index, retain=False)
         rows = explain(book, case_id, observed, input_policy(ledger, root))
         return {"qualification": str(case_id), "recorded": False,
                 "gates": [{"gate": r.gate, "decision": r.decision, "explanation": r.text(),
@@ -1111,7 +1136,7 @@ def _capture_current(args, ledger, root, case, request: str, *, retain=True):
         if not args.path or not args.include:
             raise InvalidRequest("a file-set case is observed with --path and --include")
         return ledger.capture(root, "fileset", candidate_id, args.path,
-                              include=tuple(args.include))
+                              include=tuple(args.include), retain=retain)
     if kind in SUBJECTS:
         return capture_subject(ledger, root, args, candidate_id, case.candidates[-1],
                                retain=retain)
@@ -1123,7 +1148,8 @@ def _capture_current(args, ledger, root, case, request: str, *, retain=True):
         return commit_capture.capture(ledger, root, candidate_id, args.repository,
             index=args.index, document=getattr(args, "commit_args", None),
             previous=case.candidates[-1] if case.candidates else None, retain=retain)
-    return ledger.capture(root, kind, candidate_id, args.repository, index=args.index)
+    return ledger.capture(root, kind, candidate_id, args.repository, index=args.index,
+                          retain=retain)
 
 
 def _preparation_result(case_id, preparation, request=None) -> dict:

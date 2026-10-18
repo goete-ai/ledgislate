@@ -86,7 +86,10 @@ selected result records. For a live readiness check, separately capture or verif
 the relevant current external candidate observation. Evaluate from those captured
 inputs. Return the ledger generation, candidate identity, observation scope and
 all readiness reasons. A read does not write reset events, repair projections,
-execute a runner or compact evidence.
+register a repository, execute a runner or compact evidence. Ports that would
+write on first use take an explicit choice (`context(..., persist=False)`, a
+non-retaining `capture`); [security](security.md#pure-inspection-1804) lists
+what inspection may spawn and load.
 
 A generated Markdown LEDGER is a human projection, not the authority. A cached
 applicability answer cannot outlive its candidate/contract/epoch/environment

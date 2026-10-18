@@ -587,6 +587,11 @@
       "task": "18.03",
       "reason": "Begin implementation",
       "at_commit": "1d80ff3eb1e3298a34502ae4e2c7e29f313d2fb2"
+    },
+    {
+      "task": "18.04",
+      "reason": "Begin implementation",
+      "at_commit": "58138aa77dc37a692458575560b63b500e2e13ca"
     }
   ],
   "removed": {},
@@ -1600,6 +1605,14 @@
         "digest": "284db78e1c6e0762d005681257fbad73e9e848d00a2f980579263caa3907fa8e",
         "recorded_at": "2026-10-18T15:21:32+00:00",
         "head": "1d80ff3eb1e3298a34502ae4e2c7e29f313d2fb2"
+      }
+    ],
+    "18.04": [
+      {
+        "cycle": "27bf65e3e0b741e1b973e1d4e1719775",
+        "digest": "6d4884bfb0fa511c3db7bb48039d51bdcd0255257548c6b29be7743f19662bb3",
+        "recorded_at": "2026-10-18T16:36:14+00:00",
+        "head": "58138aa77dc37a692458575560b63b500e2e13ca"
       }
     ]
   },
@@ -2707,6 +2720,18 @@
       "request_id": null,
       "recorded_at": "2026-10-18T15:20:37+00:00",
       "head": "1d80ff3eb1e3298a34502ae4e2c7e29f313d2fb2",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "215eee395ab24919b79ce1bfc673e3af",
+      "task": "18.04",
+      "message": "18.04 implementation (not completed; done/commit left to later hooks).\n\nSentinel audit of status, check, impact, history, evidence, cases, rules test, verify, diagnose, help, --version, capabilities, completion and commit-modes found and fixed:\n\n- Inspecting an unregistered repository wrote `registrations.json`: `ledger.context(..., persist=False)` for read-only commands (`_READ_ONLY` = `_READS_CASE` + `cases`).\n- `impact` (and `actions verify`) on file-set/workspace cases retained captured payloads in the store: wiring `capture` now honours `retain=False` for workspace and fileset kinds and both callers pass it.\n- A repository-configured `core.fsmonitor` program ran during `impact`/`begin` Git plumbing: `git_environment` appends `core.fsmonitor=false` via GIT_CONFIG_COUNT (keeps ambient entries); `exact_config=True` for the invocation guard's own `git config --get` reads.\n- Malformed `rules test` documents raised internal_error (AttributeError): typed `invalid_request` validation (`_rule_cases`, string-only inventory entries).\n\nVerified: no sockets, only `git rev-parse/symbolic-ref/ls-files/cat-file` children, no runner/provider/editor/action modules loaded, no repository source/conftest/filter/textconv/pager executed; check/status/impact never read the hook spool, checkout hints or lineage.\n\nTests: tests/test_pure_reads.py (10 tests; audit-hook sentinels in fresh interpreters, in-process socket/Popen sentinels, state/.git/tree listings, each sentinel with a positive control; reverting the source fixes makes 10 subtests fail). Docs: security.md \"Pure inspection (18.04)\", testing.md \"Pure inspection checks (18.04)\", architecture.md read path, R20/R32 in spec/requirements.json + doc/requirements.md; MANIFEST.in.\n\nRuns: macOS (Python 3.14.5, git 2.54.0) new module OK; full suite failures equal the HEAD baseline for every failing module (Linux-only execution tests, doc-copy, foundations). linux-vm-a (Ubuntu aarch64, Python 3.12.3, git 2.43.0) full suite 1963 tests: only the 8 known baseline failures; updated test_pure_reads OK; candidate and hooks suites OK. check_architecture, validate_bundle, git diff --check pass.\n",
+      "digest": "6fa92126969bd063c388aa2f3fc8ca3f9308d6a35089e6eeb2ddda63a891dd3d",
+      "request_id": null,
+      "recorded_at": "2026-10-18T16:34:59+00:00",
+      "head": "58138aa77dc37a692458575560b63b500e2e13ca",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

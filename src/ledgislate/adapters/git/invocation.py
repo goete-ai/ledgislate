@@ -217,7 +217,7 @@ def _read(cwd: Path, git: str, *args: str, stdin: bytes | None = None,
 def _config(cwd: Path, git: str, name: str) -> str | None:
     # Reading configuration does not load an index or invoke fsmonitor. Do not
     # override the very value being inspected with _read's safety switches.
-    result = run_git(("config", "--get", name), cwd, git=git, check=False)
+    result = run_git(("config", "--get", name), cwd, git=git, check=False, exact_config=True)
     if result.returncode == 1:
         return None
     if result.returncode:

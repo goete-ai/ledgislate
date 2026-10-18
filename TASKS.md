@@ -1947,7 +1947,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-18-04"></a>
 
-- [ ] **18.04 — Verify pure reads and optional execution boundaries**
+- [x] **18.04 — Verify pure reads and optional execution boundaries**
 
 <!-- task: {"requires": ["18.03"], "after": [], "priority": 190, "unit": null} -->
 

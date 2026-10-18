@@ -542,11 +542,19 @@
       "test_references": [
         {
           "id": "tests/test_domain_contracts.py::DomainContracts.test_inspection_is_read_only",
-          "scope": "Pure supplied-fact inspection; filesystem sentinels remain planned"
+          "scope": "Pure supplied-fact inspection"
         },
         {
           "id": "tests/test_cli_inspection.py::Inspection.test_pagination_counts_and_independence_from_readiness",
-          "scope": "CLI status, history and evidence views over a real state root; paging never changes readiness; hook-free live invalidation and no-write sentinels remain planned"
+          "scope": "CLI status, history and evidence views over a real state root; paging never changes readiness"
+        },
+        {
+          "id": "tests/test_pure_reads.py::ProcessSentinels.test_inspection_writes_nothing_and_runs_only_read_only_git",
+          "scope": "Status, check, impact, history, evidence, cases, rule tests, verify and diagnose leave the state root, .git and the tree unchanged under positive-controlled write sentinels"
+        },
+        {
+          "id": "tests/test_pure_reads.py::LiveApplicability.test_results_are_identical_without_hook_and_lineage_observations",
+          "scope": "Applicability is identical with the hook spool removed and spool, hint and lineage readers failing; an unhooked change is seen by impact at once"
         }
       ]
     },
@@ -989,7 +997,15 @@
         },
         {
           "id": "tests/test_hostile_inputs.py::JsonBoundaries.test_every_json_boundary_fails_typed",
-          "scope": "Hostile JSON, Markdown, path, special-file, state-file and argv corpora fail typed before publication without tracebacks or hangs; links never escape captures; controls render escaped; secret canaries stay deletable or uncaptured; the 18.04 sentinel audit remains planned"
+          "scope": "Hostile JSON, Markdown, path, special-file, state-file and argv corpora fail typed before publication without tracebacks or hangs; links never escape captures; controls render escaped; secret canaries stay deletable or uncaptured"
+        },
+        {
+          "id": "tests/test_pure_reads.py::ProcessSentinels.test_each_sentinel_fires_on_its_positive_control",
+          "scope": "Write, process, network, import and Git-configured-program sentinels each fire on a deliberate control"
+        },
+        {
+          "id": "tests/test_pure_reads.py::ProcessSentinels.test_help_and_completion_touch_no_state_and_run_nothing",
+          "scope": "Inspection, help and completion run no repository source, conftest or configured fsmonitor, filter, textconv or pager, open no socket and load no runner or provider"
         }
       ]
     },

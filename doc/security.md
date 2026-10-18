@@ -102,6 +102,52 @@ harmless `PWD`. It cannot see secrets inside other values or files.
 Hashing is not encryption, worker separation is not a sandbox, and none of
 these checks claims either.
 
+## Pure inspection (18.04)
+
+`status`, `check`, `impact`, `history`, `evidence`, `cases`, `rules test`,
+`verify`, `diagnose`, help, completion, `--version` and `capabilities` are
+inspection. They are usable offline and read-only:
+
+- They write nothing: not the state root (no lock file, temporary, cache,
+  draft or first repository registration; an unregistered repository is
+  resolved in memory only), not `.git`, and not the working tree. `impact`
+  observes a candidate without retaining its payloads, for commit, file-set
+  and workspace cases alike.
+- They open no socket and resolve no name. Git children run with
+  `GIT_NO_LAZY_FETCH=1`, `GIT_TERMINAL_PROMPT=0` and `GIT_OPTIONAL_LOCKS=0`, so a
+  partial clone is never fetched and the index is never refreshed.
+- They execute no repository content. The only children are Git plumbing
+  (`rev-parse`, `symbolic-ref`, `ls-files`, `cat-file`), which runs no
+  filter, textconv, pager or external diff. Every Ledgislate Git child also
+  overrides `core.fsmonitor=false` through environment configuration, which
+  outranks the repository's own, so a configured monitor program never runs.
+  Only `git config` reads that inspect the configured value itself (and run
+  no program) use `exact_config=True` to see it unmasked.
+  No project module, `conftest.py` or test file is imported.
+- They load no provider or runner: the execution runner, process control,
+  editors, materialization, derivatives and action adapters are imported
+  only by the explicit commands that use them (`run`, `attempt`, `--edit`,
+  `prepare`/`finalize`, `maintenance apply`). `commit-modes` loads the commit
+  invocation module only for its static capability table.
+- They neither compact nor collect. Retention, packing and payload deletion
+  happen only through `maintenance apply`; hooks and status never run it.
+
+Applicability needs no watcher. `check` evaluates the case's recorded
+candidate against the ledger; `impact` observes the live repository and
+explains each gate without recording; `refresh` records a new observation.
+None reads the hook spool, checkout hints or lineage receipts, so a missed or
+uninstalled hook cannot make a result stale, and deleting hook observations
+changes nothing. Hooks only add convenience and accounting.
+
+`tests/test_pure_reads.py` checks this with positive-controlled sentinels: an
+audit hook in a fresh interpreter (writes, mutations, sockets, child processes,
+loaded modules, repository imports), in-process socket and subprocess patches,
+entry-by-entry comparisons of the state root, `.git` and the tree, and a
+repository whose source, `conftest.py` and configured fsmonitor, filter,
+textconv, pager and external diff record their own execution. Each sentinel is
+first shown to fire on a deliberate control (a write command, a lookup and an
+import, plain `git status`).
+
 ## Races
 
 Use exact revisions, identities and epochs at publication. Never hold ledger locks
