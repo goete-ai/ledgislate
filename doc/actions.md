@@ -368,6 +368,15 @@ stopped merge is a durable `MergeHandoff` that carries the action identity
 until `--continue` prepares and finalizes it, or `--abort` records it aborted.
 See the [wrapped merge](merge-wrapper.md).
 
+## Imported observations (13.05)
+
+`action observe --imported-from SOURCE [--ref REF]` records an outcome
+performed elsewhere. It is verified locally, on the named ref, against the
+prepared candidate, and is never claimed as local enforcement. The finalization
+receipt carries `observation: imported`, `imported_from` and
+`local_enforcement: none`. See
+[requalifying merge-context changes](integration-candidates.md#requalifying-merge-context-changes-1305).
+
 ## Commit races and unverifiable modes (12.05)
 
 The [wrapped commit](commit-wrapper.md#races-and-coverage-1205) refuses before Git:

@@ -126,6 +126,51 @@ Capturing a conflict resolution belongs to the [merge workflow](merge-wrapper.md
 with context `resolution=index`.
 `impact` and `action verify` capture without retaining anything.
 
+## Requalifying merge-context changes (13.05)
+
+Refreshing an integration case reuses exactly the gates whose projections are
+unchanged. The two kinds of gate can diverge:
+
+- **Content-only gates** (declared sets or the whole proposed tree) follow the
+  result tree.
+- **Action-context gates** follow the context keys they name:
+  `destination_tip`, `merge_bases`, `mode`, `strategy_options` and so on.
+
+For example, an empty destination commit gives a byte-identical result tree
+with new parents. It keeps content-only clearance and stales every gate bound
+to the destination tip.
+
+Two things never preserve integration clearance:
+
+- **A patch correspondence.** The same patch cherry-picked onto a new base is
+  a new source tip, even when the result tree is identical.
+- **A branch label.** A deleted label must be named again, and a reused name
+  that points elsewhere is a different source.
+
+Older candidates, their contexts and every result stay in `history`.
+
+`impact` explains a moved destination, source or strategy per gate:
+`retained`, `stale` or `unknown`, with changed inputs such as `path:…`,
+`candidate` or `context:destination_tip`. Before this task `impact` omitted
+context values, so every context-bound gate was reported `unknown`; it now
+compares them.
+
+A merge performed elsewhere, such as on a hosting service, is not a local
+action. It can only be recorded as an explicit imported observation:
+
+```sh
+ledgislate action observe --qualification Q --repository /abs/repo --action A \
+  --commit OID --ref refs/remotes/origin/main --imported-from host:pr-7
+```
+
+The commit is still verified locally against the prepared candidate (tree,
+parents, metadata), on the named ref. The observation outcome is labelled
+`imported(SOURCE)`, and action results show `observation: imported`. A
+finalization records `observation: imported`, `imported_from` and
+`local_enforcement: none`. `--ref` is refused without `--imported-from`, so a
+local observation can never silently inspect another ref. A hosted merge of
+other content is `observed-unqualified`.
+
 ## Artifact candidates
 
 `capture_artifact(id, root, files, receipt=())` captures named files into owned

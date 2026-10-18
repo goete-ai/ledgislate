@@ -5899,3 +5899,55 @@ tests/test_ff_squash.py has 7 tests using real Git.
 - No evidence-store record; Queuetie note f7d62fa8… holds the detail.
 <!-- /task-completion: 13.04 cycle=816cecf1adf746b58d97b7a6fea865fb 38d7b057fb84715c0861b8d6fd27d47c5fd42346ef5d634931d9f3b293f51771 -->
 
+<a id="todo-13-05"></a>
+## 13.05 — Explain and requalify merge-context changes
+
+### Completion recorded 2026-10-18T04:20:51+00:00
+
+Canonical task: [13.05](TASKS.md#todo-13-05). Recorded at HEAD `4c583a65d11480c7cd3aa1fa246392c11f45d3e8`.
+
+<!-- task-completion: 13.05 cycle=bc737e1da8f64ace8c37a4958b8090b4 19953f719491e58eedaabbef20c3e897d799b39610a74585cf6a4a3325cd4f8a -->
+13.05 — Explain and requalify merge-context changes
+
+## Implementation
+
+- **Reuse only equivalent declared inputs.** Refreshing an integration case keeps exactly the gates whose projections are unchanged.
+  - Content-only gates (declared sets or the whole proposed tree) follow the result tree.
+  - Action-context gates follow the context keys they name (destination_tip, merge_bases, mode, strategy_options).
+  - So the two kinds diverge in applicability.
+- **Explanations (defect fixed).** services/impact.explain omitted the observed candidate's context values, so `impact` reported every context-bound gate as `unknown`. It now passes the context and names exact changed inputs per gate, for example `context:destination_tip`, `candidate` or `path:…`.
+- **No label or patch correspondence preserves clearance.** A cherry-picked patch on a new base is a new source tip, even with an identical result tree. A deleted label must be named again, and a reused label pointing elsewhere is a different source. Original candidates, contexts and results stay in history.
+- **Remote-host merges need explicit imported observations.** `action observe --imported-from SOURCE [--ref REF]` verifies the reported commit locally on the named ref against the prepared candidate.
+  - The merge/squash/ff adapters honour a ref override only on this path, and `--ref` without `--imported-from` is refused.
+  - The outcome is labelled `imported(SOURCE)` and results show observation=imported.
+  - Finalization receipts record observation=imported, imported_from and local_enforcement=none, so there is never a claim of local enforcement.
+  - Parsing the source label was fixed: a ':' in it was truncated before.
+- **Docs.** integration-candidates (13.05 section), actions (imported observations), testing, cli; MANIFEST.
+
+## Required verification
+
+tests/test_merge_requalification.py (6 tests, real Git):
+- **Target-only change.**
+  - `impact` explains test/unit retained, review/diff stale (candidate) and test/integration stale on `context:destination_tip` only; the unchanged merge base is not blamed.
+  - Refresh requalifies exactly those gates.
+- **Identical result tree with changed parents** (an empty destination commit). result_tree is equal and result_parents differ; content-only test/unit and review/diff stay current while action-context test/integration goes stale. History keeps both candidates.
+- **Patch correspondence.** A cherry-picked feature on a new base with an identical result tree stales test/integration while review/diff stays current.
+- **Deleted refs.** Refresh without the deleted label is refused and clearance is unchanged. Reusing the name for another commit stales review/diff and test/integration.
+- **Imported merge receipts.** A bare origin and a host clone merge and push; the local repository fetches.
+  - The prepared local ref alone gives unresolved (ref_not_at_commit).
+  - `--ref` without import is refused.
+  - The imported observation is observed and finalized with observation=imported, imported_from=host:pr-7 and local_enforcement=none, and local main is untouched.
+  - A hosted merge of other content is observed-unqualified (tree_differs) and cannot be finalized.
+
+## Checks actually run (inputs unchanged since)
+
+- **macos-host-a** (git 2.54.0, Python 3.14.5): test_merge_requalification, test_ff_squash, test_merge_wrapper, test_integration_cases, test_integration_results, test_cli_analysis, test_action_invocation/observation/reconcile/conformance, test_cli_input and test_git_commit_metadata ran 111 tests, 110 OK. The 1 failure is the 13.02 private-run row, which requires Linux execution capture (by design). test_invalidation_impact: 5 OK. check_architecture ok; git diff --check clean.
+- **Linux**, linux-vm-a (Ubuntu aarch64, Python 3.12.3, git 2.43.0), full discover of the final tree: exactly the 8 known baseline failures, pre-existing and outside this change; nothing new.
+
+## Limitations
+
+- An imported observation needs a local preparation and an already-fetched commit; Ledgislate fetches nothing.
+- G13.1 remains.
+- No evidence-store record; Queuetie note abe2c880… holds the detail.
+<!-- /task-completion: 13.05 cycle=bc737e1da8f64ace8c37a4958b8090b4 19953f719491e58eedaabbef20c3e897d799b39610a74585cf6a4a3325cd4f8a -->
+

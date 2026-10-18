@@ -46,7 +46,9 @@ class GitMergeAction:
     def verify(self, intent, prepared, options, claim, *, explicit):
         repository = _repository(options)
         external = dict(intent.expected_external_state)
-        ref = external.get("ref")
+        # An imported observation may name the ref it was performed on (for
+        # example a fetched remote-tracking ref); otherwise the prepared one.
+        ref = options.get("ref") or external.get("ref")
         if claim is None:
             claim = ref_value(repository, ref)
             if claim is None:
@@ -94,7 +96,7 @@ class GitFastForwardAction(GitMergeAction):
     def verify(self, intent, prepared, options, claim, *, explicit):
         repository = _repository(options)
         external = dict(intent.expected_external_state)
-        ref, old = external.get("ref"), external.get("head")
+        ref, old = options.get("ref") or external.get("ref"), external.get("head")
         new = ref_value(repository, ref)
         if new is None:
             return Verification("absent", reason="ref_missing")

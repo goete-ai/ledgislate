@@ -442,6 +442,11 @@
       "task": "13.04",
       "reason": "Begin implementation",
       "at_commit": "b2177acaed294930c0861568be033ec7b4619c1c"
+    },
+    {
+      "task": "13.05",
+      "reason": "Begin implementation",
+      "at_commit": "4c583a65d11480c7cd3aa1fa246392c11f45d3e8"
     }
   ],
   "removed": {},
@@ -1224,6 +1229,14 @@
         "recorded_at": "2026-10-18T04:04:01+00:00",
         "head": "b2177acaed294930c0861568be033ec7b4619c1c"
       }
+    ],
+    "13.05": [
+      {
+        "cycle": "bc737e1da8f64ace8c37a4958b8090b4",
+        "digest": "19953f719491e58eedaabbef20c3e897d799b39610a74585cf6a4a3325cd4f8a",
+        "recorded_at": "2026-10-18T04:20:51+00:00",
+        "head": "4c583a65d11480c7cd3aa1fa246392c11f45d3e8"
+      }
     ]
   },
   "pending_completion": null,
@@ -1718,6 +1731,18 @@
       "request_id": null,
       "recorded_at": "2026-10-18T04:02:55+00:00",
       "head": "b2177acaed294930c0861568be033ec7b4619c1c",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "abe2c8802ccf401a85551e9b659f782f",
+      "task": "13.05",
+      "message": "13.05 implementation and verification (working tree on HEAD 4c583a6).\n\nImplementation:\n- Bug fixed: services/impact.explain computed projections without the observed candidate's context. Every context-bound gate (integration destination_tip/merge_bases/mode/options, invocation message, ...) was therefore explained `unknown` instead of retained/stale. It now passes `context=observed.context`, so `impact` names exact changed inputs such as `context:destination_tip`.\n- Requalification semantics confirmed and documented: refresh reuses exactly the gates whose projections are unchanged.\n  - Content-only gates follow the result tree; action-context gates follow their named context keys.\n  - A patch correspondence (cherry-pick) is a new source tip, and a deleted label must be named again (a reused name is a different source), so neither preserves integration clearance.\n  - Old candidates and results remain in history.\n- Imported observations for merges performed elsewhere: `action observe --imported-from SOURCE [--ref REF]`.\n  - The commit is verified locally on the named ref (merge/squash/ff adapters honour an options ref only via this path; `--ref` without `--imported-from` is refused).\n  - The outcome is labelled `imported(SOURCE):…`; results show observation imported.\n  - Finalization receipts record observation=imported, imported_from and local_enforcement=none. Sources may not contain ')'.\n  - Bug found by the test: the source was parsed by splitting on ':', which truncated `host:pr-7`; it is now parsed exactly.\n- Docs: integration-candidates (13.05 section), actions (imported observations), testing, cli; MANIFEST.\n\nNew tests/test_merge_requalification.py (6 tests, real Git):\n- target-only change: impact shows test/unit retained, review/diff stale (candidate), test/integration stale (`context:destination_tip`, with merge base correctly not blamed); refresh requalifies exactly those;\n- identical result tree with changed parents (empty destination commit): result_tree equal, result_parents differ; test/unit and review/diff current, test/integration stale; history keeps both candidates;\n- patch correspondence: cherry-picked feature on a new base with an identical result tree still stales test/integration while review/diff stays current;\n- deleted ref: refresh without the label is refused and clearance is untouched; a reused name pointing at main~1 is a new source and stales review/diff and test/integration;\n- hosted merge (bare origin plus host clone merge/push, local fetch):\n  - observing via the local prepared ref is unresolved (ref_not_at_commit);\n  - --ref without --imported-from is refused;\n  - an imported observation is observed and finalized with receipt observation=imported, imported_from=host:pr-7, local_enforcement=none; local main unchanged;\n- hosted merge of other content: imported observation is observed-unqualified (tree_differs), finalize refused.\n\nResults:\n- macOS (git 2.54.0, Python 3.14.5): test_merge_requalification, test_ff_squash, test_merge_wrapper, test_integration_cases, test_integration_results, test_cli_analysis, test_action_invocation/observation/reconcile/conformance, test_cli_input and test_git_commit_metadata ran 111 tests, 110 OK. The 1 failure is the 13.02 Linux-only private-run row. test_invalidation_impact: 5 OK. check_architecture ok; git diff --check clean.\n- Linux, linux-vm-a (Ubuntu aarch64, Python 3.12.3, git 2.43.0), full discover: exactly the 8 known baseline failures; nothing new.\n\nLimits:\n- Imported observations require a local preparation and a fetched commit; nothing is fetched by Ledgislate.\n- G13.1 remains.\n",
+      "digest": "38a6a65325cace5a1ecae4af78b7238967e85a5e08865be679fac2e8b05f3408",
+      "request_id": null,
+      "recorded_at": "2026-10-18T04:19:48+00:00",
+      "head": "4c583a65d11480c7cd3aa1fa246392c11f45d3e8",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

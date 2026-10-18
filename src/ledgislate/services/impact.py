@@ -63,7 +63,9 @@ def explain(book: CaseBook, case_id: TypedID, observed: CapturedCandidate,
     if not case.candidates:
         raise InvalidRequest("explanation compares against the case's captured candidates")
     q = case.qualification
-    projections = dict(gate_projections(case, observed, policy))
+    # Context values (destination tip, merge bases, message, ...) are inputs too:
+    # without them every context-bound gate would be explained as unknown.
+    projections = dict(gate_projections(case, observed, policy, context=observed.context))
     contracts = {g.instance_id: g for g in q.policy.gates}
     changes = diff(case.candidates[-1].inventory, observed.inventory)
     exposure = classify(changes, policy, {g.id: (contracts[g.id].inputs, g.required)

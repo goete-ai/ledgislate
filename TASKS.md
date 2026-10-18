@@ -1751,7 +1751,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-13-05"></a>
 
-- [ ] **13.05 — Explain and requalify merge-context changes**
+- [x] **13.05 — Explain and requalify merge-context changes**
 
 <!-- task: {"requires": ["13.04", "06.05"], "after": [], "priority": 140, "unit": null} -->
 

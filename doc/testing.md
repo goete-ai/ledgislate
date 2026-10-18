@@ -814,6 +814,22 @@ advisory comes from recorded facts only. Execution capture requires Linux, so a
 macOS run of these modules is not a pass. Record the Linux environment used.
 See [maximum-weight policies](weight-limits.md#overruns-in-command-responses-task-2203).
 
+## Merge-context requalification checks (13.05)
+
+Run `test_merge_requalification.py` with real Git. It covers:
+
+- a target-only change (explained by `impact`, with only changed inputs
+  requalified);
+- an identical result tree with changed parents (content-only and
+  action-context gates diverge);
+- a cherry-picked patch correspondence that does not preserve integration
+  clearance;
+- deleted and reused labels;
+- hosted merges recorded as imported observations (finalized without claiming
+  local enforcement, or observed-unqualified when the content differs).
+
+Affected impact, integration, merge and action regressions also apply.
+
 ## Fast-forward and squash checks (13.04)
 
 Run `test_ff_squash.py` with real Git. It covers:

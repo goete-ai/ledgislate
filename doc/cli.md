@@ -167,7 +167,9 @@ Task 13.03 adds `git merge [--message T] [--no-commit] | --continue --action A |
 --abort --action A` for `git.merge` integration cases and `refresh --resolution`.
 A stopped merge is `handed_off` (exit 1, `not_finalized`). Task 13.04 maps
 fast-forward and squash integrations to `git.fast_forward` and `git.squash`
-actions and records up-to-date merges as `no_action`. See the
+actions and records up-to-date merges as `no_action`. Task 13.05 adds
+`action observe --imported-from SOURCE [--ref REF]` for outcomes performed
+elsewhere and makes `impact` compare context values. See the
 [wrapped merge](merge-wrapper.md).
 
 Task 08.06 adds input conveniences that never prompt:

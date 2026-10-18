@@ -62,7 +62,8 @@ class IntegrationFixture(GitFixture):
         arguments = list(argv) if argv[0] == "init" else [*argv, "--state-root", str(self.state)]
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             status = main([*arguments, "--json"])
-        self.assertEqual(status, expect, (argv, out.getvalue(), err.getvalue()))
+        if expect is not None:  # None: either well-formed answer (check's 0 or 1).
+            self.assertEqual(status, expect, (argv, out.getvalue(), err.getvalue()))
         return json.loads(out.getvalue() if out.getvalue() else err.getvalue())
 
     def here(self, path=None):

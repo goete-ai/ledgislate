@@ -1190,7 +1190,10 @@ def _action_result(case_id, record, **extra) -> dict:
     return {"qualification": str(case_id), "action": record.intent.action_id,
             "state": record.state, "observations": [list(o) for o in record.observations],
             "result": None if record.result is None else dict(record.result.facts),
-            "receipt": dict(record.receipt), "rewrite": rewrite_of(record), **extra}
+            "receipt": dict(record.receipt), "rewrite": rewrite_of(record),
+            "observation": ("imported" if any(o.startswith("imported(")
+                                              for o, _ in record.observations) else "local"),
+            **extra}
 
 
 def _verification_data(verification) -> dict:
@@ -1245,7 +1248,13 @@ def _apply_finalize(current, case_id, action_id, request, now, flags):
     if record.state == "finalized":
         flags["already"] = True
         return current
-    finalized = finalize_record(record, (("request_id", request), ("finalized_at", str(now))))
+    imported = sorted({o[len("imported("):o.index("):")] for o, state in record.observations
+                       if o.startswith("imported(") and state == "observed"})
+    facts = (("request_id", request), ("finalized_at", str(now)))
+    if imported:
+        facts += (("observation", "imported"), ("imported_from", ", ".join(imported)),
+                  ("local_enforcement", "none"))
+    finalized = finalize_record(record, facts)
     case = replace(case, actions=tuple(finalized if r is record else r for r in case.actions),
                    preparations=tuple(replace(p, state="consumed")
                                       if p.action_id == action_id else p
@@ -1274,6 +1283,10 @@ def run_observation(sub: str, argv: list[str], ledger) -> tuple[dict, int]:
         parser.add_argument("--request-id")
     if sub in ("observe", "reconcile"):
         parser.add_argument("--commit")  # The claimed outcome; verified, never trusted.
+    if sub == "observe":
+        # An outcome made elsewhere (for example a hosted merge), observed here.
+        parser.add_argument("--imported-from")
+        parser.add_argument("--ref")
     if sub != "finalize":
         parser.add_argument("--path")
     args = parser.parse_args(argv)
@@ -1316,13 +1329,27 @@ def run_observation(sub: str, argv: list[str], ledger) -> tuple[dict, int]:
     derived, flags = {}, {}
 
     if sub == "observe":
+        if args.ref is not None and not args.imported_from:
+            raise InvalidRequest("--ref inspects another ref only for an --imported-from "
+                                 "observation")
+        if args.imported_from is not None and (not args.imported_from.strip() or not args.commit
+                                               or ")" in args.imported_from):
+            raise InvalidRequest("an imported observation names its --imported-from source "
+                                 "(without ')') and the --commit it reports")
+        if args.ref is not None:
+            options = {**options, "ref": args.ref}
         # Verify outside any lock; the claimed ID only says where to look.
         verification = _bound(case, prepared, adapter.verify(
             preparation.intent, prepared, options, args.commit, explicit=False))
         outcome = verification.outcome or args.commit or verification.reason
+        if args.imported_from:
+            # Verified here, performed elsewhere: never a locally enforced action.
+            outcome = f"imported({args.imported_from}):{outcome}"
         book = ledger.transact(root, operation, canonical_json(
             {"observe": str(case_id), "action": args.action, "claimed": args.commit,
-             "verified": _verification_data(verification)}),
+             "verified": _verification_data(verification),
+             **({"imported_from": args.imported_from, "ref": args.ref}
+                if args.imported_from else {})}),
             lambda current: _apply_observation(current, case_id, args.action,
                                                preparation.intent, verification, outcome, now,
                                                derived))
