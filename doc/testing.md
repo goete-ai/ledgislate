@@ -971,6 +971,38 @@ forwarder. Process barriers come from the 12.05 race fixture. It covers:
   then replays);
 - nested callbacks inside a wrapped commit.
 
+## Operation traces and crosswalk (19.01)
+
+Run `test_operation_traces.py` and `test_requirement_crosswalk.py`. The traces
+drive the production CLI in process against a real repository and state root,
+restored exactly between traces. They cover:
+
+- passed and failed results, and manual resets of one gate and of all gates;
+- refreshes after source, unit, integration, documentation and unclassified
+  edits, exact reverts and empty refreshes;
+- a recertifying policy revision and its revert;
+- late results across a reset barrier, and tickets started on an earlier
+  candidate;
+- `action prepare`, `action verify`, `action observe` of the real commit and
+  `action finalize`, after which every write is refused, and retention deletion
+  of clearing evidence;
+- publications interrupted at three storage checkpoints, then `recover` and an
+  exact retry.
+
+After every step, each gate's satisfaction and applicability and the exit
+status equal `Model`, plain bookkeeping that imports nothing from the product.
+The corpus is every trace of up to two operations over the full alphabet (24
+operations, after all gates pass), every three-operation trace over a core
+alphabet, seeded 60-step traces (seeds 11, 1901 and 20261018, plus any in
+`LEDGISLATE_TRACE_SEEDS`), and eighteen named witnesses.
+
+The negative controls break production four ways: unclassified paths ignored,
+declared sets ignored, resets ignored and projections never recomputed. They
+break the model three ways: resets keep results, unknown counts as irrelevant,
+and integration feeds unit. Every one must be caught. Seeds, operations, the
+qualification ID and the caught mismatch are retained as JSON in
+`LEDGISLATE_TRACE_DIR`, or the test's temporary directory.
+
 ## Hardening gate checks (G18.1)
 
 Run `python3 -B tools/run_hardening_gate_checks.py --output-dir /absolute/new/output`

@@ -67,6 +67,25 @@ source or fixture edit stales both, an unclassified root file makes the
 required gates unknown, an irrelevant docs edit changes neither test gate, and
 an exact revert restores applicability.
 
+**Unclassified paths are inputs (19.01).** The default fallback,
+`unknown_changes = "invalidate-required"`, makes every path the policy
+classifies nowhere an input of every required declared-input gate.
+`invalidate-all` extends this to every declared-input gate. Projections record
+these paths as `unclassified:` entries, beside the gate's own sets.
+
+- A result recorded without such a path, or with different bytes for it, is
+  `unknown` while only those entries differ, and `stale` when its own inputs
+  differ too.
+- The candidate's `unknown_inputs`, from the last refresh's diff, still marks
+  every required gate `unknown` at that refresh.
+
+Previously, a second refresh that changed nothing cleared `unknown_inputs`. Results
+recorded before the unclassified file then became current again, as did a
+result from a ticket started on an earlier candidate. An operation trace found
+this. Classifying the path, re-recording the results with the path as it is
+(then refreshing), or exactly reverting it are the ways back to current.
+`impact` reports the differing unclassified paths for each result's own inputs.
+
 Task 06.06 adds `services.impact`. `explain(book, case_id, observed, policy)`
 compares each selected result's own captured inputs with the gate's inputs for
 an observed candidate and reports the decision (`retained`, `stale`, `unknown`

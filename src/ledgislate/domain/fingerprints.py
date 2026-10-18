@@ -39,8 +39,15 @@ def _set_entries(name: str, group: InputSet, inventory: Inventory,
 def project(inventory: Inventory, contract: str, inputs: InputContract, *,
             sets: dict[str, InputSet], global_sets: tuple[str, ...] = (), context: Facts = (),
             consumed: tuple[Selection, ...] = (), candidate_content: str | None = None,
-            environment: EnvironmentSnapshot | None = None) -> Projection:
-    """Compute one gate's projection from a candidate inventory and its contract."""
+            environment: EnvironmentSnapshot | None = None,
+            unclassified: tuple[bytes, ...] = ()) -> Projection:
+    """Compute one gate's projection from a candidate inventory and its contract.
+
+    `unclassified` names inventory paths the input policy classifies nowhere
+    that this declared-input gate must treat as inputs under its unknown-change
+    fallback (19.01). They are entries of their own kind, so a result recorded
+    without them is unknown, never current, while they differ.
+    """
     if not isinstance(inventory, Inventory) or not isinstance(inputs, InputContract):
         raise InvalidRequest("a projection needs an inventory and an input contract")
     if not isinstance(contract, str) or not contract:
@@ -68,6 +75,7 @@ def project(inventory: Inventory, contract: str, inputs: InputContract, *,
             entries.append((f"path:{path.hex()}", f"{entry.type}:{entry.mode}:{entry.identity}"))
         for name in names:
             entries += _set_entries(name, sets[name], inventory, chosen)
+        entries += _unclassified_entries(inventory, unclassified)
     elif inputs.mode != "artifact":
         raise InvalidRequest(f"unknown input mode: {inputs.mode!r}")
     for name in tuple(inputs.context or ()) + tuple(inputs.artifacts or ()):
@@ -81,6 +89,15 @@ def project(inventory: Inventory, contract: str, inputs: InputContract, *,
         entries.append((f"consumes:{selection.gate_id}",
                         f"{selection.result_id}@{selection.epoch}"))
     return Projection(tuple(entries), complete)
+
+
+def _unclassified_entries(inventory: Inventory, unclassified: tuple[bytes, ...]) -> list:
+    if not isinstance(unclassified, tuple) or any(not isinstance(p, bytes) for p in unclassified):
+        raise InvalidRequest("unclassified inputs are path bytes")
+    by_path = {e.path: e for e in inventory.entries}
+    return [(f"unclassified:{path.hex()}",
+             f"{by_path[path].type}:{by_path[path].mode}:{by_path[path].identity}")
+            for path in sorted(set(unclassified)) if path in by_path]
 
 
 @dataclass(slots=True)
@@ -100,7 +117,8 @@ class ProjectionCache:
             list(options.get("global_sets", ())), [list(p) for p in options.get("context", ())],
             [[s.gate_id, s.result_id, s.epoch] for s in options.get("consumed", ())],
             options.get("candidate_content"),
-            list(projection_context((), options.get("environment")))])
+            list(projection_context((), options.get("environment"))),
+            sorted(p.hex() for p in options.get("unclassified", ()))])
         if key not in self.entries:
             self.entries[key] = project(inventory, contract, inputs, **options)
         return self.entries[key]

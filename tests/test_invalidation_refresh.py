@@ -105,6 +105,48 @@ class SelectiveInvalidation(WitnessFixture):
         self.assertEqual(self.book.get(CASE).qualification.candidate.unknown_inputs,
                          ("new-test-config.ini",))
 
+    def test_an_unclassified_path_stays_unknown_until_results_observe_it(self):
+        # 19.01: an empty refresh used to clear unknown inputs and make results
+        # recorded before the unclassified file current again.
+        self.edit("new-test-config.ini")
+        refresh = lambda: refresh_with_policy(  # noqa: E731
+            self.book, CASE, self.capture(), POLICY,
+            expected_revision=self.book.get(CASE).qualification.revision)
+        self.book = refresh()
+        states = self.states()
+        self.assertEqual((states["test/unit"], states["test/integration"]),
+                         ("unknown", "unknown"))
+        # Re-recording on the candidate that has the file, then refreshing, clears it.
+        for number, name in enumerate(GATES, start=10):
+            self.book = issue_ticket(self.book, CASE, name, ticket_id=ident("ticket", number),
+                                     request=f"r{number}")[0]
+            self.book = record_result(
+                self.book, CASE, ident("ticket", number), result_id=f"{name}@{number}",
+                outcome="passed", evidence=(EvidenceRef("cap", "message", "owned_original"),),
+                origin=Origin("manual_assertion", actor="agent"))
+        self.book = refresh()
+        self.assertEqual(set(self.states().values()), {"current"})
+        # So does an exact revert of the unclassified file.
+        (self.path / "new-test-config.ini").unlink()
+        self.git(self.path, "rm", "--cached", "--quiet", "new-test-config.ini")
+        self.book = refresh()
+        self.book = refresh()
+        self.assertEqual(self.states()["test/unit"], "unknown")
+
+    def test_a_ticket_from_before_an_unclassified_path_is_not_current(self):
+        self.book = issue_ticket(self.book, CASE, "test/unit", ticket_id=ident("ticket", 20),
+                                 request="early")[0]
+        self.edit("new-test-config.ini")
+        self.book = refresh_with_policy(  # Clears the candidate's unknown-change flag.
+            self.book, CASE, self.capture(), POLICY,
+            expected_revision=self.book.get(CASE).qualification.revision)
+        self.assertEqual(self.book.get(CASE).qualification.candidate.unknown_inputs, ())
+        self.book = record_result(
+            self.book, CASE, ident("ticket", 20), result_id="test/unit@early",
+            outcome="passed", evidence=(EvidenceRef("cap", "message", "owned_original"),),
+            origin=Origin("manual_assertion", actor="agent"))
+        self.assertEqual(self.states()["test/unit"], "unknown")
+
     def test_irrelevant_docs_and_exact_revert(self):
         self.edit("doc/guide.md")
         states = self.states()

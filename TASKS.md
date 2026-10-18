@@ -1981,7 +1981,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-19-01"></a>
 
-- [ ] **19.01 — Complete model-based and mutation-based invariant coverage**
+- [x] **19.01 — Complete model-based and mutation-based invariant coverage**
 
 <!-- task: {"requires": ["G07.1", "G09.1", "G16.1", "G18.1"], "after": [], "priority": 200, "unit": null} -->
 

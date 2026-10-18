@@ -13,7 +13,7 @@ from ledgislate.domain.candidates import CapturedCandidate
 from ledgislate.domain.cases import CaseBook, refresh_candidate
 from ledgislate.domain.changes import diff
 from ledgislate.domain.contracts import Projection, Selection
-from ledgislate.domain.coverage import InputPolicy, classify
+from ledgislate.domain.coverage import InputPolicy, classify, unclassified
 from ledgislate.domain.errors import InvalidRequest
 from ledgislate.domain.environments import EnvironmentSnapshot
 from ledgislate.domain.fingerprints import project
@@ -25,10 +25,18 @@ Facts = tuple[tuple[str, str], ...]
 def gate_projections(case, candidate: CapturedCandidate, policy: InputPolicy,
                      context: Facts = (), *, environment: EnvironmentSnapshot | None = None
                      ) -> tuple[tuple[str, Projection], ...]:
-    """Every runtime gate's projection of `candidate` under its frozen contract."""
+    """Every runtime gate's projection of `candidate` under its frozen contract.
+
+    Paths the policy classifies nowhere are inputs of every required
+    declared-input gate (every declared-input gate under `invalidate-all`), so
+    each result records the unclassified paths it saw and cannot become
+    current again merely because a later refresh changed nothing (19.01).
+    """
     q = case.qualification
     contracts = {g.instance_id: g for g in q.policy.gates}
     gates = {g.id: g for g in q.gates}
+    unknown = tuple(sorted(e.path for e in candidate.inventory.entries
+                           if e.type != "absent" and unclassified(e.path, policy)))
     rows = []
     for gate in q.gates:
         revision = contracts[gate.id]
@@ -37,7 +45,9 @@ def gate_projections(case, candidate: CapturedCandidate, policy: InputPolicy,
         rows.append((gate.id, project(
             candidate.inventory, gate.contract, revision.inputs, sets=policy.by_name,
             global_sets=policy.global_sets, context=context, consumed=consumed,
-            candidate_content=str(candidate.content_id), environment=environment)))
+            candidate_content=str(candidate.content_id), environment=environment,
+            unclassified=unknown if gate.required or policy.unknown_changes == "invalidate-all"
+            else ())))
     return tuple(rows)
 
 

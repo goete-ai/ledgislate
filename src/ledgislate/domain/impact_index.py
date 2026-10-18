@@ -72,18 +72,20 @@ def project_indexed(index: SetIndex, contract: str, inputs: InputContract, *,
                     context: tuple[tuple[str, str], ...] = (),
                     consumed: tuple[Selection, ...] = (),
                     candidate_content: str | None = None, cache: dict | None = None,
-                    environment: EnvironmentSnapshot | None = None) -> Projection:
+                    environment: EnvironmentSnapshot | None = None,
+                    unclassified: tuple[bytes, ...] = ()) -> Projection:
     """The same projection as `fingerprints.project`, using precomputed members."""
     if inputs.mode != "declared":
         from .fingerprints import project  # Only declared mode benefits from the index.
         return project(index.inventory, contract, inputs, sets=sets, global_sets=global_sets,
                        context=context, consumed=consumed, candidate_content=candidate_content,
-                       environment=environment)
+                       environment=environment, unclassified=unclassified)
     context = projection_context(context, environment)
     key = digest_value([str(index.inventory.content_id), contract, list(inputs.sets or ()),
                         list(inputs.context or ()), list(inputs.artifacts or ()),
                         list(global_sets), [list(p) for p in context],
-                        [[s.gate_id, s.result_id, s.epoch] for s in consumed]])
+                        [[s.gate_id, s.result_id, s.epoch] for s in consumed],
+                        sorted(p.hex() for p in unclassified)])
     if cache is not None and key in cache:
         return cache[key]
     members = dict(index.members)
@@ -105,6 +107,8 @@ def project_indexed(index: SetIndex, contract: str, inputs: InputContract, *,
         for selector in sets[name].include:
             if selector.kind == "literal" and selector.pattern not in index.present:
                 entries.append((f"absent:{selector.pattern.hex()}", "absent"))
+    from .fingerprints import _unclassified_entries
+    entries += _unclassified_entries(index.inventory, unclassified)
     values, complete = dict(context), index.complete
     for name in tuple(inputs.context or ()) + tuple(inputs.artifacts or ()):
         if name in values:

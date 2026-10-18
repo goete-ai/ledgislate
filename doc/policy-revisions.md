@@ -62,6 +62,14 @@ an older report satisfy a changed contract. An identical revision is a no-op onl
 after checking that its required weights still support its ceiling.
 A refresh cannot change the profile ID or action; that needs a new case.
 
+`ledgislate policy refresh` also projects every changed or added gate under
+its new contract. It uses the case's latest candidate and the current input
+policy, with no environment declarations, as a plain refresh without them
+would. A result recorded after the revision therefore stays current until its
+own inputs change. Before 19.01, the gate kept its old projection. Such a
+result went stale at the next refresh even when nothing it reads had changed,
+until an operation trace found it.
+
 ## Scope decisions
 
 A revision that demands less than the previous one needs a `ScopeDecision` with a

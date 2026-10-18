@@ -160,6 +160,17 @@ class ResetActions(RecordingFixture):
         check = {g["gate"]: g for g in self.cli("check", *self.here(),
                                                  expect=1)["result"]["gates"]}
         self.assertEqual(check["test/unit"]["applicability"], "stale")
+        # 19.01: a result recorded under the new contract survives an unrelated
+        # refresh; the refresh used to leave the old projection in place.
+        self.cli("done", *self.here(), "--gate", "test/unit", "--file", str(self.log),
+                 "--request-id", "recertified")
+        (self.repo_path / "test/integration/t.py").write_text("integration only\n")
+        self.git(self.repo_path, "add", "test/integration/t.py")
+        self.cli("refresh", *self.here(), "--request-id", "integration-edit")
+        check = {g["gate"]: g for g in self.cli("check", *self.here(),
+                                                 expect=1)["result"]["gates"]}
+        self.assertEqual((check["test/unit"]["applicability"],
+                          check["test/integration"]["applicability"]), ("current", "stale"))
 
     def test_closed_cases_require_a_successor(self):
         self.prepare()

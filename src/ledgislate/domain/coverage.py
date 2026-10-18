@@ -113,6 +113,16 @@ class Classification:
     overlapping: tuple[tuple[bytes, tuple[str, ...]], ...] = ()
 
 
+def unclassified(path: bytes, policy: InputPolicy) -> bool:
+    """Whether the policy names `path` in no input set and as no irrelevant path."""
+    if not isinstance(path, bytes) or not isinstance(policy, InputPolicy):
+        raise InvalidRequest("classification needs path bytes and an input policy")
+    return not any(any(s.matches(path) for s in group.include)
+                   and not any(s.matches(path) for s in group.exclude)
+                   for _, group in policy.sets) and not any(
+        any(s.matches(path) for s in item.include) for item in policy.irrelevant)
+
+
 def classify(changes: Diff, policy: InputPolicy, gates: dict[str, tuple[InputContract, bool]]
              ) -> Classification:
     """Classify every changed path and decide each gate's exposure.

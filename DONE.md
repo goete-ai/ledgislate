@@ -7314,3 +7314,34 @@ Verification (evidence cap_05456c312375e0094173a7e6c0963e48, all attempts)
 Limitations: only Linux aarch64 and macOS were executed; execution capture is Linux-only and remains visibly unsupported elsewhere; oracle comparisons are exact on the tested shapes, not a proof over all histories; test_candidate_invocation (18.04 exact_config) needs a repository checkout and ran in the full suite rather than the gate passes.
 <!-- /task-completion: G18.1 cycle=cb4641e6ebeb4c8da2ebc59fa47f60c7 51c669e836055f9d685ef4b14ef5a14b0bc379af97c622ddd3426d63d3eb85db -->
 
+<a id="todo-19-01"></a>
+## 19.01 — Complete model-based and mutation-based invariant coverage
+
+### Completion recorded 2026-10-18T19:19:59+00:00
+
+Canonical task: [19.01](TASKS.md#todo-19-01). Recorded at HEAD `a08ffd3157e43067b624a3a2dcff5c390c658aa4`.
+
+<!-- task-completion: 19.01 cycle=b273a80adafb4450b25d513d3170f86d 9514da5daeecd80e66883e4d60a192b2277a24122e5b2de915a53c1bc2483ff5 -->
+Requirement crosswalk and deterministic operation traces.
+
+Implementation
+- tests/test_operation_traces.py drives the production CLI in process against a real Git repository and state root, restored exactly per trace. Operations: passed/failed results; manual reset of one gate and of all gates; refreshes after source, unit, integration, irrelevant-doc and unclassified edits, exact reverts and empty refreshes; a recertifying policy revision and its revert; late results across a reset barrier; tickets started on an earlier candidate; action prepare, verify, observe (real commit) and finalize, after which every write is refused; retention deletion of clearing evidence; publications interrupted at three storage checkpoints, then recover and exact retry. After every step each gate's satisfaction/applicability and the check exit equal an independent scalar Model that imports nothing from the product.
+- Corpus: every 1- and 2-operation trace over the 24-operation alphabet after all gates pass, every 3-operation trace over a 6-operation core (816 short traces), seeded 60-step traces (seeds 11, 1901, 20261018, plus LEDGISLATE_TRACE_SEEDS), and 18 named witnesses (including manual some/all reset, selective unit/integration invalidation, unknown inputs, epoch barriers).
+- Negative controls: four production mutations (unclassified paths ignored, declared sets ignored, resets ignored, projections never recomputed) and three broken reference models (reset keeps results, unknown treated as irrelevant, integration feeds unit) are each caught by an independent expectation mismatch.
+- Seeds, operations, the qualification ID and caught mismatches are retained as JSON in LEDGISLATE_TRACE_DIR.
+- Crosswalk: spec/requirements.json and doc/requirements.md give every R01-R34 and R36 at least one focused production test and an `Integrated:` witness (sequence gate, real-process workflow or operation trace); R35 remains owned by later release tasks with no claim. tests/test_requirement_crosswalk.py checks the shape and that the requested behaviours are named trace witnesses cited by R10/R11/R12/R14.
+
+Defects found by the traces and fixed
+1. Unknown-input laundering: an empty refresh cleared candidate unknown inputs, making results recorded before an unclassified file current again; a result from an earlier-candidate ticket was also current and impact said retained. Unclassified paths are now projection inputs (`unclassified:` entries) of required declared gates (all declared gates under invalidate-all); only-unclassified differences evaluate to unknown; impact reports them per result. Regressions in tests/test_invalidation_refresh.py.
+2. Policy refresh kept old projections for changed gates, so a result recorded after a recertifying revision went stale at the next unrelated refresh. `policy refresh` now projects changed/added gates under the new contract. Regression in tests/test_reset_actions.py.
+Docs: invalidation.md, policy-revisions.md, testing.md, requirements.md; MANIFEST.in.
+
+Verification (evidence cap_fafc1bea3df02b394d9e5f7fe11377ff, all attempts retained)
+- macOS (Python 3.14.5, git 2.54.0): attempt 1 failed at seed 1901 step 22 (defect 2); attempt 2 passed 5/5; attempt 3 was stopped by me (its one FAIL was the CLI's SIGTERM interruption); attempt 4 on the final test bytes passed 5/5 (934 s).
+- Linux linux-vm-a (Ubuntu aarch64, Python 3.12.3, git 2.43.0): full suite 1979 tests with retained traces, only the 8 known baseline failures; after the observe/finalize addition, a first trace rerun failed 3 subtests on a missing Git commit identity in the fixture (fixed), then the trace module 5/5 and crosswalk 2/2 passed.
+- macOS regression groups (invalidation, reset, policy, catalogue, qualification, actions, rewrite, lineage, hooks, storage) passed; test_integration_* failed only its Linux-only run row.
+- check_architecture, validate_bundle and git diff --check pass.
+
+Limitations: the reference model covers a five-file, three-gate fixture without environment declarations; stored results recorded before this change go unknown/stale once at the next refresh where unclassified paths exist; results recorded on a candidate whose last refresh changed an unclassified path show unknown until the next refresh; R35 witnesses belong to the release tasks.
+<!-- /task-completion: 19.01 cycle=b273a80adafb4450b25d513d3170f86d 9514da5daeecd80e66883e4d60a192b2277a24122e5b2de915a53c1bc2483ff5 -->
+

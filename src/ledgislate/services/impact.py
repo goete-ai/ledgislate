@@ -48,7 +48,7 @@ class Explanation:
 
 def _label(key: str) -> str:
     kind, _, rest = key.partition(":")
-    if kind in ("path", "absent"):
+    if kind in ("path", "absent", "unclassified"):
         try:
             return f"{kind}:{bytes.fromhex(rest).decode('utf-8', 'backslashreplace')}"
         except ValueError:
@@ -86,8 +86,12 @@ def explain(book: CaseBook, case_id: TypedID, observed: CapturedCandidate,
         matched = tuple((p.decode("utf-8", "backslashreplace"), tuple(n for n in names if n in own))
                         for p, names in known.items() if set(names) & own)
         deps = tuple(sorted(_label(k)[9:] for k in changed if k.startswith("consumes:")))
-        unknown = tuple(p.decode("utf-8", "backslashreplace") for p in exposure.unknown) \
-            if gates_state.get(gate.id) == "unknown" else ()
+        # Unclassified paths that differ from this result's own inputs (19.01),
+        # plus any the comparison with the latest candidate classifies nowhere.
+        unknown = tuple(sorted({k[len("unclassified:"):] for k in changed
+                                if k.startswith("unclassified:")} | (
+            {p.decode("utf-8", "backslashreplace") for p in exposure.unknown}
+            if gates_state.get(gate.id) == "unknown" else set())))
         if not projections[gate.id].complete or unknown:
             decision = "unknown"
         elif changed:

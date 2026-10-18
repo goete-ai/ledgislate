@@ -1667,9 +1667,21 @@ def run_policy(argv: list[str], ledger) -> tuple[dict, int]:
                                     expected_policy_id=args.expect_policy,
                                     scope_decision=decision, case=c)
         updated = replace(c, qualification=refreshed)
+        # A changed or added gate is projected under its new contract (19.01):
+        # otherwise a result recorded after the refresh carries the old
+        # projection and goes stale at the next refresh with nothing changed.
+        before = {g.id: g.contract for g in c.qualification.gates}
+        changed = {g.id for g in refreshed.gates if before.get(g.id) != g.contract}
+        if changed and updated.candidates:
+            latest = updated.candidates[-1]
+            rows = dict(gate_projections(updated, latest, policy, context=latest.context))
+            updated = replace(updated, qualification=replace(refreshed, gates=tuple(
+                replace(g, projection=rows[g.id]) if g.id in changed else g
+                for g in refreshed.gates)))
         return CaseBook(tuple(updated if x.id == case_id else x for x in current.cases),
                         current.selected)
 
+    policy = input_policy(ledger, root)
     book = ledger.transact(root, operation_for(request), canonical_json(
         {"policy_refresh": str(case_id), "source": hashlib.sha256(source).hexdigest(),
          "reason": args.reason, "expected": [args.expect_revision, args.expect_policy],

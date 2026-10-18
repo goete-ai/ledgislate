@@ -597,6 +597,11 @@
       "task": "G18.1",
       "reason": "Begin implementation",
       "at_commit": "c38ee15e9afda7c01c9b82230c1069d8404be4f8"
+    },
+    {
+      "task": "19.01",
+      "reason": "Begin implementation",
+      "at_commit": "a08ffd3157e43067b624a3a2dcff5c390c658aa4"
     }
   ],
   "removed": {},
@@ -1626,6 +1631,14 @@
         "digest": "51c669e836055f9d685ef4b14ef5a14b0bc379af97c622ddd3426d63d3eb85db",
         "recorded_at": "2026-10-18T17:20:13+00:00",
         "head": "c38ee15e9afda7c01c9b82230c1069d8404be4f8"
+      }
+    ],
+    "19.01": [
+      {
+        "cycle": "b273a80adafb4450b25d513d3170f86d",
+        "digest": "9514da5daeecd80e66883e4d60a192b2277a24122e5b2de915a53c1bc2483ff5",
+        "recorded_at": "2026-10-18T19:19:59+00:00",
+        "head": "a08ffd3157e43067b624a3a2dcff5c390c658aa4"
       }
     ]
   },
@@ -2757,6 +2770,30 @@
       "request_id": null,
       "recorded_at": "2026-10-18T17:19:05+00:00",
       "head": "c38ee15e9afda7c01c9b82230c1069d8404be4f8",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "b08dc1a9c008426ebdff4cf7df67f3ec",
+      "task": "19.01",
+      "message": "19.01 implementation (not completed; done/commit left to later hooks).\n\nAdded tests/test_operation_traces.py: deterministic CLI operation traces (in process, real Git repository and state root restored exactly per trace) over results, manual some/all resets, refreshes after source/unit/integration/doc/unclassified edits with exact reverts and empty refreshes, policy revisions, late results across reset barriers, tickets from earlier candidates, action prepare/verify, retention deletion and publications interrupted at three checkpoints then recovered and retried. After every step check output equals an independent scalar Model (no product imports). Corpus: all 1- and 2-op traces over the 22-op alphabet after all gates pass, all 3-op traces over a 6-op core (722 total), seeded 60-step traces (11, 1901, 20261018 plus LEDGISLATE_TRACE_SEEDS), 16 named witnesses. Negative controls: 4 production mutations (unclassified ignored, declared sets ignored, reset ignored, projections never recomputed) and 3 broken references (reset keeps results, unknown as irrelevant, integration feeds unit) are each caught. Seeds/ops/qualification IDs/caught mismatches retained as JSON in LEDGISLATE_TRACE_DIR.\n\nCrosswalk: spec/requirements.json + doc/requirements.md now give every R01-R34 and R36 a focused production test and an `Integrated:` witness; R35 stays owned by the later release tasks with no claim. tests/test_requirement_crosswalk.py checks the shape and that manual some/all reset, selective invalidation, unknown inputs and epoch barriers are named trace witnesses cited by R10/R11/R12/R14.\n\nDefects found and fixed:\n1. Unknown-input laundering: an empty refresh cleared candidate unknown_inputs so results recorded before an unclassified file became current again; a result from a ticket started on an earlier candidate was also current, and impact said retained. Unclassified paths are now projection inputs (`unclassified:` entries) of required declared gates (all declared gates under invalidate-all); the evaluator labels only-unclassified differences `unknown`; impact reports them per result. Regressions in tests/test_invalidation_refresh.py.\n2. Policy refresh kept old projections for changed gates, so a result recorded after a recertifying revision went stale at the next unrelated refresh (seed 1901 step 22). `policy refresh` now projects changed/added gates under the new contract. Regression in tests/test_reset_actions.py. Docs: invalidation.md, policy-revisions.md, testing.md, requirements.md.\n\nRuns: macOS attempt 1 of the trace module failed at seed 1901 (defect 2); attempt 2 passed 5/5 (704 s). Linux linux-vm-a (Ubuntu aarch64, Python 3.12.3, git 2.43.0) full suite 1979 tests: only the 8 known baseline failures, traces passed and retained. macOS regression groups (invalidation, reset, policy, catalogue, qualification, actions, rewrite, lineage, hooks, storage) OK; test_integration_* has only the Linux-only run row. Evidence cap_99beb56ee1b394d84404896293217688. check_architecture, validate_bundle, git diff --check pass.\n\nLimitations: the reference model covers a 5-file, 3-gate fixture with no environment declarations; earlier stored projections lacking unclassified entries go unknown/stale once at the next refresh where unclassified paths exist; results recorded on a candidate whose last refresh changed an unclassified path stay unknown until the next refresh.\n",
+      "digest": "7ebedb08f77b10c53a9327559fccd8a7f82a94941126a99926038fb2a9fa278d",
+      "request_id": null,
+      "recorded_at": "2026-10-18T18:32:54+00:00",
+      "head": "a08ffd3157e43067b624a3a2dcff5c390c658aa4",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "574da8825fc840edb76c6b67063188a6",
+      "task": "19.01",
+      "message": "19.01 remaining work: action observations.\n\nThe traces covered prepare and verify but not observation. Added `observe` (commits the staged tree, `action observe --commit`; expected `observed` when files and selections match the preparation, otherwise `observed-unqualified`) and `finalize` (only a qualified observation finalizes, closing the case; an unqualified one is refused not_ready). After finalization the model expects every write (results, resets, refreshes, edits, prepare, policy refresh, crash retries) to be refused with conflict/invalid_request while check stays unchanged. Restore returns the branch to unborn after observed commits. Alphabet is now 24 operations (816 short traces); witnesses 18 (observed-and-finalized-once, unqualified-observation-cannot-finalize). Docs (testing.md) and the R22 crosswalk scope updated.\n\nRuns: Linux linux-vm-a (Python 3.12.3, git 2.43.0): first rerun failed 3 subtests on 'Author identity unknown' (the trace fixture had no commit identity; fixed with explicit GIT_AUTHOR/COMMITTER variables), then 5/5 OK plus crosswalk OK. macOS attempt 3 was stopped by me and its single FAIL was the CLI's SIGTERM interruption, not a product fault. macOS attempt 4 (Python 3.14.5, git 2.54.0): 5/5 OK in 934 s. Evidence cap_fafc1bea3df02b394d9e5f7fe11377ff (supersedes cap_99beb56ee1b394d84404896293217688 and contains all earlier attempts). check_architecture, validate_bundle and git diff --check pass.\n",
+      "digest": "ca0e3f7266af779252f071ac86a2b1891f586f26a6d6cb861da0dc3f83ee2ef3",
+      "request_id": null,
+      "recorded_at": "2026-10-18T19:18:48+00:00",
+      "head": "a08ffd3157e43067b624a3a2dcff5c390c658aa4",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

@@ -388,7 +388,11 @@ def evaluate(qualification: Qualification) -> Evaluation:
         elif gate.required and qualification.candidate.unknown_inputs:
             applicability = "unknown"
         elif gate.projection.entries != result.projection.entries:
-            applicability = "stale"
+            # Only unclassified inputs differ: the policy cannot say (19.01).
+            before, after = dict(result.projection.entries), dict(gate.projection.entries)
+            differing = {k for k in before.keys() | after.keys() if before.get(k) != after.get(k)}
+            applicability = ("unknown" if all(k.startswith("unclassified:") for k in differing)
+                             else "stale")
         else:
             applicability = "current"
         reasons = [] if applicability == "current" else [applicability]

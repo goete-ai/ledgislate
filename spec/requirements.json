@@ -34,6 +34,10 @@
         {
           "id": "tests/test_catalogue_authoring.py::Proposals.test_references_cannot_dangle",
           "scope": "Whole-proposal validation, explicit inert import and file publication; CLI and stored proposals remain planned"
+        },
+        {
+          "id": "tests/test_catalogue_gate.py::CatalogueSequence.test_multi_profile_lifecycle_and_changed_policy_refusal",
+          "scope": "Integrated: G01.1 authored catalogue to frozen per-profile instances, validated edit, explicit refresh and changed-policy refusal"
         }
       ]
     },
@@ -56,7 +60,16 @@
         "G02.1",
         "G03.1"
       ],
-      "test_references": []
+      "test_references": [
+        {
+          "id": "tests/test_storage_files.py::RootAdmission.test_source_tree_roots_are_refused_by_default",
+          "scope": "State roots inside or equal to a source root are refused and nothing is created"
+        },
+        {
+          "id": "tests/test_cli_gate.py::Gate.test_workflows_and_failure_families_on_every_entry_point",
+          "scope": "Integrated: G08.1 real CLI processes with a separate state root leave HEAD, files and status unchanged apart from the user's staging"
+        }
+      ]
     },
     {
       "id": "R03",
@@ -81,6 +94,14 @@
         {
           "id": "tests/test_domain_contracts.py::DomainContracts.test_candidate_identity_is_not_projection_equality",
           "scope": "Pure candidate identity; persistent case histories remain planned"
+        },
+        {
+          "id": "tests/test_qualification_cases.py::Lifecycle.test_cases_are_selected_per_context_and_never_shared",
+          "scope": "Cases are selected per worktree context and keep per-context history"
+        },
+        {
+          "id": "tests/test_candidate_gate.py::CandidateSequence.test_capture_and_materialization_across_kinds",
+          "scope": "Integrated: G03.1 six candidate kinds and two worktrees from one real repository get distinct identities"
         }
       ]
     },
@@ -104,7 +125,16 @@
         "G12.1",
         "19.03"
       ],
-      "test_references": []
+      "test_references": [
+        {
+          "id": "tests/test_candidate_staged.py::Staged.test_partial_staging_is_exact_and_matches_git_write_tree",
+          "scope": "Staged capture equals git write-tree under partial staging"
+        },
+        {
+          "id": "tests/test_commit_gate.py::ModeMatrix.test_every_claimed_mode_produces_a_verified_receipt_equal_to_native_git",
+          "scope": "Integrated: G12.1 every claimed commit mode with partial staging yields a receipt whose tree and parents equal native Git"
+        }
+      ]
     },
     {
       "id": "R05",
@@ -137,6 +167,10 @@
         {
           "id": "tests/test_integration_cases.py::IntegrationCases.test_source_evidence_is_linked_explicitly_and_only_where_inputs_match",
           "scope": "Source branch evidence is linked explicitly and never alone qualifies integration"
+        },
+        {
+          "id": "tests/test_merge_gate.py::Sequence.test_branch_link_drift_requalify_merge_and_keep_the_branch_case",
+          "scope": "Integrated: G13.1 linked branch evidence, target drift, refused merge until requalified, then finalized"
         }
       ]
     },
@@ -160,6 +194,10 @@
         {
           "id": "tests/test_action_conformance.py::ArtifactConformance.test_digest_identity_is_the_qualified_content",
           "scope": "Local artifact publication through the shared adapter protocol and conformance harness; hosted release integrations are not included"
+        },
+        {
+          "id": "tests/test_actions_gate.py::ActionsGate.test_local_artifact_publication_with_faults",
+          "scope": "Integrated: G11.1 local artifact publication through real processes with a failed copy and a dying recorder"
         }
       ]
     },
@@ -181,7 +219,16 @@
         "04.02",
         "G04.1"
       ],
-      "test_references": []
+      "test_references": [
+        {
+          "id": "tests/test_evidence_capture.py::Files.test_file_bytes_are_owned_and_later_overwrites_do_not_change_evidence",
+          "scope": "File bytes are owned; later source overwrites do not change evidence"
+        },
+        {
+          "id": "tests/test_evidence_gate.py::EvidenceSequence.test_evidence_lifecycle",
+          "scope": "Integrated: G04.1 message, stream, file and directory evidence with exact digests on a real store"
+        }
+      ]
     },
     {
       "id": "R08",
@@ -202,7 +249,16 @@
         "G04.1",
         "G10.1"
       ],
-      "test_references": []
+      "test_references": [
+        {
+          "id": "tests/test_evidence_provenance.py::Origins.test_forged_execution_tags_are_refused",
+          "scope": "Forged or relabelled captured-execution origins are refused"
+        },
+        {
+          "id": "tests/test_execution_workflows.py::ExecutionPublicBoundary.test_source_workflows_outside_checkout",
+          "scope": "Integrated: public API and CLI worker outside the checkout keep imported-report provenance and refuse forged observed facts"
+        }
+      ]
     },
     {
       "id": "R09",
@@ -230,6 +286,14 @@
         {
           "id": "tests/test_domain_contracts.py::DomainContracts.test_new_failure_never_falls_back_or_hides_behind_select_false",
           "scope": "Pure explicit selection without historical fallback"
+        },
+        {
+          "id": "tests/test_qualification_results.py::Selecting.test_old_pass_cannot_launder_a_later_failure",
+          "scope": "An old pass cannot hide a later selected failure"
+        },
+        {
+          "id": "tests/test_qualification_gate.py::QualificationSequence.test_complete_multi_attempt_qualification",
+          "scope": "Integrated: G05.1 interrupted, failed and passed attempts with explicit selection and audited history"
         }
       ]
     },
@@ -259,6 +323,18 @@
         {
           "id": "tests/test_domain_contracts.py::DomainContracts.test_reset_exact_pending_optional_population_and_history",
           "scope": "Pure reset proposals; durable CLI publication remains planned"
+        },
+        {
+          "id": "tests/test_reset_proposals.py::Applying.test_apply_advances_epochs_clears_choices_and_keeps_history",
+          "scope": "Subset reset advances epochs, clears selections and keeps results"
+        },
+        {
+          "id": "tests/test_reset_gate.py::ResetGate.test_cli_and_bulk_resets_with_late_results",
+          "scope": "Integrated: G07.1 CLI preview/apply of one gate and all gates plus bulk reset through real processes"
+        },
+        {
+          "id": "tests/test_operation_traces.py::OperationTraces.test_the_named_witnesses_hold",
+          "scope": "Integrated: manual-some-reset and manual-all-reset traces through the CLI equal the independent reference model"
         }
       ]
     },
@@ -289,6 +365,18 @@
         {
           "id": "tests/test_reset_batches.py::ResetBatches.test_pre_reset_ticket_cannot_clear_the_new_epoch",
           "scope": "Batch composition: same-batch and concurrent resets refuse pre-reset tickets, relabelled evidence and stale imported epochs"
+        },
+        {
+          "id": "tests/test_reset_epochs.py::Epochs.test_run_started_before_reset_cannot_clear_the_new_epoch",
+          "scope": "A run started before a reset cannot clear the new epoch"
+        },
+        {
+          "id": "tests/test_reset_gate.py::ResetGate.test_cli_and_bulk_resets_with_late_results",
+          "scope": "Integrated: G07.1 a ticket from before an all-gate reset is recorded for its old epoch and never selected"
+        },
+        {
+          "id": "tests/test_operation_traces.py::OperationTraces.test_every_short_trace_matches_the_model",
+          "scope": "Integrated: epoch-barrier late results in every short trace equal the reference model"
         }
       ]
     },
@@ -320,6 +408,14 @@
         {
           "id": "tests/test_invalidation_refresh.py::SelectiveInvalidation.test_integration_only_edit_keeps_unit_current",
           "scope": "Real staged captures with declared inputs and computed projections; integration-only edits keep unit current"
+        },
+        {
+          "id": "tests/test_cli_gate.py::Gate.test_workflows_and_failure_families_on_every_entry_point",
+          "scope": "Integrated: real CLI integration-only edit keeps unit retained while integration and review go stale"
+        },
+        {
+          "id": "tests/test_operation_traces.py::OperationTraces.test_seeded_long_traces_match_the_model",
+          "scope": "Integrated: seeded long traces of unit, integration, source, doc and unknown edits equal the reference model"
         }
       ]
     },
@@ -342,7 +438,16 @@
         "G06.1",
         "19.01"
       ],
-      "test_references": []
+      "test_references": [
+        {
+          "id": "tests/test_invalidation_coverage.py::Classification.test_shared_inputs_runner_scripts_and_lockfiles_affect_both_tests",
+          "scope": "Shared source, fixtures, runner scripts, lockfile and pyproject affect both test gates"
+        },
+        {
+          "id": "tests/test_invalidation_gate.py::SpecificationFixtures.test_every_fixture_through_index_and_workspace_captures",
+          "scope": "Integrated: G06.1 shared, new, deleted, renamed, mode, type/link and lockfile fixtures through real index and workspace captures"
+        }
+      ]
     },
     {
       "id": "R14",
@@ -368,6 +473,18 @@
         {
           "id": "tests/test_invalidation_refresh.py::SelectiveInvalidation.test_unclassified_root_file_leaves_neither_silently_current",
           "scope": "Unclassified root file classified unknown and applied to required gates through the shared evaluator"
+        },
+        {
+          "id": "tests/test_invalidation_refresh.py::SelectiveInvalidation.test_an_unclassified_path_stays_unknown_until_results_observe_it",
+          "scope": "An empty refresh cannot clear an unclassified path; re-recording or classification can"
+        },
+        {
+          "id": "tests/test_invalidation_gate.py::SpecificationFixtures.test_every_fixture_through_index_and_workspace_captures",
+          "scope": "Integrated: G06.1 unknown config, incomplete inventory and missing context fixtures through real captures"
+        },
+        {
+          "id": "tests/test_operation_traces.py::NegativeControls.test_production_mutations_are_caught",
+          "scope": "Integrated: traces catch unclassified paths ignored, declared sets ignored, resets ignored and projections never compared"
         }
       ]
     },
@@ -405,6 +522,10 @@
         {
           "id": "tests/test_qualification_readiness.py::Graphs.test_diamond_with_mixed_edges_and_unrelated_checks",
           "scope": "Case-level readiness over stored results, decisions, current evidence and transitive consumes staleness"
+        },
+        {
+          "id": "tests/test_catalogue_gate.py::CatalogueSequence.test_multi_profile_lifecycle_and_changed_policy_refusal",
+          "scope": "Integrated: G01.1 requires, consumes and after edges across two profiles"
         }
       ]
     },
@@ -435,6 +556,10 @@
         {
           "id": "tests/test_reset_actions.py::ResetActions.test_policy_narrowing_needs_an_exact_decision",
           "scope": "CLI policy refresh with dry run, expected revision/policy and exact narrowing acceptance; preparation invalidation"
+        },
+        {
+          "id": "tests/test_catalogue_gate.py::CatalogueSequence.test_multi_profile_lifecycle_and_changed_policy_refusal",
+          "scope": "Integrated: G01.1 explicit refresh, stale revisions refused and undecided narrowing refused"
         }
       ]
     },
@@ -454,7 +579,16 @@
         "05.04",
         "G05.1"
       ],
-      "test_references": []
+      "test_references": [
+        {
+          "id": "tests/test_qualification_satisfaction.py::Decisions.test_waived_and_not_applicable_are_reported_as_themselves",
+          "scope": "Waived and not-applicable are reported as themselves"
+        },
+        {
+          "id": "tests/test_qualification_gate.py::QualificationSequence.test_complete_multi_attempt_qualification",
+          "scope": "Integrated: G05.1 an explicit waiver distinguished from results in satisfied_by"
+        }
+      ]
     },
     {
       "id": "R18",
@@ -484,6 +618,10 @@
         {
           "id": "tests/test_api_v1.py::PublicApi.test_script_outside_the_checkout",
           "scope": "Installed-script use of api.v1 (open, snapshot, evidence staging, batch preview/apply/replay); the JSON protocol and full scripting gate remain planned"
+        },
+        {
+          "id": "tests/test_scripting_gate.py::ScriptingGate.test_installed_python_whole_requests",
+          "scope": "Integrated: G09.1 isolated installed interpreter imports only ledgislate.api.v1"
         }
       ]
     },
@@ -514,6 +652,10 @@
         {
           "id": "tests/test_batch_requests.py::Applying.test_cross_case_request_preview_apply_and_repeat",
           "scope": "Strict schema-1 JSON requests through apply and api.v1 in one state root; whole-request validation and concurrent retries (09.03/09.04) remain planned"
+        },
+        {
+          "id": "tests/test_scripting_gate.py::ScriptingGate.test_installed_json_whole_requests",
+          "scope": "Integrated: G09.1 installed worker through the JSON whole-request interface"
         }
       ]
     },
@@ -555,6 +697,10 @@
         {
           "id": "tests/test_pure_reads.py::LiveApplicability.test_results_are_identical_without_hook_and_lineage_observations",
           "scope": "Applicability is identical with the hook spool removed and spool, hint and lineage readers failing; an unhooked change is seen by impact at once"
+        },
+        {
+          "id": "tests/test_hardening_gate.py::HardeningWorkflows.test_inspection_is_offline_read_only_and_executes_nothing",
+          "scope": "Integrated: G18.1 inspection processes write nothing under positive-controlled sentinels"
         }
       ]
     },
@@ -580,6 +726,10 @@
         {
           "id": "tests/test_check_runner.py::IsolatedRunnerChecks.test_independent_inventory_detects_missing_and_duplicate_cases",
           "scope": "Development harness only; product execution/report adapters remain planned"
+        },
+        {
+          "id": "tests/test_execution_workflows.py::ExecutionPublicBoundary.test_source_workflows_outside_checkout",
+          "scope": "Integrated: public worker refuses zero-case, skipped and missing reports and records real runs"
         }
       ]
     },
@@ -624,6 +774,14 @@
         {
           "id": "tests/test_git_commit_wrapper.py::Recovery.test_crash_after_commit_is_reconciled_by_exact_retry_without_second_commit",
           "scope": "Wrapper killed after Git created the commit; the exact retry finalizes it once without a second commit"
+        },
+        {
+          "id": "tests/test_actions_gate.py::ActionsGate.test_git_commit_observation_with_faults",
+          "scope": "Integrated: G11.1 real CLI prepare, observe and finalize with process deaths and replay"
+        },
+        {
+          "id": "tests/test_operation_traces.py::OperationTraces.test_every_short_trace_matches_the_model",
+          "scope": "Integrated: in every short trace prepare is refused unless ready, verify and observe judge candidate changes and resets, and only a qualified observation finalizes"
         }
       ]
     },
@@ -659,6 +817,10 @@
         {
           "id": "tests/test_git_commit_races.py::Resets.test_reset_while_git_runs_is_observed_unqualified_and_stays_reset",
           "scope": "Real hook barrier: a reset during Git is never undone by late finalization"
+        },
+        {
+          "id": "tests/test_commit_gate.py::Sequence.test_qualify_refuse_commit_race_amend_and_keep_original_receipts",
+          "scope": "Integrated: G12.1 wrapper killed after Git commits, then reset, stays observed-unqualified"
         }
       ]
     },
@@ -714,7 +876,7 @@
         },
         {
           "id": "tests/test_hooks_gate.py::Sequence.test_install_use_faults_coverage_and_uninstall",
-          "scope": "G14.1 integrated install/use/fault/coverage/uninstall sequence through the public boundary with real Git"
+          "scope": "Integrated: G14.1 integrated install/use/fault/coverage/uninstall sequence through the public boundary with real Git"
         }
       ]
     },
@@ -752,6 +914,10 @@
         {
           "id": "tests/test_ff_squash.py::Squashes.test_squash_stages_without_closing_then_edit_requalify_and_single_parent_commit",
           "scope": "Squash staging is a non-consuming handoff; the later single-parent commit is the action"
+        },
+        {
+          "id": "tests/test_merge_gate.py::ActionMatrix.test_conflict_resume",
+          "scope": "Integrated: G13.1 real merge conflict handed off, resolved, requalified and finalized once"
         }
       ]
     },
@@ -797,7 +963,7 @@
         },
         {
           "id": "tests/test_lineage_gate.py::LineageSequence.test_amend_rebase_split_drop_and_inspection",
-          "scope": "G15.1 integrated amend/rebase/split/drop/inspection sequence with honest reuse through the public boundary"
+          "scope": "Integrated: G15.1 integrated amend/rebase/split/drop/inspection sequence with honest reuse through the public boundary"
         }
       ]
     },
@@ -837,7 +1003,7 @@
         },
         {
           "id": "tests/test_retention_gate.py::RetentionSequence.test_every_stage_with_holds_shared_blobs_and_crash_recovery",
-          "scope": "G16.1 integrated lossless/lossy/deletion stages under an injected clock with pins, a shared blob held by an open case and killed maintenance, keeping availability, history and present reuse distinct"
+          "scope": "Integrated: G16.1 integrated lossless/lossy/deletion stages under an injected clock with pins, a shared blob held by an open case and killed maintenance, keeping availability, history and present reuse distinct"
         }
       ]
     },
@@ -874,6 +1040,14 @@
         {
           "id": "tests/test_retention_maintenance.py::Revalidation.test_gc_against_a_capture_of_the_same_bytes_in_both_orders",
           "scope": "Maintenance apply revalidates under the collection guard and writer lock, drops steps a new pin/lease/capture/reference holds, and resumes after disk failures or kills"
+        },
+        {
+          "id": "tests/test_retention_gate.py::RetentionSequence.test_every_stage_with_holds_shared_blobs_and_crash_recovery",
+          "scope": "Integrated: G16.1 pinned and shared evidence survives deletion; the canary is gone"
+        },
+        {
+          "id": "tests/test_operation_traces.py::OperationTraces.test_seeded_long_traces_match_the_model",
+          "scope": "Integrated: deleting clearing evidence in seeded traces makes the gate unavailable as the model expects"
         }
       ]
     },
@@ -896,7 +1070,20 @@
         "G02.1",
         "19.04"
       ],
-      "test_references": []
+      "test_references": [
+        {
+          "id": "tests/test_storage_publication.py::Boundaries.test_fault_at_every_checkpoint_leaves_exactly_old_or_new",
+          "scope": "A fault at every publication checkpoint leaves exactly the old or new state"
+        },
+        {
+          "id": "tests/test_storage_gate.py::StorageSequence.test_concurrent_writers_crash_recovery_and_read_only_inspection",
+          "scope": "Integrated: G02.1 concurrent writer processes, exact replays, a kill before the root moves and recovery"
+        },
+        {
+          "id": "tests/test_operation_traces.py::OperationTraces.test_every_short_trace_matches_the_model",
+          "scope": "Integrated: CLI publications interrupted at three checkpoints, recovered and retried apply exactly once"
+        }
+      ]
     },
     {
       "id": "R30",
@@ -931,7 +1118,7 @@
         },
         {
           "id": "tests/test_hardening_gate.py::HardeningWorkflows.test_concurrent_writers_readers_and_verification_stay_consistent",
-          "scope": "Racing writers, readers and verify: exactly-once publication, live intents in flight rather than interrupted, final state verified"
+          "scope": "Integrated: Racing writers, readers and verify: exactly-once publication, live intents in flight rather than interrupted, final state verified"
         }
       ]
     },
@@ -959,7 +1146,7 @@
       "test_references": [
         {
           "id": "tests/test_integrity_gate.py::MaintenanceWorkflows.test_inspect_preserve_and_recover_without_inventing_proof",
-          "scope": "G17.1 integrated verify/diagnose/backup/restore/rebind/export/import/recover workflows as real processes with corrupted and incomplete controls and no invented results"
+          "scope": "Integrated: G17.1 integrated verify/diagnose/backup/restore/rebind/export/import/recover workflows as real processes with corrupted and incomplete controls and no invented results"
         },
         {
           "id": "tests/test_storage_backups.py::RoundTrip.test_restore_keeps_epochs_records_itself_and_cancels_stale_permission",
@@ -1010,6 +1197,10 @@
         {
           "id": "tests/test_pure_reads.py::ProcessSentinels.test_help_and_completion_touch_no_state_and_run_nothing",
           "scope": "Inspection, help and completion run no repository source, conftest or configured fsmonitor, filter, textconv or pager, open no socket and load no runner or provider"
+        },
+        {
+          "id": "tests/test_hardening_gate.py::HardeningWorkflows.test_inspection_is_offline_read_only_and_executes_nothing",
+          "scope": "Integrated: G18.1 inspection, help and completion run no repository program and write nothing"
         }
       ]
     },
@@ -1040,7 +1231,7 @@
         },
         {
           "id": "tests/test_hardening_gate.py::HardeningWorkflows.test_optimized_decisions_equal_reference_oracles",
-          "scope": "Integrated processes: optimized check and evidence pages equal a fresh full-capture oracle before and after superseded and clearing deletions"
+          "scope": "Integrated: Integrated processes: optimized check and evidence pages equal a fresh full-capture oracle before and after superseded and clearing deletions"
         }
       ]
     },
@@ -1070,6 +1261,10 @@
         {
           "id": "tests/test_cli_input.py::StandardInput.test_competing_consumers_are_refused_before_reading",
           "scope": "Single stdin consumer, explicit editors with retained drafts and offline bash/zsh/fish completion for the current commands"
+        },
+        {
+          "id": "tests/test_cli_gate.py::Gate.test_workflows_and_failure_families_on_every_entry_point",
+          "scope": "Integrated: G08.1 every error family, stdin and completion through real processes"
         }
       ]
     },
@@ -1135,6 +1330,14 @@
         {
           "id": "tests/test_domain_actions.py::ActionContracts.test_frozen_receipt_preserves_original_result_and_qualification",
           "scope": "Pure immutable receipt; rewrite and retention persistence remain planned"
+        },
+        {
+          "id": "tests/test_qualification_history.py::History.test_successes_remain_inspectable_after_reset_and_identical_messages_stay_distinct",
+          "scope": "Passes stay inspectable after reset; identical messages stay distinct"
+        },
+        {
+          "id": "tests/test_lineage_gate.py::LineageSequence.test_amend_rebase_split_drop_and_inspection",
+          "scope": "Integrated: G15.1 original receipts unchanged after rewrites"
         }
       ]
     }
