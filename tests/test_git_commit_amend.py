@@ -14,6 +14,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
 
+from ledgislate.wiring import FileLedger
 from test_git_commit_metadata import MESSAGE_GATE
 from test_git_commit_wrapper import GATES, WrapperFixture
 
@@ -183,6 +184,34 @@ class OriginalAndCurrentReceipts(AmendFixture):
         self.assertIsNone(diagnosis["rewrite"])
         # The replaced object still exists; only the branch moved to its rewrite.
         self.git(self.repo_path, "cat-file", "-e", commit.split(":", 1)[1] + "^{commit}")
+
+
+class NestedAmend(AmendFixture):
+    def test_amend_over_a_nested_parent_tree_is_captured_and_recorded_as_lineage(self):
+        # 19.03: the private selection lacked the parent's nested trees, so an
+        # amend whose parent had subdirectories was refused before Git; and a
+        # wrapper-only amend left no lineage without the post-rewrite hook.
+        original = self.wrapper("-m", "Original", request="original")[0]["result"]
+        self.assertIn("src/app.py", self.git(self.repo_path, "ls-tree", "-r", "--name-only",
+                                             "HEAD"))
+        (self.repo_path / "src/app.py").write_text("second\n")
+        self.git(self.repo_path, "add", "src/app.py")
+        self.git(self.repo_path, "commit", "--quiet", "-m", "nested parent")
+        self.begin(["--amend", "-m", "Reworded"], "nested", successor=self.case)
+        self.clear("nested")
+        envelope = self.wrapper("--amend", "-m", "Reworded", request="amend")[0]
+        amended = envelope["result"]
+        self.assertEqual(amended["ledger_outcome"], "finalized")
+        self.assertEqual(self.parents(), original["commit"])
+        ledger = FileLedger()
+        root = ledger.admit_root(str(self.state))
+        [event] = ledger.load_lineage(root).events
+        self.assertEqual((event.operation, event.source.kind), ("amend", "verified_action"))
+        self.assertEqual((event.relations[0].originals, event.relations[0].replacements),
+                         ((amended["rewrite"]["old"],), (amended["commit"],)))
+        replay = self.wrapper("--amend", "-m", "Reworded", request="amend")[0]
+        self.assertEqual(replay["publication"]["state"], "replayed")
+        self.assertEqual(len(ledger.load_lineage(root).events), 1)
 
 
 if __name__ == "__main__":

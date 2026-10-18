@@ -128,9 +128,14 @@ parents cannot match the prepared candidate, so it can only be recorded as
 non-qualifying, never as finalized.
 
 `commit-modes --json` publishes the `coverage` statement and a `matrix` of
-supported modes, refusals and race outcomes. Only this wrapper and explicit
-`action observe`/`action reconcile` account for commits. A native
-`git commit` elsewhere is never observed, inferred or qualified, and no hooks
+supported modes, refusals and race outcomes. Three things account for
+commits: this wrapper, explicit `action observe`/`action reconcile`, and,
+since the [optional hooks](hooks.md) (14.x), installed hooks for a native
+commit that names a prepared action. Any other native `git commit` is never
+inferred or qualified. Installed hooks record it only as unmatched, and with
+hooks disabled it is not seen at all. Merges on a hosting service are not
+enforced locally; `action observe --imported-from` records them as imported.
+The statement was corrected in 19.03: until then it still said that no hooks
 are installed.
 
 ## Verification

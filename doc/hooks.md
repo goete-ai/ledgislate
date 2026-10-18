@@ -201,6 +201,14 @@ where Git actually runs an installed hook:
 | Fast-forward | no hook runs | `post-merge` observes and finalizes the ref move | — |
 | Squash (`--squash`) | no hook runs | `post-merge` (squash flag `1`) reports the staging and records nothing | `pre-commit` checks and `post-commit` finalizes the single-parent squash commit |
 
+- **A conflicted merge must start in the wrapper.** Its resolution can be
+  captured only for a merge that `ledgislate git merge` started, because the
+  handoff records it. For a conflict started by plain `git merge`,
+  `refresh --resolution` is refused and the concluding commit is refused with
+  `resolution_not_captured`. The commit is never accounted for as qualified.
+  Start the merge with the wrapper. It may then be concluded with
+  `--continue`, and the installed `pre-commit`/`post-commit` hooks check and
+  account for that commit (19.03).
 - **Exact result binding.** When the named case is a `git.integration`, the
   `pre-merge-commit` and `pre-commit` checks compare the merge in progress
   with the qualified integration, not with an ordinary staged commit:

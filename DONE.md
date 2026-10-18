@@ -7371,3 +7371,34 @@ Verification (evidence cap_ea7c81bc74b426a8c56820eb64c43987, all attempts retain
 Limitations: the Node.js example has executed only on macOS; execution capture (run) is Linux-only and was exercised there.
 <!-- /task-completion: 19.02 cycle=b9844148310a4eab9e28f168c8ab6639 11e637bda9ed4f4baee15a2aa58fb52ca497ec8ac519c1c79e84aec52523a57a -->
 
+<a id="todo-19-03"></a>
+## 19.03 — Run the real Git action and rewrite acceptance matrix
+
+### Completion recorded 2026-10-18T22:18:04+00:00
+
+Canonical task: [19.03](TASKS.md#todo-19-03). Recorded at HEAD `f33d49b6693fec62c06bd6f90bd0c4602406099d`.
+
+<!-- task-completion: 19.03 cycle=46eb9b5d3b62440fbfeca972a53f9e66 5ae887f098b021818b48cd1baf41d348adca03364b4b8cde5efce0eecd8f3459 -->
+Git mode matrix on actual Git versions with configured hooks.
+
+Implementation
+- tests/test_git_mode_matrix.py (25 tests of real ledgislate and Git processes; Git chosen with LEDGISLATE_MATRIX_GIT and its version retained per test in LEDGISLATE_TRACE_DIR):
+  - nine commit modes (staged, -a, pathspec, --only, --include, --amend, detached HEAD, first commit on an unborn branch, explicit alternate index) in wrapper-only, hooks-only (action prepare, then plain git with the case and action named) and combined styles; tree and parents equal plain Git's result from a private copy with hooks disabled, the ref moves once, one record is finalized, earlier receipts are unchanged, and an amend is recorded as lineage;
+  - four merge modes (automatic, fast-forward, squash, conflict) in the three styles; a conflicted merge started by plain Git is the distinct, reported limitation (resolution not captured, concluding commit refused, nothing recorded);
+  - probes: an unnamed plain commit is unmatched; with hooks disabled a named commit is unseen until action reconcile; reset overlap is refused by the wrapper, pre-commit and, despite --no-verify, the reference transaction, and is observed-unqualified when hooks are disabled; rebase lineage comes from post-rewrite, and with hooks disabled only from an explicit `rewrite import --post-rewrite rebase`; --patch is refused before Git, hooks status lists what is not covered, commit-modes states hook and hosted coverage, and a hosted merge is observed as imported, never locally enforced.
+
+Defects found and fixed
+1. --amend over a parent with nested directories was refused before Git ("unable to read tree"): the private selection now copies the parent's nested trees.
+2. A wrapper-only amend left no lineage although commit-modes claimed "rewrite mapping recorded": `action finalize`/`action reconcile` (and so the wrapper) now publish the verified amend relation once per action. Regression tests/test_git_commit_amend.py::NestedAmend covers 1 and 2.
+3. commit-modes still said "no hooks are installed" and "native git commit outside the wrapper: not observed"; its coverage statement and matrix now describe hook accounting, --no-verify, unmatched/unseen commits and hosted merges (tests/test_git_commit_races.py updated).
+Docs: commit-wrapper.md, hooks.md (conflicted merges must start in the wrapper), lineage.md, testing.md; MANIFEST.in.
+
+Verification (evidence cap_16afb8a89660d7ebb7df636b31698d43, including attempt-1)
+- Final matrix 25/25 on macOS with Git 2.54.0 (Homebrew) and Apple Git 2.50.1, and Linux linux-vm-a (Ubuntu aarch64, Python 3.12.3) with Git 2.43.0. Attempt 1 (19 tests, before the first-commit and alternate-index rows) passed on the same three versions.
+- macOS affected suites (git commit, commit gate, candidate invocation, actions, hooks, rewrite, lineage, merge, ff/squash, CLI gate) passed.
+- Linux full suite (2010 tests, run in the same copy after the matrix): the known baseline failures plus test_foundations_integration errors caused only by interpreter caches the matrix's hook forwarders wrote into the copied src; after clearing them that module showed only its 2 baseline failures.
+- check_architecture, validate_bundle and git diff --check pass.
+
+Limitations: only Git 2.43.0, 2.50.1 and 2.54.0 were executed; hooks-only conflicted merges are unsupported and reported as such; hosted merges are observed as imported, not enforced.
+<!-- /task-completion: 19.03 cycle=46eb9b5d3b62440fbfeca972a53f9e66 5ae887f098b021818b48cd1baf41d348adca03364b4b8cde5efce0eecd8f3459 -->
+

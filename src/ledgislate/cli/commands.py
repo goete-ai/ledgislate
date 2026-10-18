@@ -1379,6 +1379,28 @@ def _finalized_result(ledger, root, book, case_id, action_id, preparation, flags
 
 
 def run_observation(sub: str, argv: list[str], ledger) -> tuple[dict, int]:
+    result, status = _run_observation(sub, argv, ledger)
+    rewrite = result.get("rewrite") if isinstance(result, dict) else None
+    if (sub in ("finalize", "reconcile") and rewrite and rewrite["qualified"]
+            and result.get("state") == "finalized" and "--repository" in argv):
+        # A finalized amend is lineage too (19.03): record its verified relation once,
+        # so the wrapper alone, without the post-rewrite hook, leaves no gap.
+        from .rewrite import record_verified_amend
+        root = ledger.admit_root(state_root(_option(argv, "--state-root")))
+        result = {**result, "lineage": record_verified_amend(
+            ledger, root, _option(argv, "--repository"), rewrite)}
+    return result, status
+
+
+def _option(argv: list[str], name: str) -> str | None:
+    """The value of `name` in an already parsed argument list."""
+    for index, item in enumerate(argv[:-1]):
+        if item == name:
+            return argv[index + 1]
+    return None
+
+
+def _run_observation(sub: str, argv: list[str], ledger) -> tuple[dict, int]:
     parser = _parser(f"action {sub}")
     _case_options(parser)
     parser.add_argument("--action", required=True)

@@ -2013,7 +2013,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-19-03"></a>
 
-- [ ] **19.03 — Run the real Git action and rewrite acceptance matrix**
+- [x] **19.03 — Run the real Git action and rewrite acceptance matrix**
 
 <!-- task: {"requires": ["19.02", "G12.1", "G13.1", "G14.1", "G15.1"], "after": [], "priority": 200, "unit": null} -->
 

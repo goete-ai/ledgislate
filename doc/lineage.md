@@ -76,6 +76,12 @@ applicability reevaluation (15.03) and reconciliation and lineage views
 
   `encode_event`/`decode_event` give the strict schema-1 form. `amend_event`
   turns a verified amend action's `rewrite` relation (12.04) into an event.
+  Since 19.03, `action finalize` and `action reconcile`, and so the
+  wrapped commit, publish that event when an amend finalizes and the
+  repository is named. Its request derives from the action, so a replay
+  records nothing new. Without this, an amend made with no post-rewrite hook
+  left no lineage. A post-rewrite callback for the same commits adds its
+  own, agreeing, native event.
 - **Object formats.** Object IDs are full, algorithm-tagged `sha1:` or
   `sha256:` IDs. One event, and one repository's lineage, uses one format.
 - **Duplicates and conflicts.** Exact duplicate relations collapse within an

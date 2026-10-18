@@ -184,7 +184,15 @@ MATRIX = (
      "observed-unqualified; no reset, amend or revert"),
     ("competing commit makes Git fail", "unresolved; the other commit is not attributed"),
     ("same request run concurrently", "Git runs at most once; the other call reports pending"),
-    ("native git commit outside the wrapper", "not observed"),
+    ("native git commit naming a prepared action, with the owned hooks installed",
+     "checked by pre-commit and the reference transaction, observed and finalized by "
+     "post-commit"),
+    ("native git commit --no-verify naming a prepared action, with the owned hooks",
+     "pre-commit skipped; the reference transaction and post-commit still check and account"),
+    ("native git commit without a named action, with hooks disabled, or in another clone",
+     "unmatched or not observed; never attributed to a case"),
+    ("merge made on a hosting service", "not enforced locally; 'action observe "
+     "--imported-from' records it as imported"),
 )
 
 
@@ -201,9 +209,12 @@ def capabilities() -> dict:
                             "worktree conversion attributes or autocrlf",
                             "worktree selection with submodules", "attribute-based pathspecs", "fsmonitor",
                             "ambient Git location/pathspec overrides"],
-            "coverage": ("Only 'ledgislate git commit' and explicit 'action observe'/'action "
-                         "reconcile' account for a commit. A native git commit elsewhere is "
-                         "never observed, inferred or qualified; no hooks are installed."),
+            "coverage": ("'ledgislate git commit', explicit 'action observe'/'action "
+                         "reconcile', and installed hooks for a native commit that names a "
+                         "prepared action account for a commit (19.03). Any other native "
+                         "commit is never inferred or qualified; installed hooks record it "
+                         "only as unmatched. Merges on a hosted service are not enforced "
+                         "locally; they can only be observed as imported."),
             # Each row: situation, and what happens. "before Git" refusals run nothing.
             "matrix": [list(row) for row in MATRIX]}
 
@@ -457,6 +468,12 @@ def capture_invocation(candidate_id: TypedID, path: object, argv: tuple[str, ...
             for parent, (_, data) in _objects(worktree, git, parents).items():
                 oids.add(parent)
                 oids.add(data.split(b"\n", 1)[0][5:].decode())  # Its first line: "tree <oid>".
+                # Git compares the amended tree with the parent's to refuse an empty
+                # amend, which reads the parent's nested trees too (19.03).
+                nested = _read(worktree, git, "--no-replace-objects", "ls-tree", "-r", "-t",
+                               "-d", "-z", parent).stdout
+                oids.update(row.split(b"\t", 1)[0].split()[2].decode()
+                            for row in filter(None, nested.split(b"\0")))
     objects = _objects(worktree, git, oids)
     executable = shutil.which(git)
     if executable is None:

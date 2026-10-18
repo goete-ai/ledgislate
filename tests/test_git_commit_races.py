@@ -231,9 +231,11 @@ class Boundaries(RaceFixture):
 
     def test_capability_matrix_states_coverage_and_race_outcomes(self):
         modes = self.cli("commit-modes")["result"]
-        self.assertIn("never observed, inferred or qualified", modes["coverage"])
+        self.assertIn("never inferred or qualified", modes["coverage"])
         matrix = dict(map(tuple, modes["matrix"]))
-        self.assertEqual(matrix["native git commit outside the wrapper"], "not observed")
+        self.assertEqual(matrix["native git commit without a named action, with hooks disabled, "
+                                "or in another clone"],
+                         "unmatched or not observed; never attributed to a case")
         self.assertEqual(matrix["competing commit makes Git fail"],
                          "unresolved; the other commit is not attributed")
         self.assertEqual(matrix["reset while Git runs, or before the outcome is observed"],

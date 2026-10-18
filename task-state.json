@@ -607,6 +607,11 @@
       "task": "19.02",
       "reason": "Begin implementation",
       "at_commit": "870e0ad2a0babbca888144de0a45c5ff771a09d0"
+    },
+    {
+      "task": "19.03",
+      "reason": "Begin implementation",
+      "at_commit": "f33d49b6693fec62c06bd6f90bd0c4602406099d"
     }
   ],
   "removed": {},
@@ -1652,6 +1657,14 @@
         "digest": "11e637bda9ed4f4baee15a2aa58fb52ca497ec8ac519c1c79e84aec52523a57a",
         "recorded_at": "2026-10-18T20:47:29+00:00",
         "head": "870e0ad2a0babbca888144de0a45c5ff771a09d0"
+      }
+    ],
+    "19.03": [
+      {
+        "cycle": "46eb9b5d3b62440fbfeca972a53f9e66",
+        "digest": "5ae887f098b021818b48cd1baf41d348adca03364b4b8cde5efce0eecd8f3459",
+        "recorded_at": "2026-10-18T22:18:04+00:00",
+        "head": "f33d49b6693fec62c06bd6f90bd0c4602406099d"
       }
     ]
   },
@@ -2831,6 +2844,30 @@
       "request_id": null,
       "recorded_at": "2026-10-18T20:46:40+00:00",
       "head": "870e0ad2a0babbca888144de0a45c5ff771a09d0",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "242a22035b44422bbe76a7e6204e6f99",
+      "task": "19.03",
+      "message": "19.03 implementation (not completed; done/commit left to later hooks).\n\ntests/test_git_mode_matrix.py (19 tests, real ledgislate and Git processes, Git chosen with LEDGISLATE_MATRIX_GIT, versions retained in LEDGISLATE_TRACE_DIR):\n- commit modes staged, -a, pathspec, --only, --include, --amend, detached in wrapper-only, hooks-only (action prepare + plain git with case/action named) and combined styles: tree and parents equal plain Git's result from a private copy with hooks disabled, the ref moves once, one finalized record, earlier receipts unchanged, amend recorded as lineage;\n- merge modes automatic, fast-forward, squash and conflict in the three styles; a conflicted merge started by plain Git is the distinct limitation (resolution not captured, concluding commit refused, nothing recorded);\n- probes: unnamed plain commit unmatched; hooks disabled -> unseen until action reconcile; reset overlap refused by wrapper, pre-commit and (despite --no-verify) the reference transaction, and observed-unqualified when hooks are disabled; rebase lineage from post-rewrite, and with hooks disabled only after explicit `rewrite import --post-rewrite rebase`; --patch refused before Git, hooks status not_covered, commit-modes coverage, hosted merge observed as imported.\n\nDefects found and fixed:\n1. --amend over a parent with nested directories was refused before Git (\"unable to read tree\"): the private selection copied the parent's root tree only; it now copies the parent's nested trees. Regression tests/test_git_commit_amend.py::NestedAmend.\n2. A wrapper-only amend left no lineage although commit-modes claimed \"rewrite mapping recorded\": `action finalize`/`reconcile` (and so the wrapper) now publish the verified amend relation via amend_event, once per action. Same regression.\n3. commit-modes still said \"no hooks are installed\" and \"native git commit outside the wrapper: not observed\"; the coverage statement and matrix now describe hook accounting, --no-verify, unmatched/unseen commits and hosted merges (test_git_commit_races updated). Docs: commit-wrapper.md, hooks.md, lineage.md, testing.md; MANIFEST.in.\n\nRuns: matrix 19/19 on macOS Git 2.54.0 and Apple Git 2.50.1, and Linux Git 2.43.0. macOS affected suites (git commit, commit gate, candidate invocation, actions, hooks, rewrite, lineage, merge, ff/squash, CLI gate) OK. Linux full suite 2010 tests: baseline failures plus foundations_integration errors caused only by caches the earlier matrix run wrote into the copied src (2 baseline failures after clearing them). Evidence cap_e885b64bb4fc165d90288c10e9d979b0.\n\nLimitations: hooks-only conflicted merges are not supported (reported, refused); only Git 2.43.0, 2.50.1 and 2.54.0 were executed.\n",
+      "digest": "60001ea22bc15ecf7a073f9202370de74a116ae2dd7cc1b8a04f95aa9912b5af",
+      "request_id": null,
+      "recorded_at": "2026-10-18T22:00:01+00:00",
+      "head": "f33d49b6693fec62c06bd6f90bd0c4602406099d",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "cb2fcbd0b4a64380aa9458e7fe1fef82",
+      "task": "19.03",
+      "message": "19.03 remaining work: the two claimed commit modes missing from the matrix.\n\ncommit-modes claims the first commit on an unborn branch and an explicit alternate index; the matrix now runs both in wrapper-only, hooks-only (action prepare --index, plain git with GIT_INDEX_FILE and the case/action named) and combined styles, comparing tree and parents (an explicit empty parent vector for the first commit) with plain Git from a private copy that uses the same alternate index. tests/test_git_mode_matrix.py now has 25 tests; doc/testing.md lists nine commit modes.\n\nRuns: 25/25 on macOS Git 2.54.0 and Apple Git 2.50.1, and Linux linux-vm-a Git 2.43.0; Git versions retained per test. Evidence cap_16afb8a89660d7ebb7df636b31698d43 (includes attempt-1). check_architecture and git diff --check pass.\n",
+      "digest": "cbaa2a270a59a0e0f45557b4499f44a5eb6781d252eb76f5fad617ce9e21f70b",
+      "request_id": null,
+      "recorded_at": "2026-10-18T22:17:12+00:00",
+      "head": "f33d49b6693fec62c06bd6f90bd0c4602406099d",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

@@ -971,6 +971,38 @@ forwarder. Process barriers come from the 12.05 race fixture. It covers:
   then replays);
 - nested callbacks inside a wrapped commit.
 
+## Git mode matrix checks (19.03)
+
+Run `test_git_mode_matrix.py` once per Git executable. Set
+`LEDGISLATE_MATRIX_GIT` to an absolute Git, which is placed first on PATH for
+the product and the test. Set `LEDGISLATE_TRACE_DIR` to retain the version
+each test used. Every row runs real `ledgislate` and Git processes:
+
+- nine commit modes in three styles: staged, `-a`, pathspec, `--only`,
+  `--include`, `--amend`, detached HEAD, the first commit on an unborn branch
+  and an explicit alternate index; wrapper only (no hooks), hooks
+  only (`action prepare`, then plain Git with the case and action named),
+  and combined. In each, the tree and parents equal what plain Git produces
+  from the same state in a private copy with hooks disabled. The ref moves
+  once, one record is finalized, earlier receipts are unchanged, and an
+  amend is recorded as lineage;
+- four merge modes in three styles: automatic merge, fast-forward, squash
+  and a conflicted merge. A conflicted merge started by plain Git is the
+  reported limitation (resolution not captured, concluding commit refused);
+- bypass probes: an unnamed plain commit is unmatched; with hooks disabled a
+  named commit is unseen until `action reconcile`;
+- reset overlap: refused by the wrapper, by `pre-commit`, and, despite
+  `--no-verify`, by the reference transaction. With hooks disabled the
+  commit stands and is observed `observed-unqualified`;
+- rebase lineage from the post-rewrite hook, and with hooks disabled only
+  after `rewrite import --post-rewrite rebase`;
+- distinct limitations: `--patch` is refused before Git; `hooks status`
+  lists what is not covered; `commit-modes` states hook and hosted coverage;
+  and a hosted merge is observed as imported.
+
+Executed with Git 2.54.0 and Apple Git 2.50.1 on macOS, and Git 2.43.0 on
+Linux.
+
 ## End-to-end workflow checks (19.02)
 
 Run `python3 -B tools/run_workflow_checks.py --output-dir /absolute/new/output`

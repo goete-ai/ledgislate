@@ -92,6 +92,24 @@ def default_request(repository: str, source_kind: str, reference: str, digest: s
     ).hexdigest()[:32]
 
 
+def record_verified_amend(ledger, root, repository_path: str, rewrite: dict) -> dict:
+    """Publish a finalized amend's verified relation as lineage, exactly once (19.03).
+
+    The request derives from the action, so the wrapper, `action finalize` and
+    `action reconcile` replay one event. A post-rewrite callback for the same
+    commits records its own native event, which agrees with this one.
+    """
+    from ledgislate.domain.lineage import amend_event
+    repository, _ = ledger.rewrite_repository(root, repository_path)
+    text = canonical_json(rewrite).decode("utf-8")
+    digest = "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+    request = default_request(repository, "verified_action", rewrite["action"], digest)
+    event = amend_event(rewrite, repository, request, ledger.now())
+    receipt = publish_event(ledger, root, repository_path, event, text, digest)
+    return {"request_id": request, "operation": "amend",
+            "relations": receipt["event"]["relations"], "publication": receipt["publication"]}
+
+
 def import_mapping(ledger, root, repository_path: str, raw: bytes, *, native: str | None = None,
                    file_name: str | None = None, request_id: str | None = None) -> dict:
     """Parse, validate and publish one mapping; shared by the command and the hook."""
