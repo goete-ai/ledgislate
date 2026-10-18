@@ -10,11 +10,12 @@ yields `None`.
 from __future__ import annotations
 
 from pathlib import Path
+import subprocess
 
 from ledgislate.domain.errors import InvalidRequest
 from ledgislate.domain.identity import digest_bytes
 
-from .discovery import discover, run_git
+from .discovery import discover, git_environment, run_git
 
 
 def inspect_commit(path: str, commit: str, ref: str | None) -> dict | None:
@@ -71,3 +72,30 @@ def ref_value(path: str, ref: str) -> str | None:
     if value.returncode != 0:
         return None
     return f"{context.observed.object_format}:{value.stdout.decode().strip()}"
+
+
+def patch_ids(path: str, commits: tuple[str, ...]) -> dict[str, str | None]:
+    """`git patch-id --stable` of each commit's change against its first parent.
+
+    A correspondence hint only: patch-ids ignore whitespace and line numbers,
+    so different content can share one. Nothing here decides applicability.
+    """
+    context = discover(path)
+    cwd = Path(context.observed.worktree or context.observed.git_dir)
+    algorithm = context.observed.object_format
+    found = {}
+    for commit in commits:
+        tag, _, raw = commit.rpartition(":")
+        if tag and tag != algorithm:
+            found[commit] = None
+            continue
+        diff = run_git(("diff-tree", "-p", "--root", "--no-color", "--no-renames",
+                        "--end-of-options", raw), cwd, check=False)
+        if diff.returncode != 0:
+            found[commit] = None
+            continue
+        identity = subprocess.run(["git", "patch-id", "--stable"], cwd=cwd, input=diff.stdout,
+                                  capture_output=True, env=git_environment(), check=False)
+        value = identity.stdout.decode().split()
+        found[commit] = value[0] if value else None
+    return found

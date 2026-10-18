@@ -497,6 +497,11 @@
       "task": "G14.1",
       "reason": "Begin implementation",
       "at_commit": "31fe98ae9aa03c37778bfb10e4e750455fe82291"
+    },
+    {
+      "task": "15.03",
+      "reason": "Begin implementation",
+      "at_commit": "f868e8edac86dffb33ac3684f9d6597a870fa317"
     }
   ],
   "removed": {},
@@ -1367,6 +1372,14 @@
         "recorded_at": "2026-10-18T07:15:56+00:00",
         "head": "31fe98ae9aa03c37778bfb10e4e750455fe82291"
       }
+    ],
+    "15.03": [
+      {
+        "cycle": "8fc3d9f39bdb4bd4a7b94c96a566f9dd",
+        "digest": "4dbdf9055a116b0476f8d8b166b2ea7d608d6adab1af1a069acd68865bd9dfc1",
+        "recorded_at": "2026-10-18T07:44:58+00:00",
+        "head": "f868e8edac86dffb33ac3684f9d6597a870fa317"
+      }
     ]
   },
   "pending_completion": null,
@@ -2089,6 +2102,30 @@
       "request_id": null,
       "recorded_at": "2026-10-18T07:14:48+00:00",
       "head": "31fe98ae9aa03c37778bfb10e4e750455fe82291",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "3030234b69bd4023a6c18b08f22a80e9",
+      "task": "15.03",
+      "message": "Implemented reevaluation of result applicability across rewritten objects.\n\n- adapters/git/integration.py capture_branch (adapter version 4): branch candidates now carry the tip's `parents` and `message` identity (sha256 of the commit message bytes, matching action verification) as context values, so gates can declare them. The test_integration_cases subject expectation was updated deliberately; doc/integration-candidates.md was updated.\n- domain/links.py:\n  - case_commit: a branch tip, or a finalized action's commit.\n  - reuse_across_rewrite: requires a recorded lineage relation from the source commit to the target commit (reuse_basis originals), the same repository and an open target. Each gate is then an ordinary 13.01 link_result, giving current source clearance (source resets leave nothing), a never-reset target epoch, no consumed results, the same contract and an exact projection including declared context. Per-gate decisions carry reasons.\n  - The link refusal text was generalized (paths or context such as tree, parents, message, destination, merge bases).\n- cli/rewrite.py:\n  - `rewrite reuse --qualification T --from S [--gate G] [--request-id]` publishes one idempotent transaction with the decisions in its receipt; refusals are raised before publishing.\n  - `rewrite suggest` reports `git patch-id --stable` correspondences only, with no decision (adapters/git/verify.py patch_ids; wiring and port).\n- Help, completion and test_cli_input registrations.\n\nDocs: lineage.md 15.03 section, integration-candidates.md, cli.md, testing.md, README scope (the stale \"rewrite hook accounting/cross-commit reuse planned\" sentence was corrected), R26 reference, MANIFEST.in.\n\nVerification (macOS, git 2.54.0, Python 3.14.5):\n- test_rewrite_reuse: 7 OK, with a four-gate catalogue (content, whole-tree, parents-sensitive, message-sensitive):\n  - message-only amend: content, tree and parent passes reused, message not; provenance kept; exact replay;\n  - byte-equal tree with changed parents: parent gate invalidated;\n  - rebase onto a changed base: tree and parent gates invalidated;\n  - whitespace-only patch-id collision: suggested, but refused without a relation, and with a claimed mapping nothing is reused;\n  - squash: each original reused only where it saw the exact inputs;\n  - split: parts compare their own inputs;\n  - source and target resets survive the mapping.\n- Also OK: test_rewrite_import 9, test_domain_lineage 14, test_candidate_integration 9, test_integration_cases 6, test_merge_gate 6, test_merge_requalification 6, test_ff_squash 7, test_merge_wrapper 9, test_cli_input 15, test_bootstrap 13, test_domain_* 101, test_hooks_gate 2.\n- Architecture, bundle and diff checks pass.\n- Linux full suite pending.\n",
+      "digest": "f39a0980f57aa7e43398f963ccafa5ec2e785447728c7c4632d256c5365c01de",
+      "request_id": null,
+      "recorded_at": "2026-10-18T07:27:53+00:00",
+      "head": "f868e8edac86dffb33ac3684f9d6597a870fa317",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "fca283647a2141a2a034c2215c89d7a0",
+      "task": "15.03",
+      "message": "Linux full-suite verification for 15.03. Environment: linux-vm-a, Ubuntu aarch64, Python 3.12.3, git 2.43.0, working-tree copy including untracked files, via $TMPDIR/l2203-run.sh.\n\n`python3 -B -m unittest discover -s tests -t tests`: Ran 1834 tests, failures=8, errors=1, skipped=1.\n- 8 are the known pristine-HEAD baseline: architecture doc-copy, bootstrap import probe, 2 foundations_integration, and 4 installed scripting tests.\n- The 9th is the known intermittent test_candidate_workspace ABA timing test: unrelated file-set code, which also failed on pristine earlier commits.\n- test_rewrite_reuse (7) passes on git 2.43.0, as do test_integration_results (including its Linux-only private-run row, unaffected by the new branch context values), test_integration_cases, test_candidate_integration and the merge modules.\n",
+      "digest": "b42e132def41a957a1de882fa6c6d8adb4dd0f0efc6c292fb481c83c2127d5bb",
+      "request_id": null,
+      "recorded_at": "2026-10-18T07:43:53+00:00",
+      "head": "f868e8edac86dffb33ac3684f9d6597a870fa317",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

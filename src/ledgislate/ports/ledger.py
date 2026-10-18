@@ -101,6 +101,9 @@ class Ledger(Protocol):
     def rewrite_repository(self, root: object, path: str) -> tuple[str, str]:
         """The registered repository identity and object format of a worktree."""
 
+    def patch_ids(self, path: str, commits: tuple[str, ...]) -> dict:
+        """Patch-id correspondence hints for commits; never an applicability decision."""
+
     def object_present(self, path: str, object_id: str) -> bool:
         """Whether a tagged object ID names an object in the repository now."""
 

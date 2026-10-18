@@ -6414,3 +6414,48 @@ Limitations:
 - Rewrite result reevaluation (15.03) and lineage reconciliation/views (15.04) are not claimed.
 <!-- /task-completion: G14.1 cycle=1bee194d81e64a238eb5b1727b28c78f d53a6b64c2ed605b92f60946a3b62117f03b74c85e124f8c4aebc948824bdcfe -->
 
+<a id="todo-15-03"></a>
+## 15.03 — Reevaluate result applicability across related objects
+
+### Completion recorded 2026-10-18T07:44:58+00:00
+
+Canonical task: [15.03](TASKS.md#todo-15-03). Recorded at HEAD `f868e8edac86dffb33ac3684f9d6597a870fa317`.
+
+<!-- task-completion: 15.03 cycle=8fc3d9f39bdb4bd4a7b94c96a566f9dd 4dbdf9055a116b0476f8d8b166b2ea7d608d6adab1af1a069acd68865bd9dfc1 -->
+15.03: result applicability reevaluated across rewritten objects.
+
+Implementation:
+- Exact context for rewritten commits: adapters/git/integration.py capture_branch (adapter version 4) adds the tip's `parents` and `message` identity (sha256 of the commit message bytes, the same identity action verification reports) to branch candidate context, so gates may declare them in their input contracts. The test_integration_cases subject expectation and doc/integration-candidates.md were updated.
+- domain/links.py:
+  - `case_commit`: a branch case's tip, or a finalized action's outcome commit.
+  - `reuse_across_rewrite`: requires an open target, the same repository, and a recorded lineage relation leading, transitively, from the source's commit to the target's commit (15.01 reuse_basis). Similarity is never a relation.
+  - Each gate is then an ordinary 13.01 link_result. That means: current source clearance (a source reset leaves nothing), a never-reset target epoch (reset barriers survive every mapping), no consumed results (action context), the same contract, and an exact input projection including declared context values. Original candidate, epoch and evidence provenance are kept on the linked result, and each gate's decision has a reason.
+  - The link refusal wording was generalized to name paths or context (tree, parents, message, destination, merge bases).
+- cli/rewrite.py:
+  - `ledgislate rewrite reuse --qualification TARGET --from SOURCE [--gate G]... [--request-id]`: refusals before publication, then one idempotent transaction with the decisions in its receipt, plus `reused` and `requalify` lists.
+  - `ledgislate rewrite suggest --repository P --original REV... --candidate REV...`: `git patch-id --stable` correspondences only (adapters/git/verify.py patch_ids). Read-only, and explicitly never a reuse decision.
+- Registered in help, completion and test_cli_input.
+- Docs: lineage.md "Reevaluating results across rewritten objects (15.03)", integration-candidates.md, cli.md, testing.md, README scope (also corrected a stale sentence listing rewrite hook accounting and cross-commit reuse as planned), the R26 reference in spec/requirements.json and doc/requirements.md, and MANIFEST.in.
+
+Verification: tests/test_rewrite_reuse.py, 7 tests, with real Git. The catalogue gates are test/unit (paths), review/diff (whole tree), test/integration (paths plus `parents`) and review/message (paths plus `message`).
+- Message-only amend: unit, integration and diff reused; message not reused (reason given). Provenance (original candidate) kept; the exact request replays without duplicate links.
+- Byte-equal tree with changed parents (commit-tree reparent): unit, diff and message reused; the parents-sensitive integration gate is invalidated.
+- Rebase onto a changed base: unit and message reused; diff and integration invalidated.
+- Whitespace-only patch-id collision: `rewrite suggest` pairs the commits, but `rewrite reuse` refuses without a recorded relation. With an explicit claimed mapping, nothing is reused, because the exact inputs differ.
+- Squash: from the first original only the integration gate (whose exact inputs it saw) is reused. From the second, unit and diff are reused but not parent- or message-sensitive gates. Shape many_to_one with explicit_coverage required.
+- Split: part one reuses nothing for unit; part two reuses unit and message but not diff or integration.
+- Reset epochs: a source reset after the rewrite leaves no pass to reuse; a target reset before reuse refuses ("was reset"); the target epoch stays 1 with no selection.
+
+Results:
+- macos-host-a (Python 3.14.5, git 2.54.0): test_rewrite_reuse 7 OK. Also OK: test_rewrite_import 9, test_domain_lineage 14, test_candidate_integration 9, test_integration_cases 6, test_merge_gate 6, test_merge_requalification 6, test_ff_squash 7, test_merge_wrapper 9, test_cli_input 15, test_bootstrap 13, test_domain_* 101, test_hooks_gate 2. check_architecture ok, validate_bundle ok, git diff --check clean.
+- Linux (linux-vm-a, Ubuntu aarch64, Python 3.12.3, git 2.43.0, working-tree copy): the full suite ran 1834 tests with 8 failures, 1 error and 1 skipped.
+  - 8 are the known pristine-HEAD baseline.
+  - The 9th is the known intermittent test_candidate_workspace ABA timing test, which is unrelated and also failed on pristine commits.
+  - test_rewrite_reuse and all integration and merge modules pass, including the Linux-only integration private-run row.
+
+Limitations:
+- Reuse covers cases with a commit identity (branch cases, and finalized commit/merge cases as sources).
+- Reconciliation of missed hooks and forward/backward lineage views (15.04) and the G15.1 gate are not claimed.
+- No evidence-store record was made; the notes carry the command outcomes.
+<!-- /task-completion: 15.03 cycle=8fc3d9f39bdb4bd4a7b94c96a566f9dd 4dbdf9055a116b0476f8d8b166b2ea7d608d6adab1af1a069acd68865bd9dfc1 -->
+

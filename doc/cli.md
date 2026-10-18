@@ -194,6 +194,10 @@ Task 14.06 adds owned `post-checkout` (label and tip hints) and `post-rewrite`
 (spooled lineage imports) forwarders. `hooks replay` also imports pending
 rewrite entries, and `hooks discard` also removes refused ones; see
 [checkout and rewrite observations](hooks.md#checkout-and-rewrite-observations-1406).
+Task 15.03 adds `rewrite reuse` (per-gate reuse across a recorded rewrite,
+decided by exact input projections) and `rewrite suggest` (patch-id hints
+only); see
+[reevaluating results](lineage.md#reevaluating-results-across-rewritten-objects-1503).
 
 Task 08.06 adds input conveniences that never prompt:
 

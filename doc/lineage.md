@@ -156,6 +156,47 @@ ledgislate rewrite import --repository /abs/repo --file /abs/map.json [--request
   without fetching, and reported per relation as `verified` or `unknown`.
   `clearance_copied` is always false.
 
+## Reevaluating results across rewritten objects (15.03)
+
+```sh
+ledgislate rewrite reuse --qualification TARGET --from SOURCE [--gate G]... [--request-id ID]
+ledgislate rewrite suggest --repository /abs/repo --original REV... --candidate REV...
+```
+
+- **Commits of cases.** A branch case is about its tip (`source_tip`). A
+  finalized commit or merge case is about its verified outcome commit. The
+  target is an open case on the rewritten commit, usually a branch case.
+  Branch candidates now carry the tip's `parents` and `message` identity as
+  context values (adapter version 4), so gates can declare them.
+- **A relation first.** A recorded rewrite relation must lead from the
+  source's commit to the target's commit, transitively; otherwise the request
+  is refused. Similarity is never a relation.
+- **Then each gate is an explicit link (13.01).** A gate's pass is reused
+  only when all of these hold:
+  - the source's pass clears now (a reset in the source leaves nothing);
+  - the target gate was never reset, since epochs survive every mapping;
+  - the pass consumed no other results (action context);
+  - both cases certify the same contract;
+  - the pass's exact input projection, including declared context values,
+    equals the target's.
+
+  The linked result keeps its original candidate, epoch and evidence. Each
+  gate's decision and reason are published in one idempotent transaction.
+  Gates not reused are listed under `requalify`.
+- **What this yields.**
+  - A message-only amend keeps content and whole-tree passes but not a
+    `message` gate.
+  - A byte-equal tree on another parent keeps content passes but not a
+    `parents`-sensitive gate.
+  - A rebase onto a changed base invalidates base-sensitive and whole-tree
+    passes.
+  - For a squash, each original's pass applies only where that original saw
+    exactly the squashed inputs. For a split, each part compares its own
+    inputs. Nothing is stamped onto every new object.
+- **Patch-id is only a suggestion.** `rewrite suggest` reports `git patch-id
+  --stable` correspondences. They ignore whitespace, so different content can
+  match. It records nothing and never makes a reuse decision.
+
 The owned `post-rewrite` forwarder (14.06) spools Git's input and imports it
 through this same path; see
 [checkout and rewrite observations](hooks.md#checkout-and-rewrite-observations-1406).

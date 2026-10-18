@@ -21,7 +21,7 @@ from ledgislate.domain.candidates import (CapturedCandidate, Inventory, Inventor
 from ledgislate.domain.contracts import Projection
 from ledgislate.domain.errors import (Conflict, InvalidRequest, StorageFailure,
                                       UnsupportedCapability)
-from ledgislate.domain.identity import TypedID
+from ledgislate.domain.identity import TypedID, digest_bytes
 from ledgislate.storage.evidence import capture_file
 from ledgislate.storage.files import StateRoot
 from ledgislate.storage.lifetimes import handle
@@ -30,7 +30,7 @@ from .discovery import discover, git_environment, run_git
 from .staged import _TYPES
 
 ADAPTER = "git.integration"
-VERSION = "3"  # 13.01 labels/options; 13.02 explicit merge config, retained blobs.
+VERSION = "4"  # 13.01 labels/options; 13.02 merge config, blobs; 15.03 branch metadata.
 MODES = ("merge", "fast-forward", "squash")
 # Content-affecting `merge-tree -X` options with no attribute or external input.
 STRATEGY_OPTIONS = ("ours", "theirs", "ignore-space-change", "ignore-all-space",
@@ -126,20 +126,26 @@ def capture_branch(candidate_id: TypedID, path: object, ref: str, *,
 
     The tip commit and its tree are the identity. The ref name is only the label
     used to find it, kept as provenance: renaming the branch changes nothing,
-    and a deleted label leaves the captured subject intact.
+    and a deleted label leaves the captured subject intact. The tip's parents
+    and message identity are context values (15.03), so a gate that declares
+    them goes stale when a rewrite changes only metadata or the base.
     """
     context = discover(path, git=git)
     cwd = Path(path)
     algorithm = context.observed.object_format
     tip = _commit(cwd, ref, git)
     tree = run_git(("rev-parse", f"{tip}^{{tree}}"), cwd, git=git).stdout.decode().strip()
+    header, _, message = run_git(("cat-file", "commit", tip), cwd, git=git).stdout.partition(b"\n\n")
+    parents = " ".join(f"{algorithm}:{line[7:].decode()}" for line in header.split(b"\n")
+                       if line.startswith(b"parent "))
     inventory = _tree_inventory(cwd, tree, algorithm, git)
     return CapturedCandidate(
         candidate_id, "git.branch", inventory,
         Provenance(ADAPTER, VERSION, "immutable", (("git_dir", context.observed.git_dir),
                                                    ("source_ref", ref))
                    + _retain(cwd, inventory, store, git)),
-        (("source_tip", f"{algorithm}:{tip}"), ("tree", f"{algorithm}:{tree}")), "git.tree")
+        (("source_tip", f"{algorithm}:{tip}"), ("tree", f"{algorithm}:{tree}"),
+         ("parents", parents), ("message", str(digest_bytes(message)))), "git.tree")
 
 
 def capture_integration(candidate_id: TypedID, path: object, source: str, destination: str,

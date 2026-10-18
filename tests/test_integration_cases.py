@@ -9,6 +9,7 @@ integration's own inputs match what the source result actually qualified.
 
 import contextlib
 import io
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -101,8 +102,12 @@ class BranchIdentity(IntegrationFixture):
         case = self.branch_case()
         branch = case["qualification"]
         self.assertEqual((case["kind"], case["selected"]), ("git.branch", False))
-        self.assertEqual(case["subject"], {"source_tip": self.tip("feature"),
-                                           "tree": self.tip("feature^{tree}")})
+        # The tip's parents and message identity are context too (15.03).
+        message = self.git(self.path, "cat-file", "commit", "feature").split("\n\n", 1)[1]
+        self.assertEqual(case["subject"], {
+            "source_tip": self.tip("feature"), "tree": self.tip("feature^{tree}"),
+            "parents": self.tip("feature^"),
+            "message": "sha256:" + hashlib.sha256((message + "\n").encode()).hexdigest()})
         before = self.stored(branch)
         # A pass recorded for the integration-bound gate on a branch alone can
         # never be current: the branch has no destination tip or merge bases.

@@ -777,7 +777,11 @@
         },
         {
           "id": "tests/test_rewrite_import.py::NativeCallbacks.test_interactive_squash_callbacks_record_every_original",
-          "scope": "Actual post-rewrite callbacks and versioned mapping files are imported idempotently as lineage only; reevaluation and reconciliation remain 15.03-15.04"
+          "scope": "Actual post-rewrite callbacks and versioned mapping files are imported idempotently as lineage only"
+        },
+        {
+          "id": "tests/test_rewrite_reuse.py::MetadataAndBases.test_message_only_amend_keeps_source_checks_but_not_the_message_gate",
+          "scope": "Results are reused across a recorded rewrite only where exact projections match; metadata, base, squash/split and reset rows; reconciliation remains 15.04"
         }
       ]
     },

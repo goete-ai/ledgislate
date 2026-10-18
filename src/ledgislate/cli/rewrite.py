@@ -32,12 +32,16 @@ from ledgislate.services.execution import _body, _publish
 
 from .commands import _parser, state_root
 
-SUBCOMMANDS = ("import",)
+SUBCOMMANDS = ("import", "reuse", "suggest")
 
 
 def run_rewrite(argv: list[str], ledger) -> tuple[dict, int]:
     if not argv or argv[0] not in SUBCOMMANDS:
-        raise InvalidRequest("use 'rewrite import'")
+        raise InvalidRequest("use 'rewrite import|reuse|suggest'")
+    if argv[0] == "reuse":
+        return _reuse(argv[1:], ledger)
+    if argv[0] == "suggest":
+        return _suggest(argv[1:], ledger)
     parser = _parser("rewrite import")
     parser.add_argument("--repository", required=True)
     parser.add_argument("--post-rewrite", dest="native")
@@ -104,6 +108,72 @@ def import_mapping(ledger, root, repository_path: str, raw: bytes, *, native: st
             "source": receipt["event"]["source"], "relations": receipt["event"]["relations"],
             "shapes": receipt["shapes"], "verification": receipt["verification"],
             "clearance_copied": False, "publication": receipt["publication"]}
+
+
+def _reuse(argv, ledger) -> tuple[dict, int]:
+    """Reuse a source case's current passes in a rewritten object's case (15.03)."""
+    from ledgislate.domain.identity import parse_id
+    from ledgislate.domain.links import reuse_across_rewrite
+    from .commands import _request, operation_for
+    parser = _parser("rewrite reuse")
+    parser.add_argument("--qualification", required=True)
+    parser.add_argument("--from", dest="source", required=True)
+    parser.add_argument("--gate", action="append", default=[])
+    parser.add_argument("--request-id")
+    args = parser.parse_args(argv)
+    root = ledger.admit_root(state_root(args.state_root))
+    target_id = parse_id(args.qualification, "qualification")
+    source_id = parse_id(args.source, "qualification")
+    book = ledger.load_cases(root)
+    source = book.get(source_id)
+    gates = tuple(dict.fromkeys(args.gate)) or tuple(
+        g.id for g in book.get(target_id).qualification.gates)
+    captures = tuple(sorted({e.capture for row in source.evidence for e in row.evidence}))
+    evidence = ledger.evidence_status(root, captures)
+    request = _request(args, ledger)
+    result_ids = {gate: str(ledger.new_id("result")) for gate in gates}
+    lineage = ledger.load_lineage(root)
+    box = {}
+
+    def change(current):
+        updated, decisions = reuse_across_rewrite(
+            current, ledger.load_lineage(root), target_id, source_id, gates, request=request,
+            now=ledger.now(), evidence=evidence, result_ids=result_ids)
+        box["decisions"] = decisions
+        return updated
+
+    reuse_across_rewrite(book, lineage, target_id, source_id, gates, request=request,
+                         now=ledger.now(), evidence=evidence, result_ids=result_ids)  # Refusals first.
+    ledger.transact(root, operation_for(request), canonical_json(
+        {"rewrite_reuse": str(target_id), "from": str(source_id), "gates": list(gates)}),
+        change, receipt=lambda: {"decisions": box.get("decisions", [])})
+    found = ledger.lookup_request(root, operation_for(request), canonical_json(
+        {"rewrite_reuse": str(target_id), "from": str(source_id), "gates": list(gates)}))
+    decisions = (found or {}).get("receipt", {}).get("decisions") or box.get("decisions", [])
+    head, rows = decisions[0], decisions[1:]
+    return {"qualification": str(target_id), "from": str(source_id), "request_id": request,
+            **head, "decisions": rows,
+            "reused": [r["gate"] for r in rows if r["reused"]],
+            "requalify": [r["gate"] for r in rows if not r["reused"]]}, 0
+
+
+def _suggest(argv, ledger) -> tuple[dict, int]:
+    """Patch-id correspondences between commits: suggestions, never decisions."""
+    parser = _parser("rewrite suggest")
+    parser.add_argument("--repository", required=True)
+    parser.add_argument("--original", action="append", default=[], required=True)
+    parser.add_argument("--candidate", action="append", default=[], required=True)
+    args = parser.parse_args(argv)
+    if not os.path.isabs(args.repository):
+        raise InvalidRequest("--repository is an absolute path")
+    ids = ledger.patch_ids(args.repository, args.original + args.candidate)
+    pairs = [{"original": o, "candidate": c, "patch_id": ids[o]}
+             for o in args.original for c in args.candidate
+             if ids.get(o) is not None and ids[o] == ids.get(c)]
+    return {"suggestions": pairs, "patch_ids": ids,
+            "decision": "none: a patch-id match is a correspondence hint only; record a "
+                        "mapping with 'rewrite import' and let 'rewrite reuse' compare exact "
+                        "input projections"}, 0
 
 
 def _stdin() -> bytes:

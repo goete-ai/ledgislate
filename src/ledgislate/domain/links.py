@@ -16,6 +16,7 @@ from .cases import CaseBook
 from .contracts import Result, record
 from .errors import Conflict, InvalidRequest
 from .identity import TypedID
+from .lineage import reuse_basis
 from .readiness import assess
 from .results import ResultEvidence
 
@@ -82,8 +83,8 @@ def link_result(book: CaseBook, case_id: TypedID, source_id: TypedID, gate_id: s
     if not (original.projection.complete and target_gate.projection.complete
             and original.projection.entries == target_gate.projection.entries):
         raise Conflict(f"the source result for {gate_id} is not current for this case's "
-                       "inputs (for example the integration result, destination or merge "
-                       "bases differ); it is not linked")
+                       "inputs (its declared paths or context differ, for example the "
+                       "tree, parents, message, destination or merge bases); it is not linked")
     report = original.report
     if report is not None and report.binding.epoch != target_gate.epoch:
         raise Conflict("a report-backed result from another epoch cannot be linked")
@@ -101,4 +102,65 @@ def link_result(book: CaseBook, case_id: TypedID, source_id: TypedID, gate_id: s
     return CaseBook(tuple(updated if c.id == case_id else c for c in book.cases), book.selected)
 
 
-__all__ = ["ResultLink", "link_result"]
+# --- 15.03: reuse across rewritten objects --------------------------------------
+
+def case_commit(case) -> str | None:
+    """The commit a case is about: a branch case's tip, or a finalized outcome."""
+    if case.candidates and case.candidates[-1].kind == "git.branch":
+        return dict(case.candidates[-1].context).get("source_tip")
+    for record in case.actions:
+        if record.state == "finalized" and record.result is not None:
+            commit = dict(record.result.facts).get("commit")
+            if commit:
+                return commit
+    return None
+
+
+def reuse_across_rewrite(book: CaseBook, lineage, target_id: TypedID, source_id: TypedID,
+                         gates: tuple[str, ...], *, request: str, now: int,
+                         evidence: dict[str, str], result_ids: dict[str, str]
+                         ) -> tuple[CaseBook, list[dict]]:
+    """Reuse the source's current passes in the target only where they still apply.
+
+    A recorded rewrite relation must lead from the source's commit to the
+    target's commit; similarity (for example equal patch-ids) is never enough.
+    Each gate is then an ordinary explicit link: the source pass must clear
+    now (a reset in the source leaves nothing to reuse), the target gate must
+    never have been reset (reset epochs survive every mapping), the result
+    must not have consumed other results (action context), and its exact
+    input projection, including declared context such as `message` or
+    `parents`, must equal the target's. The original candidate, epoch and
+    evidence stay visible on the linked result. Gates that fail any of these
+    are reported with the reason and left to be requalified.
+    """
+    target, source = book.get(target_id), book.get(source_id)
+    if target.state != "open":
+        raise Conflict(f"case {target_id} is {target.state}; reuse goes into an open case")
+    target_commit, source_commit = case_commit(target), case_commit(source)
+    if target_commit is None:
+        raise InvalidRequest(f"case {target_id} names no rewritten commit (a branch case on "
+                             "the new commit)")
+    if source_commit is None:
+        raise InvalidRequest(f"case {source_id} names no original commit (a branch case or a "
+                             "finalized commit or merge)")
+    repository = target.context.split("/", 1)[0]
+    if source.context.split("/", 1)[0] != repository:
+        raise Conflict("the cases belong to different repositories")
+    basis = reuse_basis(lineage, repository, target_commit)
+    if source_commit not in basis["originals"]:
+        raise Conflict(f"no recorded rewrite relates {source_commit} to {target_commit}; "
+                       "record the mapping first (similarity is never a relation)")
+    decisions = []
+    for gate in gates:
+        try:
+            book = link_result(book, target_id, source_id, gate, result_id=result_ids[gate],
+                               request=f"{request}:{gate}", now=now, evidence=evidence)
+        except (Conflict, InvalidRequest) as error:
+            decisions.append({"gate": gate, "reused": False, "reason": error.message})
+        else:
+            decisions.append({"gate": gate, "reused": True, "result": result_ids[gate]})
+    return book, [{"source_commit": source_commit, "target_commit": target_commit,
+                   "shapes": basis["shapes"], "requires": basis["requires"]}] + decisions
+
+
+__all__ = ["ResultLink", "case_commit", "link_result", "reuse_across_rewrite"]

@@ -64,6 +64,8 @@ ledger commands (state root: --state-root or LEDGISLATE_STATE_ROOT):
   hooks         install, remove or inspect owned forwarding Git hooks (explicit --scope);
                 replay or list spooled post-commit observations
   rewrite import  record Git post-rewrite input (stdin) or a versioned mapping file
+  rewrite reuse   link a related case's passes where exact inputs still match
+  rewrite suggest patch-id correspondence hints (never a reuse decision)
   git merge     merge a qualified integration; --no-commit/conflicts hand off to --continue
   completion    print a bash, zsh or fish completion script (reads no state)
 
@@ -130,7 +132,7 @@ _NEGATIVE = {"check": "not_ready", "rules.test": "mismatch",
 _SUBCOMMANDS = {"attempt": ("start", "finish", "show"), "result": ("evaluate", "select"), "rules": ("test",), "request": ("resolve",),
                 "policy": ("refresh",), "git": ("commit", "merge"),
                 "hooks": ("install", "uninstall", "status", "forward", "spool", "replay", "discard"),
-                "rewrite": ("import",),
+                "rewrite": ("import", "reuse", "suggest"),
                 "action": ("prepare", "verify", "cancel", "observe", "finalize",
                            "diagnose", "reconcile", "uses")}
 

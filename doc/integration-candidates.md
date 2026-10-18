@@ -36,6 +36,8 @@ destination advances or the source moves.
 Since adapter version 2, ref names are provenance labels, not identity:
 
 - **Branch identity.** A branch candidate's context is `source_tip` and `tree`.
+  Since adapter version 4 (15.03) it also holds the tip's `parents` and
+  `message` identity, so gates may declare them.
 - **Integration identity.** An integration's context is `mode`,
   `strategy_options`, both tips, every merge base, `result_tree` and
   `result_parents`.

@@ -907,6 +907,19 @@ Git's actual input to the importer and keeps a copy of the bytes. It covers:
 - mapping-file version and shape refusals;
 - an interrupted publication that is recovered and finished once.
 
+## Rewrite reuse checks (15.03)
+
+Run `test_rewrite_reuse.py` with real Git. Its catalogue has four gates:
+content-only, whole-tree, `parents`-sensitive and `message`-sensitive. It
+covers:
+
+- a message-only amend, including provenance and an exact replay;
+- a byte-equal tree with changed parents, and a rebase onto a changed base;
+- a whitespace-only patch-id collision, which is suggested but refused
+  without a relation and not reused even with a claimed one;
+- squash and split reuse limited to exact per-gate inputs;
+- source and target reset epochs surviving the mapping.
+
 ## Checkout and rewrite hook checks (14.06)
 
 Run `test_hooks_rewrite_checkout.py` with real Git and the owned forwarders. It

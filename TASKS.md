@@ -1245,7 +1245,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-15-03"></a>
 
-- [ ] **15.03 — Reevaluate result applicability across related objects**
+- [x] **15.03 — Reevaluate result applicability across related objects**
 
 <!-- task: {"requires": ["15.02", "06.05", "07.02"], "after": [], "priority": 160, "unit": null} -->
 
