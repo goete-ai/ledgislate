@@ -56,6 +56,9 @@ must be reevaluated. Unborn and detached commits have explicit parent/ref contex
 Task 13.01 implements branch and destination-bound integration cases with
 label-independent identity and explicit source-evidence links
 ([details](integration-candidates.md#branch-and-integration-cases-1301)).
+Task 13.03 adds the [wrapped merge](merge-wrapper.md): one action from merge
+start through `--no-commit` or conflict handoff, resolution capture and
+requalification to the verified merge commit.
 
 Capture source, destination, merge base(s), strategy/options and proposed result.
 A conflict has no complete final result until resolution is captured. An integration

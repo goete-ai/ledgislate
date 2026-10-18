@@ -12,7 +12,9 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
+import tempfile
 
 from ledgislate.domain.candidates import (CapturedCandidate, Inventory, InventoryEntry,
                                           Provenance)
@@ -269,3 +271,66 @@ def capture_artifact(candidate_id: TypedID, root: StateRoot, files: tuple[tuple[
     return CapturedCandidate(candidate_id, "artifact", Inventory(tuple(entries), True),
                              Provenance(ADAPTER, VERSION, "immutable", receipt),
                              materialization="store")
+
+
+def merge_state(path: object, *, git: str = "git") -> dict:
+    """HEAD, its ref, MERGE_HEAD and unmerged paths, read without changing anything."""
+    context = discover(path, git=git)
+    cwd = Path(context.observed.worktree or path)
+    algorithm = context.observed.object_format
+    found = run_git(("rev-parse", "--verify", "--quiet", "MERGE_HEAD"), cwd, git=git, check=False)
+    unmerged = run_git(("ls-files", "-u", "-z"), cwd, git=git).stdout
+    paths = sorted({row.split(b"\t", 1)[1].decode("utf-8", "backslashreplace")
+                    for row in unmerged.split(b"\0") if b"\t" in row})
+    return {"head": context.head.commit,  # Discovery already tags the object format.
+            "ref": context.head.ref,
+            "merge_head": (f"{algorithm}:{found.stdout.decode().strip()}"
+                           if found.returncode == 0 else None),
+            "unmerged": tuple(paths), "index": context.index, "cwd": str(cwd)}
+
+
+def index_tree(path: object, *, git: str = "git") -> str:
+    """The tree a commit of the current index would record, from an index copy."""
+    state = merge_state(path, git=git)
+    algorithm = (state["head"] or "sha1:").split(":", 1)[0]
+    with tempfile.TemporaryDirectory(prefix="ledgislate-index-") as temporary:
+        copy = Path(temporary) / "index"
+        shutil.copy2(state["index"], copy)
+        tree = run_git(("write-tree",), Path(state["cwd"]), index_file=str(copy),
+                       git=git).stdout.decode().strip()
+    return f"{algorithm}:{tree}"
+
+
+def capture_resolution(candidate_id: TypedID, path: object, previous: CapturedCandidate, *,
+                       store: StateRoot | None = None, git: str = "git") -> CapturedCandidate:
+    """Capture a stopped merge's staged resolution as the integration's result.
+
+    The merge must still be the captured one: HEAD at the destination tip and
+    MERGE_HEAD at the source tip, with no unmerged entries. The resolved tree
+    is written from a copy of the index, which is never refreshed or changed.
+    Gates whose inputs the resolution edited become stale on refresh.
+    """
+    if previous.kind != "git.integration" or dict(previous.context).get("mode") != "merge":
+        raise InvalidRequest("a resolution belongs to a captured merge integration")
+    facts = dict(previous.context)
+    state = merge_state(path, git=git)
+    if state["merge_head"] != facts["source_tip"] or state["head"] != facts["destination_tip"]:
+        raise Conflict("the repository is not stopped in the captured merge (HEAD at the "
+                       "destination tip, MERGE_HEAD at the source tip)")
+    if state["unmerged"]:
+        raise InvalidRequest("unresolved conflicts remain: " + ", ".join(state["unmerged"]))
+    cwd = Path(state["cwd"])
+    algorithm = facts["result_tree"].split(":", 1)[0]
+    with tempfile.TemporaryDirectory(prefix="ledgislate-resolution-") as temporary:
+        copy = Path(temporary) / "index"
+        shutil.copy2(state["index"], copy)
+        tree = run_git(("write-tree",), cwd, index_file=str(copy), git=git).stdout.decode().strip()
+    inventory = _tree_inventory(cwd, tree, algorithm, git)
+    context = tuple((key, f"{algorithm}:{tree}" if key == "result_tree" else value)
+                    for key, value in previous.context if key != "resolution")
+    recorded = tuple(pair for pair in previous.provenance.facts
+                     if pair[0] in ("git_dir", "source_ref", "destination_ref"))
+    return CapturedCandidate(
+        candidate_id, "git.integration", inventory,
+        Provenance(ADAPTER, VERSION, "immutable", recorded + _retain(cwd, inventory, store, git)),
+        context + (("resolution", "index"),), "git.tree")

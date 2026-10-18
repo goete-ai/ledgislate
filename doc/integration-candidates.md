@@ -121,7 +121,9 @@ receipt manifest is the tested tree. A conflicted merge stays incomplete:
 - gate projections are incomplete, so no result can be current;
 - no conflict is resolved, applied or written into the checkout.
 
-Capturing a conflict resolution belongs to the merge workflow (13.03).
+Capturing a conflict resolution belongs to the [merge workflow](merge-wrapper.md)
+(13.03): `refresh --resolution` records the staged tree as a complete result
+with context `resolution=index`.
 `impact` and `action verify` capture without retaining anything.
 
 ## Artifact candidates

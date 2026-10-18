@@ -57,8 +57,11 @@ ADVICE = {
 
 
 def run_git(argv: list[str], ledger) -> tuple[dict, int]:
+    if argv and argv[0] == "merge":
+        from .merge import run_merge
+        return run_merge(argv[1:], ledger)
     if not argv or argv[0] != "commit":
-        raise InvalidRequest("use 'git commit [options] -- GIT-COMMIT-ARGUMENTS'")
+        raise InvalidRequest("use 'git commit [options] -- GIT-COMMIT-ARGUMENTS' or 'git merge'")
     argv = argv[1:]
     options, git_args = (argv[:argv.index("--")], argv[argv.index("--") + 1:]) \
         if "--" in argv else (argv, None)
@@ -132,10 +135,13 @@ class _Wrapper:
                   "--repository", self.args.repository, "--action", self.action]
         return common + (["--index", self.args.index] if self.args.index else [])
 
+    def _prepare_request(self) -> str:
+        return self.request + ":prepare"
+
     def _prepare(self) -> None:
         commands.run_preparation("prepare", [*self._common(), "--commit-args", self.document,
                                              "--ttl", str(self.args.ttl),
-                                             "--request-id", self.request + ":prepare"],
+                                             "--request-id", self._prepare_request()],
                                  self.ledger)
 
     def _verify(self) -> list[str]:
@@ -184,7 +190,7 @@ class _Wrapper:
         if existing is None:
             self._prepare()  # Refusals (not ready, unsupported argv) stop here: Git never ran.
             existing = find(self.ledger.load_cases(self.root).get(self.case_id), self.action)
-        elif existing.request != self.request + ":prepare":
+        elif existing.request != self._prepare_request():
             raise Conflict(f"action {self.action} was prepared by another request; "
                            "use a new --action or request ID")
         # Last check before launch, also right after preparing: a reset, policy
@@ -204,13 +210,23 @@ class _Wrapper:
         return self._complete(external="not_run", ledger_outcome="not_launched",
                               exit_facts=None, problems=problems), 1
 
-    def _launch(self) -> dict:
+    def _executable(self) -> str:
         case = self.ledger.load_cases(self.root).get(self.case_id)
         preparation = find(case, self.action)
         candidate = next(c for c in reversed(case.candidates)
                          if str(c.content_id) == preparation.candidate_content)
         # The same executable that captured and qualified the invocation.
-        git = dict(candidate.provenance.facts).get("git") or "git"
+        return dict(candidate.provenance.facts).get("git") or "git"
+
+    def _command(self, git: str) -> list[str]:
+        return [git, "commit", *self.git_args]
+
+    def _before_settle(self, exit_facts):
+        """A subclass may settle a stopped operation itself; None continues."""
+        return None
+
+    def _launch(self) -> dict:
+        git = self._executable()
         environment = dict(os.environ)
         environment.update(zip(HANDOFF, (os.path.abspath(self.state), str(self.case_id),
                                          self.action, self.request, self.args.repository,
@@ -222,7 +238,7 @@ class _Wrapper:
         try:
             # Standard input and error stay the caller's (editors, prompts, Git's
             # messages); Git's stdout joins stderr so stdout is only the receipt.
-            process = subprocess.Popen([git, "commit", *self.git_args],
+            process = subprocess.Popen(self._command(git),
                                        cwd=self.args.repository, env=environment, stdout=2)
         except OSError as error:
             facts = {"exit_status": None, "signal": None, "interrupted": False,
@@ -246,6 +262,9 @@ class _Wrapper:
 
     def _settle(self, exit_facts: dict | None) -> tuple[dict, int]:
         """Record the verified outcome; never run Git again for this request."""
+        stopped = self._before_settle(exit_facts)
+        if stopped is not None:
+            return stopped
         try:
             case = self.ledger.load_cases(self.root).get(self.case_id)
             preparation = find(case, self.action)

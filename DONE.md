@@ -5785,3 +5785,67 @@ tests/test_integration_results.py has 8 tests. A native `git merge` in a separat
 - No evidence-store record; Queuetie note fadcb11b… holds the detail.
 <!-- /task-completion: 13.02 cycle=0ee3c5a9048d4421adcd4b6c784e0425 8649b124a84109b79ea9bfe8cc1a28f8230d8936e4bcba4a2ca89b390eecb7b9 -->
 
+<a id="todo-13-03"></a>
+## 13.03 — Wrap merge commits and resumed conflict-resolution commits
+
+### Completion recorded 2026-10-18T03:42:37+00:00
+
+Canonical task: [13.03](TASKS.md#todo-13-03). Recorded at HEAD `37decb39495a749997ad25c022ad54fb04d9faa7`.
+
+<!-- task-completion: 13.03 cycle=0d6d8cccdd24470a916a47ff591b41de b478a173bb3aabdb5924ecb5b0ddfa05ff9b8522b5fe17e6383ff9578c8bbdf6 -->
+13.03 — Wrap merge commits and resumed conflict-resolution commits
+
+## Implementation
+
+One action identity is carried through merge preparation, conflict resolution, requalification and final commit observation.
+
+- **Command.** New `ledgislate git merge` (src/ledgislate/cli/merge.py) for git.integration cases in merge mode with profile action git.merge. It is built on the commit wrapper's durable launch/exit/complete phases: Git runs at most once per request ID and no lock is held around Git. The base _Wrapper gained small hooks for this.
+- **Clean, ready start.** The wrapper prepares `git.merge` and runs `git merge --no-ff` of the exact source tip, with the candidate's explicit merge config (-c) and strategy options (-X). It finalizes only a commit whose tree is the qualified result and whose parents are exactly the destination and source tips (new adapters/git/merge_action.py, plus a RESULT_FACTS entry).
+- **--no-commit as an intermediate state** (also used for conflicted candidates):
+  - a durable MergeHandoff (new domain/handoffs.py; Case.handoffs, codec, storage, history `merge_handoff`) is published before Git runs;
+  - then `git merge --no-commit` runs and the receipt is `handed_off` (exit 1, not_finalized);
+  - nothing is prepared or consumed, and the case stays open.
+- **Conflict resolution and requalification.** `refresh --resolution` captures the staged tree from an index copy (no unmerged entries; the repository must still be stopped in the captured merge) as a complete candidate with resolution=index and retained blobs. Resolution edits change projections, so affected checks become stale and must be requalified.
+- **Resume.** `--continue --action A` refuses before Git unless:
+  - the handoff is in progress;
+  - the repository is still stopped in exactly that merge;
+  - no conflicts remain;
+  - a resolution was captured when needed;
+  - the staged index equals the qualified result;
+  - the case is ready.
+  It then prepares A once (reused by later continues), runs `git commit --no-edit`, and finalizes after exact verification; the handoff becomes completed. A failed commit keeps the merge stopped and the action usable.
+- **Abort.** `--abort --action A` runs `git merge --abort`, verifies the destination is restored, records the handoff aborted and cancels any preparation.
+- **Matching only.** A later commit that is not the matching merge (wrong parents) is observed-unqualified and cannot finalize. An explicitly chosen merge base is refused before Git, because `git merge` cannot use one.
+- **Layering.** Wiring exposes merge_state, index_tree and merge_config, so the CLI reaches the adapters only through it (a cli→adapters edge flagged by check_architecture was fixed).
+- **Docs.** New doc/merge-wrapper.md (indexed); actions, git-integration, integration-candidates, cli, workflows, testing; R25 crosswalk; MANIFEST; completion/help.
+
+## Required verification
+
+tests/test_merge_wrapper.py has 9 tests. Every wrapper call is a separate process running real Git.
+- **Clean merge.** Parents are [main, feature] and the tree is the qualified result; the case is closed_finalized; an exact replay runs no Git.
+- **--no-commit.** The receipt is handed_off with MERGE_HEAD set, the handoff in progress, no preparation and the case open. `--continue` with the same action ID finalizes and the handoff completes.
+- **Conflict-resolution edit invalidates affected checks.** Continue is refused while the index differs. `refresh --resolution` stales test/unit, review/diff and test/integration; the case is not_ready until requalified, then finalizes with the edit.
+- **Conflicts and resolution.**
+  - The start hands off listing src/app.py.
+  - Continue is refused while conflicts are unresolved, and again while the resolution is uncaptured.
+  - Once the resolution is captured and requalified, the same action finalizes and history shows the handoff completed.
+- **Abort.** MERGE_HEAD is removed, status is clean, the handoff is aborted, the case stays open, and a new merge can start.
+- **Unrelated subsequent commit.**
+  - A rejected continue keeps the handoff in progress.
+  - The merge is then aborted natively and an unrelated commit is made; `--continue` refuses.
+  - Observing the unrelated commit for the action gives observed-unqualified (parents_differ), finalize is refused, and the case stays open.
+- **Interrupted handoff.** The wrapper is killed from post-commit (continue) and from post-merge (clean start). Each exact retry finalizes once without running Git again.
+- **Refusals before Git.** A wrong branch checked out, and a git.commit profile.
+
+## Checks actually run (inputs unchanged since)
+
+- **macos-host-a** (git 2.54.0, Python 3.14.5): test_merge_wrapper, test_integration_results, test_integration_cases, test_candidate_integration, test_git_commit_wrapper/races/amend, test_action_invocation/observation/reconcile/conformance, test_cli_input and test_bootstrap ran 132 tests, 131 OK. The one failure is the 13.02 private-run row, which requires Linux execution capture (by design). check_architecture ok; git diff --check clean.
+- **Linux**, linux-vm-a (Ubuntu aarch64, Python 3.12.3, git 2.43.0), full discover of the final tree: exactly the 8 known baseline failures, all pre-existing and outside this change. The merge wrapper and every other module passed.
+
+## Limitations
+
+- Completing a stopped merge with a native `git commit` outside the wrapper is not observed automatically; the action is prepared and finalized through `--continue`.
+- Fast-forward/squash outcomes (13.04), requalification explanations (13.05) and G13.1 remain.
+- No evidence-store record; Queuetie note e0b41de8… holds the detail.
+<!-- /task-completion: 13.03 cycle=0d6d8cccdd24470a916a47ff591b41de b478a173bb3aabdb5924ecb5b0ddfa05ff9b8522b5fe17e6383ff9578c8bbdf6 -->
+

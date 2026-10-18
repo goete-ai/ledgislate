@@ -163,6 +163,11 @@ Task 13.01 adds branch and integration cases (`begin --branch REF`, or
 source case's current pass. See
 [branch and integration cases](integration-candidates.md#branch-and-integration-cases-1301).
 
+Task 13.03 adds `git merge [--message T] [--no-commit] | --continue --action A |
+--abort --action A` for `git.merge` integration cases and `refresh --resolution`.
+A stopped merge is `handed_off` (exit 1, `not_finalized`). See the
+[wrapped merge](merge-wrapper.md).
+
 Task 08.06 adds input conveniences that never prompt:
 
 - `--message -` (on `record`, `done` and `attempt finish`) and

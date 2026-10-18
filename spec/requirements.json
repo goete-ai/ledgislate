@@ -703,7 +703,12 @@
         "G13.1",
         "19.03"
       ],
-      "test_references": []
+      "test_references": [
+        {
+          "id": "tests/test_merge_wrapper.py::Conflicts.test_conflict_resolution_requalification_and_commit_carry_one_action",
+          "scope": "Conflicted merge handed off, resolution captured and requalified, then one merge action finalized; amend, ff and squash rows remain with their own tasks"
+        }
+      ]
     },
     {
       "id": "R26",

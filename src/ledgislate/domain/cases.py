@@ -79,6 +79,7 @@ class Case:
     evaluations: tuple = ()  # domain.outcomes.OutcomeEvaluation records
     result_choices: tuple = ()  # explicit clearance selection history
     links: tuple = ()  # domain.links.ResultLink values: explicitly linked source results
+    handoffs: tuple = ()  # domain.handoffs.MergeHandoff values: merges stopped before commit
     # A derived observation, never persisted as a reusable admission/pass bit.
     weight_limit: WeightLimitReport | None = field(default=None, init=False,
                                                   repr=False, compare=False)
@@ -166,6 +167,12 @@ class Case:
             if linked is None or (linked.gate_id, linked.candidate_id) != (
                     link.gate, link.source_candidate):
                 raise InvalidRequest("a result link names its exact linked result")
+        from .handoffs import MergeHandoff
+        if (not isinstance(self.handoffs, tuple)
+                or any(not isinstance(item, MergeHandoff) for item in self.handoffs)
+                or len({item.action for item in self.handoffs}) != len(self.handoffs)
+                or sum(item.state == "in_progress" for item in self.handoffs) > 1):
+            raise InvalidRequest("a case holds distinct merge handoffs, at most one in progress")
         from .results import ResultEvidence
         from .satisfaction import Decision, PredicateFact
         for items, kind in ((self.decisions, Decision), (self.predicates, PredicateFact)):

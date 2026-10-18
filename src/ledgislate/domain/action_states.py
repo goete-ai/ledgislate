@@ -38,6 +38,7 @@ TRANSITIONS: dict[str, frozenset[str]] = {
 # The external facts each kind's result must carry, and nothing else.
 RESULT_FACTS: dict[str, tuple[str, ...]] = {
     "git.commit": ("commit", "parents", "tree", "ref"),
+    "git.merge": ("commit", "parents", "tree", "ref"),  # 13.03: a verified merge commit
     "git.fast_forward": ("ref", "old", "new"),
     "artifact.publish": ("destination", "digest", "size"),
 }

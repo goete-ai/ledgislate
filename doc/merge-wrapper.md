@@ -1,0 +1,92 @@
+# Wrapped merge and resumed conflict resolution (13.03)
+
+`ledgislate git merge` performs one `git.merge` action for a `git.integration`
+case in `merge` mode whose profile action is `git.merge`. One action identity
+runs from the start of the merge through any stopped state, conflict
+resolution and requalification to the verified merge commit. It reuses the
+[wrapped commit](commit-wrapper.md) phases: durable `launch`/`exit`/`complete`
+records, at most one Git run per request ID, no ledger lock held around Git,
+Git output on stderr and the receipt on stdout.
+
+```sh
+ledgislate git merge --qualification Q --repository /abs/repo --request-id m1 \
+  [--message TEXT] [--no-commit]
+ledgislate refresh --qualification Q --repository /abs/repo --resolution --request-id r1
+ledgislate git merge --qualification Q --repository /abs/repo --continue --action A --request-id m2
+ledgislate git merge --qualification Q --repository /abs/repo --abort --action A --request-id m3
+```
+
+## Start
+
+The destination branch must be checked out at the captured destination tip,
+with no merge in progress. The wrapper merges the exact source tip commit,
+never a label. It runs `git merge --no-ff` with the same explicit merge
+settings (`-c`) and strategy options (`-X`) that produced the qualified
+proposed result. An integration captured with an explicitly chosen
+`--merge-base` is refused, because `git merge` cannot use one.
+
+- **Ready, clean integration, no `--no-commit`.** The wrapper prepares the
+  action, runs the merge, and finalizes it after verification. The commit's
+  tree must be the qualified result tree and its parents exactly the
+  destination and source tips.
+- **`--no-commit`, or a conflicted (incomplete) integration.** A merge handoff
+  (`MergeHandoff`, `history --kind merge_handoff`) is published *before* Git
+  runs, so a crash cannot lose the action identity. Then
+  `git merge --no-commit` runs. With MERGE_HEAD at the source tip, the receipt
+  is `handed_off` (exit 1, outcome `not_finalized`) and lists the conflicted
+  paths. This is an intermediate state: nothing is prepared or consumed, and
+  the case stays open. If Git does not start the merge, the handoff is
+  `aborted`.
+
+## Resolution and requalification
+
+Resolve and stage the conflicts, then run `refresh --resolution`. This needs
+the handoff in progress, HEAD at the destination tip, MERGE_HEAD at the
+source tip and no unmerged entries. It captures the staged tree from a copy
+of the index, which is never refreshed, as the integration's complete result.
+The candidate adds context `resolution=index`. Its blobs are retained, so it
+can be materialized and run. Any gate whose inputs the resolution changed
+becomes stale or missing and must be requalified. An edit made during a
+`--no-commit` handoff is treated the same way.
+
+## Continue, abort and boundaries
+
+`--continue --action A` refuses before Git unless all of these hold:
+
+- the handoff for `A` is in progress;
+- the repository is still stopped in exactly that merge;
+- no conflicts remain;
+- a resolution was captured if the merge conflicted;
+- the staged index equals the qualified result tree;
+- the case is ready.
+
+It then prepares `A` (one preparation per action, reused by later continues)
+and runs `git commit --no-edit`. It finalizes only a commit with the qualified
+tree and both parents, and the handoff becomes `completed`. A failed commit,
+such as a rejecting hook, leaves the merge stopped and the action and
+preparation usable for another `--continue`.
+
+`--abort --action A` runs `git merge --abort`. It checks that MERGE_HEAD is
+gone and HEAD is the destination tip, records the handoff `aborted`, and
+cancels any preparation. The case stays open.
+
+An unrelated later commit can never finalize the merge action, because its
+parents are not the destination and source tips. If the merge was aborted
+outside Ledgislate, `--continue` refuses, and an explicit `action observe` of
+that commit is `observed-unqualified`. Fast-forward and squash are separate
+actions (13.04). Requalification explanations are 13.05.
+
+## Verification
+
+`tests/test_merge_wrapper.py` runs every wrapper call as a separate process
+with real Git. It covers:
+
+- a clean merge;
+- a `--no-commit` handoff followed by `--continue`;
+- a resolution edit that stales checks until they are requalified;
+- conflicts, resolution, requalification and `--continue` on one action;
+- `--abort` followed by a new start;
+- a rejected continue followed by an unrelated commit, which never finalizes
+  the action;
+- interrupted continue and start, both finalized once by the exact retry;
+- refusals before Git for the wrong checkout or the wrong action kind.

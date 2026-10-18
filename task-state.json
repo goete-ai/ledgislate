@@ -432,6 +432,11 @@
       "task": "13.02",
       "reason": "Begin implementation",
       "at_commit": "6b1d897d575112b0580b94838adfc6ee91a9d98d"
+    },
+    {
+      "task": "13.03",
+      "reason": "Begin implementation",
+      "at_commit": "37decb39495a749997ad25c022ad54fb04d9faa7"
     }
   ],
   "removed": {},
@@ -1198,6 +1203,14 @@
         "recorded_at": "2026-10-18T03:14:54+00:00",
         "head": "6b1d897d575112b0580b94838adfc6ee91a9d98d"
       }
+    ],
+    "13.03": [
+      {
+        "cycle": "0d6d8cccdd24470a916a47ff591b41de",
+        "digest": "b478a173bb3aabdb5924ecb5b0ddfa05ff9b8522b5fe17e6383ff9578c8bbdf6",
+        "recorded_at": "2026-10-18T03:42:37+00:00",
+        "head": "37decb39495a749997ad25c022ad54fb04d9faa7"
+      }
     ]
   },
   "pending_completion": null,
@@ -1668,6 +1681,18 @@
       "request_id": null,
       "recorded_at": "2026-10-18T03:13:46+00:00",
       "head": "6b1d897d575112b0580b94838adfc6ee91a9d98d",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "e0b41de82afb4425b85c9ce80fe9c1b5",
+      "task": "13.03",
+      "message": "13.03 implementation and verification (working tree on HEAD 37decb3).\n\nImplementation:\n- New domain/handoffs.py: MergeHandoff (action, request, tips, destination ref, state in_progress/completed/aborted, conflicts, reason), open_handoff, settle_handoff. Case.handoffs is validated (at most one in progress), in the codec allowlist, stored only when non-empty, and shown as history kind `merge_handoff`.\n- New adapters/git/merge_action.py (`git.merge`):\n  - expects the destination branch checked out at the captured destination tip;\n  - verifies the destination ref's commit against the candidate result_tree (or captured resolution) and result_parents (destination + source).\n  - The `git.merge` RESULT_FACTS entry (commit, parents, tree, ref) is added to action_states.\n- integration.py:\n  - merge_state (read-only HEAD/ref/MERGE_HEAD/unmerged);\n  - index_tree (from an index copy);\n  - capture_resolution: requires the repository stopped in the captured merge with no unmerged entries; writes the staged tree from an index copy; complete candidate with context resolution=index; blobs retained.\n- Wiring gains action_adapter git.merge, capture(resolution=), merge_state, index_tree and merge_config, so the CLI reaches the adapter only through wiring. The architecture check initially flagged a direct cli→adapters import; fixed.\n- New cli/merge.py `git merge`, built on the commit wrapper's phases. Base _Wrapper gained hooks (_executable, _command, _prepare_request, _before_settle).\n  - start: ready+clean prepares and merges the exact source tip with explicit -c merge config and the candidate's -X options, then finalizes the verified merge commit.\n  - --no-commit or a conflicted candidate: handoff published before Git, `git merge --no-commit`, receipt handed_off (exit 1, not_finalized).\n  - --continue --action: refuses unless handoff in progress, repo stopped in that merge, no conflicts, resolution captured, index tree == qualified result, and case ready. It prepares once per action (request merge:<action>:prepare), runs `git commit --no-edit` and finalizes; the handoff completes. A failed commit keeps the merge stopped and the action reusable.\n  - --abort: `git merge --abort`, verify restored, handoff aborted, preparation cancelled.\n  - Candidates with an explicitly chosen merge base are refused (git merge cannot use one).\n- `refresh --resolution` (needs a handoff in progress). Later recaptures of a resolution candidate re-capture the resolution. Completion, help, outcome `not_finalized`.\n- Docs: new doc/merge-wrapper.md (+index); actions (result table, 13.03 section), git-integration, integration-candidates, cli, workflows, testing. R25 crosswalk; MANIFEST.\n\nNew tests/test_merge_wrapper.py (9 tests; every wrapper call a separate process with real Git):\n- clean merge: parents [main, feature], tree == qualified result, message, case closed_finalized, replay;\n- --no-commit handoff: MERGE_HEAD, handoff in_progress, no preparation, case open; --continue with the same action finalizes and the handoff completes;\n- resolution edit: --continue refused (index differs); refresh --resolution stales all three affected gates; not_ready until requalified, then finalizes with the edit;\n- conflicts: start auto-hands-off listing src/app.py; continue refused while unresolved and while uncaptured; resolution captured (complete, resolution=index); requalified; finalized with the same action; history handoff completed;\n- abort: MERGE_HEAD gone, status clean, handoff aborted, case open, a new start allowed;\n- unrelated subsequent commit: a rejected continue keeps the handoff; native abort plus an unrelated commit; --continue refused; `action observe` of the unrelated commit is observed-unqualified (parents_differ); finalize refused; case open;\n- interrupted handoffs: continue killed from post-commit, and a clean start killed from post-merge; the exact retry finalizes once without rerunning Git;\n- refusals before Git: wrong branch checked out, git.commit profile.\n\nResults:\n- macOS (git 2.54.0, Python 3.14.5): test_merge_wrapper, test_integration_results, test_integration_cases, test_candidate_integration, test_git_commit_wrapper/races/amend, test_action_invocation/observation/reconcile/conformance, test_cli_input and test_bootstrap ran 132 tests, 131 OK. The 1 failure is the 13.02 Linux-only private-run row (by design). check_architecture ok; git diff --check clean.\n- Linux, linux-vm-a (Ubuntu aarch64, Python 3.12.3, git 2.43.0), full discover: exactly the 8 known baseline failures; merge wrapper and all other modules passed.\n\nLimits: ff/squash (13.04), merge-context requalification explanations (13.05) and G13.1 remain.\n",
+      "digest": "0f6ddff7ffd0078dd60ead154c2d02308f34c84242a70cc57e10dd9d8e08d822",
+      "request_id": null,
+      "recorded_at": "2026-10-18T03:41:24+00:00",
+      "head": "37decb39495a749997ad25c022ad54fb04d9faa7",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

@@ -120,6 +120,7 @@ kind:
 | Kind | Facts |
 |---|---|
 | `git.commit` | `commit`, `parents`, `tree`, `ref` |
+| `git.merge` | `commit`, `parents`, `tree`, `ref` (13.03) |
 | `git.fast_forward` | `ref`, `old`, `new` |
 | `artifact.publish` | `destination`, `digest`, `size` |
 
@@ -355,6 +356,16 @@ metadata and is never stored as a result fact.
 A rewrite that reproduces a byte-identical object, so that the ref does not
 move, is reported as `pending` (`git_succeeded_without_commit`). It is not
 claimed as a rewrite.
+
+## Merge actions (13.03)
+
+The `git.merge` adapter expects the destination branch checked out at the
+captured destination tip. It verifies the destination ref's commit against the
+integration candidate's `result_tree` (or a captured resolution) and its
+`result_parents`, so an unrelated later commit is `observed-unqualified`. A
+stopped merge is a durable `MergeHandoff` that carries the action identity
+until `--continue` prepares and finalizes it, or `--abort` records it aborted.
+See the [wrapped merge](merge-wrapper.md).
 
 ## Commit races and unverifiable modes (12.05)
 

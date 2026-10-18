@@ -814,6 +814,22 @@ advisory comes from recorded facts only. Execution capture requires Linux, so a
 macOS run of these modules is not a pass. Record the Linux environment used.
 See [maximum-weight policies](weight-limits.md#overruns-in-command-responses-task-2203).
 
+## Wrapped merge checks (13.03)
+
+Run `test_merge_wrapper.py` (real Git, separate wrapper processes). It covers:
+
+- a clean merge;
+- a `--no-commit` handoff followed by `--continue` on the same action;
+- a resolution edit that stales checks;
+- conflicts, resolution, requalification and commit;
+- `--abort`;
+- an unrelated subsequent commit that never finalizes the action;
+- interrupted start and continue;
+- refusals before Git.
+
+Affected integration, action, wrapper, storage/codec, CLI and completion
+regressions also apply.
+
 ## Proposed merge result checks (13.02)
 
 Run `test_integration_results.py` with real Git. A native `git merge` in a

@@ -1719,7 +1719,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-13-03"></a>
 
-- [ ] **13.03 — Wrap merge commits and resumed conflict-resolution commits**
+- [x] **13.03 — Wrap merge commits and resumed conflict-resolution commits**
 
 <!-- task: {"requires": ["13.02"], "after": [], "priority": 140, "unit": null} -->
 

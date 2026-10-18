@@ -61,13 +61,24 @@ class Ledger(Protocol):
     def capture(self, root: object, kind: str, candidate: TypedID, path: str, *,
                 index: str | None = None, include: tuple[str, ...] = (), commit_args: tuple[str, ...] | None = None,
                 retain: bool = True, ref: str | None = None,
-                integration: tuple | None = None) -> CapturedCandidate:
+                integration: tuple | None = None, resolution=None) -> CapturedCandidate:
         """Capture a candidate: staged commit, workspace, file set, branch or integration.
 
         `ref` names a `git.branch` tip; `integration` is the exact
         (source, destination, mode, strategy options, merge base or None)
         of a `git.integration`; `retain` stages result blobs for materialization.
+        `resolution` (the previous merge candidate) captures a stopped merge's
+        staged resolution instead (13.03).
         """
+
+    def merge_state(self, path: str) -> dict:
+        """HEAD, its ref, MERGE_HEAD and unmerged paths of a worktree, read-only (13.03)."""
+
+    def index_tree(self, path: str) -> str:
+        """The tree a commit of the worktree's index would record, from an index copy."""
+
+    def merge_config(self) -> tuple[tuple[str, str], ...]:
+        """The explicit merge settings used for proposed results and wrapped merges."""
 
     def commit_modes(self) -> dict:
         """Static commit invocation capabilities, without repository discovery."""

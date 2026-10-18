@@ -94,6 +94,22 @@ the destination moves, `refresh --qualification INTEGRATION --repository
 /abs/repo` stales what changed. See
 [branch and integration cases](integration-candidates.md#branch-and-integration-cases-1301).
 
+## Merging and resuming a conflicted merge (13.03)
+
+Qualify the integration case. Then run `ledgislate git merge --qualification
+INTEGRATION --repository /abs/repo --request-id m1`.
+
+On conflicts, or with `--no-commit`, the receipt is `handed_off` with an
+action ID. To finish:
+
+1. Resolve and stage the conflicts.
+2. Run `refresh --resolution`.
+3. Requalify the stale gates.
+4. Run `git merge --continue --action ACTION --request-id m2`.
+
+Use `--abort --action ACTION` to abandon the merge. See the
+[wrapped merge](merge-wrapper.md).
+
 ## Capturing a supported commit invocation (12.01)
 
 Use the [implemented invocation workflow](commit-invocations.md) with explicit

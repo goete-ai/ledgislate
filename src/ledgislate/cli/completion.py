@@ -39,7 +39,8 @@ OPTIONS: dict[str, tuple[str, ...]] = {
     "done": _CASE + ("--gate", "--environment") + _EVIDENCE + ("--request-id",),
     "check": _CASE,
     "refresh": _CASE + ("--request-id", "--path", "--include", "--env", "--environment-file", "--commit-args",
-                        "--branch", "--integrate", "--into", "--mode", "--strategy-option", "--merge-base"),
+                        "--branch", "--integrate", "--into", "--mode", "--strategy-option", "--merge-base",
+                        "--resolution"),
     "reset": _CASE + ("--gate", "--all", "--reason", "--dry-run", "--expect-revision",
                       "--expect-policy", "--request-id"),
     "impact": _CASE + ("--path", "--include"),
@@ -64,13 +65,15 @@ OPTIONS: dict[str, tuple[str, ...]] = {
                                "--expect-policy", "--accept-narrowing", "--request-id"),
     "completion": (),
     "git.commit": _CASE + ("--action", "--request-id", "--ttl"),
+    "git.merge": _CASE + ("--action", "--request-id", "--ttl", "--message", "--no-commit",
+                          "--continue", "--abort"),
 }
 SUBCOMMANDS = {"attempt": ("start", "finish", "show"), "result": ("evaluate", "select"), "rules": ("test",), "request": ("resolve",),
-               "policy": ("refresh",), "git": ("commit",),
+               "policy": ("refresh",), "git": ("commit", "merge"),
                "action": ("prepare", "verify", "cancel", "observe", "finalize",
                           "diagnose", "reconcile", "uses")}
 FLAGS = frozenset({"--json", "--allow-inside-source", "--no-select", "--archived", "--edit",
-                   "--all", "--dry-run", "--not-ready", "--preview", "--granular", "--auto-select", "--allow-workspace"})
+                   "--all", "--dry-run", "--resolution", "--no-commit", "--continue", "--abort", "--not-ready", "--preview", "--granular", "--auto-select", "--allow-workspace"})
 PATHS = frozenset({"--state-root", "--source-root", "--repository", "--index", "--catalogue",
                    "--path", "--file", "--directory", "--cases", "--destination",
                    "--request", "--workspace", "--report-plan", "--environment-file"})

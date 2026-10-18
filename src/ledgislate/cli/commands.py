@@ -166,6 +166,20 @@ def subject_of(args, previous=None) -> tuple[str, dict] | None:
 
 
 def capture_subject(ledger, root, args, candidate_id, previous=None, *, retain=True):
+    explicit = any(getattr(args, name, None) for name in
+                   ("branch", "integrate", "into", "mode", "strategy_option", "merge_base"))
+    resolving = getattr(args, "resolution", False) or (
+        previous is not None and not explicit
+        and dict(previous.context).get("resolution") == "index")
+    if resolving:
+        # A stopped merge's staged resolution, recaptured exactly (13.03).
+        if previous is None or previous.kind != "git.integration" or explicit:
+            raise InvalidRequest("--resolution recaptures this integration case's stopped merge "
+                                 "and takes no other subject options")
+        if args.repository is None:
+            raise InvalidRequest("a resolution is captured from --repository")
+        return ledger.capture(root, "git.integration", candidate_id, args.repository,
+                              retain=retain, resolution=previous)
     found = subject_of(args, previous)
     if found is None:
         raise InvalidRequest("name --branch, or --integrate with --into")
@@ -504,6 +518,7 @@ def run_recording(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     if command == "refresh":
         parser.add_argument("--commit-args")
         _subject_options(parser)
+        parser.add_argument("--resolution", action="store_true")
         _environment_options(parser)
         parser.add_argument("--path")
         parser.add_argument("--include", action="append", default=[])
@@ -531,6 +546,8 @@ def run_recording(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         case = book.get(case_id)
         kind = case.candidates[-1].kind if case.candidates else "git.commit"
         candidate_id = TypedID("candidate", operation_for("candidate:" + request).value)
+        if args.resolution and kind not in SUBJECTS:
+            raise InvalidRequest("--resolution applies only to integration cases")
         if kind == "fileset":
             if args.commit_args is not None:
                 raise InvalidRequest("--commit-args applies only to Git commit cases")
@@ -541,6 +558,9 @@ def run_recording(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         elif kind in SUBJECTS:
             if args.commit_args is not None:
                 raise InvalidRequest("--commit-args applies only to Git commit cases")
+            if args.resolution and not any(h.state == "in_progress" for h in case.handoffs):
+                raise InvalidRequest("--resolution needs a merge started with 'git merge' "
+                                     "that is still in progress for this case")
             candidate = capture_subject(ledger, root, args, candidate_id, case.candidates[-1])
         else:
             if args.repository is None:

@@ -75,10 +75,14 @@ class FileLedger:
         return load_request_cases(root, operation, request)
 
     def capture(self, root, kind, candidate, path, *, index=None, include=(),
-                commit_args=None, retain=True, ref=None, integration=None):
+                commit_args=None, retain=True, ref=None, integration=None, resolution=None):
         if kind == "git.branch":
             from ledgislate.adapters.git.integration import capture_branch
             return capture_branch(candidate, path, ref, store=root if retain else None)
+        if kind == "git.integration" and resolution is not None:
+            from ledgislate.adapters.git.integration import capture_resolution
+            return capture_resolution(candidate, path, resolution,
+                                      store=root if retain else None)
         if kind == "git.integration":
             from ledgislate.adapters.git.integration import capture_integration
             source, destination, mode, options, base = integration
@@ -209,8 +213,23 @@ class FileLedger:
         if kind == "artifact.publish":
             from ledgislate.adapters.files.artifact import ArtifactPublication
             return ArtifactPublication()
+        if kind == "git.merge":
+            from ledgislate.adapters.git.merge_action import GitMergeAction
+            return GitMergeAction()
         from ledgislate.domain.errors import UnsupportedCapability
         raise UnsupportedCapability(f"no action adapter for {kind!r}")
+
+    def merge_state(self, path):
+        from ledgislate.adapters.git.integration import merge_state
+        return merge_state(path)
+
+    def index_tree(self, path):
+        from ledgislate.adapters.git.integration import index_tree
+        return index_tree(path)
+
+    def merge_config(self):
+        from ledgislate.adapters.git.integration import MERGE_CONFIG
+        return MERGE_CONFIG
 
     def ref_value(self, path, ref):
         from ledgislate.adapters.git.verify import ref_value
