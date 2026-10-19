@@ -971,6 +971,19 @@ forwarder. Process barriers come from the 12.05 race fixture. It covers:
   then replays);
 - nested callbacks inside a wrapped commit.
 
+## Release-acceptance gate checks (G19.1)
+
+Run `python3 -B tools/run_acceptance_gate_checks.py --output-dir /absolute/new/output`
+with an interpreter that has `setuptools>=77`. The
+[acceptance gate](acceptance-gate.md) runs `test_acceptance_gate.py`. That is
+one story through the public boundary: qualification, invalidation and reset;
+script and CLI agreement; a wrapped commit and a hook-accounted amend with
+lineage; and maintenance deletion with verified history, backup and restore.
+It runs with the 19.0x product modules, from source and from an installed
+wheel. The documentation and requirement audits run from source. The
+abrupt-death matrix keeps its own outcomes. Outstanding release-platform rows
+are listed in the gate document.
+
 ## Documentation audit (19.05)
 
 Run `test_documentation_audit.py`. It keeps the documentation truthful about

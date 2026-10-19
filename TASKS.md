@@ -2061,7 +2061,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-g19-1"></a>
 
-- [ ] **G19.1 — Accept the integrated Ledgislate feature set**
+- [x] **G19.1 — Accept the integrated Ledgislate feature set**
 
 <!-- task: {"requires": [], "after": [], "priority": 209, "unit": null} -->
 

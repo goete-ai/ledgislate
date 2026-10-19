@@ -7450,3 +7450,27 @@ Verification
 Limitations: phrase-based stale-label detection catches the labels found in this audit and any reintroduction of them, not every possible future wording; prose claims without commands, options, fields or codes are reviewed by hand. No evidence capture was stored (the logs are small and summarized here).
 <!-- /task-completion: 19.05 cycle=ce2546dcbc69493186001806acce90e3 ce9bce896cab5da85a95d91008e58ee3617c951d3f07f6438b5ea4c06cb6c4b0 -->
 
+<a id="todo-g19-1"></a>
+## G19.1 — Accept the integrated Ledgislate feature set
+
+### Completion recorded 2026-10-19T05:46:42+00:00
+
+Canonical task: [G19.1](TASKS.md#todo-g19-1). Recorded at HEAD `3028486d24cfafaa644539bdb0202cd8ee2845b1`.
+
+<!-- task-completion: G19.1 cycle=1e6aeb8a89a649bfae25152772ebaaec 15b0c9ecdbcecc6dad350567b1848b61f02474feb45d3770280a90407174c912 -->
+Release-acceptance sequence qualified through its public boundary.
+
+Implementation
+- tests/test_acceptance_gate.py tells one story in one repository and state root with real ledgislate processes and api.v1-only scripts: message, file and directory evidence make the case ready; an integration-only edit keeps unit (impact, refresh); a reset's late result stays historical; a requalifying batch built through api.v1 is previewed and applied by the JSON CLI and replayed through the API with the same fingerprint; a wrapped commit is finalized once; with hooks installed a prepared amend made by plain Git is finalized by post-commit, lineage relates the commits and the original receipt is unchanged; maintenance deletes finalized payloads while history keeps every recorded fact, verify --payloads passes, and a backup restored to a new root verifies.
+- tools/run_acceptance_gate_checks.py runs it with the members' product modules (test_end_to_end_workflows, test_operation_traces, test_git_mode_matrix, test_scripting_equivalence, test_cli_recording) from source and from a wheel built from the extracted sdist and installed offline. doc/acceptance-gate.md documents the gate and lists outstanding release-platform rows separately; doc/testing.md, doc/index.md and MANIFEST.in updated. Test harness changes: the end-to-end fixture split (WorkflowFixture) with options placed before `--`; Git-matrix rows made explicit so the runner's static inventory sees them.
+
+Verification (evidence cap_640e2e08c63e2e9ce23c86930419c152)
+- Attempt 001 on macOS and Linux failed before running tests (static inventory missed generated Git-matrix rows); preserved.
+- Attempt 002: macOS (Python 3.14.5, git 2.54.0) 54/54 source and 54/54 installed; Linux linux-vm-b (Ubuntu aarch64, Python 3.12.3, git 2.43.0) 54/54 source and 54/54 installed.
+- Source-only rows: test_documentation_audit (17), test_requirement_crosswalk, test_architecture_requirements, check_architecture and validate_bundle OK.
+- Git mode matrix with Apple Git 2.50.1: 25/25 on the current code.
+- Reused: the abrupt-death matrix from 19.04 (cap_971fe8f9f42813908d97fec3edba84c3), whose product code is unchanged; the members 19.01-19.05 are complete with their own evidence.
+
+Outstanding release-platform rows (blockers for sequence 20, not passes): only macOS arm64 and Linux aarch64 with Git 2.54.0, 2.50.1 and 2.43.0 were executed; execution capture is Linux-only; the Node.js copied example ran on macOS only; R35 (real end-to-end, platform and exact-artifact acceptance) is owned by the release tasks and claims no witness.
+<!-- /task-completion: G19.1 cycle=1e6aeb8a89a649bfae25152772ebaaec 15b0c9ecdbcecc6dad350567b1848b61f02474feb45d3770280a90407174c912 -->
+

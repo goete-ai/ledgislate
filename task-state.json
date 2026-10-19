@@ -622,6 +622,11 @@
       "task": "19.05",
       "reason": "Begin implementation",
       "at_commit": "9229bd37b55fbc1d5804119b8a8656ceafc4dfff"
+    },
+    {
+      "task": "G19.1",
+      "reason": "Begin implementation",
+      "at_commit": "3028486d24cfafaa644539bdb0202cd8ee2845b1"
     }
   ],
   "removed": {},
@@ -1691,6 +1696,14 @@
         "digest": "ce9bce896cab5da85a95d91008e58ee3617c951d3f07f6438b5ea4c06cb6c4b0",
         "recorded_at": "2026-10-19T05:08:58+00:00",
         "head": "9229bd37b55fbc1d5804119b8a8656ceafc4dfff"
+      }
+    ],
+    "G19.1": [
+      {
+        "cycle": "1e6aeb8a89a649bfae25152772ebaaec",
+        "digest": "15b0c9ecdbcecc6dad350567b1848b61f02474feb45d3770280a90407174c912",
+        "recorded_at": "2026-10-19T05:46:42+00:00",
+        "head": "3028486d24cfafaa644539bdb0202cd8ee2845b1"
       }
     ]
   },
@@ -2954,6 +2967,18 @@
       "request_id": null,
       "recorded_at": "2026-10-19T05:08:09+00:00",
       "head": "9229bd37b55fbc1d5804119b8a8656ceafc4dfff",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "628342e594d94121a3b15bd4b6ea9787",
+      "task": "G19.1",
+      "message": "G19.1 implementation (not completed; done/commit left to later hooks).\n\n- tests/test_acceptance_gate.py: one story through the public boundary in one repository and state root — qualification with message/file/directory evidence, integration-only invalidation (impact, refresh), a reset whose late result stays historical; a requalifying batch built through api.v1, previewed/applied by the JSON CLI and replayed through the API with the same fingerprint; a wrapped commit finalized once, hooks installed and a prepared amend made by plain Git and finalized by post-commit with lineage recorded and the original receipt unchanged; maintenance deletion with history intact, verify --payloads, and a backup restored to a new root that verifies.\n- tools/run_acceptance_gate_checks.py runs it with test_end_to_end_workflows, test_operation_traces, test_git_mode_matrix, test_scripting_equivalence and test_cli_recording from source and an installed sdist-built wheel. doc/acceptance-gate.md documents it and lists the outstanding release-platform rows separately (only macOS arm64 and Linux aarch64 with Git 2.54.0/2.50.1/2.43.0 executed; run is Linux-only; the Node.js example ran on macOS only; R35 owned by the release tasks). doc/testing.md, doc/index.md, MANIFEST.in updated. test_end_to_end_workflows split its fixture (WorkflowFixture) and places options before `--`; test_git_mode_matrix rows are explicit methods so the runner's static inventory sees them.\n\nRuns: attempt 001 failed before tests on both platforms (static inventory missed generated rows); attempt 002: 54/54 source and 54/54 installed on macOS (Python 3.14.5, git 2.54.0) and Linux linux-vm-b (Python 3.12.3, git 2.43.0). Source-only rows OK: documentation audit, requirement crosswalk, architecture requirements, check_architecture, validate_bundle. Git matrix with Apple Git 2.50.1: 25/25. Abrupt-death matrix reused from 19.04 evidence (product code unchanged). Evidence cap_640e2e08c63e2e9ce23c86930419c152.\n",
+      "digest": "38f68f75107eab248c52f677603ded35c13dd7934d64e8f8039382995d3efe81",
+      "request_id": null,
+      "recorded_at": "2026-10-19T05:46:00+00:00",
+      "head": "3028486d24cfafaa644539bdb0202cd8ee2845b1",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

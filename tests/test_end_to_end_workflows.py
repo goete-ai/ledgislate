@@ -49,7 +49,9 @@ def executed_blocks():
     return dict(BLOCK.findall(text))
 
 
-class Workflows(unittest.TestCase):
+class WorkflowFixture(unittest.TestCase):
+    """A repository, examples, a state root and public-boundary helpers; no tests."""
+
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="ledgislate workflows ")
         self.addCleanup(temporary.cleanup)
@@ -94,10 +96,12 @@ class Workflows(unittest.TestCase):
         return path
 
     def cli(self, *argv, expect=0, state=None):
-        completed = subprocess.run(
-            [sys.executable, "-B", "-m", "ledgislate", *argv, "--state-root",
-             str(state or self.state), "--json"], cwd=self.base, env=self.env,
-            capture_output=True, text=True, timeout=180)
+        argv = list(argv)  # Options go before a `--` that hands arguments to Git.
+        at = argv.index("--") if "--" in argv else len(argv)
+        argv[at:at] = ["--state-root", str(state or self.state), "--json"]
+        completed = subprocess.run([sys.executable, "-B", "-m", "ledgislate", *argv],
+                                   cwd=self.base, env=self.env, capture_output=True,
+                                   text=True, timeout=180)
         self.assertNotIn("Traceback", completed.stderr)
         self.assertIn(completed.returncode, expect if isinstance(expect, tuple) else (expect,),
                       (argv, completed.stdout, completed.stderr))
@@ -139,6 +143,9 @@ class Workflows(unittest.TestCase):
         for name in ("GATES.md", "ledgislate.toml"):
             shutil.copyfile(self.examples / name, (state or self.state) / name)
 
+
+
+class Workflows(WorkflowFixture):
     # -- the documented workflows ---------------------------------------------
 
     def test_the_documented_blocks_are_all_executed(self):

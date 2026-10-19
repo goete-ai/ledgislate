@@ -291,13 +291,25 @@ class FirstAndAlternateIndex(MatrixGit, WrapperFixture):
                          ("finalized", "sha1:" + self.git(self.repo_path, "rev-parse", "HEAD"),
                           " ".join("sha1:" + p for p in parents)))
 
+    # Explicit rows: the gate runner inventories tests statically.
+    def test_first_wrapper(self):
+        self.run_mode('first', 'wrapper')
 
-for _mode in ("first", "alternate_index"):
-    for _style in STYLES:
-        def _row(self, mode=_mode.replace("_", "-").replace("alternate-index", "alternate"),
-                 style=_style):
-            self.run_mode(mode, style)
-        setattr(FirstAndAlternateIndex, f"test_{_mode}_{_style}", _row)
+    def test_first_hooks(self):
+        self.run_mode('first', 'hooks')
+
+    def test_first_combined(self):
+        self.run_mode('first', 'combined')
+
+    def test_alternate_index_wrapper(self):
+        self.run_mode('alternate', 'wrapper')
+
+    def test_alternate_index_hooks(self):
+        self.run_mode('alternate', 'hooks')
+
+    def test_alternate_index_combined(self):
+        self.run_mode('alternate', 'combined')
+
 
 
 # -- merge modes -----------------------------------------------------------------
@@ -442,17 +454,43 @@ class MergeModes(MatrixGit, MergeFixture):
             self.assertEqual(dict(record.result.facts)["commit"], finished["commit"])
         return True
 
+    # Explicit rows: the gate runner inventories tests statically.
+    def test_clean_wrapper(self):
+        self.merge_mode('clean', 'wrapper')
 
-def _merge_row(mode, style):
-    def test(self):
-        self.merge_mode(mode, style)
-    test.__name__ = f"test_{mode.replace('-', '_')}_{style}"
-    return test
+    def test_clean_hooks(self):
+        self.merge_mode('clean', 'hooks')
 
+    def test_clean_combined(self):
+        self.merge_mode('clean', 'combined')
 
-for _mode in ("clean", "fast-forward", "squash", "conflict"):
-    for _style in STYLES:
-        setattr(MergeModes, f"test_{_mode.replace('-', '_')}_{_style}", _merge_row(_mode, _style))
+    def test_fast_forward_wrapper(self):
+        self.merge_mode('fast-forward', 'wrapper')
+
+    def test_fast_forward_hooks(self):
+        self.merge_mode('fast-forward', 'hooks')
+
+    def test_fast_forward_combined(self):
+        self.merge_mode('fast-forward', 'combined')
+
+    def test_squash_wrapper(self):
+        self.merge_mode('squash', 'wrapper')
+
+    def test_squash_hooks(self):
+        self.merge_mode('squash', 'hooks')
+
+    def test_squash_combined(self):
+        self.merge_mode('squash', 'combined')
+
+    def test_conflict_wrapper(self):
+        self.merge_mode('conflict', 'wrapper')
+
+    def test_conflict_hooks(self):
+        self.merge_mode('conflict', 'hooks')
+
+    def test_conflict_combined(self):
+        self.merge_mode('conflict', 'combined')
+
 
 
 # -- probes ------------------------------------------------------------------------
