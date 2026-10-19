@@ -67,51 +67,56 @@ cannot alter a subsequent report. This checks current introspection, not future
 ledger snapshots. Each new report factory needs equivalent concrete mutation
 witnesses when its implementation is added.
 
-Future API additions will export detached domain values and ledger service
-facades. Importing any current namespace performs no workspace discovery or
-user-code loading. On-disk schemas, wire
+The ledger API exports detached domain values and service facades. Importing
+any namespace performs no workspace discovery or user-code loading. On-disk schemas, wire
 requests, API major versions, input-rule versions and adapter capabilities are
 versioned separately. The library may evolve internal storage without making
 scripts import parsers or manipulate files.
 
-Proposed operations are `Ledger.open`, `qualification(...).snapshot`, snapshot
-queries, `capture_evidence`, `batch`, `preview`, `apply`, `check`, `impact`,
-`prepare_action`, `observe_action`, `finalize_action` and explicit maintenance
-services. Concrete signatures become tested in Sequence 09. Naming sketches are
-not claims that these methods are delivered.
+Implemented operations (09.01) are `Ledger.open`, `cases`, `qualification(...)`
+with `snapshot`, `history`, `evidence`, `start_attempt`, `attempt`, `run`,
+`import_report`, `evaluate_result`, `select_result`, `weight`, `weight_limit` and
+`latest_executions`, plus `capture_message`, `capture_file`, `stage` and
+`batch(...)` with `record`, `finish`, `reset`, `request`, `preview` and `apply`.
+Readiness explanations (`check`, `impact`), action preparation, observation and
+finalization, and maintenance are CLI commands only; there is no Python facade
+for them.
 
 ## Snapshot
 
-A snapshot includes `schema`, `qualification_id`, `revision`, `candidate_id`,
-`policy_revision`, `population_revision`, gate instances with `id`/`epoch` and
-selected-result/disposition references, plus observation/completeness metadata.
-Snapshot identity is stable for the captured read. Mutating a returned nested
-collection cannot change future engine decisions. Large history is explicitly
-queried rather than hydrated for every status call.
+`Qualification.snapshot()` returns a `Snapshot` with `id`, `context`, `state`,
+`revision`, `policy`, `ready`, `candidate` (a `CandidateHandle`: `id`,
+`content`, `complete`, `unknown_inputs`), `gates`, `results`, `generation`,
+`candidate_epoch`, `policy_epoch`, `population_revision` and `weight_limit`.
 
-The scaffold's [snapshot example](../examples/snapshot.json) is a small declared
-fixture subset used by request producers. Production snapshots will include the
-complete domain fields; unknown or omitted fields cannot be treated as wildcards.
+- Each `GateSnapshot` has `id`, `epoch`, `required`, `selected`, `outcome`,
+  `applicability`, `satisfied_by`, `ready`, `reasons`, `revision`, `consumes`,
+  `weight` and `runtime_present`.
+- Each `ResultSnapshot` has `id`, `gate`, `epoch`, `outcome`, `candidate`,
+  `provenance`, `evidence` and `current`.
 
-## Batch request, version 1 starting subset
+A snapshot is one case as of one generation. Its values are detached: mutating
+a returned collection cannot change later engine decisions. History is read
+separately (`history()`), not hydrated for every snapshot. `snapshot.expected(
+gates)` returns the granular `expected` object a batch can bind.
+
+The [snapshot example](../examples/snapshot.json) is a declared subset of these
+fields, used by the request producers. `tests/test_documentation_audit.py`
+checks that its every field is a real snapshot field. Omitted fields are not
+wildcards.
+
+## Batch request, version 1
 
 ```json
 {
   "schema": 1,
   "request_id": "reset-17",
-  "expected": {
-    "Q42": {
-      "revision": 7,
-      "candidate_id": "C3",
-      "policy_revision": "policy-example-1",
-      "population_revision": 1
-    }
-  },
+  "expected": {"qual_11111111111111111111111111111111": 7},
   "operations": [
     {
       "op": "reset",
-      "qualification_id": "Q42",
-      "gate_ids": ["test/integration"],
+      "qualification": "qual_11111111111111111111111111111111",
+      "gates": ["test/integration"],
       "expected_epochs": {"test/integration": 2},
       "reason": "Runner configuration was wrong"
     }
@@ -119,21 +124,22 @@ complete domain fields; unknown or omitted fields cannot be treated as wildcards
 }
 ```
 
-The delivered JSON schema covers reset and imported result examples. It is a
-starting request subset, not the final complete protocol or storage schema.
-Additional public operations are implemented explicitly with fixtures rather than
-silently allowing arbitrary fields. A record-result operation preserves original
-candidate/ticket/epoch and report evidence; clients cannot choose local-observation
-provenance for imported reports.
+This is the complete version-1 protocol of [scripting](scripting.md#implemented-request-protocol):
+`reset`, `record` and `finish` operations, an integer or granular `expected`
+entry per case, and no unknown fields at any level. The audit parses this
+example with the real request parser. A `record` of an imported report keeps
+the report's original candidate, ticket and epoch, and a client cannot claim
+local-observation provenance for it.
 
 ## Errors and results
 
-Use one versioned JSON envelope and typed library exceptions. Codes include
-`invalid_request`, `unknown_identity`, `not_ready`, `stale_revision`,
-`epoch_mismatch`, `candidate_mismatch`, `unknown_inputs`, `evidence_unavailable`,
-`unsupported_capability`, `request_conflict`, `pending_recovery`,
-`external_succeeded_ledger_pending` and `observed_unqualified`. Preserve full
-structured reason arrays; display text is not a classifier.
+Every command and API call fails with one typed code: `invalid_request`,
+`unsupported_capability`, `conflict`, `not_ready`, `pending_recovery`,
+`integrity_failure`, `storage_failure`, `output_failed`, `interrupted` or
+`internal_error`. The [CLI exit categories](cli.md#machine-streams-and-exits)
+follow the code. Structured reasons travel with results, for example a gate's
+`reasons`, an action's `reasons` and an observation's `observed-unqualified`
+state. Display text is never a classifier.
 
 A successful mutation receipt includes request/operation identity, prior and new
 generation, exact effects, no-op/already-applied classification and any pending

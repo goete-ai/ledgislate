@@ -16,15 +16,19 @@ new reset; an exact retry advances once. An empty resolved set is an explicit no
 receipt, not an assertion that checks were run.
 
 ```sh
-# Proposed production CLI, not delivered yet.
-ledgislate reset --qualification Q42 --gate test/unit \
+# Implemented (08.03). QUAL is a qualification ID returned by begin or cases.
+ledgislate reset --qualification QUAL --gate test/unit \
   --reason "The prior runner used the wrong environment" --dry-run --json
-ledgislate reset --qualification Q42 --gate test/unit \
+ledgislate reset --qualification QUAL --gate test/unit \
   --reason "The prior runner used the wrong environment" --request-id reset-17
-ledgislate reset --qualification Q42 --all \
+ledgislate reset --qualification QUAL --all \
   --reason "Requalify after repairing the evidence capture setup" \
   --request-id reset-18
 ```
+
+A dry run returns `expected_revision` and `expected_policy`. Passing both as
+`--expect-revision` and `--expect-policy` binds the apply to the reviewed
+preview, and a changed case then conflicts.
 
 `--all` freezes every current gate instance in that case, including optional,
 pending and disposition-satisfied instances. It never means all repositories or

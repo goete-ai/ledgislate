@@ -55,12 +55,15 @@ versioned mapping file, without copying any clearance. An owned
 `post-checkout` hook records label and tip hints. `ledgislate rewrite reuse`
 reuses a related case's passes only where exact inputs still match, and
 `rewrite lineage`/`rewrite reconcile` show and reconcile lineage without
-inventing continuity. Author/signature qualification, retention and broader
-maintenance remain planned work. Full product and release-platform qualification
-are also pending. Platform icon files do not imply runtime support on that platform.
-Use `ledgislate capabilities --json` for the installed command surface and
-[TASKS.md](TASKS.md) for implementation and acceptance status. Some design documents
-include proposed interfaces; their examples are not automatically available commands.
+inventing continuity. Staged retention with explicit `maintenance plan|apply`,
+integrity checking, diagnosis, recovery, export/import and backups are
+implemented. Author/signature qualification is not. Full product and
+release-platform qualification are pending. Platform icon files do not imply
+runtime support on that platform. Use `ledgislate capabilities --json` for the
+installed command surface and [TASKS.md](TASKS.md) for implementation and
+acceptance status. Anything a design document still describes as not yet
+delivered is labelled planned or reserved; `tests/test_documentation_audit.py`
+keeps every documented command and option implemented.
 
 ## Install and inspect
 

@@ -2045,7 +2045,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-19-05"></a>
 
-- [ ] **19.05 — Reconcile documentation, public schemas and executable examples**
+- [x] **19.05 — Reconcile documentation, public schemas and executable examples**
 
 <!-- task: {"requires": ["19.04", "G01.1", "G02.1", "G03.1", "G04.1", "G05.1", "G06.1", "G11.1"], "after": [], "priority": 200, "unit": null} -->
 

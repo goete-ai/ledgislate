@@ -21,7 +21,7 @@ The core uses Python 3.11+ with a standard-library runtime. That is an
 implementation decision, not a previously specified user constraint. Any change
 must preserve the public batch contract and be justified in [decisions](decisions.md).
 
-Proposed production packages are `domain` (types, policy, projection, transitions),
+The production packages are `domain` (types, policy, projection, transitions),
 `services` (capture, record, reset, refresh, batch, prepare, finalize, maintenance),
 `storage` (safe I/O, generations, recovery, object representations), `adapters.git`,
 `adapters.files`, `execution`, `api.v1`, and `cli`. Queuetie remains development

@@ -19,7 +19,7 @@ Start with pitch, vision, glossary and architecture. Read reset, invalidation an
 - [Evidence provenance](provenance.md)
 - [Where verification evidence lives](evidence-history.md)
 - [Evidence sequence gate](evidence-gate.md)
-- [Proposed CLI](cli.md)
+- [CLI](cli.md)
 - [CLI sequence gate](cli-gate.md)
 - [Actions sequence gate](actions-gate.md)
 - [Reset sequence gate](reset-gate.md)

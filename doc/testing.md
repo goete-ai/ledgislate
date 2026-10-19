@@ -971,6 +971,48 @@ forwarder. Process barriers come from the 12.05 race fixture. It covers:
   then replays);
 - nested callbacks inside a wrapped commit.
 
+## Documentation audit (19.05)
+
+Run `test_documentation_audit.py`. It keeps the documentation truthful about
+what is delivered:
+
+- every `ledgislate` command, subcommand and option shown in the docs, README
+  and example guides exists in the CLI, including commands continued over
+  several lines and the command table in [cli](cli.md);
+- no stale proposal or planned-work label remains on delivered behaviour. Reserved configuration tables are labelled reserved,
+  and no document claims a universal platform guarantee;
+- the rule grammar (selector forms, `unknown_changes` values), retention
+  operations, reset options and batch request fields agree with their parsers
+  and across files. Example and documented batch requests parse with the real
+  request parser. Every field of the snapshot example is a real snapshot field.
+  The documented error codes are exactly the codes the product defines.
+  Documented Python parses and imports only real names. Local links resolve;
+- every task cited in the docs is catalogued, every test module is named by
+  some document, and every module a document names exists;
+- the requirement-to-test audit rejects missing owners: negative controls
+  remove a row's integrated witness, reference a nonexistent test, drift a
+  requirement row from its JSON source, cite an uncatalogued task and add an
+  undocumented test module, and each is caught.
+
+### Other maintained modules
+
+Modules owned by earlier tasks that no section above names:
+
+- `test_bundle`: maintained plan integrity and archival controls (00.x
+  tooling); not runtime qualification;
+- `test_seed_plan`: the frozen seeder leaves no partial tracker when an
+  external tool fails;
+- `test_specification`: the independent specification subset;
+- `test_domain_replay`: seeded domain transitions against independent scalar
+  bookkeeping (01.x);
+- `test_foundations_build`, `test_foundations_integration`,
+  `test_foundations_inventory` and `test_foundations_runner`: the foundations
+  gate's artifact integrity, integrated executables, independent case
+  accounting and subprocess journals;
+- `test_execution_values` (10.02), `test_execution_retention` and
+  `test_execution_gate_harness` (G10.1): stored capture values, output
+  references across case updates, and gate accounting controls.
+
 ## Abrupt-death matrix checks (19.04)
 
 Run `test_fault_matrix.py`; its classes can run in parallel. The module writes

@@ -47,20 +47,32 @@ def witnesses():
     raise AssertionError("tests/test_operation_traces.py defines no witnesses")
 
 
+def crosswalk_problems(rows: dict) -> list[str]:
+    """Every missing owner in the crosswalk; empty when each row is owned (19.05)."""
+    problems = []
+    for ident, row in rows.items():
+        references = row["test_references"]
+        integrated = [r for r in references if r["scope"].startswith("Integrated:")]
+        focused = [r for r in references if not r["scope"].startswith("Integrated:")]
+        if ident == "R35":
+            if references:
+                problems.append("R35 claims a witness before its release tasks")
+            if not any(t.startswith(("19.", "20.", "G19", "G20"))
+                       for t in row["verification_tasks"]):
+                problems.append("R35 has no release-task owner")
+            continue
+        if not integrated:
+            problems.append(f"{ident} has no integrated witness")
+        if not focused:
+            problems.append(f"{ident} has no focused production test")
+        if not row["implementation_tasks"] or not row["verification_tasks"]:
+            problems.append(f"{ident} has no implementation or verification owner")
+    return problems
+
+
 class Crosswalk(unittest.TestCase):
     def test_every_requirement_has_focused_and_integrated_witnesses(self):
-        for ident, row in requirements().items():
-            references = row["test_references"]
-            integrated = [r for r in references if r["scope"].startswith("Integrated:")]
-            focused = [r for r in references if not r["scope"].startswith("Integrated:")]
-            with self.subTest(requirement=ident):
-                if ident == "R35":
-                    self.assertEqual(references, [])
-                    self.assertTrue(any(t.startswith(("19.", "20.", "G19", "G20"))
-                                        for t in row["verification_tasks"]))
-                    continue
-                self.assertTrue(integrated, f"{ident} has no integrated witness")
-                self.assertTrue(focused, f"{ident} has no focused production test")
+        self.assertEqual(crosswalk_problems(requirements()), [])
 
     def test_requested_behaviours_are_named_trace_witnesses(self):
         named, rows = witnesses(), requirements()

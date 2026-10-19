@@ -7,15 +7,15 @@ policy, evidence and accounting need not be tracked by Git. A project may explic
 import a policy template from source control, but importing or later editing that
 file does not silently change existing qualification policy or execute its code.
 
-Proposed precedence for ordinary configuration is explicit CLI/API input, selected
-workspace configuration, then built-in defaults. User security/resource ceilings,
+The state root is explicit `--state-root`, then `LEDGISLATE_STATE_ROOT`, with no
+discovery or default. Settings come from explicit CLI/API input, then the state
+root's `ledgislate.toml`, then built-in defaults. User security/resource ceilings,
 where introduced, cannot be silently raised by repository-provided templates.
 Runtime settings and policy revisions are distinct: a display preference should
 not invalidate tests, while a runner/input/acceptance change must be reconciled.
 
 ## Core tables
 
-`[workspace]` supplies repository registrations and optional unambiguous defaults.
 `[inputs]` supplies unknown-change behavior and named global input sets.
 `[input_sets.NAME]` defines deterministic includes/excludes.
 `[[coverage.irrelevant]]` supplies selector plus rationale for changes deliberately
@@ -35,12 +35,14 @@ Task 01.03 resolves [explicit dependency declarations](dependency-graphs.md) in
 that same selected population. Unknown, disabled, outside-profile or ambiguous
 targets reject; configuration and display order never supply implicit edges.
 
-`[execution]` controls explicit runner defaults, materialization policy and nonsecret
-environment capture. It never enables automatic execution during reads.
 `[retention]` and named classes specify ordered stage thresholds and operations
 ([policy classes, stages and clocks](retention.md#policy-classes-stages-and-clocks-1601)).
-`[hooks]` records explicit installation/coverage choices, not automatic installation.
-`[output]` may choose human display defaults; JSON contracts remain stable.
+
+`[workspace]`, `[execution]`, `[hooks]` and `[output]` are **reserved**. The
+parser accepts these table names, and nothing reads their contents yet, so a
+setting in them has no effect. Runner options, hook installation and output
+format are explicit command options today. None of these tables could ever
+enable automatic execution, hook installation or a different JSON contract.
 
 Use a strict schema with unknown/duplicate field rejection. Paths resolve from the
 captured configuration root, not arbitrary caller CWD. Distinguish empty explicit

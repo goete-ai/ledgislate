@@ -12,7 +12,7 @@ construct a proposal, preview it and apply it. They cannot hold a live transacti
 or ledger lock across their arbitrary execution. External commands already run by
 a script are not rolled back by a failed batch.
 
-## Proposed Python use
+## Python use
 
 ```python
 # Implemented in ledgislate.api.v1 (task 09.01); the JSON protocol is 09.02.
@@ -51,15 +51,22 @@ Task 09.02 implements the JSON form in `ledgislate.services.batches`. It is
 shared by `ledgislate apply --request FILE|-` (`--preview`,
 `--expected-preview FINGERPRINT`) and by the Python `Batch`, whose
 `request()` returns the same JSON. A request has exactly the fields
-`schema` (1), `request_id`, `expected` (each affected qualification mapped to
-its inspected revision) and an ordered, nonempty `operations` list.
+`schema` (1), `request_id`, `expected` and an ordered, nonempty `operations`
+list. `expected` maps each affected qualification to either its inspected
+revision (an integer, the conservative whole-case mode) or an object of granular
+preconditions. That object has exactly `candidate_id`, `candidate_epoch`,
+`policy_revision`, `policy_epoch`, `population_revision` and `gates` (each gate
+mapped to exactly `epoch` and `revision`), plus an optional `revision`. The
+Python `Snapshot.expected(gates)` returns that object.
 
 - `reset` takes `qualification`, `gates` and `reason`, plus optional
   `expected_epochs`.
 - `record` takes `qualification`, `gate` and `outcome`, plus optional
   `evidence` (captures with their kind) and `actor`. Task 07.04 adds an
-  optional `import` and a `finish` operation for existing tickets; see
-  [reset](reset.md#resets-in-batches).
+  optional `import` (`run`, `epoch` and optional `candidate`).
+- `finish` (07.04) takes `qualification`, `ticket` and `outcome`, plus optional
+  `evidence` and `actor`, and finishes an existing ticket at its original
+  epoch; see [reset](reset.md#resets-in-batches).
 
 Parsing rejects:
 - duplicate keys, unknown fields at any level, and missing fields;
@@ -147,8 +154,8 @@ publication state. Do not expose mutable storage handles or English-only failure
 classification. Large results may be paginated for inspection, but the receipt must
 still describe full effect counts and expose complete retrieval.
 
-The working [request producers](../examples/README.md) in this scaffold emit
-proposed version-1 request JSON without importing a nonexistent production API.
+The [request producers](../examples/README.md) emit version-1 request JSON through
+the installed `ledgislate.api.v1` API or the public JSON CLI.
 Their schemas and snapshots are specification fixtures. Applying them to a real
 ledger remains implementation work.
 

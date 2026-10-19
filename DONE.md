@@ -7430,3 +7430,23 @@ Verification (evidence cap_971fe8f9f42813908d97fec3edba84c3, all attempts retain
 Limitations: boundaries are the file operations visible to Python's audit hooks plus Git action launches; read-only Git queries and work inside Git itself are not separate boundaries. Only macOS and Linux aarch64 were executed.
 <!-- /task-completion: 19.04 cycle=68dd93a926b44c15932f009682b2b841 44b915167e1ebafa7f0d74a4a4ef134d533e423a882921345388afa798b05742 -->
 
+<a id="todo-19-05"></a>
+## 19.05 — Reconcile documentation, public schemas and executable examples
+
+### Completion recorded 2026-10-19T05:08:58+00:00
+
+Canonical task: [19.05](TASKS.md#todo-19-05). Recorded at HEAD `9229bd37b55fbc1d5804119b8a8656ceafc4dfff`.
+
+<!-- task-completion: 19.05 cycle=ce2546dcbc69493186001806acce90e3 ce9bce896cab5da85a95d91008e58ee3617c951d3f07f6438b5ea4c06cb6c4b0 -->
+Documentation truthfulness, drift checks and owner audit.
+
+Implementation
+- Speculative or stale documentation replaced with what is delivered: doc/cli.md (title, a command table that advertised a nonexistent `capture` command, `hooks remove` and `diagnose/reconcile`, and a wrong `capabilities` statement), README (retention and maintenance described as planned), doc/reset.md ("Proposed production CLI, not delivered yet"), doc/api.md (proposed operations, a snapshot field list, a batch example the parser refused, error codes never emitted), doc/scripting.md, doc/architecture.md, doc/index.md and doc/configuration.md. Reserved configuration tables ([workspace], [execution], [hooks], [output]: accepted, not read) are labelled reserved. The `finish` operation fields and the granular `expected` fields are documented from the parser. doc/testing.md names the owners of 11 previously unowned test modules.
+- tests/test_documentation_audit.py (17 tests), each check with negative controls: documented commands, subcommands and options (multi-line and the command table) exist; no stale labels or universal platform claims; reserved tables labelled; selector forms, unknown_changes values, retention operations, reset options and batch fields agree with their parsers and across files; example and documented batch requests parse with the real parser; the snapshot example names only real snapshot fields; documented error codes equal the source's codes; documented Python parses and imports only real names; local links resolve; every cited task is catalogued, every test module is named by a document and every named module exists; the requirement crosswalk has no missing owner (negative controls: a removed integrated witness, a removed verification owner, a nonexistent test reference, a drifted requirement row, an uncatalogued task, an undocumented module). tests/test_requirement_crosswalk.py exposes crosswalk_problems() for those controls. Run against the docs as they were before this task, the audit fails on every drift item listed above.
+
+Verification
+- macOS (Python 3.14.5) and Linux linux-vm-a (Python 3.12.3): test_documentation_audit (17), test_requirement_crosswalk, test_scripting_examples OK; Linux also test_architecture_requirements OK; macOS also catalogue parser, bundle, specification, architecture requirements, end-to-end workflows and CLI gate OK. test_architecture_links has only its known baseline README icon doc-copy error. check_architecture (including link and requirement-document checks), validate_bundle and git diff --check pass.
+
+Limitations: phrase-based stale-label detection catches the labels found in this audit and any reintroduction of them, not every possible future wording; prose claims without commands, options, fields or codes are reviewed by hand. No evidence capture was stored (the logs are small and summarized here).
+<!-- /task-completion: 19.05 cycle=ce2546dcbc69493186001806acce90e3 ce9bce896cab5da85a95d91008e58ee3617c951d3f07f6438b5ea4c06cb6c4b0 -->
+

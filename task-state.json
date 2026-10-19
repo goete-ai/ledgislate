@@ -617,6 +617,11 @@
       "task": "19.04",
       "reason": "Begin implementation",
       "at_commit": "df4ef70c223d9960214670bcbf3b2cdb1ecf139c"
+    },
+    {
+      "task": "19.05",
+      "reason": "Begin implementation",
+      "at_commit": "9229bd37b55fbc1d5804119b8a8656ceafc4dfff"
     }
   ],
   "removed": {},
@@ -1678,6 +1683,14 @@
         "digest": "44b915167e1ebafa7f0d74a4a4ef134d533e423a882921345388afa798b05742",
         "recorded_at": "2026-10-19T04:55:10+00:00",
         "head": "df4ef70c223d9960214670bcbf3b2cdb1ecf139c"
+      }
+    ],
+    "19.05": [
+      {
+        "cycle": "ce2546dcbc69493186001806acce90e3",
+        "digest": "ce9bce896cab5da85a95d91008e58ee3617c951d3f07f6438b5ea4c06cb6c4b0",
+        "recorded_at": "2026-10-19T05:08:58+00:00",
+        "head": "9229bd37b55fbc1d5804119b8a8656ceafc4dfff"
       }
     ]
   },
@@ -2917,6 +2930,30 @@
       "request_id": null,
       "recorded_at": "2026-10-19T04:54:26+00:00",
       "head": "df4ef70c223d9960214670bcbf3b2cdb1ecf139c",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "478323be948647c89debd837e3d6ae49",
+      "task": "19.05",
+      "message": "19.05 implementation (not completed; done/commit left to later hooks).\n\nDrift found and fixed in the docs:\n- doc/cli.md still titled \"proposed ledger operations\"; its \"Proposed core command families\" table advertised a `capture` command (staging is `stage`), `hooks install/remove` (it is `uninstall`) and `diagnose/reconcile`; the bootstrap paragraph said capabilities are exactly help/version/capabilities (the installed CLI lists every ledger command). Rewritten as implemented command families.\n- README said retention and maintenance remain planned (delivered in 16.x/17.x); doc/reset.md showed \"Proposed production CLI, not delivered yet\" with Q42 placeholders; doc/api.md listed \"Proposed operations\" as naming sketches; doc/scripting.md \"Proposed Python use\" and request producers \"without a nonexistent production API\"; doc/architecture.md \"Proposed production packages\"; doc/index.md \"Proposed CLI\"; doc/configuration.md \"Proposed precedence\" — all updated to what is delivered.\n- doc/configuration.md described [workspace], [execution], [hooks] and [output] as functional; the parser accepts them but nothing reads them. They are now labelled reserved, with no effect.\n- doc/scripting.md did not document the `finish` operation's fields (`ticket`) or the granular `expected` object fields; both now listed from the parser.\n- 11 test modules were named by no document; doc/testing.md now lists their owners.\n\ntests/test_documentation_audit.py (13 tests, each check with negative controls): documented commands/subcommands/options (multi-line joined, command table) exist; no stale labels or universal platform claims; reserved tables labelled; rule grammar, unknown_changes values, retention operations, reset options and batch fields agree with parsers and across files; examples/reset-request.json parses with the real parser; local links resolve; cited tasks catalogued, every test module named by a document, every named module exists; requirement crosswalk has no missing owner, with negative controls (removed integrated witness, removed verification owner, nonexistent test reference, drifted requirement row, uncatalogued task, undocumented module). tests/test_requirement_crosswalk.py exposes crosswalk_problems() for those controls. Run against the HEAD docs, the audit fails on every drift item above.\n\nRuns: macOS and Linux: test_documentation_audit, test_requirement_crosswalk, test_scripting_examples, test_architecture_requirements OK; macOS also catalogue parser, bundle, specification, end-to-end workflows and CLI gate OK; test_architecture_links has only its baseline README icon doc-copy error; check_architecture, validate_bundle, git diff --check pass.\n",
+      "digest": "7ec8811a80b92e2d1665b25af62f4b4579b05a9d8f90283637673095be2f847e",
+      "request_id": null,
+      "recorded_at": "2026-10-19T05:05:15+00:00",
+      "head": "9229bd37b55fbc1d5804119b8a8656ceafc4dfff",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "77a9b462b7ce4db1a1aa6621d86b2051",
+      "task": "19.05",
+      "message": "19.05 remaining work: API schema drift and documented examples.\n\ndoc/api.md still described a snapshot with `schema`/`qualification_id`/`candidate_id` (the real Snapshot has id, context, state, revision, policy, ready, candidate, gates, results, generation, candidate_epoch, policy_epoch, population_revision, weight_limit), showed a batch request with obsolete fields (`qualification_id`, `gate_ids`, an incomplete granular `expected`, placeholder IDs) that the real parser refuses, called it a \"starting subset\", and listed error codes the product never emits (`unknown_identity`, `stale_revision`, `epoch_mismatch`, ...). Rewritten from the real types, the version-1 protocol and the actual typed codes.\n\ntests/test_documentation_audit.py (17 tests) adds: every documented JSON batch request parses with the real parser; every field of examples/snapshot.json is a real Snapshot/CandidateHandle/GateSnapshot field; the documented error codes equal the codes defined in the source; every documented Python block parses and imports only real names. Each with a negative control; against the old api.md the new checks fail.\n\nRuns: macOS and Linux linux-vm-a: test_documentation_audit (17), test_requirement_crosswalk, test_scripting_examples OK; check_architecture, validate_bundle, git diff --check pass.\n",
+      "digest": "2459473aa0baecebbe4b35e8be6326fcf9c5242b2f80c27271d7bfd06c23fd1c",
+      "request_id": null,
+      "recorded_at": "2026-10-19T05:08:09+00:00",
+      "head": "9229bd37b55fbc1d5804119b8a8656ceafc4dfff",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

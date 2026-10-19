@@ -1,4 +1,4 @@
-# CLI: implemented bootstrap and proposed ledger operations
+# CLI: bootstrap and ledger commands
 
 **Status:** the installed `ledgislate` command and `python -m ledgislate` share
 one bootstrap dispatcher. The development tracker remains the separate Queuetie
@@ -10,7 +10,9 @@ checkout, invoked through `../queuetie/queuetie --root .`.
 `capabilities` work without any workspace or repository. `--json` before or after
 `version`/`capabilities` emits a schema-1 envelope with `command`, `ok`, `result`
 and `error`. Version results contain `version`; capability results also contain
-`capabilities`, currently exactly `help`, `version`, and `capabilities`.
+`capabilities`: `help`, `version` and `capabilities` from the bootstrap
+dispatcher alone, followed by every ledger command when the installed
+`ledgislate` (the `ledgislate.wiring` composition root) serves the request.
 Help is text-only. Success returns exit 0; invalid arguments and unimplemented
 commands return exit 2 with empty stdout and an error on stderr. With `--json`,
 errors use the same envelope and a typed `invalid_request` or
@@ -264,30 +266,34 @@ Task 08.06 adds input conveniences that never prompt:
   shell's own file completion and quoting. zsh uses its bash-completion layer.
   `--help` and `completion` import no storage, adapter or runner modules.
 
-## Proposed core command families
+## Command families
+
+Every command below is implemented. `ledgislate capabilities --json` lists the
+installed surface, and `tests/test_documentation_audit.py` checks that every
+command, subcommand and option the documentation shows exists.
 
 | Command | Responsibility |
 |---|---|
 | `init` | Explicitly create/register local external state. |
 | `begin` | Open a case with profile and captured candidate. |
-| `status` | Inspect current cases/gates, explanations or history without mutation. |
-| `attempt start/finish` | Bind and record an explicit run/effort with its original epoch. |
+| `status` / `history` / `evidence` / `cases` | Inspect cases, gates, history and evidence without mutation. |
+| `attempt start/finish/show` | Bind and record an explicit run/effort with its original epoch. |
 | `record` / `done` | Record an outcome; `done` is only a passed-result convenience on the same validator. |
-| `check` | Evaluate current readiness/integrity at a stated scope; never run tests implicitly. |
+| `check` | Evaluate current readiness at a stated scope; never run tests implicitly. |
 | `refresh` | Capture and publish a successor candidate and applicability decisions. |
 | `impact` | Explain differences and affected/retained/unknown gates. |
 | `reset` | Explicitly reset named/all gate instances with a reason. |
 | `rules test` | Validate input-rule expectations on supplied inventories. |
-| `capture` | Explicitly stage evidence and return immutable handles. |
-| `run` | Optionally execute an explicit check command with recorded inputs. |
+| `stage` | Explicitly stage evidence and return immutable handles. |
+| `run` / `import-report` / `result evaluate|select` | Execute an explicit check command with recorded inputs (Linux), or import and evaluate a report. |
 | `apply` | Preview/apply one versioned declarative batch. |
-| `action prepare/observe/finalize` | Perform the local/external handoff with exact identities. |
+| `action prepare/verify/observe/finalize/reconcile` | Perform the local/external handoff with exact identities. |
 | `git commit/merge` | Optional adapters around actual Git invocations. |
-| `hooks install/remove/status` | Explicit cooperative integration and ownership-safe removal. |
-| `rewrite import` | Record provided lineage mappings, not automatic passing results. |
-| `maintenance plan/apply` | Explicit staged compaction/deletion. |
-| `diagnose/reconcile` | Read-only diagnosis versus explicit recognized recovery. |
-| `export/import/backup` | Explicit local interchange and preservation. |
+| `hooks install/uninstall/status/spool/replay/discard` | Explicit cooperative integration and ownership-safe removal. |
+| `rewrite import/reuse/suggest/lineage/reconcile` | Record provided lineage mappings, never automatic passing results. |
+| `retention ...` / `maintenance plan/apply` | Explicit staged compaction and deletion. |
+| `verify` / `diagnose` / `recover` / `rebuild` | Integrity checking, read-only diagnosis and explicit recognized recovery. |
+| `export` / `import` / `backup` / `restore` / `rebind` | Explicit local interchange and preservation. |
 
 Global options include explicit `--state-root`, repository/worktree selection,
 `--qualification`, `--json` and request identity where applicable. Resolve ambient
