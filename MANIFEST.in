@@ -72,6 +72,7 @@ include tests/test_requirement_crosswalk.py
 include tools/run_workflow_checks.py
 include tests/test_end_to_end_workflows.py
 include tests/test_git_mode_matrix.py
+include tests/test_fault_matrix.py
 include tests/test_execution_*.py
 include tests/execution_workflows_worker.py
 include tools/run_execution_workflow_checks.py

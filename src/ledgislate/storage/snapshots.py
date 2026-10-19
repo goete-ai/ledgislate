@@ -18,7 +18,7 @@ from ledgislate.domain.identity import (ObjectID, TypedID, canonical_json, diges
 from ledgislate.domain.records import Envelope, decode_envelope
 
 from .files import (FileOps, StateRoot, _OS, acquire_writer_lock, read_regular,
-                    sync_directory, write_durable)
+                    sync_directory, write_durable, entries)
 from .publication import (Batch, RootPointer, _exists, _manifest, _object_path, _token,
                           _transaction_name, pending_intents, publish_locked, read_root,
                           sweep_temporaries)
@@ -137,7 +137,7 @@ def _deleted_by_policy(root: StateRoot) -> set:
     folder = root.path / "tombstones"
     if not folder.is_dir():
         return set()
-    dead = {name[:-5] for name in os.listdir(folder) if name.endswith(".json")}
+    dead = {name[:-5] for name in entries(folder) if name.endswith(".json")}
     holders: dict = {}
     for attachment in load_attachments(root):
         for item in attachment.objects:

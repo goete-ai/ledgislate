@@ -41,7 +41,7 @@ import os
 from ledgislate.domain.errors import InvalidRequest, LedgislateError
 from ledgislate.domain.identity import digest_bytes, parse_canonical, parse_digest, parse_id
 
-from .files import FileOps, StateRoot, _OS, read_regular, writer_active
+from .files import FileOps, StateRoot, _OS, read_regular, writer_active, entries
 from .publication import _exists, _manifest, _object_path, pending_intents, read_root
 
 PARTIAL = ("structural check with object presence only; payload bytes were not read, so "
@@ -593,7 +593,7 @@ def _all_payloads(root, report, ops) -> None:
                 report.problem("unreadable", "object", str(digest), error.message)
     packed = root.path / "objects" / "packed"
     if packed.is_dir():
-        for name in sorted(os.listdir(packed)):
+        for name in entries(packed):
             if not name.endswith(".json"):
                 continue
             report.count("payloads_read")

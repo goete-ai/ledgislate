@@ -464,10 +464,15 @@ class Writes(Workspace):
             with self.assertRaises(InvalidRequest):
                 write_durable(root.path, "a", b"", token=token)
         self.assertEqual(listing(root.path), before)
+        # A temporary left by a dead writer is never touched and never blocks (19.04).
         (root.path / ".tmp-op-a").write_bytes(b"stale")
-        with self.assertRaisesRegex(Conflict, "temporary file already exists"):
-            write_durable(root.path, "a", b"", token="op")
+        write_durable(root.path, "a", b"new", token="op")
         self.assertEqual((root.path / ".tmp-op-a").read_bytes(), b"stale")
+        self.assertEqual((root.path / "a").read_bytes(), b"new")
+        # The same bytes again are the same write; other bytes still conflict.
+        write_durable(root.path, "a", b"new", token="op")
+        with self.assertRaisesRegex(Conflict, "state file already exists"):
+            write_durable(root.path, "a", b"other", token="op")
 
     def test_directory_sync_rejects_non_directories_and_reports_failure(self):
         root = self.root()

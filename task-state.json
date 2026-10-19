@@ -612,6 +612,11 @@
       "task": "19.03",
       "reason": "Begin implementation",
       "at_commit": "f33d49b6693fec62c06bd6f90bd0c4602406099d"
+    },
+    {
+      "task": "19.04",
+      "reason": "Begin implementation",
+      "at_commit": "df4ef70c223d9960214670bcbf3b2cdb1ecf139c"
     }
   ],
   "removed": {},
@@ -1665,6 +1670,14 @@
         "digest": "5ae887f098b021818b48cd1baf41d348adca03364b4b8cde5efce0eecd8f3459",
         "recorded_at": "2026-10-18T22:18:04+00:00",
         "head": "f33d49b6693fec62c06bd6f90bd0c4602406099d"
+      }
+    ],
+    "19.04": [
+      {
+        "cycle": "68dd93a926b44c15932f009682b2b841",
+        "digest": "44b915167e1ebafa7f0d74a4a4ef134d533e423a882921345388afa798b05742",
+        "recorded_at": "2026-10-19T04:55:10+00:00",
+        "head": "df4ef70c223d9960214670bcbf3b2cdb1ecf139c"
       }
     ]
   },
@@ -2868,6 +2881,42 @@
       "request_id": null,
       "recorded_at": "2026-10-18T22:17:12+00:00",
       "head": "f33d49b6693fec62c06bd6f90bd0c4602406099d",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "5a63b648835e49a9be807ac19f4f68bb",
+      "task": "19.04",
+      "message": "19.04 implementation (not completed; done/commit left to later hooks).\n\ntests/test_fault_matrix.py: a test-written sitecustomize audit hook counts, in real ledgislate processes, every mutating file operation under the state root or repository and every launch of the external Git action, and SIGKILLs before boundary K. For every boundary of every scenario: restore the exact start state, kill, recover a private copy and the real state (identical outputs and files: deterministic recovery), retry the exact request, and require the baseline outcome (readiness, gates, results, evidence availability, history, commits, HEAD tree, pin file) with `verify --payloads` passing. Scenarios: message/file/batch results and a reset (592 boundaries in total across all scenarios), the wrapped commit (168, including death just before Git), payload deletion, a pin and maintenance apply; conflicting edits by independent processes (evidence bytes and the index changed before the retry — the edit is never committed under the old qualification) and two recover processes racing two retries.\n\nDefects found and fixed: a retry after death could be refused forever by what the dead process left: deterministic temporary names (holds, tombstones, staged objects) collided (\"temporary file already exists\"), and a completed exclusive write was a conflict (\"state file already exists\"). write_durable now gives every temporary a per-process suffix, treats an existing final with exactly the same bytes as the same, already published write, and holds are written with replace (a retry refreshes its own lease). Regression in tests/test_storage_files.py. Docs: storage-and-recovery.md (Abrupt death and exact retries), testing.md; MANIFEST.in.\n\nDocumented, verified outcome: a wrapped commit killed after its launch intent but before Git ran retries as pending (git_exit_unknown_no_commit) and never reruns Git; diagnose reports not_performed and a new request ID performs it once (5 boundaries).\n\nRuns: macOS attempt 1 exposed the defects; attempt 2 (after the fix) passed publications, retention and conflicting edits; attempt 3 passed the commit scenario 168/168. Linux linux-vm-a (Python 3.12.3, git 2.43.0) on the final bytes: all four classes OK; full suite 2027 tests with only the 8 known baseline failures (includes the maintained failpoint, coherent-reader and GC/pin/result/reset/action race modules). Evidence cap_3e3fa7a58d634170e0a70d967b6ee60d.\n\nLimitation: on macOS the publication, retention and edit classes last ran before the test-only settle hook was added (no change to their behaviour); Linux ran every class on the final bytes.\n",
+      "digest": "94a9ea6b0dace4d2dc3ae588f1db32fe128509a72f373ae4f7078be3119f1216",
+      "request_id": null,
+      "recorded_at": "2026-10-19T01:03:24+00:00",
+      "head": "df4ef70c223d9960214670bcbf3b2cdb1ecf139c",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "67e49f940da045599ca2fb94ca1aca9f",
+      "task": "19.04",
+      "message": "19.04 remaining work: merge handoff and the remaining retention boundaries.\n\nAdded to tests/test_fault_matrix.py: MergeHandoff (a wrapped automatic merge; the --continue that concludes a conflicted merge after its resolution is captured and requalified; snapshots now carry MERGE_HEAD and related state) and Representations (lossless pack, lossy junit-summary derivative).\n\nDefect found (evidence loss, pre-existing): a pack killed while advancing its intent leaves a complete temporary whose name ends in .intent.json; recover_packs read it as an intent, finished the pack (removing loose originals), then rolled back the real intent (removing the pack and locators). A leftover temporary locator also made verify fail (\"malformed object digest\"). Fixed: files.entries() lists directories without temporaries and every name-matching scan uses it (representations, integrity, recovery, repair, deletion, snapshots); pack rollback refuses whenever a loose original is missing, in any phase. Regressions: test_storage_representations (dead writer's temporary intent; rollback never drops the only copy), both failing on the old code. Docs: storage-and-recovery.md, testing.md.\n\nTest-only fixes during the runs: restore now removes files a baseline run added; the settle step rewrites only the request ID.\n\nRuns: macOS Representations OK and MergeHandoff OK (338 boundaries; 10 settle through the documented pending/not_performed path). Linux linux-vm-a on the current product code: Publications, ActionHandoff, Retention, Representations, ConflictingEdits OK; MergeHandoff OK after the settle fix; full suite 2033 tests = the 8 known baseline failures plus the 5 merge settle rows from the pre-fix test copy. Storage/retention/evidence/integrity-gate regressions OK on macOS. Evidence cap_36d7cf26946e0c920627e8a06375d3a3 (all attempts).\n\nLimitation: on macOS the earlier classes (publications, wrapped commit, retention, conflicting edits) last ran before the scan/rollback fix; Linux ran all six classes on the current product code.\n",
+      "digest": "b811693c9d67094e72c77264764795622829c9b23744e7ef94f097aa74979e09",
+      "request_id": null,
+      "recorded_at": "2026-10-19T03:47:32+00:00",
+      "head": "df4ef70c223d9960214670bcbf3b2cdb1ecf139c",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "e42ef8329da64101bfd288bb630a4c5e",
+      "task": "19.04",
+      "message": "19.04 remaining work: the fast-forward and squash handoffs.\n\ntests/test_fault_matrix.py MergeHandoff now also covers a fast-forward (a ref move, no new commit) and a squash: its staging (handed_off, settled through a new request when killed before Git ran) and the concluding commit. Snapshots carry SQUASH_MSG. doc/testing.md lists the handoffs.\n\nRuns: macOS fast-forward and squash OK; the four earlier classes (publications, wrapped commit, retention, conflicting edits) rerun OK on the current product code, removing the earlier limitation; Representations and the other merge scenarios were already OK on the current code. Linux linux-vm-a: MergeHandoff 4/4 OK; the other five classes OK on the current code. Evidence cap_971fe8f9f42813908d97fec3edba84c3 (all attempts). check_architecture and git diff --check pass.\n",
+      "digest": "2906eb2346817d4cf672050dca1664c06cdbf7bb78f9423fa4b31662a1a9fcf6",
+      "request_id": null,
+      "recorded_at": "2026-10-19T04:54:26+00:00",
+      "head": "df4ef70c223d9960214670bcbf3b2cdb1ecf139c",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

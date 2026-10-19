@@ -12,11 +12,12 @@ from dataclasses import dataclass
 import errno
 import fcntl
 import os
+import secrets
 from pathlib import Path
 import stat
 import sys
 
-from ledgislate.domain.errors import Conflict, InvalidRequest, StorageFailure
+from ledgislate.domain.errors import Conflict, InvalidRequest, LedgislateError, StorageFailure
 
 LOCK_NAME = "lock"
 _TEMP_PREFIX = ".tmp-"
@@ -284,17 +285,38 @@ def _plain_name(name: object) -> str:
     return name
 
 
+def entries(folder: object) -> list[str]:
+    """A directory's names without in-progress temporaries, sorted (19.04).
+
+    A temporary belongs to a live writer or one that died. It is never a
+    record, an intent or an object, whatever its name ends with.
+    """
+    return sorted(name for name in os.listdir(folder) if not name.startswith(_TEMP_PREFIX))
+
+
+def _holds_exactly(path: Path, data: bytes, ops: FileOps) -> bool:
+    """Whether the regular file at `path` contains exactly `data`."""
+    try:
+        return read_regular(path, ops=ops) == data
+    except (LedgislateError, OSError):
+        return False
+
+
 def write_durable(directory: object, name: str, data: bytes, *, replace: bool = False,
                   token: str, ops: FileOps = _OS, checkpoint: Checkpoint | None = None) -> None:
     """Write a complete synced file, then publish it under its final name.
 
     With `replace=False` the name must not exist: publication is an exclusive
-    hard link, so an existing file is a conflict and is left untouched. With
+    hard link, so an existing file is a conflict and is left untouched, unless
+    it already holds exactly these bytes. That is the same write, already
+    published by an earlier attempt that died before reporting it (19.04). With
     `replace=True` the name is atomically replaced. Either way a reader sees the
-    whole old content, the whole new content or no file. `token` makes the
-    temporary name unique to the caller's operation. On failure the temporary
-    file is removed, the final name is not reported as written and an error is
-    raised. `checkpoint` is called at named points for failure injection.
+    whole old content, the whole new content or no file. `token` names the
+    caller's operation in the temporary name; a per-process suffix makes the
+    temporary unique, so a temporary left by a process that died can never
+    block a later attempt. On failure the temporary file is removed, the final
+    name is not reported as written and an error is raised. `checkpoint` is
+    called at named points for failure injection.
     """
     directory, name = Path(directory), _plain_name(name)
     if not isinstance(data, bytes):
@@ -302,7 +324,8 @@ def write_durable(directory: object, name: str, data: bytes, *, replace: bool = 
     if not isinstance(token, str) or not token.isalnum():
         raise InvalidRequest("temporary file token must be alphanumeric")
     hit = checkpoint or (lambda point: None)
-    temporary, final = directory / f"{_TEMP_PREFIX}{token}-{name}", directory / name
+    unique = f"{token}{os.getpid():x}{secrets.token_hex(4)}"
+    temporary, final = directory / f"{_TEMP_PREFIX}{unique}-{name}", directory / name
     try:
         descriptor = ops.open(
             temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
@@ -333,7 +356,8 @@ def write_durable(directory: object, name: str, data: bytes, *, replace: bool = 
             else:
                 ops.link(temporary, final)
         except FileExistsError:
-            raise Conflict(f"state file already exists: {final}") from None
+            if not _holds_exactly(final, data, ops):
+                raise Conflict(f"state file already exists: {final}") from None
         except OSError as error:
             raise _failure("publish", final, error) from None
         published = True

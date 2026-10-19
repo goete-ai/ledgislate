@@ -28,7 +28,7 @@ import os
 from ledgislate.domain.errors import Conflict, InvalidRequest, StorageFailure
 from ledgislate.domain.identity import TypedID, parse_canonical, parse_digest, parse_id
 
-from .files import FileOps, StateRoot, _OS, acquire_writer_lock, read_regular, sync_directory
+from .files import FileOps, StateRoot, _OS, acquire_writer_lock, read_regular, sync_directory, entries
 from .inspection import record_policy_deletion
 from .publication import _exists, _object_path, pending_intents
 from .representations import drop_packed, sweep_orphan_packs
@@ -72,7 +72,7 @@ def delete_payloads(root: StateRoot, captures, *, policy: str, ops: FileOps = _O
                 record_policy_deletion(root, capture, policy, ops=ops)
                 tombstoned.append(str(capture))
         folder = root.path / "tombstones"
-        dead = ({name[:-5] for name in os.listdir(folder) if name.endswith(".json")}
+        dead = ({name[:-5] for name in entries(folder) if name.endswith(".json")}
                 if folder.is_dir() else set())
         # 2. Reclaim objects every storing attachment has released.
         holders: dict[str, set[str]] = {}
@@ -119,7 +119,7 @@ def purge_metadata(root: StateRoot, capture, *, referenced: set[str],
         raise Conflict(f"{capture} still has its payload; delete it under a policy first")
     derived = root.path / "derivations"
     if derived.is_dir():
-        for record in os.listdir(derived):
+        for record in entries(derived):
             if record.endswith(".json") and parse_canonical(read_regular(
                     derived / record, ops=ops)).get("original") == str(capture):
                 raise Conflict(f"{capture} is the original of derivative {record[:-5]}")

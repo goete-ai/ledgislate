@@ -9,24 +9,23 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 8.
+**Remaining required tasks:** 7.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 137 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 8.
+**Planned pending tasks:** 7.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [19.04](TASKS.md#todo-19-04) — Run comprehensive crash and concurrent-publication qualification (ready now).
-2. [19.05](TASKS.md#todo-19-05) — Reconcile documentation, public schemas and executable examples (after earlier forecast work).
-3. [G19.1](TASKS.md#todo-g19-1) — Accept the integrated Ledgislate feature set (after earlier forecast work).
-4. [20.01](TASKS.md#todo-20-01) — Execute the declared runtime and platform matrix (after earlier forecast work).
-5. [20.02](TASKS.md#todo-20-02) — Build complete source distributions and isolated installations (after earlier forecast work).
-6. [20.03](TASKS.md#todo-20-03) — Verify the exact delivered archive and retained qualification evidence (after earlier forecast work).
-7. [20.04](TASKS.md#todo-20-04) — Close evidence-backed tasks and publish the operational handoff (after earlier forecast work).
-8. [G20.1](TASKS.md#todo-g20-1) — Accept the complete verified Ledgislate release (after earlier forecast work).
+1. [19.05](TASKS.md#todo-19-05) — Reconcile documentation, public schemas and executable examples (ready now).
+2. [G19.1](TASKS.md#todo-g19-1) — Accept the integrated Ledgislate feature set (after earlier forecast work).
+3. [20.01](TASKS.md#todo-20-01) — Execute the declared runtime and platform matrix (after earlier forecast work).
+4. [20.02](TASKS.md#todo-20-02) — Build complete source distributions and isolated installations (after earlier forecast work).
+5. [20.03](TASKS.md#todo-20-03) — Verify the exact delivered archive and retained qualification evidence (after earlier forecast work).
+6. [20.04](TASKS.md#todo-20-04) — Close evidence-backed tasks and publish the operational handoff (after earlier forecast work).
+7. [G20.1](TASKS.md#todo-g20-1) — Accept the complete verified Ledgislate release (after earlier forecast work).
 
 ## Deferrals
 
@@ -152,9 +151,8 @@ No remaining items.
 
 ### qualification — Integrated product qualification and contract ownership
 
-3/6 complete.
+4/6 complete.
 
-- [19.04](TASKS.md#todo-19-04) — Run comprehensive crash and concurrent-publication qualification
 - [19.05](TASKS.md#todo-19-05) — Reconcile documentation, public schemas and executable examples
 - [G19.1](TASKS.md#todo-g19-1) — Accept the integrated Ledgislate feature set
 

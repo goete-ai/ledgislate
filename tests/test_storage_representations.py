@@ -150,6 +150,40 @@ class Packing(unittest.TestCase):
                 self.assertEqual(read_object(self.root, record.object), original)
                 self.assertFalse((self.root.path / "packs" / f"{pack}.intent.json").exists())
 
+    def test_a_dead_writers_temporary_intent_never_drives_recovery(self):
+        # 19.04: SIGKILL while advancing the intent leaves a complete temporary
+        # holding the next phase. Recovery read it as an intent too, finished the
+        # pack (removing the loose originals) and then rolled back the real intent
+        # (removing the pack): every copy was lost. In-process exceptions never
+        # showed this, because they remove their temporary.
+        digests = self.objects(self.binary)
+        before = self.originals(digests)
+        self.crash_at("after:locators", digests, "dead")
+        folder = self.root.path / "packs"
+        # Killed while advancing the intent: the real one still says "written"
+        # and the complete next phase sits in the dead writer's temporary.
+        intent = json.loads((folder / "dead.intent.json").read_text())
+        from ledgislate.domain.identity import canonical_json
+        (folder / "dead.intent.json").write_bytes(canonical_json({**intent, "phase": "written"}))
+        (folder / ".tmp-packintent1234abcd-dead.intent.json").write_bytes(
+            canonical_json({**intent, "phase": "located"}))
+        (self.root.path / "objects" / "packed" / ".tmp-locator1234abcd-x.json").write_text("{")
+        recover_packs(self.root)
+        self.assertEqual(self.originals(digests), before)
+        for digest in digests:
+            read_object(self.root, digest)
+        read_capture(self.root, cid(2))
+        from ledgislate.storage.integrity import verify
+        self.assertTrue(verify(self.root, payloads=True)["ok"])  # Temporaries are ignored.
+
+    def test_a_rollback_never_drops_the_only_copy(self):
+        digests = [self.text.object]
+        self.crash_at("after:pack", digests, "only")
+        _object_path(self.root, self.text.object).unlink()  # As if a loose copy were gone.
+        with self.assertRaises(IntegrityFailure):
+            recover_packs(self.root)
+        self.assertTrue((self.root.path / "packs" / "only.pack").exists())
+
     def test_a_corrupted_pack_found_during_recovery_keeps_the_originals(self):
         digests = [self.text.object]
         original = _object_path(self.root, self.text.object).read_bytes()

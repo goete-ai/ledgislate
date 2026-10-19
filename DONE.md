@@ -7402,3 +7402,31 @@ Verification (evidence cap_16afb8a89660d7ebb7df636b31698d43, including attempt-1
 Limitations: only Git 2.43.0, 2.50.1 and 2.54.0 were executed; hooks-only conflicted merges are unsupported and reported as such; hosted merges are observed as imported, not enforced.
 <!-- /task-completion: 19.03 cycle=46eb9b5d3b62440fbfeca972a53f9e66 5ae887f098b021818b48cd1baf41d348adca03364b4b8cde5efce0eecd8f3459 -->
 
+<a id="todo-19-04"></a>
+## 19.04 — Run comprehensive crash and concurrent-publication qualification
+
+### Completion recorded 2026-10-19T04:55:10+00:00
+
+Canonical task: [19.04](TASKS.md#todo-19-04). Recorded at HEAD `df4ef70c223d9960214670bcbf3b2cdb1ecf139c`.
+
+<!-- task-completion: 19.04 cycle=68dd93a926b44c15932f009682b2b841 44b915167e1ebafa7f0d74a4a4ef134d533e423a882921345388afa798b05742 -->
+Abrupt-death injection at every publication, action handoff and retention boundary.
+
+Implementation
+- tests/test_fault_matrix.py writes a sitecustomize audit hook that, in real ledgislate processes, counts every mutating file operation under the state root or repository and every launch of the external Git action, and SIGKILLs before boundary K. For every boundary of every scenario: restore the exact start state (including Git's merge-in-progress files), kill, recover a private copy and the real state (identical outputs and files: deterministic recovery for the same recorded generation), retry the exact request, and require the uninterrupted outcome (readiness, gates, results, evidence availability, history, commits, HEAD tree, pin file) with `verify --payloads` passing. Outcomes are retained as JSON lines per scenario and boundary.
+- Scenarios: publications (message, file and whole-batch results, a reset); action handoffs (wrapped commit including death just before Git, wrapped automatic merge, fast-forward, squash staging and its concluding commit, conflicted merge --continue); retention (payload deletion, pin, maintenance apply, lossless pack, lossy derivative); conflicting edits by independent processes (evidence bytes and the index changed before the retry; the edit is never committed under the old qualification) and two recover processes racing two retries.
+- Death after the launch intent but before Git ran retries as pending (git_exit_unknown_no_commit), never reruns Git and never advises repeating it; diagnosis says not_performed and a new request performs it once.
+
+Defects found and fixed
+1. Retries were refused forever by what a dead process left: deterministic temporary names collided ("temporary file already exists") and completed exclusive writes conflicted ("state file already exists"). write_durable now adds a per-process suffix to temporaries and treats an existing final with identical bytes as the same write; holds are written with replace.
+2. Evidence loss (pre-existing): pack recovery read a dead writer's temporary intent (its name ends in .intent.json), finished the pack (removing loose originals) and then rolled back the real intent (removing the pack and locators). A stray temporary locator also made verify fail. Every name-matching scan now uses files.entries(), which skips temporaries, and pack rollback refuses whenever a loose original is missing.
+Regressions: tests/test_storage_files.py, tests/test_storage_representations.py (both fail on the old code). Docs: storage-and-recovery.md (Abrupt death and exact retries), testing.md; MANIFEST.in.
+
+Verification (evidence cap_971fe8f9f42813908d97fec3edba84c3, all attempts retained)
+- macOS (Python 3.14.5, git 2.54.0): attempts 1-5 exposed the defects and test-harness bugs (restore of files a baseline added; the settle step's request rewrite); on the current product code every class passed: publications, wrapped commit, retention and conflicting edits (macos-7), representations and merges (macos-4, macos-5b), fast-forward and squash (macos-6).
+- Linux linux-vm-a (Ubuntu aarch64, Python 3.12.3, git 2.43.0) on the current product code: publications, wrapped commit, retention, representations and conflicting edits OK; merge class 4/4 OK. Full suite 2033 tests: the 8 known baseline failures plus 5 merge settle rows from a test copy made before the settle fix (that class passed after it); the maintained failpoint matrix, coherent-reader and GC/pin/result/reset/action race modules are part of that suite and passed.
+- Storage, retention, evidence and integrity-gate regressions passed on macOS; check_architecture, validate_bundle and git diff --check pass.
+
+Limitations: boundaries are the file operations visible to Python's audit hooks plus Git action launches; read-only Git queries and work inside Git itself are not separate boundaries. Only macOS and Linux aarch64 were executed.
+<!-- /task-completion: 19.04 cycle=68dd93a926b44c15932f009682b2b841 44b915167e1ebafa7f0d74a4a4ef134d533e423a882921345388afa798b05742 -->
+

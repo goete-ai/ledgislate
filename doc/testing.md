@@ -971,6 +971,45 @@ forwarder. Process barriers come from the 12.05 race fixture. It covers:
   then replays);
 - nested callbacks inside a wrapped commit.
 
+## Abrupt-death matrix checks (19.04)
+
+Run `test_fault_matrix.py`; its classes can run in parallel. The module writes
+a `sitecustomize` audit hook that, in a real `ledgislate` process, counts each
+mutating file operation under the state root or the repository and each launch
+of the external Git action. The hook sends the process SIGKILL just before
+boundary K. An uninterrupted baseline gives the number of boundaries N and the
+expected outcome. For every K below N:
+
+- the exact start state is restored (the repository keeps its `.git` so its
+  registration holds), and the command is killed at K;
+- `recover` on a private copy and on the real state produce the same output
+  and the same files: the same recorded generation recovers the same way;
+- the exact request is retried. Readiness, every gate's satisfaction, the
+  results, evidence availability, history, commits, the HEAD tree and the
+  pin file then equal the baseline, and `verify --payloads` passes.
+
+Scenarios:
+
+- publication: message, file and whole-batch results, and a reset;
+- action handoff: a wrapped commit, including death just before Git runs; a
+  wrapped automatic merge; a fast-forward; a squash, both its staging and
+  the commit that concludes it; and the `--continue` that concludes a
+  conflicted merge after its resolution was captured and requalified. A death after the
+  launch intent but before Git ran retries as `pending` and never reruns Git;
+  diagnosis says it did not happen, and a new request performs it once;
+- retention: payload deletion, a pin, `maintenance apply`, lossless packing
+  and a lossy derivative. Conflicting
+edits by independent processes: evidence bytes changed before the retry,
+the index changed before the retry (the edit is never committed under the
+old qualification), and two `recover` processes racing two retries. Every
+outcome is retained as JSON lines in `LEDGISLATE_TRACE_DIR`.
+
+The maintained failpoint matrix (`test_storage_publication`,
+`test_storage_recovery`), the coherent readers (`test_storage_snapshots`)
+and the GC, pin, result, reset and action races (`test_lock_ordering`,
+`test_retention_maintenance`, `test_git_commit_races`,
+`test_action_reconcile`, `test_reset_epochs`) run beside it.
+
 ## Git mode matrix checks (19.03)
 
 Run `test_git_mode_matrix.py` once per Git executable. Set

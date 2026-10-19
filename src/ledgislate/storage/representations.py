@@ -30,7 +30,7 @@ from ledgislate.domain.identity import (ObjectID, canonical_json, digest_bytes,
                                         parse_canonical, parse_digest)
 
 from .files import (FileOps, StateRoot, _OS, acquire_writer_lock, read_regular, sync_directory,
-                    write_durable)
+                    write_durable, entries)
 from .publication import _exists, _object_path, pending_intents
 
 CODEC = "zlib"
@@ -183,7 +183,7 @@ def recover_packs(root: StateRoot, *, ops: FileOps = _OS, wait: float = 0.0) -> 
         return {"finished": [], "rolled_back": []}
     finished, rolled_back = [], []
     with acquire_writer_lock(root, ops=ops, wait=wait):
-        for name in sorted(os.listdir(folder)):
+        for name in entries(folder):
             if not name.endswith(".intent.json"):
                 continue
             intent = parse_canonical(read_regular(folder / name, ops=ops))
@@ -213,9 +213,10 @@ def recover_packs(root: StateRoot, *, ops: FileOps = _OS, wait: float = 0.0) -> 
                 # Not (soundly) published: keep loose originals, drop the pack.
                 missing = [m for m in members
                            if not _exists(_object_path(root, parse_digest(m)), ops)]
-                if missing and intent["phase"] == "removing":
-                    raise IntegrityFailure(f"pack {pack} is unsound after loose copies were "
-                                           f"removed: {', '.join(missing)}")
+                if missing:
+                    # Rolling back would drop the only copy: refuse, in every phase (19.04).
+                    raise IntegrityFailure(f"pack {pack} cannot be rolled back: loose copies "
+                                           f"are missing for {', '.join(missing)}")
                 for member_name in members:
                     locator = _locator_path(root, parse_digest(member_name))
                     if _exists(locator, ops) and _locator(root, parse_digest(member_name),
@@ -270,7 +271,7 @@ def drop_packed(root: StateRoot, digests, *, ops: FileOps = _OS,
         return []
     packs: dict[str, dict[str, dict]] = {}
     folder = root.path / "objects" / "packed"
-    for name in sorted(os.listdir(folder)):
+    for name in entries(folder):
         if not name.endswith(".json"):
             continue
         digest = parse_digest("sha256:" + name[:-5])
@@ -324,13 +325,13 @@ def sweep_orphan_packs(root: StateRoot, *, ops: FileOps = _OS,
     named = set()
     located = root.path / "objects" / "packed"
     if located.is_dir():
-        for name in os.listdir(located):
+        for name in entries(located):
             if name.endswith(".json"):
                 named.add(_locator(root, parse_digest("sha256:" + name[:-5]), ops)["pack"])
-    intents = {n[:-len(".intent.json")] for n in os.listdir(folder) if n.endswith(".intent.json")}
+    intents = {n[:-len(".intent.json")] for n in entries(folder) if n.endswith(".intent.json")}
     removed = []
     with acquire_writer_lock(root, ops=ops, wait=wait):
-        for name in sorted(os.listdir(folder)):
+        for name in entries(folder):
             if name.endswith(".pack") and name[:-5] not in named and name[:-5] not in intents:
                 ops.unlink(folder / name)
                 removed.append(name[:-5])

@@ -19,7 +19,7 @@ from ledgislate.domain.identity import (ObjectID, TypedID, canonical_json, diges
 from ledgislate.domain.records import decode_envelope
 
 from .files import (Checkpoint, FileOps, StateRoot, _OS, acquire_writer_lock, read_regular,
-                    sync_directory, write_durable)
+                    sync_directory, write_durable, entries)
 from .publication import (ROOT_NAME, Batch, RootPointer, _exists, _object_path, _pointer,
                           _schema, _token, _transaction_name, pending_intents, publish_locked,
                           read_root, sweep_temporaries)
@@ -209,7 +209,7 @@ def _published(root: StateRoot, operation: TypedID, ops: FileOps
     """
     suffix = f"-{operation}.json"
     try:
-        names = [name for name in os.listdir(root.path / "transactions")
+        names = [name for name in entries(root.path / "transactions")
                  if name.endswith(suffix)]
     except FileNotFoundError:
         return None

@@ -26,7 +26,7 @@ from ledgislate.domain.errors import Conflict, IntegrityFailure, InvalidRequest,
 from ledgislate.domain.identity import (TypedID, canonical_json, digest_bytes, parse_canonical,
                                         parse_digest)
 
-from .files import FileOps, StateRoot, _OS, acquire_writer_lock, read_regular, writer_active
+from .files import FileOps, StateRoot, _OS, acquire_writer_lock, read_regular, writer_active, entries
 from .publication import _exists, _manifest, pending_intents, publish_locked, read_root
 
 REPAIR_WORKFLOW = "repair.rebuild"
@@ -62,7 +62,7 @@ def diagnose(root: StateRoot, *, now: int, payloads: bool = False, grace: int = 
             decision=pending.next_action))
     folder = root.path / "packs"
     if folder.is_dir():
-        for name in sorted(os.listdir(folder)):
+        for name in entries(folder):
             if name.endswith(".intent.json"):
                 findings.append(_finding("interrupted_pack", name[:-len(".intent.json")],
                                          "a pack was interrupted before it finished",
@@ -179,7 +179,7 @@ def orphan_staging(root: StateRoot, *, now: int, grace: int = DEFAULT_GRACE,
                 if value["expires_ms"] > now * 1000:
                     held.update(capture for capture, _ in value["attachments"])
     derived = root.path / "derivations"
-    derived = ({n[:-5] for n in os.listdir(derived) if n.endswith(".json")}
+    derived = ({n[:-5] for n in entries(derived) if n.endswith(".json")}
                if derived.is_dir() else set())
     found = []
     for name in sorted(os.listdir(folder)):

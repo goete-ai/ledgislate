@@ -2029,7 +2029,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-19-04"></a>
 
-- [ ] **19.04 — Run comprehensive crash and concurrent-publication qualification**
+- [x] **19.04 — Run comprehensive crash and concurrent-publication qualification**
 
 <!-- task: {"requires": ["19.03", "G17.1"], "after": [], "priority": 200, "unit": null} -->
 

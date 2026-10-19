@@ -395,6 +395,39 @@ publication. Before this, a `verify` racing an ordinary `done` failed with
 `ok: false`. The probe is momentary, so a library writer that passes no wait
 could see a typed `conflict` during it and retry, like any other contention.
 
+## Abrupt death and exact retries (19.04)
+
+A process can be killed between any two file operations. The
+[abrupt-death matrix](testing.md#abrupt-death-matrix-checks-1904) kills real
+commands before every boundary and retries them. It found that a retry could
+be refused forever by what the dead process left behind:
+
+- **Temporaries.** Every durable write's temporary name now carries a
+  per-process suffix after the operation's token. A temporary left by a dead
+  process therefore never blocks a later attempt: holds, tombstones, staged
+  objects and capture records were all affected. Recovery still removes
+  stale temporaries only where the writer lock owns them. Elsewhere they are
+  inert files that anything listing a directory already ignores.
+- **Completed writes.** An exclusive write whose final name already holds
+  exactly the same bytes is that write, already published by the earlier
+  attempt. It succeeds. Different bytes are still a conflict.
+- **Holds.** Writing the hold for the same token replaces it, so a retry
+  refreshes the dead attempt's lease instead of failing on it.
+- **Scans ignore temporaries.** Every scan that reads records, intents,
+  locators, tombstones or transactions by name now skips temporaries
+  (`files.entries`). The matrix found an evidence-loss bug that predates
+  19.04. A pack killed while advancing its intent left a complete temporary
+  holding the next phase, whose name ends in `.intent.json`. Pack recovery
+  read it as an intent and finished the pack, removing the loose originals.
+  It then rolled back the real intent, removing the pack and its locators,
+  so every copy was lost. A stray temporary locator also made `verify` fail.
+  Pack recovery now refuses, in every phase, to roll back while any loose
+  original is missing.
+
+With these, every killed publication, wrapped commit, deletion, pin and
+maintenance step in the matrix recovers and retries to exactly the
+uninterrupted outcome. Git runs at most once.
+
 ## External action boundary
 
 Preparation and observation have durable IDs. Do not hold ledger locks over Git,

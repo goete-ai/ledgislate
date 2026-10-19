@@ -108,7 +108,8 @@ def _hold(root, token, binding, expires, ops) -> None:
     write_durable(root.path / "holds", f"{token}.json", canonical_json({
         "schema": 1, "expires_ms": int(expires * 1000),
         "attachments": [list(pair) for pair in binding.attachments],
-        "objects": [str(item) for item in binding.objects]}), token="hold", ops=ops)
+        "objects": [str(item) for item in binding.objects]}), replace=True, token="hold",
+        ops=ops)  # Re-holding the same token refreshes its lease (19.04).
 
 
 def release(root: StateRoot, token: TypedID, *, ops: FileOps = _OS) -> None:
