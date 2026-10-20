@@ -14,6 +14,14 @@ where introduced, cannot be silently raised by repository-provided templates.
 Runtime settings and policy revisions are distinct: a display preference should
 not invalidate tests, while a runner/input/acceptance change must be reconciled.
 
+**Planned: repository-tracked policy ([23.03](../TASKS.md#todo-23-03)).**
+Gate definitions and rules are often tracked in the repository while evidence
+stays in the external state root. A state root will be able to follow a
+repository-relative catalogue: `status` and `check` will report a pending
+difference from a case's frozen policy, and `policy refresh` applies it. A
+narrowing still needs its named scope decision, and repository settings
+still cannot raise user ceilings. A commit alone never resets results.
+
 ## Core tables
 
 `[inputs]` supplies unknown-change behavior and named global input sets.

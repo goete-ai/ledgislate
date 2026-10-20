@@ -114,3 +114,24 @@ admission or complete Git semantics.
 
 See [configuration](configuration.md), [invalidation](invalidation.md) and
 [example policy](../examples/ledgislate.toml).
+
+## Planned per-gate exclusions and normalizers
+
+Sequence gate-inputs lets each gate state what cannot affect it.
+
+- **Per-gate exclusions ([24.01](../TASKS.md#todo-24-01)).** A gate's own
+  input declaration will name directories and gitignore-like patterns that
+  do not affect it, each with a reason, using the existing selector grammar.
+  Exclusions are part of the gate's frozen contract and can never remove a
+  global input.
+- **Content normalizers ([24.02](../TASKS.md#todo-24-02)).** A gate may opt
+  in, per pattern, to versioned normalizers so that whitespace-only or
+  comment-only edits do not stale it. The first normalizers will be line
+  endings and trailing whitespace, and Python comments through the standard
+  tokenizer.
+  - **Conservative.** Parse failures, docstrings, pragmas such as
+    `# type: ignore` and `# noqa`, shebangs, encoding lines and doctests all
+    count as changes.
+  - **Policy.** A normalizer's identity is part of the policy, so changing it
+    is a policy revision.
+  - **Explanations.** `impact` names the normalizer that ignored a change.

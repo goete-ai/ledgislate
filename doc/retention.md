@@ -70,6 +70,16 @@ Task 16.06 implements this; see
 Read-only commands and Git hooks never compact or delete data. An opt-in explicit
 maintenance invocation policy can run due stages; no resident scheduler is needed.
 
+**Planned: a size budget (sequence evidence-budget).** Retention will
+accept an aggregate budget (for example `max_bytes`) that
+`maintenance plan` meets through the existing stages: packing first, then
+derivatives, then deletion, oldest eligible evidence first
+([25.01](../TASKS.md#todo-25-01)). Held evidence is never degraded. When the
+budget cannot be met, the plan reports the shortfall and what holds it. An
+opt-in setting will run that maintenance automatically as a separate request
+after new evidence takes the store over budget, without holding locks across
+the triggering capture ([25.02](../TASKS.md#todo-25-02)).
+
 ## Policy classes, stages and clocks (16.01)
 
 `ledgislate.domain.retention` implements the policy model. It is pure: callers

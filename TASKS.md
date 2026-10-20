@@ -2379,3 +2379,139 @@ Move Ledgislate's own qualification evidence into Ledgislate as soon as the CLI 
 
 Give gates a weight, measured where possible from executions Ledgislate runs, and let policies declare the maximum weight they support without silently dropping obligations.
 
+## 23 — Tasks
+
+<a id="todo-23-01"></a>
+
+- [ ] **23.01 — Withdraw evidence explicitly through the CLI and API**
+
+<!-- task: {"requires": ["04.06", "05.05", "08.05"], "after": [], "priority": 100, "unit": null, "labels": ["continuity"]} -->
+
+**Implementation scope:** Expose evidence withdrawal through the CLI (`evidence withdraw --capture ID --reason TEXT`) and the Python API, so a person or agent can state that recorded evidence must no longer count. Withdrawal uses the existing append-only storage records; it previews which results and current selections lose support and which cases become not ready, and applies only with that exact preview (or expected revisions) as an ordinary idempotent request.
+
+**Acceptance criteria:** Withdrawal never deletes bytes and is never undone in place; withdrawn evidence stays visible in history and evidence views with its reason. Every result that relied only on withdrawn evidence stops satisfying its gate, through the existing readiness evaluation rather than a new rule. A withdrawn capture cannot be attached to new results or batch requests. Withdrawing evidence behind a finalized action leaves the action's receipts and uses intact and reports the affected historical qualification instead of rewriting it.
+
+**Verification and completion evidence:** Test previews and application through the CLI and API, exact retries and conflicting reuse of a request ID, shared captures used by several results, refusal to attach withdrawn evidence, a finalized-case withdrawal, and escaped reason text.
+
+**Dependencies and boundaries:** Uses evidence inspection and withdrawal storage (04.06), readiness (05.05) and the frozen CLI envelope (08.05). This is the explicit "old evidence is invalid" statement; gate-level invalidation remains `reset`.
+
+**Design references:** [evidence](doc/evidence.md); [provenance](doc/provenance.md); [cli](doc/cli.md); [api](doc/api.md).
+
+<a id="todo-23-02"></a>
+
+- [ ] **23.02 — Carry current results forward into successor cases**
+
+<!-- task: {"requires": ["06.05", "07.05", "11.03"], "after": [], "priority": 100, "unit": null, "labels": ["continuity"]} -->
+
+**Implementation scope:** Let qualification continue across a finalized action instead of starting from nothing. When a case closes for an action (for example a commit), a successor case for the next change can adopt the predecessor's selected results whose captured inputs still match the successor's candidate under the same frozen policy, so only gates affected by later edits need new work. Adoption is explicit and visible: `begin --successor-of` (or an equivalent option) adopts by default, reports each gate as adopted, stale or missing with the reason, and links each adopted selection to the original result, candidate and case without copying or relabeling it.
+
+**Acceptance criteria:** An adopted result keeps its original provenance, epoch history and evidence references, and stays current only while its own captured inputs match, exactly as within one case. Nothing is adopted across a policy revision unless that revision is reconciled with the existing explicit refresh and scope-decision rules. Results that were reset, withdrawn, unavailable, superseded or observed-unqualified are never adopted. The predecessor case, its receipts and its action uses are unchanged, and a successor never makes the predecessor's action count twice. Evidence behind adopted selections is held by the successor for retention.
+
+**Verification and completion evidence:** Test a commit followed by an integration-only edit (unit adopted, integration missing), an exact revert, an unchanged follow-up, a policy revision between cases, reset and withdrawn predecessor results, adoption through the Python API and batch protocol, and history/explanations showing the origin of every adopted selection.
+
+**Dependencies and boundaries:** Builds on selective invalidation (06.05), successor cases (07.05) and action finalization (11.03). Evidence is good until it is shown not to be: adoption must never extend validity beyond matching inputs, and it is not a historical-pass search.
+
+**Design references:** [lifecycle](doc/lifecycle.md); [invalidation](doc/invalidation.md); [cases](doc/cases.md); [reset](doc/reset.md).
+
+<a id="todo-23-03"></a>
+
+- [ ] **23.03 — Follow a repository-tracked catalogue through explicit policy refresh**
+
+<!-- task: {"requires": ["01.04", "01.05", "07.05"], "after": [], "priority": 100, "unit": null, "labels": ["continuity"]} -->
+
+**Implementation scope:** Support the common layout where gate definitions and rules (`GATES.md`, `ledgislate.toml`) are tracked in the repository while evidence stays in the external state root. A state root may name a repository-relative catalogue to follow; `status` and `check` report when the tracked catalogue differs from a case's frozen policy and show the exact changed obligations, and the existing `policy refresh` applies them. Results are never reset merely because a commit happened or because unrelated catalogue text changed.
+
+**Acceptance criteria:** Reading a tracked catalogue executes no project code and never changes a case's frozen policy implicitly. A branch that narrows obligations (removes or weakens gates) cannot take effect without the existing explicit, named scope decision, and repository-provided settings cannot raise user security or resource ceilings. Presentation-only changes do not invalidate results; semantic changes stale exactly the affected contracts. Which catalogue revision each case uses stays recorded and visible.
+
+**Verification and completion evidence:** Test a tracked catalogue edited on a branch (semantic, narrowing and presentation-only), status reporting of pending policy changes, refresh with and without scope decisions, a catalogue missing at the checked-out revision, and confirmation that no result is reset by a commit alone.
+
+**Dependencies and boundaries:** Builds on policy revisions (01.04), settings precedence (01.05) and CLI policy refresh (07.05). Keeps policy and evidence separate; it does not move evidence into the repository.
+
+**Design references:** [configuration](doc/configuration.md); [policy-revisions](doc/policy-revisions.md); [catalogue-authoring](doc/catalogue-authoring.md); [security](doc/security.md).
+
+## 24 — Tasks
+
+<a id="todo-24-01"></a>
+
+- [ ] **24.01 — Declare per-gate path exclusions with reasons**
+
+<!-- task: {"requires": ["06.01", "06.04", "06.06"], "after": [], "priority": 100, "unit": null, "labels": ["gate-inputs"]} -->
+
+**Implementation scope:** Let each gate state, in its own input declaration, path patterns that do not affect it: whole directories and gitignore-like patterns, with a written reason, in addition to the named input sets and the global `coverage.irrelevant` list. For example a unit-test gate can declare that `docs/**` and `*.md` never affect it while the diff-review gate still covers them.
+
+**Acceptance criteria:** Per-gate exclusions use the existing deterministic selector grammar, are part of the gate's frozen contract (so changing them is a policy revision), and never remove a global input or a path another rule declares as an input of that gate. `impact`, `rules test` and status explanations name the exact per-gate rule and reason that excluded a path. Unclassified paths keep the conservative unknown-change fallback.
+
+**Verification and completion evidence:** Test directory and pattern exclusions, interaction with global inputs and shared sets, overlapping include/exclude, rule fixtures through `rules test`, explanations, and a policy refresh that adds or removes an exclusion.
+
+**Dependencies and boundaries:** Builds on the selector grammar (06.01), coverage and global inputs (06.04) and impact explanations (06.06).
+
+**Design references:** [rule-language](doc/rule-language.md); [invalidation](doc/invalidation.md); [configuration](doc/configuration.md).
+
+<a id="todo-24-02"></a>
+
+- [ ] **24.02 — Ignore whitespace- or comment-only changes per gate through versioned normalizers**
+
+<!-- task: {"requires": ["24.01", "06.03", "06.04"], "after": [], "priority": 100, "unit": null, "labels": ["gate-inputs"]} -->
+
+**Implementation scope:** Let a gate opt in, per path pattern, to content normalizers so that changes which cannot affect it do not stale it, for example trailing whitespace and line endings, or comments only. A normalizer computes a normalized identity of a file that the gate's input projection uses in place of the raw content identity. Start with line-ending/trailing-whitespace normalization and Python comment removal through the standard tokenizer; leave other languages to later, explicitly registered normalizers.
+
+**Acceptance criteria:** Normalization is opt-in per gate and per pattern, never global. Each normalizer has a versioned identity that is part of the gate's frozen contract, so adding, removing or upgrading one is a policy revision. Normalizers are conservative: a file that fails to parse, changes encoding, or changes anything the normalizer does not provably ignore counts as changed. Semantically significant comment-like content (docstrings, pragmas such as `# type: ignore` and `# noqa`, encoding declarations, shebangs, doctests) is not treated as a comment. Raw identities stay recorded, and `impact` explains "changed only in ignored content" with the normalizer named.
+
+**Verification and completion evidence:** Test whitespace-only and comment-only edits, docstring, pragma, shebang and encoding-line edits (all changed), parse failures, mixed edits, binary files, an exact revert, normalizer upgrades as policy revisions, and explanations.
+
+**Dependencies and boundaries:** Builds on input projections (06.03), coverage (06.04) and impact explanations (06.06); per-gate exclusions (24.01) are the simpler mechanism and come first. Normalizers run in-process as reviewed product code; no project-supplied normalizer code is loaded.
+
+**Design references:** [rule-language](doc/rule-language.md); [invalidation](doc/invalidation.md); [security](doc/security.md).
+
+## 25 — Tasks
+
+<a id="todo-25-01"></a>
+
+- [ ] **25.01 — Keep stored evidence within an aggregate size budget**
+
+<!-- task: {"requires": ["16.01", "16.02", "16.03", "16.04", "16.05", "16.06"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-budget"]} -->
+
+**Implementation scope:** Add an aggregate evidence size budget (for example `max_bytes`) to retention configuration. `maintenance plan` proposes stages to bring stored evidence within the budget: lossless packing first, then configured lossy derivatives, then payload deletion, oldest eligible evidence first, within the existing classes, stages, holds and clocks.
+
+**Acceptance criteria:** The budget never deletes or degrades held evidence: open cases, current required selections, staged requests, prepared or unresolved actions, adopted selections and explicit pins. When the budget cannot be met without doing so, the plan reports the shortfall and what holds it rather than deleting live evidence. Budget-driven stages produce the same tombstones, derivation records and receipts as age-driven ones, and a budget change is a captured retention policy revision.
+
+**Verification and completion evidence:** Test stores below, at and above budget, eviction order, a budget unreachable because of holds, shared objects referenced by several captures, interaction with age-based stages, and plan/apply revalidation when evidence or holds change in between.
+
+**Dependencies and boundaries:** Builds on retention classes and clocks (16.01), live references and holds (16.02), packing (16.03), derivatives (16.04), deletion (16.05) and race-safe maintenance (16.06).
+
+**Design references:** [retention](doc/retention.md); [configuration](doc/configuration.md); [operations](doc/operations.md).
+
+<a id="todo-25-02"></a>
+
+- [ ] **25.02 — Cull old evidence automatically as new evidence arrives (opt-in)**
+
+<!-- task: {"requires": ["25.01", "16.06"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-budget"]} -->
+
+**Implementation scope:** Let configuration opt in to automatic maintenance when new evidence arrives: after a capture or a published request takes the store over its budget, Ledgislate plans and applies the due budget stages as a separate request, so old recorded evidence is culled as new evidence flows in without a resident scheduler.
+
+**Acceptance criteria:** Automatic maintenance is off unless configured, never runs during reads, hooks' read paths or previews, never holds the writer lock across capture or packing work, and never delays or fails the operation that triggered it; a failed or interrupted run leaves recoverable state and is reported, not hidden. Each automatic run publishes the same receipts as an explicit `maintenance apply` and is visible in status and history.
+
+**Verification and completion evidence:** Test captures that cross the budget with and without the option, concurrent writers during automatic maintenance, process death mid-run followed by recovery, a budget unreachable because of holds, and output that reports what was culled.
+
+**Dependencies and boundaries:** Builds on the budget planner (25.01) and race-safe maintenance (16.06).
+
+**Design references:** [retention](doc/retention.md); [operations](doc/operations.md); [configuration](doc/configuration.md).
+
+## Sequence continuity — Qualification continuity across commits and repository-tracked policy
+
+<!-- sequence: {"items": ["23.01", "23.02", "23.03"]} -->
+
+Let qualification survive a commit: evidence stays good until it is shown not to be. People and agents can withdraw evidence explicitly, a successor case adopts results whose inputs still match, and a catalogue tracked in the repository is followed only through explicit, auditable policy refresh.
+
+## Sequence gate-inputs — Per-gate exclusions and content normalizers
+
+<!-- sequence: {"items": ["24.01", "24.02"]} -->
+
+Let each gate say what cannot affect it: per-gate path exclusions with reasons first, then opt-in, versioned normalizers that ignore whitespace- or comment-only changes conservatively.
+
+## Sequence evidence-budget — Bounded evidence storage
+
+<!-- sequence: {"items": ["25.01", "25.02"]} -->
+
+Bound the space evidence uses: a configured aggregate budget drives the existing retention stages without touching held evidence, optionally applied automatically as new evidence arrives.
+

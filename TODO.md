@@ -9,17 +9,23 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 0.
+**Remaining required tasks:** 7.
 **Excluded optional tasks:** 0.
-**Planning dispositions (live):** 137 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 0.
+**Planning dispositions (live):** 144 planned; 0 unplanned; 0 rejected.
+**Planned pending tasks:** 7.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-No selectable recommendation: complete.
+1. [23.01](TASKS.md#todo-23-01) — Withdraw evidence explicitly through the CLI and API (ready now).
+2. [23.02](TASKS.md#todo-23-02) — Carry current results forward into successor cases (after earlier forecast work).
+3. [23.03](TASKS.md#todo-23-03) — Follow a repository-tracked catalogue through explicit policy refresh (after earlier forecast work).
+4. [24.01](TASKS.md#todo-24-01) — Declare per-gate path exclusions with reasons (ready now).
+5. [24.02](TASKS.md#todo-24-02) — Ignore whitespace- or comment-only changes per gate through versioned normalizers (after earlier forecast work).
+6. [25.01](TASKS.md#todo-25-01) — Keep stored evidence within an aggregate size budget (ready now).
+7. [25.02](TASKS.md#todo-25-02) — Cull old evidence automatically as new evidence arrives (opt-in) (after earlier forecast work).
 
 ## Deferrals
 
@@ -166,6 +172,28 @@ No remaining items.
 3/3 complete.
 
 No remaining items.
+
+### continuity — Qualification continuity across commits and repository-tracked policy
+
+0/3 complete.
+
+- [23.01](TASKS.md#todo-23-01) — Withdraw evidence explicitly through the CLI and API
+- [23.02](TASKS.md#todo-23-02) — Carry current results forward into successor cases
+- [23.03](TASKS.md#todo-23-03) — Follow a repository-tracked catalogue through explicit policy refresh
+
+### gate-inputs — Per-gate exclusions and content normalizers
+
+0/2 complete.
+
+- [24.01](TASKS.md#todo-24-01) — Declare per-gate path exclusions with reasons
+- [24.02](TASKS.md#todo-24-02) — Ignore whitespace- or comment-only changes per gate through versioned normalizers
+
+### evidence-budget — Bounded evidence storage
+
+0/2 complete.
+
+- [25.01](TASKS.md#todo-25-01) — Keep stored evidence within an aggregate size budget
+- [25.02](TASKS.md#todo-25-02) — Cull old evidence automatically as new evidence arrives (opt-in)
 
 
 ## All remaining unsequenced tasks by group

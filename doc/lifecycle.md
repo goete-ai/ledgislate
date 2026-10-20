@@ -16,6 +16,15 @@ result truth or retention permission.
 Task 05.01 implements [cases, selection and closure](cases.md); task 05.02 adds
 [run tickets and attempt events](cases.md#run-tickets-and-attempts).
 
+**Planned: continuity across commits (sequence continuity).** Evidence stays
+good until it is shown not to be. A successor case opened after a finalized
+action will adopt the predecessor's selected results whose captured inputs
+still match, under the same policy, so only affected gates need new work
+([23.02](../TASKS.md#todo-23-02)). Adopted selections keep their original
+provenance and link to their origin. The explicit way to say that old
+evidence no longer counts will be public evidence withdrawal
+([23.01](../TASKS.md#todo-23-01)); gate-level invalidation remains `reset`.
+
 ## Attempts and outcomes
 
 Attempt start issues a captured run ticket. Finish records immutable outcome and
