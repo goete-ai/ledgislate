@@ -642,6 +642,11 @@
       "task": "20.03",
       "reason": "Begin implementation",
       "at_commit": "909980d1707a458cbc8b692187a77f3aa678c6f5"
+    },
+    {
+      "task": "20.04",
+      "reason": "Begin implementation",
+      "at_commit": "5ff5dd6d5e283272275590f9ba7388e191498a40"
     }
   ],
   "removed": {},
@@ -1743,6 +1748,14 @@
         "digest": "3b56fd0388096d2c676f3ec1023513fb473bcaef71e77ce1399e489601f9299c",
         "recorded_at": "2026-10-20T10:43:12+00:00",
         "head": "909980d1707a458cbc8b692187a77f3aa678c6f5"
+      }
+    ],
+    "20.04": [
+      {
+        "cycle": "f588c50019ab4e7eb2bf5490bed6f11d",
+        "digest": "22c18a80f4989b75bf0ff4097d12d61b2d8eb1a24e2ecf853051285c48457731",
+        "recorded_at": "2026-10-20T10:54:47+00:00",
+        "head": "5ff5dd6d5e283272275590f9ba7388e191498a40"
       }
     ]
   },
@@ -3138,6 +3151,18 @@
       "request_id": null,
       "recorded_at": "2026-10-20T10:41:58+00:00",
       "head": "909980d1707a458cbc8b692187a77f3aa678c6f5",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "f4fdee609846428aacc3c6a5cc4d053b",
+      "task": "20.04",
+      "message": "20.04 implementation and verification.\nAdded:\n- doc/handoff.md, the operational handoff (install, state backup/restore, hook recovery, reset, rule maintenance, release records), linked from README and the docs index.\n- tests/test_handoff.py (5): runs every handoff workflow through the real executable in a real repo and state root, and requires every executed command shape to appear in the handoff.\n- tools/audit_closure.py (read-only closure audit) with tests/test_closure_audit.py (7).\n- verify_archive's artifact-sensitive set now includes both new modules; testing, tools/README and archive-verification docs updated.\nBug found by the handoff test and fixed in the doc: `impact` on a repository case needs --repository.\nChecks run (macOS, Python 3.14.5): test_handoff, test_closure_audit, test_archive_verify, test_documentation_audit, test_architecture_links, test_requirement_crosswalk, test_release_build (74 tests OK); tools/check_architecture.py ok.\nViews: `queuetie sync` result ok; TODO.md and task-state.json byte-identical before and after (already current).\nClosure audit (tools/audit_closure.py, live tracker):\n- strict check ok, no warnings;\n- 137 tasks, 135 complete, 23 sequences, 0 violations, 0 flagged completions;\n- shortest completion message 2118 characters, with commands and outcomes;\n- 3 tasks with intact reopen cycles (00.04, G00.1, 01.01: two completions and one reopen each);\n- pending: 20.04, G20.1.\nDeliverable comparison against the 20.03 tested inputs: production changes are exactly this task's 10 files; tracker-only: DONE.md, TASKS.md, TODO.md, task-state.json; 813 unchanged.\nEvidence: cap_5a2ee219fe378e639628e0ff8658d411 (closure-audit.json, sequences.txt, current deliverable manifest, archive-only report).\nNo unavailable required row was waived: the platform matrix's unexecuted rows remain listed as not claimed.\n",
+      "digest": "65971da969cf80fb36f4f4ef480958a3ec64d5d747cc8a3101b1996ccc026bb2",
+      "request_id": null,
+      "recorded_at": "2026-10-20T10:53:46+00:00",
+      "head": "5ff5dd6d5e283272275590f9ba7388e191498a40",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

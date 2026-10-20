@@ -82,7 +82,9 @@ ledgislate capabilities --json
 Setuptools is a build dependency. Queuetie and the optional icon-building tools
 are separate development tools, not runtime dependencies. The
 [release build](doc/release-build.md) makes the source ZIP, sdist and wheel
-from the tracked inputs and verifies an offline installation. To inspect the current
+from the tracked inputs and verifies an offline installation. The
+[operational handoff](doc/handoff.md) covers installation, state backup, hook
+recovery, resets and rule maintenance. To inspect the current
 source without installing it:
 
 ```sh

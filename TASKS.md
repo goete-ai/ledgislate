@@ -2127,7 +2127,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-20-04"></a>
 
-- [ ] **20.04 — Close evidence-backed tasks and publish the operational handoff**
+- [x] **20.04 — Close evidence-backed tasks and publish the operational handoff**
 
 <!-- task: {"requires": ["20.03"], "after": [], "priority": 210, "unit": null} -->
 

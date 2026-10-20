@@ -60,7 +60,7 @@ ARTIFACT_MODULES = (
     "test_architecture_reports", "test_architecture_requirements", "test_bootstrap",
     "test_bundle", "test_documentation_audit", "test_platform_matrix", "test_release_build",
     "test_requirement_crosswalk", "test_seed_plan", "test_self_hosting", "test_specification",
-    "test_archive_verify")
+    "test_archive_verify", "test_closure_audit", "test_handoff")
 MAX_MEMBER = 512 * 1024 * 1024
 MAX_TOTAL = 2 * 1024 * 1024 * 1024
 DEFAULT_QUEUETIE = Path.home() / "project" / "queuetie" / "queuetie"

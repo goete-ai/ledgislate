@@ -53,6 +53,7 @@ Start with pitch, vision, glossary and architecture. Read reset, invalidation an
 - [Runtime and platform matrix](platform-matrix.md)
 - [Release build](release-build.md)
 - [Delivered-archive verification](archive-verification.md)
+- [Operational handoff](handoff.md)
 - [Identities, digests and transaction envelopes](identities-and-records.md)
 - [Implementation strategy and milestones](implementation-strategy.md)
 - [Selective automatic invalidation](invalidation.md)

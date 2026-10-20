@@ -1026,6 +1026,18 @@ offline-installed wheel built from the extraction all run on it.
 `test_archive_verify.py` covers member safety, the difference report and
 extraction with real ZIP files.
 
+## Closure audit and operational handoff (20.04)
+
+`test_handoff.py` runs each workflow in the [operational handoff](handoff.md)
+through the real executable, and requires every executed command shape to
+appear in that document. The workflows are initialization, backup, restore,
+verification and rebinding, hook installation, spool recovery and removal, a
+reviewed reset, and rule testing with a reviewed policy refresh.
+`test_closure_audit.py` checks `tools/audit_closure.py` against a stand-in
+launcher. It flags weak completions, gate and prerequisite violations and
+failing strict checks, lists pending work, and splits deliverable manifest
+differences into production and tracker-only changes.
+
 ## Documentation audit (19.05)
 
 Run `test_documentation_audit.py`. It keeps the documentation truthful about

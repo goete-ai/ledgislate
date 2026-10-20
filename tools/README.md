@@ -195,3 +195,9 @@ source ZIP against a tested build. It records the external checksum, checks
 member safety, reports source-versus-tracker differences and runs the final
 checks on a fresh extraction. See
 [archive verification](../doc/archive-verification.md).
+
+`audit_closure.py [--previous-inputs A --current-inputs B] [--output FILE]`
+is the read-only 20.04 closure audit. It covers Queuetie's strict check,
+every sequence and gate, and each completion record's verification, and it
+can compare two deliverable manifests. See
+[the operational handoff](../doc/handoff.md#release-records).

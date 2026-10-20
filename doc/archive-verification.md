@@ -59,7 +59,7 @@ written by [`tools/build_release.py`](release-build.md).
   - the artifact-sensitive test modules, whose results depend on the delivered
     tree: documentation audit, requirement crosswalk, architecture,
     specification, bundle, seed plan, self-hosting, bootstrap, platform matrix,
-    release build and this verifier;
+    release build, closure audit, operational handoff and this verifier;
   - an sdist and wheel built from a copy of the extraction, with the wheel's
     payload equal to the delivered runtime, installed offline outside every
     tree and smoke-tested.

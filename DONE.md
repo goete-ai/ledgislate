@@ -7601,3 +7601,46 @@ Evidence: tools/evidence_store.py record 20.03 $TMPDIR/l2003-evidence -> cap_bba
 Limitations: the archive verified here precedes 20.04 (handoff docs) and G20.1. Those will change production docs and tracker records, so the documented procedure (tested build, tracker-only closure, --archive-only, verify_archive) must be repeated for the final delivery. Results are kept in evidence and completion notes, not in the verified documents.
 <!-- /task-completion: 20.03 cycle=3ce69d45c9da4586a77eda21e30f7654 3b56fd0388096d2c676f3ec1023513fb473bcaef71e77ce1399e489601f9299c -->
 
+<a id="todo-20-04"></a>
+## 20.04 — Close evidence-backed tasks and publish the operational handoff
+
+### Completion recorded 2026-10-20T10:54:47+00:00
+
+Canonical task: [20.04](TASKS.md#todo-20-04). Recorded at HEAD `5ff5dd6d5e283272275590f9ba7388e191498a40`.
+
+<!-- task-completion: 20.04 cycle=f588c50019ab4e7eb2bf5490bed6f11d 22c18a80f4989b75bf0ff4097d12d61b2d8eb1a24e2ecf853051285c48457731 -->
+20.04 — Close evidence-backed tasks and publish the operational handoff: completed.
+
+Implementation
+- doc/handoff.md, the operational handoff, with exact commands for:
+  - installation: offline wheel install into a venv, or pip install . from source; platform matrix limits; no license chosen;
+  - state backup and restore: backup, verify --payloads, diagnose, restore into a new root, rebind; plus recover/rebuild;
+  - hook installation, status, removal and spool recovery: hooks spool/replay/discard; action reconcile when the spool could not be written;
+  - reviewed resets: --dry-run, then --expect-revision/--expect-policy;
+  - rule maintenance: GATES.md and ledgislate.toml, rules test, reviewed policy refresh with explicit --accept-narrowing KIND:SUBJECT, impact, check;
+  - release records: strict Queuetie check and closure audit.
+  Linked from README and the docs index.
+- tests/test_handoff.py (5 tests): runs every handoff workflow through the real ledgislate executable against a real repository and state root, and requires each executed command shape to appear in the handoff. It found that `impact` on a repository case needs --repository; the handoff was corrected.
+- tools/audit_closure.py, a read-only closure audit through the external Queuetie launcher plus the in-repo catalogue parser:
+  - the strict check and its warnings;
+  - every task's completion history, flagging completion messages that are missing, shorter than 120 characters or without recorded verification; reopen cycles counted, never rewritten;
+  - every sequence and gate, with violations for a gate closed over unfinished members or a task closed before its prerequisites; pending work listed, not waived;
+  - an optional deliverable-manifest comparison split into production and tracker-only changes.
+  tests/test_closure_audit.py has 7 tests with a stand-in launcher.
+- tools/verify_archive.py's artifact-sensitive set now includes test_closure_audit and test_handoff. Testing, tools/README and archive-verification docs updated.
+
+Verification (macos-host-a, Python 3.14.5 unless stated)
+- test_handoff, test_closure_audit, test_archive_verify, test_documentation_audit (handoff commands and options against the CLI), test_architecture_links (handoff links), test_requirement_crosswalk, test_release_build: 74 tests OK. tools/check_architecture.py ok.
+- Remaining-work views: `queuetie sync` result ok; TODO.md and task-state.json byte-identical before and after (already current).
+- Closure audit on the live tracker:
+  - strict check ok, no warnings;
+  - 137 tasks, 135 complete, 23 sequences;
+  - 0 violations, 0 flagged completions; the shortest completion message is 2118 characters, with commands and outcomes;
+  - reopen histories intact for 00.04, G00.1 and 01.01 (two completions and one reopen each);
+  - pending: 20.04, G20.1.
+- Deliverable manifests: build_release --archive-only (Python 3.11.17) compared with the 20.03 tested inputs. Production changes are exactly this task's 10 files (README.md, doc/archive-verification.md, doc/handoff.md, doc/index.md, doc/testing.md, tests/test_closure_audit.py, tests/test_handoff.py, tools/README.md, tools/audit_closure.py, tools/verify_archive.py). Tracker-only: DONE.md, TASKS.md, TODO.md, task-state.json. 813 unchanged. Since then the checkout differs only in task-state.json (progress note).
+Evidence: tools/evidence_store.py record 20.04 $TMPDIR/l2004-evidence -> cap_5a2ee219fe378e639628e0ff8658d411 (closure-audit.json, per-sequence listing, current deliverable manifest and archive-only report).
+
+Limitations: no unavailable required row was waived; the platform matrix keeps every unexecuted row as not claimed. The archive verified in 20.03 predates this task's production changes, so G20.1 must rerun the tested build and verify_archive procedure on the final inputs. Completion-message adequacy is checked mechanically (length, recorded verification) plus manual review of the shortest records, not by re-executing every task's acceptance.
+<!-- /task-completion: 20.04 cycle=f588c50019ab4e7eb2bf5490bed6f11d 22c18a80f4989b75bf0ff4097d12d61b2d8eb1a24e2ecf853051285c48457731 -->
+
