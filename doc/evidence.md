@@ -59,6 +59,45 @@ Report `owned_original`, `losslessly_represented`, `derivative_only`,
 historical recorded result. Withdrawal appends reason and impacts active consumers;
 historical action uses receive a later annotation, not rewritten receipts.
 
+### Explicit withdrawal (23.01)
+
+`ledgislate evidence withdraw` and `Ledger.withdraw` state that one recorded
+capture must no longer count. This is the explicit "old evidence is invalid"
+statement; gate-level invalidation remains [reset](reset.md). A preview reads
+every case whose results cite the capture and reports:
+
+- each result that cites it and each current selection that loses support;
+- the gates that are ready now and would not be, and the cases that would stop
+  being ready, computed by the shared readiness evaluation (a result whose
+  evidence includes a withdrawn capture reports `withdrawn`, which satisfies
+  nothing);
+- for a finalized or closed case, `treatment: historical` and the action uses
+  that relied on the evidence; for an imported case, `treatment: imported`.
+
+Applying requires the preview's `fingerprint` or the exact
+`{qualification: revision}` of every case it changes. Both are checked under
+the writer lock, so work published after the review is never included or
+omitted silently: a mismatch is a `conflict` that writes nothing. The apply
+appends the existing withdrawal record (with the reason and request ID) and
+publishes one ordinary request. Open cases record the affected results as
+withdrawn and advance their revision. A finalized case is never rewritten: its
+receipts, action uses and projection stay byte-identical, and the receipt lists
+it as an affected historical qualification.
+
+Nothing is deleted and nothing is undone in place. The bytes, the capture
+record and every result stay; `evidence` shows the capture as `withdrawn` with
+its reason, and `history` lists an `evidence_withdrawal` event (capture,
+result, gate and reason) for each result that cites it, including in finalized
+cases. A second withdrawal of the same capture is a conflict. A withdrawn
+capture cannot be attached to a new result: batch previews and applies (Python
+or `ledgislate apply`) refuse it as `invalid_request`.
+
+The request ID binds the capture and the reason. Repeating it returns the
+original receipt as `replayed`; reusing it with another capture or reason is a
+`conflict`. If a withdrawal stopped after writing its record but before
+publishing, only the same request ID can complete it. Reason text is stored
+exactly and escaped like all other text on output.
+
 Lossy summaries retain original identity and transformation provenance, but cannot
 substitute for original bytes where those are required. Ordinary retention deletes
 payload representations only after reference/hold checks. Large messages must not

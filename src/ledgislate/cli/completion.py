@@ -81,6 +81,8 @@ OPTIONS: dict[str, tuple[str, ...]] = {
     "status": _CASE + ("--gate", "--not-ready", "--weight-environment"),
     "history": _CASE + ("--gate",) + _PAGE + ("--kind",),
     "evidence": _CASE + ("--gate",) + _PAGE + ("--availability", "--capture"),
+    "evidence.withdraw": ("--capture", "--reason", "--dry-run", "--expect-preview",
+                          "--expect-revision", "--request-id"),
     "action.prepare": _CASE + ("--action", "--path", "--include", "--commit-args", "--kind",
                                "--ttl", "--destination", "--artifact", "--request-id"),
     "action.verify": _CASE + ("--action", "--path", "--include", "--commit-args"),
@@ -102,6 +104,7 @@ OPTIONS: dict[str, tuple[str, ...]] = {
                           "--continue", "--abort"),
 }
 SUBCOMMANDS = {"attempt": ("start", "finish", "show"), "result": ("evaluate", "select"), "rules": ("test",), "request": ("resolve",),
+               "evidence": ("withdraw",),
                "policy": ("refresh",), "git": ("commit", "merge"),
                "hooks": ("install", "uninstall", "status", "forward", "spool", "replay", "discard"),
                "rewrite": ("import", "reuse", "suggest", "lineage", "reconcile"),
@@ -150,8 +153,11 @@ _ledgislate() {{
 {nested}
   esac
   if [ -n "$subs" ]; then
-    if [ "$COMP_CWORD" -eq 2 ]; then COMPREPLY=($(compgen -W "$subs" -- "$cur")); return; fi
-    cmd="$cmd.${{COMP_WORDS[2]}}"
+    # A command with its own options (evidence) completes them after a dash.
+    if [ "$COMP_CWORD" -eq 2 ] && [ "${{cur#-}}" = "$cur" ]; then
+      COMPREPLY=($(compgen -W "$subs" -- "$cur")); return
+    fi
+    case " $subs " in *" ${{COMP_WORDS[2]}} "*) cmd="$cmd.${{COMP_WORDS[2]}}" ;; esac
   fi
   if [ "$cmd" = completion ]; then
     [ "$COMP_CWORD" -eq 2 ] && COMPREPLY=($(compgen -W '{' '.join(SHELLS)}' -- "$cur"))
@@ -193,6 +199,8 @@ def _fish() -> str:
         condition = f"__fish_seen_subcommand_from {top}"
         if sub:
             condition += f"; and __fish_seen_subcommand_from {sub}"
+        elif top in SUBCOMMANDS:  # Its own options, until a subcommand is named.
+            condition += f"; and not __fish_seen_subcommand_from {' '.join(SUBCOMMANDS[top])}"
         for option in options(command):
             name = option[2:]
             if option in FLAGS:

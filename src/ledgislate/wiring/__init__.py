@@ -235,6 +235,15 @@ class FileLedger:
                                  "derived_from": found.derived_from}
         return rows
 
+    def withdraw_evidence(self, root, capture, reason, request):
+        from ledgislate.domain.identity import parse_id
+        from ledgislate.storage.inspection import withdraw
+        return withdraw(root, parse_id(capture, "capture"), reason, request=request)
+
+    def withdrawals(self, root):
+        from ledgislate.storage.inspection import load_withdrawals
+        return load_withdrawals(root)
+
     def now(self):
         import time
         return int(time.time())

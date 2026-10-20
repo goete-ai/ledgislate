@@ -82,6 +82,15 @@ class PublicApi(RecordingFixture):
                 setattr(value, field.name, "edited")
             self.assert_detached(getattr(value, field.name), f"{path}.{field.name}")
 
+    def test_withdrawal_preview_and_receipt_are_detached(self):
+        capture = self.ledger.qualification(self.case).evidence()[0].capture
+        preview = self.ledger.preview_withdrawal(capture, reason="wrong fixtures")
+        self.assert_detached(preview)
+        receipt = self.ledger.withdraw(capture, reason="wrong fixtures", request_id="detached",
+                                       expected_preview=preview.fingerprint)
+        self.assert_detached(receipt)
+        self.assertEqual((receipt.cases, receipt.not_ready), (preview.cases, (self.case,)))
+
     def test_script_outside_the_checkout(self):
         script = self.base / "user script.py"
         script.write_text(SCRIPT)

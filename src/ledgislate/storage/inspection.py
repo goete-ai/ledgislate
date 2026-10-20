@@ -57,10 +57,38 @@ def _reason(reason: object) -> str:
     return reason
 
 
-def withdraw(root: StateRoot, capture: TypedID, reason: str, *, ops: FileOps = _OS) -> None:
-    """Record that evidence must no longer qualify anything; it cannot be undone."""
+def withdraw(root: StateRoot, capture: TypedID, reason: str, *, request: str | None = None,
+             ops: FileOps = _OS) -> bool:
+    """Record that evidence must no longer qualify anything; it cannot be undone.
+
+    `request` (23.01) names the request that withdrew it. Repeating that same
+    request with the same reason finds its own record and returns False, so a
+    publication interrupted after the record was written can be completed by
+    an exact retry; any other second withdrawal conflicts.
+    """
     status(root, capture, ops=ops)  # The evidence must exist.
-    _record(root, "withdrawals", capture, {"reason": _reason(reason)}, ops)
+    reason = _reason(reason)
+    existing = _read(root, "withdrawals", capture, ops)
+    if (existing is not None and request is not None
+            and existing.get("request") == request and existing["reason"] == reason):
+        return False
+    _record(root, "withdrawals", capture,
+            {"reason": reason, **({"request": request} if request is not None else {})}, ops)
+    return True
+
+
+def load_withdrawals(root: StateRoot, *, ops: FileOps = _OS) -> dict[str, dict]:
+    """Every recorded withdrawal by capture: its reason and, when recorded, its request."""
+    folder = root.path / "withdrawals"
+    if not folder.is_dir():
+        return {}
+    found = {}
+    for name in sorted(folder.iterdir()):
+        if name.name.startswith(".tmp-") or name.suffix != ".json":
+            continue
+        value = parse_canonical(read_regular(name, ops=ops))
+        found[name.stem] = {"reason": value["reason"], "request": value.get("request")}
+    return found
 
 
 def record_policy_deletion(root: StateRoot, capture: TypedID, policy: str, *,

@@ -26,6 +26,8 @@ already support local qualification workflows:
 - Capture staged Git or explicit file-set candidates and freeze their gate policy.
 - Record assertions and imported reports, capture owned evidence, and inspect
   readiness, history and reasons for stale or missing results.
+- Withdraw recorded evidence explicitly, after a preview of the results, selections
+  and cases that lose support; nothing is deleted and finalized receipts stay intact.
 - Refresh candidates, preview targeted resets, and reuse results through declared
   input contracts and distinct readiness/order/certification dependencies.
 - Run commands explicitly with captured inputs, output, environment and structured

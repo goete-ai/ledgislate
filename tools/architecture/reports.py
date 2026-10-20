@@ -37,7 +37,10 @@ expected_exports = {"RuntimeInfo", "runtime_info", "LedgislateError",
                     # Task 22.03: latest timed executions beside cost estimates.
                     "LatestExecution",
                     # Task 10.05: explicit execution workflows and immutable inputs.
-                    "Command", "CapturePolicy", "EnvironmentDeclarations", "WorkflowReceipt"}
+                    "Command", "CapturePolicy", "EnvironmentDeclarations", "WorkflowReceipt",
+                    # Task 23.01: explicit evidence withdrawal previews and receipts.
+                    "CaseImpact", "HistoricalUse", "LostSelection", "WithdrawalPreview",
+                    "WithdrawalReceipt"}
 assert set(api.__all__) == expected_exports, "public export inventory changed; add report contracts"
 # Every exported value type is a frozen, slotted dataclass; the handles refuse
 # assignment. Dynamic witnesses over real nested values live in tests/test_api_v1.py.
@@ -46,7 +49,8 @@ values = ("Snapshot", "GateSnapshot", "ResultSnapshot", "CandidateHandle", "Evid
           "CaseSummary", "Event", "Effect", "Preview", "Receipt", "Readiness",
           "GateBinding", "QualificationBinding", "AuthoredWeight", "EnvironmentWeight",
           "ExcludedRun", "GateWeight", "WeightSample", "WeightLimitEntry", "WeightLimitReport",
-          "LatestExecution", "Command", "CapturePolicy", "EnvironmentDeclarations", "WorkflowReceipt")
+          "LatestExecution", "Command", "CapturePolicy", "EnvironmentDeclarations", "WorkflowReceipt",
+          "CaseImpact", "HistoricalUse", "LostSelection", "WithdrawalPreview", "WithdrawalReceipt")
 for name in values:
     cls = getattr(api, name)
     assert is_dataclass(cls) and cls.__dataclass_params__.frozen, name + " is not frozen"

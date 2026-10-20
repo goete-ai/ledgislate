@@ -23,6 +23,9 @@ from ledgislate.domain.readiness import assess
 from ledgislate.domain.results import EvidenceRef
 from ledgislate.services import batches
 from ledgislate.services import execution as execution_workflows
+from ledgislate.services import withdrawals
+from ledgislate.services.withdrawals import (CaseImpact, HistoricalUse, LostSelection,
+                                             WithdrawalPreview, WithdrawalReceipt)
 from ledgislate.services.execution import WorkflowReceipt
 from ledgislate.services.batches import Effect
 from ledgislate.services.expectations import (GateBinding, QualificationBinding,
@@ -252,6 +255,22 @@ class Ledger:
     def batch(self, *, request_id: str, expected: dict[str, int | dict] | None = None) -> "Batch":
         return Batch(self, request_id, dict(expected or {}))
 
+    def preview_withdrawal(self, capture: str, *, reason: str) -> WithdrawalPreview:
+        """What withdrawing one capture would change in every case citing it; no write."""
+        return withdrawals.preview(self._engine, self._root, capture, reason)
+
+    def withdraw(self, capture: str, *, reason: str, request_id: str,
+                 expected_preview: str | None = None,
+                 expected: dict[str, int] | None = None) -> WithdrawalReceipt:
+        """Withdraw evidence permanently; needs the reviewed fingerprint or revisions.
+
+        The same request ID repeats as a replay of the original receipt; reusing
+        it for another capture or reason conflicts.
+        """
+        return withdrawals.receipt_from_json(withdrawals.apply(
+            self._engine, self._root, capture, reason, request_id=request_id,
+            expected_preview=expected_preview, expected=expected))
+
 
 class Qualification:
     """One case: fresh queries and explicit recoverable execution workflows."""
@@ -350,9 +369,12 @@ class Qualification:
                         fields["population_revision"], case_weight_limit(case))
 
     def history(self) -> tuple[Event, ...]:
-        case = self._ledger._book().get(parse_id(self.id, "qualification"))
+        ledger = self._ledger
+        case = ledger._book().get(parse_id(self.id, "qualification"))
+        events = withdrawals.with_withdrawals(history(case), case,
+                                              ledger._engine.withdrawals(ledger._root))
         return tuple(Event(e.kind, e.subject, tuple(e.facts), e.basis, e.revision)
-                     for e in history(case))
+                     for e in events)
 
     def weight(self, gate_id: str, *, environment_id: str | None = None) -> GateWeight:
         """Read one gate's cost and provenance, optionally selecting a reported cohort.
@@ -504,7 +526,8 @@ def apply_request(ledger: Ledger, request: batches.BatchRequest, *,
                    bindings_from_json(publication["receipt"]["bindings"]))
 
 
-__all__ = ["Batch", "CandidateHandle", "CaseSummary", "Effect", "Event", "EvidenceHandle",
-           "GateBinding", "GateSnapshot", "Ledger", "Preview", "Qualification",
-           "QualificationBinding", "Readiness", "Receipt",
-           "ResultSnapshot", "Snapshot", "WorkflowReceipt"]
+__all__ = ["Batch", "CandidateHandle", "CaseImpact", "CaseSummary", "Effect", "Event",
+           "EvidenceHandle", "GateBinding", "GateSnapshot", "HistoricalUse", "Ledger",
+           "LostSelection", "Preview", "Qualification", "QualificationBinding", "Readiness",
+           "Receipt", "ResultSnapshot", "Snapshot", "WithdrawalPreview", "WithdrawalReceipt",
+           "WorkflowReceipt"]

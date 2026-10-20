@@ -814,6 +814,26 @@ advisory comes from recorded facts only. Execution capture requires Linux, so a
 macOS run of these modules is not a pass. Record the Linux environment used.
 See [maximum-weight policies](weight-limits.md#overruns-in-command-responses-task-2203).
 
+## Evidence withdrawal checks (23.01)
+
+Run `test_evidence_withdrawal.py` with `test_evidence_inspection.py`,
+`test_cli_inspection.py`, `test_cli_input.py`, `test_batch_validation.py` and
+`test_api_v1.py`. On a real state root through the public CLI dispatcher and
+`api.v1`, it covers:
+
+- a preview that writes nothing, then application with the exact fingerprint,
+  with readiness, `status`, `evidence` and `history` afterwards and the bytes
+  still stored;
+- exact retries replayed, and a request ID reused with another reason, a
+  second withdrawal and stale revisions refused as conflicts;
+- stale previews and revisions refused without writing anything;
+- a capture shared by two results of one case and a result of another case;
+- refusal to attach a withdrawn capture through Python and `ledgislate apply`;
+- a finalized case that stays byte-identical, with its action uses reported;
+- hostile reason text stored exactly and escaped on output;
+- an interrupted publication completed only by the same request ID;
+- malformed input.
+
 ## Hook installation checks (14.01)
 
 Run `test_hooks_install.py` with real Git. Repository and state paths contain

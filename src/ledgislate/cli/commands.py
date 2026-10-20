@@ -947,6 +947,8 @@ def _path_text(path: bytes) -> str:
 
 
 def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
+    if command == "evidence" and argv and argv[0] == "withdraw":
+        return run_withdraw(argv[1:], ledger)
     if command == "action" and argv and argv[0] in ("observe", "finalize", "diagnose",
                                                     "reconcile"):
         return run_observation(argv[0], argv[1:], ledger)
@@ -1043,7 +1045,8 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
                 "gates": matched}, 0
 
     if command == "history":
-        events = history(case)
+        from ledgislate.services.withdrawals import with_withdrawals
+        events = with_withdrawals(history(case), case, ledger.withdrawals(root))
         rows = []
         for event in events:
             facts = dict(event.facts)
@@ -1107,6 +1110,48 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
                                  "size": content["size"], "total": len(entries), **window,
                                  "entries": listed}
     return result, 0
+
+
+# --- 23.01: explicit evidence withdrawal ---------------------------------------
+
+def run_withdraw(argv: list[str], ledger) -> tuple[dict, int]:
+    """Preview (--dry-run) or apply the withdrawal of one capture with a reason."""
+    from ledgislate.services import withdrawals
+    parser = _parser("evidence withdraw")
+    parser.add_argument("--capture", required=True)
+    parser.add_argument("--reason", required=True)
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--expect-preview")
+    parser.add_argument("--expect-revision", action="append", default=[])
+    parser.add_argument("--request-id")
+    args = parser.parse_args(argv)
+    expected = None
+    if args.expect_revision:
+        expected = {}
+        for item in args.expect_revision:
+            name, sep, number = item.rpartition("=")
+            if not sep or not name or not number.isdigit() or name in expected:
+                raise InvalidRequest("--expect-revision is QUALIFICATION=REVISION, once per case")
+            expected[name] = int(number)
+    if args.dry_run and (args.expect_preview is not None or expected is not None
+                         or args.request_id is not None):
+        raise InvalidRequest("--dry-run only previews; it takes no expectations or request ID")
+    root = ledger.admit_root(state_root(args.state_root))
+    if args.dry_run:
+        found = withdrawals.preview(ledger, root, args.capture, args.reason)
+        return {"capture": found.capture, "reason": found.reason, "applied": False,
+                "availability": found.availability, "fingerprint": found.fingerprint,
+                "expected_revisions": dict(found.expected),
+                "cases": [asdict(row) for row in found.cases],
+                "not_ready": list(found.not_ready)}, 0
+    if args.expect_preview is None and expected is None:
+        raise InvalidRequest("apply a withdrawal with --expect-preview FINGERPRINT or "
+                             "--expect-revision QUALIFICATION=REVISION from its --dry-run")
+    request = _request(args, ledger)
+    receipt = withdrawals.apply(ledger, root, args.capture, args.reason, request_id=request,
+                                expected_preview=args.expect_preview, expected=expected)
+    return {"applied": True, **{k: v for k, v in receipt.items()
+                                if k not in ("schema", "workflow", "publication")}}, 0
 
 
 # --- 11.02: action preparation ------------------------------------------------

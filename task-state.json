@@ -652,6 +652,11 @@
       "task": "G20.1",
       "reason": "Begin implementation",
       "at_commit": "388461bad2e5caae04fbc5f5f51c493f8e7a1c2d"
+    },
+    {
+      "task": "23.01",
+      "reason": "Begin implementation",
+      "at_commit": "e586226eb9d668b777a1bc7ae7538f7fb24035b7"
     }
   ],
   "removed": {},
@@ -1769,6 +1774,14 @@
         "digest": "4d5fb67d98888cf14015345b3bf3257d7b46dc44a87242fdfaff38b10b8cf0ce",
         "recorded_at": "2026-10-20T16:09:14+00:00",
         "head": "388461bad2e5caae04fbc5f5f51c493f8e7a1c2d"
+      }
+    ],
+    "23.01": [
+      {
+        "cycle": "7ac861ddc5054e4a94570d5d4331b895",
+        "digest": "a2cd25ee6fc2eb0616871a20b7244e5e2e282c281c9b8b404cc2a3dd55482dc4",
+        "recorded_at": "2026-10-20T22:06:08+00:00",
+        "head": "e586226eb9d668b777a1bc7ae7538f7fb24035b7"
       }
     ]
   },
@@ -3212,6 +3225,18 @@
       "request_id": null,
       "recorded_at": "2026-10-20T16:07:57+00:00",
       "head": "388461bad2e5caae04fbc5f5f51c493f8e7a1c2d",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "a3fa6311551448d4adcb2ebe5ec1108b",
+      "task": "23.01",
+      "message": "23.01 implementation and verification (macOS host, Python 3.14.5, 2026-10-20).\n\nImplemented:\n- services/withdrawals.py: preview (results and selections losing support, newly not-ready gates,\n  cases that stop being ready, historical action uses of finalized cases, imported cases) via\n  domain.readiness.assess and domain.withdrawal.withdraw_results; apply requires the preview\n  fingerprint or exact {qualification: revision}, both checked under the writer lock; one idempotent\n  request (request ID binds capture + reason). Open cases record affected results as withdrawn;\n  finalized/imported cases are never rewritten.\n- storage.inspection.withdraw records the request ID; load_withdrawals; Ledger port + FileLedger\n  withdraw_evidence/withdrawals. Interrupted publication after the record: only the same request\n  ID completes it.\n- CLI `evidence withdraw --capture --reason (--dry-run | --expect-preview | --expect-revision Q=N...)\n  [--request-id]`, command id evidence.withdraw, help, completion (bash/fish handle a command with\n  its own options plus a subcommand).\n- API Ledger.preview_withdrawal / Ledger.withdraw with exported frozen values; history (CLI/API)\n  adds evidence_withdrawal events with reason, including for finalized cases.\n- Docs: evidence.md (Explicit withdrawal), cli.md, api.md, cases.md, testing.md, README.\n- tools/architecture/reports.py export inventory extended.\n- Not changed: spec/requirements.json (no requirement row owns 04.06/23.01; ownership left as planned).\n\nVerification:\n- tests/test_evidence_withdrawal.py (10 tests) OK; test_api_v1 detachment witness added; completion\n  tests extended (test_cli_input). Affected set of 17 modules (204 tests) OK.\n- tools/check_architecture.py ok=true; tools/validate_bundle.py passes; git diff --check clean.\n- Full suite: the discover run hit the cap inside\n  test_fault_matrix and was stopped; the remaining modules ran in two shards. Failures seen only\n  under the nohup launch (SIGINT ignored): test_cli_envelopes signals, test_cli_gate,\n  test_git_commit_wrapper interrupt, test_platform_matrix SIGINT restoration — each passes when\n  rerun alone in the foreground. Installed tests (test_scripting_installed, test_scripting_gate\n  installed rows) pass with LEDGISLATE_INSTALLED_PYTHON = a venv holding a wheel built from this\n  working tree. test_foundations_build/inventory import errors were from direct module invocation\n  (no repo root on sys.path); with the root on PYTHONPATH they pass (27 tests).\n- test_fault_matrix rerun alone: 17 tests OK (5271 s).\n",
+      "digest": "fc0089dba196e714fcf7cc691bbe78c4a2699bc762102b37163fafd01122c51b",
+      "request_id": null,
+      "recorded_at": "2026-10-20T22:05:00+00:00",
+      "head": "e586226eb9d668b777a1bc7ae7538f7fb24035b7",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

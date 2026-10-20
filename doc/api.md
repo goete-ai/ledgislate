@@ -78,6 +78,13 @@ with `snapshot`, `history`, `evidence`, `start_attempt`, `attempt`, `run`,
 `import_report`, `evaluate_result`, `select_result`, `weight`, `weight_limit` and
 `latest_executions`, plus `capture_message`, `capture_file`, `stage` and
 `batch(...)` with `record`, `finish`, `reset`, `request`, `preview` and `apply`.
+Task 23.01 adds `preview_withdrawal(capture, reason=)`, which returns a
+`WithdrawalPreview` (`fingerprint`, `expected`, `not_ready` and one `CaseImpact`
+per affected case), and `withdraw(capture, reason=, request_id=,
+expected_preview=, expected=)`, which needs the fingerprint or the expected
+revisions and returns a `WithdrawalReceipt`; see
+[explicit withdrawal](evidence.md#explicit-withdrawal-2301). `history()` also
+lists `evidence_withdrawal` events with their reason.
 Readiness explanations (`check`, `impact`), action preparation, observation and
 finalization, and maintenance are CLI commands only; there is no Python facade
 for them.

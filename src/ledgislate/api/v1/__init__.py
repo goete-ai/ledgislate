@@ -24,9 +24,10 @@ from ledgislate.domain.weights import (EnvironmentWeight, ExcludedRun, GateWeigh
 from ledgislate.domain.weight_limits import WeightLimitEntry, WeightLimitReport
 from ledgislate.services.introspection import runtime_info
 
-from .ledger import (Batch, CandidateHandle, CaseSummary, Effect, Event, EvidenceHandle,
-                     GateBinding, GateSnapshot, Ledger, Preview, Qualification,
-                     QualificationBinding, Readiness, Receipt, ResultSnapshot, Snapshot)
+from .ledger import (Batch, CandidateHandle, CaseImpact, CaseSummary, Effect, Event,
+                     EvidenceHandle, GateBinding, GateSnapshot, HistoricalUse, Ledger,
+                     LostSelection, Preview, Qualification, QualificationBinding, Readiness,
+                     Receipt, ResultSnapshot, Snapshot, WithdrawalPreview, WithdrawalReceipt)
 
 __all__ = [
     "Command", "CapturePolicy", "EnvironmentDeclarations", "WorkflowReceipt",
@@ -35,6 +36,7 @@ __all__ = [
     "WeightLimitEntry", "WeightLimitReport", "LatestExecution",
     "GateBinding", "GateSnapshot", "IntegrityFailure", "InvalidRequest", "Ledger", "LedgislateError",
     "NotReady", "PendingRecovery", "Preview", "Qualification", "QualificationBinding", "Readiness", "Receipt",
-    "ResultSnapshot",
+    "ResultSnapshot", "CaseImpact", "HistoricalUse", "LostSelection", "WithdrawalPreview",
+    "WithdrawalReceipt",
     "RuntimeInfo", "Snapshot", "StorageFailure", "UnsupportedCapability", "runtime_info",
 ]

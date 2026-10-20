@@ -48,6 +48,7 @@ ledger commands (state root: --state-root or LEDGISLATE_STATE_ROOT):
   status        explain why each gate is or is not ready
   history       page through a case's recorded events, old passes included
   evidence      page through a case's evidence with its current availability
+  evidence withdraw  preview (--dry-run) or apply withdrawing one capture, with a reason
   action prepare  freeze an exact, short-lived action preparation and pin evidence
   action verify   report whether a preparation is still usable; exit 1 if not
   action cancel   cancel a preparation with a reason and release its pins
@@ -152,6 +153,7 @@ _NEGATIVE = {"check": "not_ready", "rules.test": "mismatch",
              "git.merge": "not_finalized", "verify": "integrity_problems",
              "diagnose": "attention_needed"}
 _SUBCOMMANDS = {"attempt": ("start", "finish", "show"), "result": ("evaluate", "select"), "rules": ("test",), "request": ("resolve",),
+                "evidence": ("withdraw",),
                 "policy": ("refresh",), "git": ("commit", "merge"),
                 "hooks": ("install", "uninstall", "status", "forward", "spool", "replay", "discard"),
                 "rewrite": ("import", "reuse", "suggest", "lineage", "reconcile"),

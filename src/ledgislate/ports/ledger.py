@@ -254,6 +254,12 @@ class Ledger(Protocol):
         A damaged record reports `corrupt` and an unknown one `missing`; neither raises.
         """
 
+    def withdraw_evidence(self, root: object, capture: str, reason: str, request: str) -> bool:
+        """Append the withdrawal record of one capture (23.01); False if this request wrote it."""
+
+    def withdrawals(self, root: object) -> dict[str, dict]:
+        """Every recorded withdrawal by capture: its `reason` and `request`."""
+
     def now(self) -> int:
         """The current time in whole seconds since the epoch."""
 

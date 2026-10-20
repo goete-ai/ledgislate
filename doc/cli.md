@@ -244,6 +244,15 @@ under the collection guard and the writer lock, and an exact retry resumes an
 interrupted apply. See
 [maintenance plan and apply](retention.md#maintenance-plan-and-apply-1606).
 
+Task 23.01 adds `evidence withdraw --capture ID --reason TEXT (--dry-run |
+--expect-preview FINGERPRINT | --expect-revision QUALIFICATION=REVISION...)
+[--request-id ID]`. `--dry-run` lists every affected case with the results and
+selections that lose support, `newly_not_ready` gates, `ready_before` and
+`ready_after`, historical action uses of finalized cases, the `fingerprint`
+and `expected_revisions`. Applying needs one of those back and refuses with
+`conflict` if anything changed; it never deletes bytes. See
+[explicit withdrawal](evidence.md#explicit-withdrawal-2301).
+
 Task 08.06 adds input conveniences that never prompt:
 
 - `--message -` (on `record`, `done` and `attempt finish`) and
@@ -277,6 +286,7 @@ command, subcommand and option the documentation shows exists.
 | `init` | Explicitly create/register local external state. |
 | `begin` | Open a case with profile and captured candidate. |
 | `status` / `history` / `evidence` / `cases` | Inspect cases, gates, history and evidence without mutation. |
+| `evidence withdraw` | Preview or apply the permanent withdrawal of one capture, with a reason. |
 | `attempt start/finish/show` | Bind and record an explicit run/effort with its original epoch. |
 | `record` / `done` | Record an outcome; `done` is only a passed-result convenience on the same validator. |
 | `check` | Evaluate current readiness at a stated scope; never run tests implicitly. |
@@ -308,7 +318,7 @@ exactly one line: successes to stdout, failures to stderr with empty stdout.
 | Field | Meaning |
 |---|---|
 | `schema` | `1`. A change to any field or exit below needs a new schema. |
-| `command` | The command identifier: `init`, `begin`, `select`, `cases`, `attempt.start`, `attempt.finish`, `record`, `done`, `check`, `refresh`, `reset`, `impact`, `rules.test`, `status`, `history`, `evidence`, `action.prepare`, `action.verify`, `action.cancel`, `action.observe`, `action.finalize`, `action.diagnose`, `action.reconcile`, `action.uses`, `apply`, `request.resolve`, `stage`, `policy.refresh`, `completion`, or a bootstrap command. |
+| `command` | The command identifier: `init`, `begin`, `select`, `cases`, `attempt.start`, `attempt.finish`, `record`, `done`, `check`, `refresh`, `reset`, `impact`, `rules.test`, `status`, `history`, `evidence`, `evidence.withdraw`, `action.prepare`, `action.verify`, `action.cancel`, `action.observe`, `action.finalize`, `action.diagnose`, `action.reconcile`, `action.uses`, `apply`, `request.resolve`, `stage`, `policy.refresh`, `completion`, or a bootstrap command. |
 | `ok` | `true` when the command produced its result, including a negative one. |
 | `outcome` | `succeeded`, `not_ready` (`check`), `mismatch` (`rules.test`), `invalid` (`action.verify`) or `failed`. |
 | `result` | The command's result object, or `null` on failure. After an output failure it holds the result that could not be written. |

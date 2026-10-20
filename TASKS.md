@@ -2383,7 +2383,7 @@ Give gates a weight, measured where possible from executions Ledgislate runs, an
 
 <a id="todo-23-01"></a>
 
-- [ ] **23.01 — Withdraw evidence explicitly through the CLI and API**
+- [x] **23.01 — Withdraw evidence explicitly through the CLI and API**
 
 <!-- task: {"requires": ["04.06", "05.05", "08.05"], "after": [], "priority": 100, "unit": null, "labels": ["continuity"]} -->
 

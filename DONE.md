@@ -7698,3 +7698,45 @@ Evidence: tools/evidence_store.py record G20.1 $TMPDIR/g201-evidence -> cap_b241
 Claims and limitations: the release is claimed only for the four executed rows above. Every unexecuted row in doc/platform-matrix.md stays unclaimed and remains a blocker for any release that names it: other OSes including Windows, x86_64, Python 3.13 and unlisted versions, other Git versions, non-local filesystems, running as root, and run/non-UTF-8 names on macOS. No license was added; that is the owner's decision. No planned capability is reported as implemented: the documentation audit passed on these inputs. This completion and its commit change only tracker records (TASKS.md, TODO.md, DONE.md, task-state.json) relative to the verified archive.
 <!-- /task-completion: G20.1 cycle=3a66493ab0c947ffafe228795dea1bd3 4d5fb67d98888cf14015345b3bf3257d7b46dc44a87242fdfaff38b10b8cf0ce -->
 
+<a id="todo-23-01"></a>
+## 23.01 — Withdraw evidence explicitly through the CLI and API
+
+### Completion recorded 2026-10-20T22:06:08+00:00
+
+Canonical task: [23.01](TASKS.md#todo-23-01). Recorded at HEAD `e586226eb9d668b777a1bc7ae7538f7fb24035b7`.
+
+<!-- task-completion: 23.01 cycle=7ac861ddc5054e4a94570d5d4331b895 a2cd25ee6fc2eb0616871a20b7244e5e2e282c281c9b8b404cc2a3dd55482dc4 -->
+Evidence withdrawal through the CLI (`ledgislate evidence withdraw --capture ID --reason TEXT`) and the Python API (`Ledger.preview_withdrawal`, `Ledger.withdraw`).
+
+Implementation
+- `services/withdrawals.py`: the preview lists every case whose results cite the capture: the results and current selections that lose support, the gates that become not ready, `ready_before`/`ready_after`, and the cases that stop being ready. All of this comes from the existing `domain.readiness.assess`, not a new rule. Finalized/closed cases are reported as `historical` with the action uses that relied on the evidence; imported cases as `imported`. Apply requires the preview fingerprint or the exact `{qualification: revision}` (`--expect-preview` / `--expect-revision Q=N`), both rechecked under the writer lock; a mismatch is a `conflict` that writes nothing. The withdrawal is published as one idempotent request (the request ID binds capture and reason): open cases record the affected results via `domain.withdrawal.withdraw_results`; finalized and imported cases are never rewritten.
+- Storage: the existing append-only withdrawal record now also keeps the request ID; `load_withdrawals`; Ledger port and FileLedger `withdraw_evidence`/`withdrawals`. Nothing is deleted or undone in place, and a second withdrawal conflicts. A publication interrupted after the record is written can be completed only by the same request ID.
+- `history` (CLI and API) adds an `evidence_withdrawal` event with its reason for each result that cites a withdrawn capture, including in finalized cases; the `evidence` view shows `withdrawn` with the reason. Withdrawn captures are refused by batch preview/apply (Python and `ledgislate apply`).
+- CLI command ID `evidence.withdraw`, help and shell completion (bash and fish now handle a command that has both its own options and a subcommand). The new frozen API values are exported and registered in `tools/architecture/reports.py`.
+- Docs: `doc/evidence.md` (Explicit withdrawal), `doc/cli.md`, `doc/api.md`, `doc/cases.md`, `doc/testing.md`, `README.md`.
+
+Checks run (macOS host, Python 3.14.5, 2026-10-20)
+- `tests/test_evidence_withdrawal.py` (10 tests, real state root, public CLI dispatcher and `api.v1`) OK. It covers:
+  - CLI preview/apply and API preview/apply;
+  - exact retries replayed, and request-ID reuse with another reason refused;
+  - stale previews and revisions refused without writes;
+  - a capture shared by two results of one case and a result of a second case;
+  - refusal to attach a withdrawn capture (API and `apply`);
+  - a finalized case that stays byte-identical, with its action uses reported;
+  - hostile reason text stored exactly and escaped in human output, with ASCII JSON;
+  - an interrupted publication;
+  - malformed input.
+- New `test_api_v1` detachment witness and extended `test_cli_input` completion checks. The 17 affected modules (204 tests) pass.
+- `tools/check_architecture.py` ok; `tools/validate_bundle.py` passes; `git diff --check` clean.
+- Full regression:
+  - The `unittest discover` run was stopped at its time cap inside `test_fault_matrix`; the remaining modules then ran in two shards, and `test_fault_matrix` ran alone: 17 tests OK.
+  - Four signal/timing tests failed only under the nohup launch (SIGINT ignored): `test_cli_envelopes` signals, `test_cli_gate`, the `test_git_commit_wrapper` interrupt test and `test_platform_matrix` SIGINT restoration. Each passed when rerun alone in the foreground.
+  - The installed-distribution tests (`test_scripting_installed`, the installed `test_scripting_gate` rows) passed with `LEDGISLATE_INSTALLED_PYTHON` set to a venv holding a wheel built from this working tree.
+  - `test_foundations_build`/`test_foundations_inventory` passed (27 tests) with the repo root on PYTHONPATH.
+
+Limitations
+- No full suite was completed as a single uninterrupted run; coverage came from the sharded and individual reruns above.
+- No requirement row owns 04.06/23.01, so `spec/requirements.json` is unchanged.
+- No Ledgislate evidence-store capture was recorded; the Queuetie note a3fa6311551448d4adcb2ebe5ec1108b holds the command outcomes.
+<!-- /task-completion: 23.01 cycle=7ac861ddc5054e4a94570d5d4331b895 a2cd25ee6fc2eb0616871a20b7244e5e2e282c281c9b8b404cc2a3dd55482dc4 -->
+

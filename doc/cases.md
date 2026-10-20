@@ -167,7 +167,9 @@ on. `history(case)` lists every recorded event — the case, captured candidates
 tickets, attempt events, results with gate, candidate, epoch, outcome,
 provenance and evidence, resets, policy refreshes, decisions, revocations,
 withdrawals, action uses and closure — each kind in its recorded order, with the
-qualification revision where one was recorded. Current selections are listed
+qualification revision where one was recorded. The CLI and API views add one
+`evidence_withdrawal` event per result citing a withdrawn capture, with its
+reason, from the append-only withdrawal records (23.01). Current selections are listed
 last and labelled `derived`; everything else is `recorded`.
 
 History never invents a timestamp, labels a result without recorded provenance

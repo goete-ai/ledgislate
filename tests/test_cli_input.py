@@ -220,7 +220,7 @@ class Completion(unittest.TestCase):
         self.assertEqual({name.split(".")[0] for name in OPTIONS}, set(commands.COMMANDS))
         self.assertEqual({k: v for k, v in SUBCOMMANDS.items()},
                          {"attempt": ("start", "finish", "show"), "result": ("evaluate", "select"),
-                          "rules": ("test",),
+                          "rules": ("test",), "evidence": ("withdraw",),
                           "request": ("resolve",), "policy": ("refresh",), "git": ("commit", "merge"),
                           "rewrite": ("import", "reuse", "suggest", "lineage", "reconcile"),
                           "retention": ("holds", "pin", "unpin", "pack", "recover-packs", "derive", "delete",
@@ -261,6 +261,12 @@ class Completion(unittest.TestCase):
         self.assertEqual(self.bash("ledgislate completion ''"), ["bash", "zsh", "fish"])
         self.assertEqual(self.bash("ledgislate history --of"), ["--offset"])
         self.assertEqual(self.bash("ledgislate request resolve --gr"), ["--granular"])
+        # evidence has its own options and a subcommand (23.01).
+        self.assertEqual(self.bash("ledgislate evidence ''"), ["withdraw"])
+        self.assertEqual(self.bash("ledgislate evidence --av"), ["--availability"])
+        self.assertEqual(self.bash("ledgislate evidence withdraw --expect-"),
+                         ["--expect-preview", "--expect-revision"])
+        self.assertEqual(self.bash("ledgislate attempt --t"), [])
         # Fish must offer this boolean switch without consuming a value.
         granular = [line for line in script("fish").splitlines() if "-l granular" in line]
         self.assertEqual(len(granular), 1)
@@ -301,6 +307,9 @@ class Completion(unittest.TestCase):
                          ["cancel", "diagnose", "finalize", "observe", "prepare",
                           "reconcile", "uses", "verify"])
         self.assertIn("--outcome", complete("ledgislate record --out"))
+        self.assertEqual(complete("ledgislate evidence --av"), ["--availability"])
+        self.assertEqual(complete("ledgislate evidence withdraw --expect-"),
+                         ["--expect-preview", "--expect-revision"])
         self.assertEqual(complete("ledgislate record --outcome "),
                          ["failed", "interrupted", "not_run", "passed"])
 
