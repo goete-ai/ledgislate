@@ -100,13 +100,16 @@ and reaps its direct child. Use its context manager or `run_process` for a bound
 run. Termination checks use named IPC witnesses when ordering matters; timeouts
 only bound liveness. No arbitrary sleep proves an operation happened. Cooperative
 nested process groups register ownership so the external controller can clean up
-helpers if a worker is killed.
+helpers if a worker is killed. Group signals go through `signal_group`: macOS
+reports a group of only unreaped zombies as `EPERM` rather than missing, so it
+retries there briefly, and a lasting `EPERM` is raised.
 
 ## Limits and task ownership
 
 Process groups, inherited descriptors and signal checks require POSIX. Other
 environments are explicit unavailable rows. Reports identify only the actual
-executed interpreter/platform; release rows remain task 20.01 obligations.
+executed interpreter/platform; release rows are kept in the
+[platform matrix](platform-matrix.md).
 Cleanup covers cooperative registered groups, not hostile code escaping ownership.
 Only direct children are reaped by the harness; the operating system handles
 reparented descendants. This is not a hostile-code sandbox, runtime execution

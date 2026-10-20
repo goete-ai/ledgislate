@@ -121,10 +121,11 @@ contain old payloads; their policy is separate from live-root retention.
 ## Support claims
 
 Initial implementation targets tested Python 3.11+ Linux/macOS local-filesystem
-behavior. This is a target until actual release rows pass. Native Windows and
-arbitrary network filesystem durability are not included by implication. Exact
-Git capability support is reported by the adapter/version matrix. No commands in
-a design document establish a supported platform or executed test.
+behavior. The [platform matrix](platform-matrix.md) lists the rows actually
+executed, from unchanged inputs, and every row that was not. Native Windows and
+arbitrary network filesystem durability are not included by implication. The
+Git commands and versions each adapter needs are listed there too. No commands
+in a design document establish a supported platform or executed test.
 
 See [actions](actions.md), [storage/recovery](storage-and-recovery.md),
 [retention](retention.md) and [testing](testing.md).

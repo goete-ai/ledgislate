@@ -38,6 +38,7 @@ from ledgislate.wiring import FileLedger
 from test_candidate_discovery import GitFixture, ident
 from test_policy_revisions import gate, profile
 from test_storage_files import listing
+from platform_support import requires_execution_capture, requires_non_utf8_names
 
 
 SOURCE = gate("check", inputs={"mode": "candidate"}) + profile(("check",))
@@ -143,6 +144,7 @@ class ExecutionFixture(GitFixture):
 
 
 class CandidateExecution(ExecutionFixture):
+    @requires_execution_capture
     def test_partial_staging_runs_staged_script_bytes_modes_and_links_without_checkout_changes(self):
         repo = self.repo()
         (repo / "data.txt").write_bytes(b"staged content\n")
@@ -181,6 +183,7 @@ class CandidateExecution(ExecutionFixture):
                          str(digest_bytes(b"staged content\n")))
         self.assertEqual((rows[b"tool"].mode, rows[b"alias"].type), ("100755", "symlink"))
 
+    @requires_execution_capture
     def test_private_snapshot_survives_changes_and_removal_of_original_source(self):
         work, candidate = self.snapshot()
         case_id, ticket = self.open(candidate)
@@ -197,6 +200,7 @@ class CandidateExecution(ExecutionFixture):
         self.assertEqual(listing(work), before)
         self.assertFalse((Path(run.inputs.root) / "pkg" / "new.txt").exists())
 
+    @requires_execution_capture
     def test_ticket_runs_its_original_candidate_after_a_new_candidate_is_selected(self):
         repo = self.repo()
         (repo / "file.txt").write_bytes(b"original staged\n")
@@ -220,6 +224,7 @@ class CandidateExecution(ExecutionFixture):
         self.assertEqual(self.ledger.load_cases(self.root).get(case_id).candidates[-1], newer)
         self.assertEqual((listing(repo), (repo / ".git" / "index").read_bytes()), before)
 
+    @requires_execution_capture
     def test_reset_does_not_rebind_the_ticket_or_clear_the_new_epoch(self):
         _, candidate = self.snapshot()
         case_id, ticket = self.open(candidate)
@@ -238,6 +243,7 @@ class CandidateExecution(ExecutionFixture):
         self.assertEqual(self.ledger.load_cases(self.root).get(case_id)
                          .qualification.gates[0].epoch, 1)
 
+    @requires_execution_capture
     def test_explicit_workspace_observes_the_original_checkout_at_weaker_consistency(self):
         repo = self.repo()
         (repo / "file.txt").write_bytes(b"workspace differs from index\n")
@@ -257,6 +263,7 @@ class CandidateExecution(ExecutionFixture):
         self.assertEqual(run.after, run.inputs.inventory)
         self.assertEqual(dict(run.receipt.facts)["consistency"], "observation")
 
+    @requires_execution_capture
     def test_workspace_drift_is_retained_despite_zero_exit(self):
         work, candidate = self.snapshot(retain=False)
         case_id, ticket = self.open(candidate)
@@ -270,6 +277,7 @@ class CandidateExecution(ExecutionFixture):
         self.assertTrue(any("pkg/input.txt" in path for path in run.drift), run.drift)
         self.assertEqual(dict(run.receipt.facts)["consistency"], "observation")
 
+    @requires_execution_capture
     def test_private_post_run_inventory_accounts_for_created_and_deleted_inputs(self):
         work, candidate = self.snapshot()
         case_id, ticket = self.open(candidate)
@@ -286,6 +294,7 @@ class CandidateExecution(ExecutionFixture):
             (b"pkg/generated.bin", "file", "100644", str(digest_bytes(b"generated output\n"))),
             (b"pkg/input.txt", "absent", "000000", "")])
 
+    @requires_execution_capture
     def test_non_utf8_special_file_after_run_keeps_an_incomplete_replayable_receipt(self):
         _, candidate = self.snapshot()
         case_id, ticket = self.open(candidate)
@@ -306,6 +315,7 @@ class CandidateExecution(ExecutionFixture):
         self.assertEqual(self.run_private(case_id, ticket, command, destination=destination), run)
         self.assertEqual(listing(self.root.path), before)
 
+    @requires_execution_capture
     def test_workspace_observation_detects_newly_created_included_untracked_files(self):
         repo = self.repo()
         candidate = capture_workspace(self.fresh_id("candidate"), repo, untracked=True)
@@ -425,6 +435,7 @@ class CandidateExecution(ExecutionFixture):
 
 
 class Invocation(ExecutionFixture):
+    @requires_execution_capture
     def test_argv_is_literal_and_environment_is_a_declared_overlay(self):
         _, candidate = self.snapshot()
         case_id, ticket = self.open(candidate, environment=(("MODE", "declared"),))
@@ -447,6 +458,7 @@ class Invocation(ExecutionFixture):
         self.assertEqual(run.ticket.environment, (("MODE", "declared"),))
         self.assertFalse((Path(run.inputs.root) / "should-not-exist").exists())
 
+    @requires_execution_capture
     def test_subdirectory_cwd_is_recorded_and_used_by_the_child(self):
         _, candidate = self.snapshot()
         case_id, ticket = self.open(candidate)
@@ -458,6 +470,7 @@ class Invocation(ExecutionFixture):
         self.assert_finished(run, candidate, ticket, command)
         self.assertEqual(json.loads(output.read_text()), [str(destination / "pkg"), "captured\n"])
 
+    @requires_execution_capture
     def test_workspace_cwd_replaced_after_claim_cannot_redirect_the_process_outside(self):
         work, candidate = self.snapshot(retain=False)
         run_directory = work / "run-dir"
@@ -499,6 +512,7 @@ class Invocation(ExecutionFixture):
         self.assertIsNone(stored.qualification.gates[0].selected)
         self.assertFalse(evaluate(stored.qualification).ready)
 
+    @requires_non_utf8_names
     def test_unicode_cwd_alias_to_non_utf8_directory_refuses_before_publication_or_process(self):
         work = self.base / "non-utf8-cwd"
         work.mkdir()
@@ -525,6 +539,7 @@ class Invocation(ExecutionFixture):
         self.assertEqual(book_before.get(case_id).executions, ())
         self.assertEqual(os.readlink(raw_root + b"/alias"), b"\xff")
 
+    @requires_execution_capture
     def test_explicit_shell_is_a_recorded_executable(self):
         shell = shutil.which("sh")
         self.assertIsNotNone(shell, "this explicit-shell row requires a real POSIX shell")
@@ -538,6 +553,7 @@ class Invocation(ExecutionFixture):
         self.assertEqual(output.read_text(), "a b;$HOME")
         self.assertEqual(json.loads(dict(run.receipt.facts)["argv"]), list(command.argv))
 
+    @requires_execution_capture
     def test_relative_executable_uses_the_private_materialization_and_its_mode(self):
         repo = self.repo()
         executable = repo / "runner"
@@ -554,6 +570,7 @@ class Invocation(ExecutionFixture):
         self.assert_finished(run, candidate, ticket, command)
         self.assertEqual(output.read_bytes(), b"content\n")
 
+    @requires_execution_capture
     def test_nonzero_status_is_recorded_as_a_process_outcome_without_gate_selection(self):
         _, candidate = self.snapshot()
         case_id, ticket = self.open(candidate)
@@ -561,6 +578,7 @@ class Invocation(ExecutionFixture):
         run = self.run_private(case_id, ticket, command)
         self.assert_finished(run, candidate, ticket, command, code=7)
 
+    @requires_execution_capture
     def test_missing_executable_is_a_retained_launch_failure_and_retry_does_not_launch(self):
         _, candidate = self.snapshot()
         case_id, ticket = self.open(candidate)
@@ -593,6 +611,7 @@ class Invocation(ExecutionFixture):
 
 
 class Publication(ExecutionFixture):
+    @requires_execution_capture
     def test_child_observes_published_intent_and_can_acquire_the_ledger_writer_lock(self):
         _, candidate = self.snapshot()
         case_id, ticket = self.open(candidate)
@@ -617,6 +636,7 @@ class Publication(ExecutionFixture):
             "state": "running", "candidate": str(candidate.id),
             "ticket": str(ticket.id), "receipt": False}])
 
+    @requires_execution_capture
     def test_exact_retry_replays_once_and_changed_command_or_destination_conflicts(self):
         _, candidate = self.snapshot()
         case_id, ticket = self.open(candidate)
@@ -638,6 +658,7 @@ class Publication(ExecutionFixture):
                     self.run_private(case_id, ticket, requested, destination=target)
                 self.assertEqual(counter.read_text(), "1")
 
+    @requires_execution_capture
     def test_uncertain_terminal_publication_never_reexecutes_an_already_started_ticket(self):
         _, candidate = self.snapshot()
         case_id, ticket = self.open(candidate)

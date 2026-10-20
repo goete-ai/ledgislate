@@ -23,6 +23,7 @@ from ledgislate.domain.identity import canonical_json
 from ledgislate.domain.provenance import issue_execution_receipt
 from ledgislate.execution import runner as runner_module
 from test_execution_runner import ExecutionFixture
+from platform_support import requires_execution_capture
 
 
 class NanosecondClock:
@@ -47,6 +48,7 @@ class CapturedTiming(ExecutionFixture):
             destination=options.pop("destination", self.destination()),
             duration_clock=clock, **options)
 
+    @requires_execution_capture
     def test_exact_injected_duration_survives_publication_and_excludes_finalization(self):
         candidate, case_id, ticket = self.prepared()
         witness = self.result_path("timed-child-finished")
@@ -75,6 +77,7 @@ class CapturedTiming(ExecutionFixture):
         self.assertEqual(json.loads(facts["process"])["duration_ms"], 250)
         self.assertEqual(decode(encode(run)), run)
 
+    @requires_execution_capture
     def test_real_default_clock_measures_a_sleeping_child(self):
         candidate, case_id, ticket = self.prepared()
         command = self.script("import time; time.sleep(.03)")
@@ -83,6 +86,7 @@ class CapturedTiming(ExecutionFixture):
         self.assertIs(type(run.duration_ms), int)
         self.assertGreaterEqual(run.duration_ms, 30)
 
+    @requires_execution_capture
     def test_zero_millisecond_observation_is_distinct_from_unknown(self):
         candidate, case_id, ticket = self.prepared()
         command = self.script("print('submillisecond injected observation')")
@@ -91,6 +95,7 @@ class CapturedTiming(ExecutionFixture):
         self.assert_finished(run, candidate, ticket, command)
         self.assertEqual((run.duration_ms, clock.calls), (0, 2))
 
+    @requires_execution_capture
     def test_nonzero_exit_keeps_its_measured_duration(self):
         candidate, case_id, ticket = self.prepared()
         command = self.script("import sys; print('failure output'); sys.exit(7)")
@@ -99,6 +104,7 @@ class CapturedTiming(ExecutionFixture):
         self.assert_finished(run, candidate, ticket, command, code=7)
         self.assertEqual((run.duration_ms, clock.calls), (93, 2))
 
+    @requires_execution_capture
     def test_real_timeout_is_independent_of_the_injected_duration_clock(self):
         _, case_id, ticket = self.prepared()
         clock = NanosecondClock(0, 400_000_000)
@@ -111,6 +117,7 @@ class CapturedTiming(ExecutionFixture):
         self.assertEqual((run.duration_ms, clock.calls), (400, 2))
         self.assertEqual(dict(run.receipt.facts)["duration_ms"], "400")
 
+    @requires_execution_capture
     def test_prelaunch_cancellation_never_samples_or_invents_duration(self):
         _, case_id, ticket = self.prepared()
         cancel = threading.Event()
@@ -124,6 +131,7 @@ class CapturedTiming(ExecutionFixture):
         self.assertIsNone(run.receipt)
         self.assertEqual(clock.calls, 0)
 
+    @requires_execution_capture
     def test_failed_launch_has_no_measured_duration_or_receipt(self):
         _, case_id, ticket = self.prepared()
         clock = NanosecondClock(1_000_000)
@@ -136,6 +144,7 @@ class CapturedTiming(ExecutionFixture):
         self.assertIsNone(run.receipt)
         self.assertEqual(clock.calls, 1)
 
+    @requires_execution_capture
     def test_terminal_retry_never_resamples_the_clock_or_reruns_the_process(self):
         _, case_id, ticket = self.prepared()
         destination = self.destination()
@@ -147,6 +156,7 @@ class CapturedTiming(ExecutionFixture):
         self.assertEqual(replay, run)
         self.assertEqual((clock.calls, unused.calls), (2, 0))
 
+    @requires_execution_capture
     def test_bad_clock_observations_remain_unknown_and_do_not_lose_parent_exit(self):
         _, candidate = self.snapshot()
         for ended in (True, 1.25, -1, 9_000_000):
@@ -169,6 +179,7 @@ class CapturedTiming(ExecutionFixture):
         self.assertFalse(destination.exists())
         self.assertEqual(self.ledger.load_cases(self.root).get(case_id).executions, ())
 
+    @requires_execution_capture
     def test_duration_cannot_disagree_with_the_runner_receipt(self):
         _, case_id, ticket = self.prepared()
         run = self.capture(case_id, ticket, self.script("pass"),
@@ -182,6 +193,7 @@ class CapturedTiming(ExecutionFixture):
         with self.assertRaisesRegex(InvalidRequest, "monotonic clock method"):
             replace(run, receipt=receipt)
 
+    @requires_execution_capture
     def test_historical_captured_record_without_duration_stays_unknown_on_decode(self):
         _, case_id, ticket = self.prepared()
         run = self.capture(case_id, ticket, self.script("pass"),
@@ -202,6 +214,7 @@ class CapturedTiming(ExecutionFixture):
         self.assertIsNone(restored.duration_ms)
         self.assertEqual(restored.output_capture, "complete")
 
+    @requires_execution_capture
     def test_timed_receipt_cannot_lose_its_null_or_omitted_primitive_duration(self):
         _, case_id, ticket = self.prepared()
         run = self.capture(case_id, ticket, self.script("pass"),
@@ -218,6 +231,7 @@ class CapturedTiming(ExecutionFixture):
                 with self.assertRaisesRegex(InvalidRequest, "unknown duration"):
                     decode(encoded)
 
+    @requires_execution_capture
     def test_unsupported_timing_method_accepts_only_explicit_unknown_duration(self):
         _, case_id, ticket = self.prepared()
         run = self.capture(case_id, ticket, self.script("pass"),

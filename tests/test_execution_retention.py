@@ -17,6 +17,7 @@ from ledgislate.execution import runner as runner_module
 from ledgislate.storage.cases import save_cases
 from ledgislate.storage.snapshots import snapshot
 from test_execution_runner import ExecutionFixture
+from platform_support import requires_execution_capture
 
 
 class ExecutionRetention(ExecutionFixture):
@@ -65,9 +66,11 @@ class ExecutionRetention(ExecutionFixture):
         # the historical missing-object observation.
         self.missing_object_problem(run.stdout.object_id)
 
+    @requires_execution_capture
     def test_transact_can_reset_after_historical_output_loss(self):
         self.check_reset_after_log_loss(use_save_cases=False)
 
+    @requires_execution_capture
     def test_save_cases_can_reset_after_historical_output_loss(self):
         self.check_reset_after_log_loss(use_save_cases=True)
 
@@ -111,9 +114,11 @@ class ExecutionRetention(ExecutionFixture):
         self.assertEqual(stored.executions[-1].state, "running")
         self.assertIsNone(stored.executions[-1].stdout)
 
+    @requires_execution_capture
     def test_new_output_promotion_requires_its_available_object(self):
         self.check_new_capture_requires_object(same_bytes=False)
 
+    @requires_execution_capture
     def test_new_capture_of_same_bytes_still_requires_its_available_object(self):
         self.check_new_capture_requires_object(same_bytes=True)
 

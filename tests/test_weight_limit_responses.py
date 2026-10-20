@@ -18,6 +18,7 @@ from test_policy_revisions import gate, profile
 from test_weight_limit_integration import LimitFixture
 from ledgislate.api import v1 as api
 from ledgislate.cli import main as cli_main, weight_warning
+from platform_support import requires_execution_capture
 
 
 ACCEPT = {"accept": ["execution"], "execution": "exit_zero"}
@@ -101,6 +102,7 @@ class ResponseFixture(LimitFixture):
 
 
 class ImmediateRunResponses(ResponseFixture):
+    @requires_execution_capture
     def test_human_run_crossing_ceiling_warns_once_with_unchanged_stdout_exit_and_readiness(self):
         case_id = self.new_case(authored=one(5, 10))
         ticket = self.ticket(case_id)
@@ -139,6 +141,7 @@ class ImmediateRunResponses(ResponseFixture):
         self.assertEqual(status_errors, stderr)
         self.assertTrue(self.case(case_id).qualification.gates[0].selected)
 
+    @requires_execution_capture
     def test_json_run_carries_structured_diagnostic_matching_status_check_and_api(self):
         case_id = self.new_case(authored=one(5, 10))
         ticket = self.ticket(case_id)
@@ -175,6 +178,7 @@ class ImmediateRunResponses(ResponseFixture):
         stored = self.ledger.load_cases(self.root).get(case_id)
         self.assertEqual(len(stored.executions), 1)
 
+    @requires_execution_capture
     def test_retry_replays_original_receipt_beside_current_report_without_rerunning(self):
         case_id = self.new_case(authored=one(5, 10))
         first = self.ticket(case_id)
@@ -198,6 +202,7 @@ class ImmediateRunResponses(ResponseFixture):
         self.assertEqual(self.executed, 2)
         self.assertEqual(len(self.case(case_id).executions), 2)
 
+    @requires_execution_capture
     def test_warning_output_failure_keeps_exit_and_never_repeats_published_work(self):
         case_id = self.new_case(authored=one(5, 10))
         ticket = self.ticket(case_id)
@@ -211,6 +216,7 @@ class ImmediateRunResponses(ResponseFixture):
         self.assertEqual(self.executed, 1)
         self.assertEqual(len(self.case(case_id).executions), 1)
 
+    @requires_execution_capture
     def test_timeout_stays_interrupted_with_its_exit_while_advisory_is_reported(self):
         case_id = self.new_case(authored=one(5, 10))
         measured = self.run_ms(case_id, 30)
@@ -245,6 +251,7 @@ class LimitBoundaries(ResponseFixture):
             self.assertEqual(stderr, "", command)
             self.assertEqual(json.loads(self.lines(stdout)["weight_limit"])["status"], status)
 
+    @requires_execution_capture
     def test_equal_below_unlimited_and_unknown_costs_do_not_warn(self):
         for label, raw, milliseconds, status in (
                 ("equal", one(5, 10), 10, "within_limit"),
@@ -271,6 +278,7 @@ class LimitBoundaries(ResponseFixture):
         self.assertEqual([(row["gate_id"], row["duration_ms"]) for row in
                           report["latest_executions"]], [("check", 90)])
 
+    @requires_execution_capture
     def test_slow_individual_run_that_does_not_move_the_median_does_not_warn(self):
         case_id = self.new_case(authored=one(5, 10))
         for milliseconds in (4, 5):
@@ -285,6 +293,7 @@ class LimitBoundaries(ResponseFixture):
         self.assertEqual(latest, [{"gate_id": "check", "run_id": str(ticket.id),
                                    "duration_ms": 100, "state": "finished"}])
 
+    @requires_execution_capture
     def test_multiple_gates_matrix_and_authored_estimates_aggregate_unfiltered(self):
         matrix = {"os": ["linux", "windows"]}
         raw = catalogue(("check", {"duration_ms": 5}, {"matrix": matrix}),

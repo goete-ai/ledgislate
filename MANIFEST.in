@@ -114,3 +114,6 @@ include tests/commit_invocation_worker.py
 include tools/run_commit_invocation_checks.py
 include tests/test_commit_gate.py
 include tools/run_commit_gate_checks.py
+include tests/platform_support.py
+include tests/test_platform_matrix.py
+include tools/run_platform_row.py

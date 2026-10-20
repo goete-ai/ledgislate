@@ -627,6 +627,11 @@
       "task": "G19.1",
       "reason": "Begin implementation",
       "at_commit": "3028486d24cfafaa644539bdb0202cd8ee2845b1"
+    },
+    {
+      "task": "20.01",
+      "reason": "Begin implementation",
+      "at_commit": "739b4000be5e63ab571e5548ddf240c0f49a6e3f"
     }
   ],
   "removed": {},
@@ -1704,6 +1709,14 @@
         "digest": "15b0c9ecdbcecc6dad350567b1848b61f02474feb45d3770280a90407174c912",
         "recorded_at": "2026-10-19T05:46:42+00:00",
         "head": "3028486d24cfafaa644539bdb0202cd8ee2845b1"
+      }
+    ],
+    "20.01": [
+      {
+        "cycle": "5a205cccba5a469f9c21ec05b5c32771",
+        "digest": "8f94d8a22f8eeb80a4f4e743355936ab042a7fd34d2bdb4bac8b71e99e09c742",
+        "recorded_at": "2026-10-20T06:10:49+00:00",
+        "head": "739b4000be5e63ab571e5548ddf240c0f49a6e3f"
       }
     ]
   },
@@ -2979,6 +2992,66 @@
       "request_id": null,
       "recorded_at": "2026-10-19T05:46:00+00:00",
       "head": "3028486d24cfafaa644539bdb0202cd8ee2845b1",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "e9928662eb7e45589480b00d4bba221d",
+      "task": "20.01",
+      "message": "20.01 progress (implementation, not completion).\n\nEnvironments acquired (real interpreters, no emulation):\n- macos-host-a: Homebrew python@3.11 (3.11.17) installed; Python 3.14.5; Git 2.54.0 (Homebrew), Apple Git 2.50.1.\n- Ubuntu 24.04.4 aarch64 VM linux-vm-a: CPython 3.11.15 built from python.org source into /opt/python3.11; Git 2.43.0.\n- Ubuntu 24.04.4 aarch64 VM linux-vm-b: system Python 3.12.3; Git 2.43.0. zsh 5.9, fish 3.7.0 and nodejs 18.19.1 installed on both VMs.\n\nAdded tools/run_platform_row.py (one host/interpreter/Git row: snapshot outside checkout, installed workflows via run_acceptance_gate_checks with --build-python, then full discovery through tools/checks journal with LEDGISLATE_INSTALLED_PYTHON = that exact wheel; identities, manifests, outcomes retained). tests/platform_support.py declares host-confirmed unsupported capabilities (execution capture off Linux; non-UTF-8 names where the filesystem refuses them); such rows report qualified_except_unsupported, never a plain pass. tests/test_platform_matrix.py covers the accounting. doc/platform-matrix.md lists adapter Git/OS capabilities with Git versions verified against release notes.\n\nScouting rows (pre-fix inputs) exposed and fixed:\n- bootstrap probe denied stdlib optional probes (3.11 copy -> org.python.core; 3.12 platform -> _wmi): all bootstrap tests failed on 3.11 and one on 3.12.\n- architecture link doc copy omitted assets/ (README icon).\n- ABA ctime test raced ext4 timestamp granularity (Linux 3.11).\n- hook-forwarding fixtures wrote __pycache__ into the tested src, breaking foundations_integration in full runs.\n- foundations_integration pinned a stale capability list and report-check count.\n- foundations_runner compared unresolved macOS /var temp path.\n- verify.patch_ids ran git patch-id without the shared timeout/typing (now run_git).\n- security.md overclaimed offline partial-clone inspection: GIT_NO_LAZY_FETCH is honoured only from Git 2.45 (Ubuntu's 2.43 ignores it).\n- ~105 macOS execution-capture tests failed instead of declaring the Linux-only capability.\nFinal rows now running from unchanged inputs.\n",
+      "digest": "9f309f3b5e02bfbf3caefea5a61d346c3086c7d88ba411cbda67659ecbd89bff",
+      "request_id": null,
+      "recorded_at": "2026-10-19T07:48:08+00:00",
+      "head": "739b4000be5e63ab571e5548ddf240c0f49a6e3f",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "f53a43fccbd349adad5c9c7ba007e44b",
+      "task": "20.01",
+      "message": "20.01 progress: second scouting round (inputs before this note) on all three hosts.\n- Linux 3.11.15 and 3.12.3 (Git 2.43.0): installed workflows passed; full discovery 2062 cases, only nonpassing were the 8 test_foundations_integration cases, errored by interpreter caches in the snapshot src.\n- macOS 3.11.17 (Git 2.54.0): installed workflows passed; full discovery reached test_portable_records (8197 events) with the same 8 foundations errors and only declared execution-capture/non-UTF-8 skips otherwise; the row was then stopped at a 2-hour limit (not a product outcome; attempt preserved under $TMPDIR/l2001-final).\nCause: test_acceptance_gate (WorkflowFixture) and test_operation_traces install hooks that run the tested runtime without PYTHONDONTWRITEBYTECODE. Fixed in both fixtures; acceptance/e2e/traces/mode-matrix rerun leave 0 caches.\nEarlier aborted attempt (restarted because a Queuetie note changed task-state.json mid-run) preserved under $TMPDIR/l2001-aborted.\nNext: final rows from unchanged inputs, run detached (nohup) so no harness time limit stops them.\n",
+      "digest": "e93f0e916119c87fd317a947f9f09382cf651be2a1501b7f1a7e15fe14f80b69",
+      "request_id": null,
+      "recorded_at": "2026-10-19T10:22:59+00:00",
+      "head": "739b4000be5e63ab571e5548ddf240c0f49a6e3f",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "3d6b3607db194f73a8d8c39d12a706cd",
+      "task": "20.01",
+      "message": "20.01 progress: third scouting round found two harness defects, both fixed.\n1. Rows launched as background jobs of a non-interactive sh inherited SIGINT/SIGQUIT ignored; SIGINT interruption tests (test_cli_envelopes signals, test_cli_gate stdin interruption) then failed on Linux 3.11/3.12 (SIGTERM subtests passed). tools/run_platform_row.py now restores default SIGINT/SIGQUIT for every test process and records the inherited dispositions (identities.signals); regression in test_platform_matrix.\n2. macOS: os.killpg on a group of only unreaped zombies raises EPERM (Linux: ESRCH); test_check_isolation git-timeout cleanup failed with PermissionError. tools/checks/process.signal_group retries EPERM briefly on Darwin and raises a lasting EPERM; regressions in test_check_process (real zombie group + mocked lasting EPERM). Raw killpg confirmed to raise PermissionError on macos-host-a.\nAlso fixed: WorkflowFixture/test_operation_traces hook runs wrote __pycache__ into tested src.\nHost note: rows are slow but are run detached with no time limit. Scouting attempts preserved under $TMPDIR/l2001-scout2 and $TMPDIR/l2001-scout3 (and in the VMs).\n",
+      "digest": "f3a5a5b97ed98900aba82615f14314a9d06bf5435228c2598846b96239e53109",
+      "request_id": null,
+      "recorded_at": "2026-10-19T13:22:39+00:00",
+      "head": "739b4000be5e63ab571e5548ddf240c0f49a6e3f",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "775dc90605f44210ad0207d44d308755",
+      "task": "20.01",
+      "message": "20.01 progress: rows on inputs c343f6da5e5e12c87454427c271ab3d1f1465616ee3f5b567710b6e3a9148d2f.\n- Linux Ubuntu 24.04.4 aarch64, CPython 3.11.15 (source build), Git 2.43.0: PASSED (installed workflows passed; 2066/2066 cases passed; inputs unchanged).\n- Linux Ubuntu 24.04.4 aarch64, Python 3.12.3, Git 2.43.0: PASSED (same).\n- macos-host-a, Python 3.11.17, Git 2.54.0: first attempt interrupted by the tool's own default 3 h --timeout (preserved $TMPDIR/l2001-interrupted); rerun with --timeout 43200: installed passed, 1943 passed, 122 host-confirmed declared skips (121 execution capture, 1 non-UTF-8 names), 1 failed: my new test_platform_matrix patch-id regression used a 2 s Git timeout that also bounded discovery's rev-parse. Fixed (10 s timeout, 120 s hang).\n- macOS 3.14.5 + Apple Git 2.50.1: scouting attempt stopped for the relaunch.\nAll four rows are being rerun from the final inputs. Attempts preserved under $TMPDIR/l2001-scout6.\n",
+      "digest": "d83ebb892a91d6ff51e9bea763ad33395d897490872b4392b390d0c3503e7697",
+      "request_id": null,
+      "recorded_at": "2026-10-19T21:41:20+00:00",
+      "head": "739b4000be5e63ab571e5548ddf240c0f49a6e3f",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "44914b518ada4fe3bac47e5f340d4b76",
+      "task": "20.01",
+      "message": "20.01 verification outcome (final rows; inputs manifest 217f69c9747bdee645e4d1873c4856920aba84e4f0e3f58ecd0ffc3485c644c9, 817 files = checkout 739b400 + this task's uncommitted changes; each row's inputs unchanged; only doc/platform-matrix.md results section edited afterwards).\n\nCommand per row: <row python> -B tools/run_platform_row.py --timeout 43200 --output-dir <new dir> --build-python <same-version venv with setuptools>=77> [--git <abs git>]\n- Ubuntu 24.04.4 aarch64 (linux-vm-a, Linux 6.8.0-134, ext4, dash), CPython 3.11.15 (python.org source build), Git 2.43.0: PASSED. Installed workflows passed (setuptools 79.0.1); full discovery 2066/2066 passed.\n- Ubuntu 24.04.4 aarch64 (linux-vm-b), Python 3.12.3, Git 2.43.0: PASSED. Installed passed (setuptools 84.0.0); 2066/2066 passed.\n- macos-host-a (APFS), Python 3.11.17 (Homebrew), Git 2.54.0 (Homebrew): QUALIFIED EXCEPT UNSUPPORTED. Installed passed; 1944 passed, 122 skips all host-confirmed declared (121 execution capture: Linux-only, refused; 1 non-UTF-8 names: APFS EILSEQ); no other nonpassing outcome.\n- macos-host-a (APFS), Python 3.14.5 (Homebrew), Apple Git 2.50.1 (/usr/bin/git): QUALIFIED EXCEPT UNSUPPORTED, same counts.\nEvery row ran as euid 501; all four inherited SIGINT/SIGQUIT ignored (nohup background jobs) and the tool restored defaults for test processes.\nEvidence: tools/evidence_store.py record 20.01 $TMPDIR/l2001-evidence-final -> cap_d9e7350447755bc949490dec5f6bf406 (reports, journals, logs, installed reports and wheels for all four rows; snapshots/venvs excluded).\nUnexecuted (not claimed, open for any release naming them): other OSes incl. Windows, x86_64, Python 3.13 and unlisted versions (3.12 on macOS, 3.14 on Linux), Git other than 2.43.0/2.50.1/2.54.0, non-local filesystems, root, run/non-UTF-8 names on macOS. Listed in doc/platform-matrix.md with per-adapter Git/OS capabilities.\nInterrupted/scouting attempts kept under $TMPDIR/l2001-{aborted,aborted2,scout2..6,interrupted} on each host (not claimed). Focused checks after the final doc edit: test_documentation_audit, test_architecture_links, test_requirement_crosswalk, test_platform_matrix (50 tests OK) and tools/check_architecture.py ok.\n",
+      "digest": "68a7d2067a5e46e95f2665862e7b40ace272e7cee10bc22d66cb77ef7655af2b",
+      "request_id": null,
+      "recorded_at": "2026-10-20T06:09:14+00:00",
+      "head": "739b4000be5e63ab571e5548ddf240c0f49a6e3f",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

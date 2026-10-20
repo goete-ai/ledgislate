@@ -57,9 +57,10 @@ reuses a related case's passes only where exact inputs still match, and
 `rewrite lineage`/`rewrite reconcile` show and reconcile lineage without
 inventing continuity. Staged retention with explicit `maintenance plan|apply`,
 integrity checking, diagnosis, recovery, export/import and backups are
-implemented. Author/signature qualification is not. Full product and
-release-platform qualification are pending. Platform icon files do not imply
-runtime support on that platform. Use `ledgislate capabilities --json` for the
+implemented. Author/signature qualification is not. The executed runtime and
+platform rows are listed in the [platform matrix](doc/platform-matrix.md);
+exact-artifact release qualification is pending. Platform icon files do not
+imply runtime support on that platform. Use `ledgislate capabilities --json` for the
 installed command surface and [TASKS.md](TASKS.md) for implementation and
 acceptance status. Anything a design document still describes as not yet
 delivered is labelled planned or reserved; `tests/test_documentation_audit.py`

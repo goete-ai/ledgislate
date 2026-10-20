@@ -60,6 +60,11 @@ def main() -> None:
     import_directories = tuple(path for path in sys.path if path)
     suffixes = (".py", ".pyc", *importlib.machinery.EXTENSION_SUFFIXES)
     stdlib_names = sys.stdlib_module_names | set(sys.builtin_module_names)
+    # Standard-library optional probes that expect ImportError off their platform:
+    # Python 3.11's `copy` tries Jython's PyStringMap, and Python 3.12's `platform`
+    # tries Windows-only `_wmi`, which Linux builds omit from stdlib_module_names.
+    # These exact names fail as not found; they never load external code.
+    optional_probes = {"org", "org.python", "org.python.core", "_wmi"}
     # Precompiled outside the guard, so the exec positive control independently
     # checks code loading rather than being intercepted first as a file read.
     project_code = compile("raise AssertionError('project code ran')",
@@ -108,6 +113,8 @@ def main() -> None:
             deny("process")
         elif event == "import":
             name = str(args[0])
+            if name in optional_probes:
+                return
             if name.split(".", 1)[0] not in stdlib_names | {"ledgislate"}:
                 deny("external import", name)
         elif event == "exec":
@@ -128,6 +135,8 @@ def main() -> None:
     def install_guards() -> None:
         class ImportGuard:
             def find_spec(self, fullname, path=None, target=None):
+                if fullname in optional_probes:
+                    raise ModuleNotFoundError(f"No module named {fullname!r}", name=fullname)
                 if fullname.split(".", 1)[0] not in stdlib_names | {"ledgislate"}:
                     deny("external import", fullname)
                 return None

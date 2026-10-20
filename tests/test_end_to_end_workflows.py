@@ -64,7 +64,10 @@ class WorkflowFixture(unittest.TestCase):
                     "GIT_COMMITTER_NAME": "T", "GIT_COMMITTER_EMAIL": "t@example.invalid",
                     "GIT_CONFIG_COUNT": "2", "GIT_CONFIG_KEY_0": "maintenance.auto",
                     "GIT_CONFIG_VALUE_0": "false", "GIT_CONFIG_KEY_1": "gc.auto",
-                    "GIT_CONFIG_VALUE_1": "0", "PYTHONPATH": RUNTIME}
+                    "GIT_CONFIG_VALUE_1": "0", "PYTHONPATH": RUNTIME,
+                    # Hooks run the tested runtime through Git; they must not leave
+                    # interpreter caches in that source tree (20.01).
+                    "PYTHONDONTWRITEBYTECODE": "1"}
         # `ledgislate` on PATH is the runtime under test, exactly as a user runs it.
         shims = self.base / "bin"
         shims.mkdir()

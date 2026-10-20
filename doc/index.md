@@ -50,6 +50,7 @@ Start with pitch, vision, glossary and architecture. Read reset, invalidation an
 - [Integrity and local maintenance gate](integrity-gate.md)
 - [Hardening gate](hardening-gate.md)
 - [Release-acceptance gate](acceptance-gate.md)
+- [Runtime and platform matrix](platform-matrix.md)
 - [Identities, digests and transaction envelopes](identities-and-records.md)
 - [Implementation strategy and milestones](implementation-strategy.md)
 - [Selective automatic invalidation](invalidation.md)

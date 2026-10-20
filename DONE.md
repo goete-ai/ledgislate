@@ -7474,3 +7474,42 @@ Verification (evidence cap_640e2e08c63e2e9ce23c86930419c152)
 Outstanding release-platform rows (blockers for sequence 20, not passes): only macOS arm64 and Linux aarch64 with Git 2.54.0, 2.50.1 and 2.43.0 were executed; execution capture is Linux-only; the Node.js copied example ran on macOS only; R35 (real end-to-end, platform and exact-artifact acceptance) is owned by the release tasks and claims no witness.
 <!-- /task-completion: G19.1 cycle=1e6aeb8a89a649bfae25152772ebaaec 15b0c9ecdbcecc6dad350567b1848b61f02474feb45d3770280a90407174c912 -->
 
+<a id="todo-20-01"></a>
+## 20.01 — Execute the declared runtime and platform matrix
+
+### Completion recorded 2026-10-20T06:10:49+00:00
+
+Canonical task: [20.01](TASKS.md#todo-20-01). Recorded at HEAD `739b4000be5e63ab571e5548ddf240c0f49a6e3f`.
+
+<!-- task-completion: 20.01 cycle=5a205cccba5a469f9c21ec05b5c32771 8f94d8a22f8eeb80a4f4e743355936ab042a7fd34d2bdb4bac8b71e99e09c742 -->
+20.01 — Execute the declared runtime and platform matrix: completed.
+
+Implementation
+- tools/run_platform_row.py executes one host/interpreter/Git row with the row's own interpreter. It snapshots tracked plus unignored checkout files outside the source tree, then runs the installed workflows (tools/run_acceptance_gate_checks.py under --build-python: source run plus wheel built from the extracted sdist and installed offline). Next it runs full discovery of every tests/test_*.py module through the shared tools/checks journal worker, with LEDGISLATE_INSTALLED_PYTHON set to that exact wheel's venv. It retains host/OS release, interpreter, Git, /bin/sh, filesystem, euid and inherited-signal identities, commands, logs, per-case outcomes, and before/after input manifests. A row passes only if every case passed, the installed workflows passed and the inputs were unchanged. Skips declared in tests/platform_support.py (execution capture off Linux; non-UTF-8 names where the filesystem refuses them) count only when the row's interpreter confirms the host refusal, and such a row is reported qualified_except_unsupported, never as a pass. A missing or mismatched build interpreter, or a narrowed --module run, never passes. The tool restores SIGINT/SIGQUIT that background shell jobs inherit as ignored.
+- doc/platform-matrix.md: run instructions, executed rows, unexecuted rows, and per-adapter Git commands and settings with the first Git version for each (verified against Git release notes and docs at each tag), plus OS/shell requirements. README, operations, security, acceptance-gate, testing, verification-harness, workspace-capture, tools/README and index updated; MANIFEST.in ships the new files.
+- Defects exposed by the rows and fixed:
+  - Bootstrap probe denied stdlib optional imports (3.11 copy -> org.python.core; 3.12 platform -> _wmi).
+  - adapters/git/verify.patch_ids ran git patch-id without the shared timeout or typed errors.
+  - security.md overclaimed offline partial-clone inspection: GIT_NO_LAZY_FETCH is honoured only from Git 2.45, and Ubuntu ships 2.43.
+  - tools/checks process-group signals raised EPERM on macOS for zombie-only groups.
+  - Hook-running fixtures (GitFixture, WorkflowFixture, operation traces) wrote __pycache__ into the tested src, which broke foundations_integration.
+  - Stale foundations_integration expectations.
+  - A /var alias in test_foundations_runner.
+  - An ext4 timestamp-granule race in the ABA ctime test (limit documented).
+  - The architecture link copy omitted assets/.
+  - ~120 macOS execution-capture tests failed instead of declaring the Linux-only capability; test_cli_envelopes now asserts the typed off-Linux refusals.
+- Regressions: tests/test_platform_matrix.py (tool accounting in a real checkout, declared-capability rules, inherited ignored SIGINT, host declarations, bounded patch-id); test_check_process GroupSignals (real zombie group plus a lasting EPERM).
+
+Verification (final inputs: manifest 217f69c9747bdee645e4d1873c4856920aba84e4f0e3f58ecd0ffc3485c644c9, 817 files = 739b400 plus this task's changes; every row's inputs unchanged during its run)
+Command: <row python> -B tools/run_platform_row.py --timeout 43200 --output-dir <new> --build-python <same-version venv, setuptools>=77> [--git <abs>]
+- Ubuntu 24.04.4 aarch64 (Lima VM, Linux 6.8.0-134, ext4, dash), CPython 3.11.15 (minimum supported; python.org source build), Git 2.43.0: passed. Installed workflows passed; full discovery 2066/2066 passed.
+- Ubuntu 24.04.4 aarch64, Python 3.12.3, Git 2.43.0: passed. Installed passed; 2066/2066 passed.
+- macos-host-a (APFS), Python 3.11.17, Git 2.54.0: qualified_except_unsupported. Installed passed; 1944 passed; 122 host-confirmed declared skips (121 execution capture, 1 non-UTF-8 names); no other nonpassing outcome.
+- macos-host-a (APFS), Python 3.14.5, Apple Git 2.50.1: qualified_except_unsupported, with the same counts.
+- All rows ran as euid 501.
+- After the post-run results edit of doc/platform-matrix.md: test_documentation_audit, test_architecture_links, test_requirement_crosswalk and test_platform_matrix (50 tests) OK, and tools/check_architecture.py ok. The only other file differing from the tested snapshot is tracker state (task-state.json, from the Queuetie note).
+Evidence: tools/evidence_store.py record 20.01 $TMPDIR/l2001-evidence-final -> cap_d9e7350447755bc949490dec5f6bf406. It holds reports, journals, logs, installed reports and wheels for all four rows. Interrupted and scouting attempts on older inputs are kept on the hosts and are not claimed.
+
+Limitations and open rows (not claimed): any OS other than macOS 26.6 / Ubuntu 24.04 (native Windows cannot load the runtime: fcntl); x86_64; Python 3.13 and unlisted versions (3.12 on macOS, 3.14 on Linux); Git other than 2.43.0, 2.50.1 and 2.54.0; non-local filesystems; root; execution capture and non-UTF-8 names on macOS (refused). The Linux rows ran in Lima VMs (real kernel, local ext4). Exact-artifact acceptance belongs to the later release tasks.
+<!-- /task-completion: 20.01 cycle=5a205cccba5a469f9c21ec05b5c32771 8f94d8a22f8eeb80a4f4e743355936ab042a7fd34d2bdb4bac8b71e99e09c742 -->
+

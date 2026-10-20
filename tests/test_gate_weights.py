@@ -42,6 +42,7 @@ from ledgislate.wiring import FileLedger
 from test_execution_runner import ExecutionFixture
 from test_policy_revisions import gate, profile
 from test_storage_files import listing
+from platform_support import requires_execution_capture
 
 
 def source(*, weight=None, text=None, matrix=None):
@@ -167,6 +168,7 @@ class WeightFixture(ExecutionFixture):
 
 
 class CapturedGateWeights(WeightFixture):
+    @requires_execution_capture
     def test_latest_five_real_captures_have_literal_median_and_exact_trace(self):
         case_id = self.new_case()
         before = self.case(case_id)
@@ -200,6 +202,7 @@ class CapturedGateWeights(WeightFixture):
         reloaded = FileLedger().load_cases(self.root).get(case_id)
         self.assertEqual(gate_weight(reloaded, "check"), weight)
 
+    @requires_execution_capture
     def test_even_sample_median_rounds_half_millisecond_up(self):
         case_id = self.new_case()
         first = self.run_ms(case_id, 10)
@@ -209,6 +212,7 @@ class CapturedGateWeights(WeightFixture):
         self.assertEqual([row.run_id for row in weight.samples],
                          [str(first.ticket.id), str(second.ticket.id)])
 
+    @requires_execution_capture
     def test_unknown_authored_zero_and_captured_zero_are_distinct(self):
         absent = self.new_case()
         unknown = gate_weight(self.case(absent), "check")
@@ -222,6 +226,7 @@ class CapturedGateWeights(WeightFixture):
         measured = gate_weight(self.case(absent), "check")
         self.assertEqual((measured.source, measured.duration_ms), ("measured", 0))
 
+    @requires_execution_capture
     def test_imported_asserted_and_execution_labelled_results_never_supply_measurements(self):
         case_id = self.new_case()
         for kind in ("manual_assertion", "imported_report", "captured_execution"):
@@ -238,6 +243,7 @@ class CapturedGateWeights(WeightFixture):
         self.assertEqual(weight.duration_ms, 17)
         self.assertEqual([sample.run_id for sample in weight.samples], [str(captured.ticket.id)])
 
+    @requires_execution_capture
     def test_authored_fallback_yields_to_measurement_and_override_remains_authored(self):
         case_id = self.new_case(authored=source(weight={"duration_ms": 4500}))
         fallback = gate_weight(self.case(case_id), "check")
@@ -257,6 +263,7 @@ class CapturedGateWeights(WeightFixture):
         object.__setattr__(overridden.authored, "duration_ms", 1)
         self.assertEqual(gate_weight(self.case(case_id), "check").duration_ms, 9000)
 
+    @requires_execution_capture
     def test_real_failed_timed_out_signalled_truncated_and_drifted_runs_are_excluded(self):
         case_id = self.new_case()
         good = self.run_ms(case_id, 11)
@@ -287,6 +294,7 @@ class CapturedGateWeights(WeightFixture):
         self.assertEqual(set(exclusions), {str(run.ticket.id) for run in
                                           (failed, timeout, interrupted, truncated, drifted)})
 
+    @requires_execution_capture
     def test_preset_cancellation_has_no_measured_duration_and_cannot_supply_zero(self):
         case_id = self.new_case()
         cancellation = threading.Event()
@@ -320,6 +328,7 @@ class CapturedGateWeights(WeightFixture):
         self.assertEqual([(row.run_id, row.reason) for row in weight.excluded],
                          [(str(ticket.id), "capture_incomplete_or_absent")])
 
+    @requires_execution_capture
     def test_current_contract_excludes_obsolete_measurements_until_new_execution(self):
         case_id = self.new_case()
         old = self.run_ms(case_id, 50)
@@ -333,6 +342,7 @@ class CapturedGateWeights(WeightFixture):
         self.assertEqual(current.duration_ms, 6)
         self.assertEqual([row.run_id for row in current.samples], [str(new.ticket.id)])
 
+    @requires_execution_capture
     def test_measurements_preserve_clearance_and_survive_reset_without_clearing_it(self):
         case_id = self.new_case()
         self.record_claim(case_id)
@@ -381,6 +391,7 @@ class CapturedGateWeights(WeightFixture):
 
 
 class EnvironmentWeights(WeightFixture):
+    @requires_execution_capture
     def test_distinct_ticket_environments_require_explicit_selection_even_with_fallback(self):
         case_id = self.new_case(authored=source(weight={"duration_ms": 4500}))
         one = self.run_ms(case_id, 10, environment=(("toolchain", "fixture-a"),))
@@ -404,6 +415,7 @@ class EnvironmentWeights(WeightFixture):
         self.assertEqual((overridden.source, overridden.duration_ms), ("authored", 90))
         self.assertEqual(len(overridden.environments), 2)
 
+    @requires_execution_capture
     def test_effective_command_environment_is_canonical_and_distinct_values_do_not_mix(self):
         case_id = self.new_case()
         first = self.run_ms(case_id, 10, command=self.script(
@@ -420,6 +432,7 @@ class EnvironmentWeights(WeightFixture):
         self.assertEqual({row.command_environment: row.duration_ms for row in separate.environments},
                          {(("MODE", "same"),): 15, (("MODE", "other"),): 90})
 
+    @requires_execution_capture
     def test_argv_cwd_and_source_mode_have_separate_cohorts(self):
         case_id = self.new_case()
         self.run_ms(case_id, 10)
@@ -438,6 +451,7 @@ class EnvironmentWeights(WeightFixture):
             ("pass", ".", "workspace", "none"): 40,
         })
 
+    @requires_execution_capture
     def test_private_executable_identity_is_stable_across_materialization_destinations(self):
         # Both spellings execute the same captured file. Each case keeps its
         # exact argv/cwd cohort while fresh private roots do not split its runs.
@@ -469,6 +483,7 @@ class EnvironmentWeights(WeightFixture):
                 self.assertEqual([sample.run_id for sample in cohort.samples],
                                  [str(first.ticket.id), str(second.ticket.id)])
 
+    @requires_execution_capture
     def test_matrix_instances_and_cases_never_share_weight_samples(self):
         authored = source(matrix={"variant": ["alpha", "beta"]})
         rows = ("check[variant=alpha]", "check[variant=beta]")
@@ -507,6 +522,7 @@ class PublicWeightInspection(WeightFixture):
         object.__setattr__(queried.authored, "mode", "fallback")
         self.assertEqual(public.weight("check").authored, AuthoredWeight(4500, "override"))
 
+    @requires_execution_capture
     def test_public_api_and_status_explain_exact_runs_without_execution_or_writes(self):
         case_id = self.new_case()
         run = self.run_ms(case_id, 23)
@@ -536,6 +552,7 @@ class PublicWeightInspection(WeightFixture):
         object.__setattr__(snapshot.gate("check").weight, "duration_ms", 999)
         self.assertEqual(public.snapshot().gate("check").weight.duration_ms, 23)
 
+    @requires_execution_capture
     def test_public_queries_select_one_exact_environment_and_reject_unscoped_selection(self):
         case_id = self.new_case()
         self.run_ms(case_id, 13, environment=(("worker", "one"),))

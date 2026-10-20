@@ -208,8 +208,8 @@ test artifact verifier do not become production storage or Git implementations.
 No invocation or planned row is an execution result. Read the actual retained
 reports and native member status before declaring G00.1 complete. A required
 build/process prerequisite that cannot run is a blocker. The currently available
-macOS environment supplies one real platform row; unexecuted Python/platform
-release rows remain task 20.01 obligations.
+macOS environment supplied one real platform row for G00.1. Runtime and
+platform rows are kept in the [platform matrix](platform-matrix.md) (20.01).
 
 ## Authored catalogue checks
 
@@ -983,6 +983,23 @@ It runs with the 19.0x product modules, from source and from an installed
 wheel. The documentation and requirement audits run from source. The
 abrupt-death matrix keeps its own outcomes. Outstanding release-platform rows
 are listed in the gate document.
+
+## Runtime and platform rows (20.01)
+
+Run `tools/run_platform_row.py` once per host, interpreter and Git, with that
+row's interpreter. Pass `--build-python` (the same version with
+`setuptools>=77`) and optionally `--git`. The
+[platform matrix](platform-matrix.md) gives the exact command, the retained
+identities and the executed and unexecuted rows. Each row builds and installs
+the wheel from a snapshot outside the checkout, then runs every test module
+through the shared journal. The installed-distribution tests use that exact
+wheel. A skip passes nothing. The one exception is a skip with a reason
+declared in `tests/platform_support.py`: execution capture off Linux, or
+non-UTF-8 names where the filesystem refuses them. If the row's own
+interpreter confirms the host really refuses that capability, the row is
+reported as `qualified_except_unsupported`, never as a plain pass.
+`test_platform_matrix.py` checks the tool's accounting in a small real
+checkout.
 
 ## Documentation audit (19.05)
 

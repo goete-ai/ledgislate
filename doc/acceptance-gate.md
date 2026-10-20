@@ -59,12 +59,11 @@ outside these passes:
 
 These remain blockers for the release tasks (sequence 20), not passes:
 
-- Only macOS (arm64) and Linux (Ubuntu aarch64) have been executed, with Git
-  2.54.0, Apple Git 2.50.1 and Git 2.43.0. No other operating system, CPU
-  architecture or Git version is claimed.
+- The executed runtime and platform rows, and every unexecuted one, are kept in
+  the [platform matrix](platform-matrix.md) (20.01). No operating system, CPU
+  architecture, interpreter or Git version outside its executed rows is
+  claimed.
 - Execution capture (`run`) is Linux-only. Elsewhere it reports
   `unsupported_capability`.
-- The Node.js copied example ran on macOS only, because Node.js is absent on
-  the Linux machines.
 - Requirement R35, real end-to-end, platform and exact-artifact acceptance,
   is owned by the release tasks and claims no witness.

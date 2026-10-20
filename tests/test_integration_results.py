@@ -26,6 +26,7 @@ from ledgislate.domain.errors import UnsupportedCapability
 from ledgislate.wiring import FileLedger
 from test_integration_cases import IntegrationFixture
 from test_storage_files import listing
+from platform_support import requires_execution_capture
 
 
 class ResultFixture(IntegrationFixture):
@@ -107,6 +108,7 @@ class CleanResults(ResultFixture):
         again = materialize(first, self.base / "old candidate again", store=root)
         self.assertEqual(again.entries, old.entries)  # History stays materializable.
 
+    @requires_execution_capture
     def test_run_executes_against_the_proposed_tree(self):
         # Execution capture requires Linux process supervision (see execution-capture).
         case = self.begin("run", "--integrate", "feature", "--into", "main")["qualification"]

@@ -114,13 +114,17 @@ inspection. They are usable offline and read-only:
   observes a candidate without retaining its payloads, for commit, file-set
   and workspace cases alike.
 - They open no socket and resolve no name. Git children run with
-  `GIT_NO_LAZY_FETCH=1`, `GIT_TERMINAL_PROMPT=0` and `GIT_OPTIONAL_LOCKS=0`, so a
-  partial clone is never fetched and the index is never refreshed.
+  `GIT_NO_LAZY_FETCH=1`, `GIT_TERMINAL_PROMPT=0` and `GIT_OPTIONAL_LOCKS=0`, so
+  the index is never refreshed. Git honours `GIT_NO_LAZY_FETCH` from 2.45. With
+  an older Git, inspecting a partial clone can still fetch missing objects from
+  its promisor remote ([platform matrix](platform-matrix.md#adapter-capabilities)).
 - They execute no repository content. The only children are Git plumbing
   (`rev-parse`, `symbolic-ref`, `ls-files`, `cat-file`), which runs no
   filter, textconv, pager or external diff. Every Ledgislate Git child also
   overrides `core.fsmonitor=false` through environment configuration, which
   outranks the repository's own, so a configured monitor program never runs.
+  Git before 2.36 reads that value as a hook named `false`, which fails, so it
+  scans instead.
   Only `git config` reads that inspect the configured value itself (and run
   no program) use `exact_config=True` to see it unmasked.
   No project module, `conftest.py` or test file is imported.

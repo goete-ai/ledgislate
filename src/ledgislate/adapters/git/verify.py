@@ -10,12 +10,11 @@ yields `None`.
 from __future__ import annotations
 
 from pathlib import Path
-import subprocess
 
 from ledgislate.domain.errors import InvalidRequest
 from ledgislate.domain.identity import digest_bytes
 
-from .discovery import discover, git_environment, run_git
+from .discovery import discover, run_git
 
 
 def inspect_commit(path: str, commit: str, ref: str | None) -> dict | None:
@@ -94,8 +93,7 @@ def patch_ids(path: str, commits: tuple[str, ...]) -> dict[str, str | None]:
         if diff.returncode != 0:
             found[commit] = None
             continue
-        identity = subprocess.run(["git", "patch-id", "--stable"], cwd=cwd, input=diff.stdout,
-                                  capture_output=True, env=git_environment(), check=False)
+        identity = run_git(("patch-id", "--stable"), cwd, stdin=diff.stdout, check=False)
         value = identity.stdout.decode().split()
         found[commit] = value[0] if value else None
     return found

@@ -49,7 +49,10 @@ class GitFixture(unittest.TestCase):
                     # test compares directory listings; fixtures turn it off.
                     "GIT_CONFIG_COUNT": "2", "GIT_CONFIG_KEY_0": "maintenance.auto",
                     "GIT_CONFIG_VALUE_0": "false", "GIT_CONFIG_KEY_1": "gc.auto",
-                    "GIT_CONFIG_VALUE_1": "0"}
+                    "GIT_CONFIG_VALUE_1": "0",
+                    # Installed hooks run the tested runtime through Git; they must
+                    # not leave interpreter caches in that source tree (20.01).
+                    "PYTHONDONTWRITEBYTECODE": "1"}
         patcher = mock.patch.dict(os.environ, self.env, clear=True)
         patcher.start()
         self.addCleanup(patcher.stop)

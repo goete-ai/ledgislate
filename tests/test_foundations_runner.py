@@ -21,7 +21,8 @@ class FoundationAccounting(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="ledgislate-foundation-row-")
         self.addCleanup(temporary.cleanup)
-        self.temporary = Path(temporary.name)
+        # Resolved: on macOS /var is an alias of /private/var, where modules load.
+        self.temporary = Path(temporary.name).resolve()
         self.root = self.temporary / "fixture"
         (self.root / "tests").mkdir(parents=True)
         (self.root / "src/ledgislate").mkdir(parents=True)

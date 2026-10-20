@@ -22,6 +22,7 @@ from ledgislate.domain.identity import canonical_json, parse_id
 from ledgislate.domain.cases import select_case
 from ledgislate.storage.cases import transact
 from ledgislate.wiring import FileLedger, main
+from platform_support import EXECUTION_CAPTURE
 from test_cli_recording import RecordingFixture
 
 ENVELOPE = {"schema", "command", "ok", "outcome", "result", "error", "publication"}
@@ -194,6 +195,16 @@ class Envelopes(RecordingFixture):
                                        "--json"])
                     self.assertEqual(status, 0, buffer.getvalue())
                     envelope = json.loads(buffer.getvalue())
+                elif name in ("run", "result.evaluate") and not EXECUTION_CAPTURE:
+                    # Off Linux, capture is refused and there is no execution to
+                    # evaluate: both answer with typed error envelopes (20.01).
+                    envelope = self.envelope(*argv, expect=2, stream="err")
+                    self.assertEqual((envelope["command"], envelope["ok"], envelope["result"]),
+                                     (name, False, None))
+                    self.assertEqual(envelope["error"]["code"], {
+                        "run": "unsupported_capability",
+                        "result.evaluate": "invalid_request"}[name])
+                    continue
                 else:
                     envelope = self.envelope(*argv, expect=1 if name in ("check", "import-report") else 0)
                 self.assertEqual(command_id(argv), name)
@@ -219,7 +230,9 @@ class Envelopes(RecordingFixture):
                     self.assertIsNone(envelope["result"]["evaluation"]["outcome"])
                     self.assertFalse(envelope["result"]["selection"]["selected"])
                 if name == "attempt.show":
-                    self.assertEqual(envelope["result"]["execution"]["request"], observed)
+                    self.assertEqual(envelope["result"]["execution"] and
+                                     envelope["result"]["execution"]["request"],
+                                     observed if EXECUTION_CAPTURE else None)
                 if name == "result.evaluate":
                     self.assertIsNone(envelope["result"]["evaluation"]["outcome"])
                     self.assertIsNone(envelope["result"]["result"])

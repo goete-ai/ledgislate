@@ -23,6 +23,7 @@ from ledgislate.domain.policy import Narrowing, ScopeDecision
 from ledgislate.domain.refresh import refresh_policy
 from ledgislate.domain.weights import case_weight_limit, gate_weight
 from ledgislate.services.policy import preview_refresh, propose_refresh
+from platform_support import requires_execution_capture
 
 
 class LimitFixture(WeightFixture):
@@ -58,6 +59,7 @@ class LimitFixture(WeightFixture):
 
 
 class MeasuredWeightLimits(LimitFixture):
+    @requires_execution_capture
     def test_growth_rechecks_case_without_changing_clearance_or_filtering_status(self):
         raw = source(5, 10)
         case_id = self.new_case(authored=raw)
@@ -95,6 +97,7 @@ class MeasuredWeightLimits(LimitFixture):
             self.refresh_case(case_id, raw)
         self.assertEqual(self.case(case_id).qualification, before.qualification)
 
+    @requires_execution_capture
     def test_unknown_authoring_can_refresh_using_exact_current_case_measurements(self):
         case_id = self.new_case(authored=source(None))
         run = self.run_ms(case_id, 8)
@@ -113,6 +116,7 @@ class MeasuredWeightLimits(LimitFixture):
         self.assertEqual(receipt.previous.max_gate_weight_ms, None)
         self.assertEqual(stored.executions, (run,))
 
+    @requires_execution_capture
     def test_growth_after_dry_run_is_checked_again_inside_apply(self):
         case_id = self.new_case(authored=source(1))
         self.run_ms(case_id, 5)
@@ -127,6 +131,7 @@ class MeasuredWeightLimits(LimitFixture):
         self.assertIsNone(self.case(case_id).qualification.policy.max_gate_weight_ms)
         self.assertEqual(self.case(case_id).qualification.policy_events, ())
 
+    @requires_execution_capture
     def test_capture_finishing_between_preview_and_transaction_cannot_use_stale_budget(self):
         case_id = self.new_case(authored=source(1))
         self.run_ms(case_id, 5)
@@ -148,6 +153,7 @@ class MeasuredWeightLimits(LimitFixture):
         self.assertIn("check=20 ms", error["message"])
         self.assertEqual(self.case(case_id).qualification.policy_events, ())
 
+    @requires_execution_capture
     def test_matrix_instances_and_missing_environments_never_borrow_measurements(self):
         matrix = {"os": ["linux", "windows"]}
         raw = source(1, 50, matrix=matrix)
@@ -171,6 +177,7 @@ class MeasuredWeightLimits(LimitFixture):
         self.policy_cli(other, target, *self.preconditions(preview), expected=2)
         self.assertEqual([i.id for i in self.case(other).qualification.population.instances], list(ids))
 
+    @requires_execution_capture
     def test_ambiguous_cohorts_stay_unknown_even_when_display_selects_cheap_environment(self):
         raw = source(1, 10)
         case_id = self.new_case(authored=raw)
@@ -185,6 +192,7 @@ class MeasuredWeightLimits(LimitFixture):
         with self.assertRaisesRegex(InvalidRequest, "unknown: check"):
             self.refresh_case(case_id, raw)
 
+    @requires_execution_capture
     def test_nonpassing_runs_and_imported_timing_claims_cannot_supply_a_budget_pass(self):
         case_id = self.new_case(authored=source(None))
         self.record_claim(case_id, kind="manual_assertion", duration="0")
@@ -201,6 +209,7 @@ class MeasuredWeightLimits(LimitFixture):
         self.assertEqual(self.case(known).weight_limit.status, "within_limit")
         self.assertEqual(self.case(known).weight_limit.gates[0].source, "authored")
 
+    @requires_execution_capture
     def test_target_contract_change_cannot_reuse_old_cheap_measurements(self):
         case_id = self.new_case(authored=source(None))
         self.run_ms(case_id, 1)
@@ -210,6 +219,7 @@ class MeasuredWeightLimits(LimitFixture):
         self.assertTrue(preview["change"]["changed"][0]["recertify"])
         self.policy_cli(case_id, target, *self.preconditions(preview), expected=2)
 
+    @requires_execution_capture
     def test_scope_decision_removal_is_explicit_previewed_persisted_and_not_a_filter(self):
         defs = gate("check", weight={"duration_ms": 1}) + gate("slow", weight={"duration_ms": 1})
         case_id = self.new_case(authored=defs + profile(("check", "slow"), max_gate_weight_ms=10),
@@ -230,6 +240,7 @@ class MeasuredWeightLimits(LimitFixture):
         self.assertEqual(event.change.weight_limit.status, "within_limit")
         self.assertEqual([g.instance_id for g in event.previous.gates], ["check", "slow"])
 
+    @requires_execution_capture
     def test_authored_override_is_explicit_receipted_and_does_not_relabel_measurements(self):
         case_id = self.new_case(authored=source(1, 10))
         self.record_claim(case_id)
@@ -247,6 +258,7 @@ class MeasuredWeightLimits(LimitFixture):
         self.assertEqual(weight.environments[0].samples[0].run_id, str(run.ticket.id))
         self.assertEqual(weight.environments[0].duration_ms, 20)
 
+    @requires_execution_capture
     def test_other_case_cannot_supply_refresh_cost_history(self):
         first, second = self.new_case(authored=source(None)), self.new_case(authored=source(None))
         self.run_ms(second, 1)
@@ -258,6 +270,7 @@ class MeasuredWeightLimits(LimitFixture):
             refresh_policy(q, target, reason="wrong case", expected_revision=q.revision,
                 expected_policy_id=q.policy_id, executions=self.case(second).executions)
 
+    @requires_execution_capture
     def test_api_reports_are_detached_and_reads_do_not_run_or_write(self):
         case_id = self.new_case(authored=source(1, 5))
         self.run_ms(case_id, 3)

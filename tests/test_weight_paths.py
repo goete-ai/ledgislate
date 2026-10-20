@@ -10,6 +10,7 @@ from ledgislate.domain.candidates import Inventory, InventoryEntry
 from ledgislate.domain.executions import Command
 from ledgislate.domain.identity import parse_digest
 from ledgislate.domain.weights import _executable_identity, gate_weight
+from platform_support import requires_execution_capture
 
 
 def recorded_path(executable, *, root="/capture/tree", links=()):
@@ -72,6 +73,7 @@ class RecordedExecutablePaths(unittest.TestCase):
 
 
 class CapturedExecutablePaths(WeightFixture):
+    @requires_execution_capture
     def test_link_and_parent_traversal_to_different_external_tools_never_share_a_cohort(self):
         work = self.base / "link-source"
         (work / "a" / "b").mkdir(parents=True)

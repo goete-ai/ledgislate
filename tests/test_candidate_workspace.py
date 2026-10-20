@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import sys
 import threading
+import time
 import unittest
 from unittest import mock
 
@@ -115,8 +116,15 @@ class FileSets(GitFixture):
             result = original(*arguments)
             calls.append(1)
             if len(calls) == 1:
-                target.write_bytes(b"temporary\n")
-                target.write_bytes(b"a\n")  # Same bytes and size as before.
+                # Same bytes and size as before. Detection relies on the change
+                # time advancing, so repeat until the filesystem's timestamp
+                # granule (a kernel tick on ext4) has actually moved.
+                before = target.stat().st_ctime_ns
+                deadline = time.monotonic() + 5
+                while target.stat().st_ctime_ns == before and time.monotonic() < deadline:
+                    target.write_bytes(b"temporary\n")
+                    target.write_bytes(b"a\n")
+                self.assertNotEqual(target.stat().st_ctime_ns, before)
             return result
 
         with mock.patch.object(workspace, "_pass", aba):

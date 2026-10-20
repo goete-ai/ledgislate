@@ -20,6 +20,7 @@ from ledgislate.wiring import FileLedger
 from test_execution_runner import ExecutionFixture
 from test_execution_reports import document
 from test_policy_revisions import gate, profile
+from platform_support import requires_execution_capture
 
 EXIT_POLICY = gate("check", inputs={"mode": "candidate"},
                    evidence={"accept": ["execution"], "execution": "exit_zero"}) + profile(("check",))
@@ -53,6 +54,7 @@ class WorkflowPublication(ExecutionFixture):
         path.write_text(json.dumps(document(ticket.report_plan, ticket_report_binding(ticket))))
         return case_id, ticket_id, path
 
+    @requires_execution_capture
     def test_each_lost_run_phase_retries_without_another_process(self):
         for phase in ("evaluation", "result", "selection", "complete"):
             with self.subTest(phase=phase):
@@ -125,6 +127,7 @@ class WorkflowPublication(ExecutionFixture):
         self.assertEqual((len(case.reports), len(case.evaluations), len(case.qualification.results),
                           len(case.result_choices)), (1, 1, 1, 1))
 
+    @requires_execution_capture
     def test_unlaunchable_process_is_not_run_and_cannot_select_old_success(self):
         _, candidate = self.snapshot()
         case_id, ticket = self.open(candidate, source=EXIT_POLICY)
@@ -142,6 +145,7 @@ class WorkflowPublication(ExecutionFixture):
             execution.select(self.ledger, self.root, case_id, first["result"], request_id="old",
                 expected_revision=self.ledger.load_cases(self.root).get(case_id).qualification.revision)
 
+    @requires_execution_capture
     def test_legacy_ticket_cannot_acquire_a_new_exit_rule(self):
         _, candidate = self.snapshot()
         case_id, ticket = self.open(candidate, source=EXIT_POLICY)

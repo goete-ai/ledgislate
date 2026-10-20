@@ -176,3 +176,9 @@ workflows, exact runtime/distribution identities and independent complete-case
 accounting. The reused `run_execution_workflow_checks.py` inventories and journals
 both public rows. See [the execution gate](../doc/execution-gate.md). These tools
 neither transition tracker state nor claim unrelated release/platform acceptance.
+
+`run_platform_row.py --output-dir <new-absolute-directory> --build-python <python>`
+executes one 20.01 runtime/platform row with the interpreter that runs it. It
+retains the host, interpreter, Git, shell, filesystem and user identities, the
+installed workflows and full test discovery. Only executed rows count; see
+[the platform matrix](../doc/platform-matrix.md).

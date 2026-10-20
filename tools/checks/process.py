@@ -15,11 +15,32 @@ from pathlib import Path
 import signal
 import socket
 import subprocess
+import sys
 import time
 from typing import Iterable, Mapping, Sequence
 import uuid
 
 from .errors import CheckError, ProtocolError, UnavailableEnvironment
+
+
+def signal_group(pgid: int, number: int) -> bool:
+    """Signal a process group; False when no member remains.
+
+    Linux reports a group of only unreaped zombies as missing. macOS reports
+    EPERM until they are reaped, so it is retried briefly there; a lasting
+    EPERM is a real permission failure and is raised.
+    """
+    for attempt in range(100):
+        try:
+            os.killpg(pgid, number)
+            return True
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            if sys.platform != "darwin" or attempt == 99:
+                raise
+            time.sleep(0.02)
+    raise AssertionError("unreachable")
 
 
 _FD_VARIABLE = "LEDGISLATE_CHECKPOINT_FD"
@@ -88,11 +109,7 @@ def cleanup_registered_processes(
     for path, record in registrations:
         if not record["active"]:
             continue
-        action = "kill_sent"
-        try:
-            os.killpg(record["pgid"], signal.SIGKILL)
-        except ProcessLookupError:
-            action = "already_gone"
+        action = "kill_sent" if signal_group(record["pgid"], signal.SIGKILL) else "already_gone"
         receipt = {"record_id": record["record_id"], "pid": record["pid"],
                    "pgid": record["pgid"], "action": action}
         record.update(active=False, cleanup=receipt)
@@ -259,10 +276,7 @@ class ManagedProcess:
     def _signal_group(self, number: int) -> None:
         if self._closed:
             return
-        try:
-            os.killpg(self.process.pid, number)
-        except ProcessLookupError:
-            pass
+        signal_group(self.process.pid, number)
 
     def terminate(self) -> None:
         """Request group termination; wait or context exit still performs cleanup."""

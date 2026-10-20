@@ -408,7 +408,7 @@ class TraceFixture(unittest.TestCase):
                    "GIT_COMMITTER_NAME": "T", "GIT_COMMITTER_EMAIL": "t@example.invalid",
                    "GIT_CONFIG_COUNT": "2", "GIT_CONFIG_KEY_0": "maintenance.auto",
                    "GIT_CONFIG_VALUE_0": "false", "GIT_CONFIG_KEY_1": "gc.auto",
-                   "GIT_CONFIG_VALUE_1": "0"}
+                   "GIT_CONFIG_VALUE_1": "0", "PYTHONDONTWRITEBYTECODE": "1"}
         cls.patcher = mock.patch.dict(os.environ, cls.env, clear=True)
         cls.patcher.start()
         cls.repo.mkdir()

@@ -19,6 +19,7 @@ from ledgislate.adapters.files.execution import CandidateExecutionSource
 from ledgislate.execution import runner
 from ledgislate.storage.cases import transact
 from test_execution_runner import ExecutionFixture
+from platform_support import requires_execution_capture
 
 
 class CaptureValues(unittest.TestCase):
@@ -78,6 +79,7 @@ class CaptureValues(unittest.TestCase):
 
 
 class StoredExecutionValues(ExecutionFixture):
+    @requires_execution_capture
     def test_finished_run_rejects_cancellation_loss_shared_capture_and_wrong_signal(self):
         _, candidate = self.snapshot()
         case_id, ticket = self.open(candidate)

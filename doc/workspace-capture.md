@@ -39,7 +39,10 @@ and returns every path that drifted.
 ## What cannot be detected
 
 A change made and completely undone between the two passes is detected only if
-it changes the inode's change time, which ordinary writes do. A change before
+it changes the inode's change time, which ordinary writes do once the
+filesystem's timestamp granule has moved. Writes inside one granule (a kernel
+tick on Linux ext4) can leave the change time equal, so an undone same-size
+change there is not seen; the bytes captured are then the restored ones. A change before
 the first pass is simply captured; a change after the last pass is outside the
 capture and is what `verify_unchanged` is for. Neither result proves the
 directory was constant while a process ran; it proves no difference was seen.

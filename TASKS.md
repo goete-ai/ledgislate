@@ -2079,7 +2079,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-20-01"></a>
 
-- [ ] **20.01 — Execute the declared runtime and platform matrix**
+- [x] **20.01 — Execute the declared runtime and platform matrix**
 
 <!-- task: {"requires": ["G19.1"], "after": [], "priority": 210, "unit": null} -->
 

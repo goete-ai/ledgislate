@@ -45,6 +45,7 @@ from ledgislate.storage.evidence import read_capture
 from test_execution_runner import ExecutionFixture
 from test_policy_revisions import gate, profile
 from test_storage_files import listing
+from platform_support import requires_execution_capture
 
 DECLARATIONS = EnvironmentDeclarations(
     toolchain=(("python", "declared-python-A"),), platform=(("target", "target-A"),),
@@ -292,6 +293,7 @@ class PublishedEnvironment(BoundFixture):
 
 
 class EnvironmentExecution(BoundFixture):
+    @requires_execution_capture
     def test_real_run_records_declarations_and_separate_runner_observations(self):
         _, candidate = self.snapshot()
         case_id, ticket = self.open_bound(candidate)
@@ -316,6 +318,7 @@ class EnvironmentExecution(BoundFixture):
         self.assertEqual(self.ledger.load_cases(self.root).get(case_id).executions[-1], run)
         self.assertEqual(self.states(case_id), {"check": "missing", "source": "missing"})
 
+    @requires_execution_capture
     def test_changed_variable_and_toolchain_are_classified_even_when_child_exits_zero(self):
         _, candidate = self.snapshot()
         case_id, ticket = self.open_bound(candidate)
@@ -327,6 +330,7 @@ class EnvironmentExecution(BoundFixture):
         self.assertEqual(run.ticket, ticket)
         self.assertEqual(self.ledger.load_cases(self.root).get(case_id).qualification.results, ())
 
+    @requires_execution_capture
     def test_missing_tool_service_and_observed_service_stay_unknown(self):
         _, candidate = self.snapshot()
         required = DIMENSIONS + ("environment:observed:service:database",)
@@ -337,6 +341,7 @@ class EnvironmentExecution(BoundFixture):
         self.assertEqual(set(run.environment_binding.unknown), {DIMENSIONS[1], DIMENSIONS[4], required[-1]})
         self.assertEqual(run.environment_binding.status, "unknown")
 
+    @requires_execution_capture
     def test_known_actual_value_cannot_fill_an_unknown_original_ticket(self):
         _, candidate = self.snapshot()
         case_id, ticket = self.open_bound(candidate, snapshot(replace(DECLARATIONS, services=())))
@@ -346,6 +351,7 @@ class EnvironmentExecution(BoundFixture):
         self.assertEqual(run.environment_binding.unknown, (DIMENSIONS[4],))
         self.assertEqual(run.environment_binding.status, "unknown")
 
+    @requires_execution_capture
     def test_ambient_variables_are_neither_forwarded_nor_captured(self):
         _, candidate = self.snapshot()
         case_id, ticket = self.open_bound(candidate)
@@ -358,6 +364,7 @@ class EnvironmentExecution(BoundFixture):
             self.assertNotIn(value, raw)
         self.assertNotIn("UNREQUESTED", run.environment_snapshot.whitelist)
 
+    @requires_execution_capture
     def test_secret_values_never_reach_child_requests_receipts_or_their_hashes(self):
         _, candidate = self.snapshot()
         case_id, ticket = self.open_bound(candidate)
@@ -403,6 +410,7 @@ class EnvironmentExecution(BoundFixture):
         self.assertFalse(destination.exists())
         self.assertEqual(listing(self.root.path), before)
 
+    @requires_execution_capture
     def test_terminal_retry_does_not_observe_or_rebind_environment(self):
         _, candidate = self.snapshot()
         case_id, ticket = self.open_bound(candidate)
@@ -418,6 +426,7 @@ class EnvironmentExecution(BoundFixture):
         self.assertEqual(listing(self.root.path), before)
         self.assertFalse(destination.exists())
 
+    @requires_execution_capture
     def test_stored_environment_cannot_disagree_with_receipt(self):
         _, candidate = self.snapshot()
         case_id, ticket = self.open_bound(candidate)
@@ -427,6 +436,7 @@ class EnvironmentExecution(BoundFixture):
         with self.assertRaisesRegex(InvalidRequest, "retained snapshot"):
             replace(run, environment_snapshot=None)
 
+    @requires_execution_capture
     def test_workspace_drift_and_environment_changes_remain_separate_facts(self):
         work, candidate = self.snapshot()
         case_id, ticket = self.open_bound(candidate)
@@ -438,6 +448,7 @@ class EnvironmentExecution(BoundFixture):
         self.assertEqual(run.drift, ("pkg/input.txt",))
         self.assertEqual(self.ledger.load_cases(self.root).get(case_id).qualification.results, ())
 
+    @requires_execution_capture
     def test_equal_workspace_endpoints_do_not_claim_no_transient_edit(self):
         work, candidate = self.snapshot()
         case_id, ticket = self.open_bound(candidate)
@@ -448,6 +459,7 @@ class EnvironmentExecution(BoundFixture):
         self.assertEqual(run.drift, ())
         self.assertEqual(run.inputs.consistency, "observation")
 
+    @requires_execution_capture
     def test_unavailable_workspace_after_inventory_is_unknown_not_clean(self):
         work, candidate = self.snapshot()
         case_id, ticket = self.open_bound(candidate)
@@ -457,6 +469,7 @@ class EnvironmentExecution(BoundFixture):
         self.assertEqual((run.source_binding, run.environment_binding.status), ("unknown", "matched"))
         self.assertEqual(run.inputs.consistency, "observation")
 
+    @requires_execution_capture
     def test_observed_supervisor_flags_change_only_their_selected_projection(self):
         _, candidate = self.snapshot()
         command = self.script("pass", environment=VARIABLES)

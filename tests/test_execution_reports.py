@@ -38,6 +38,7 @@ from ledgislate.storage.lifetimes import reclaim
 from ledgislate.storage.snapshots import snapshot
 from test_execution_runner import ExecutionFixture
 from test_policy_revisions import gate, profile
+from platform_support import requires_execution_capture
 
 
 LINUX = (TestInstance("linux-py311", "suite.test_a"), TestInstance("linux-py311", "suite.test_b"))
@@ -541,6 +542,7 @@ class ReportPublication(ReportFixture):
 
 
 class ReportsWithRealProcesses(ReportFixture):
+    @requires_execution_capture
     def test_observed_exit_zero_is_not_report_coverage_but_complete_report_can_qualify(self):
         for missing in (True, False):
             with self.subTest(missing=missing):
@@ -567,6 +569,7 @@ class ReportsWithRealProcesses(ReportFixture):
                     self.assertTrue(evaluate(book.get(case_id).qualification).ready)
                     self.assertEqual(validation.origin.kind, "imported_report")
 
+    @requires_execution_capture
     def test_captured_failure_or_source_drift_cannot_be_hidden_by_passing_report(self):
         for script in ("raise SystemExit(7)", "from pathlib import Path; Path('pkg/input.txt').write_text('drift')"):
             with self.subTest(script=script):
@@ -578,6 +581,7 @@ class ReportsWithRealProcesses(ReportFixture):
                 with self.assertRaises(InvalidRequest):
                     self.finish(case_id, ticket, ref, validation)
 
+    @requires_execution_capture
     def test_imported_attempt_cannot_later_be_reused_for_a_contradictory_local_run(self):
         case_id, ticket = self.opened(local=True)
         ref, validation, _ = self.imported(case_id, ticket)
@@ -589,6 +593,7 @@ class ReportsWithRealProcesses(ReportFixture):
         self.assertFalse(marker.exists())
         self.assertEqual(load_cases(self.root).get(case_id).executions, ())
 
+    @requires_execution_capture
     def test_concurrent_identical_import_returns_the_winning_publication_not_stale_success(self):
         case_id, ticket = self.opened(local=True)
         ref = self.captured(bytes_of(document(ticket.report_plan, ticket_report_binding(ticket))))
@@ -612,6 +617,7 @@ class ReportsWithRealProcesses(ReportFixture):
         self.assertEqual(result.check.status, "invalid")
         self.assertEqual(load_cases(self.root).get(case_id).reports, (result,))
 
+    @requires_execution_capture
     def test_a_run_appearing_after_validation_preparation_is_fenced(self):
         case_id, ticket = self.opened(local=True)
         data = bytes_of(document(ticket.report_plan, ticket_report_binding(ticket)))

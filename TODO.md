@@ -9,21 +9,20 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 5.
+**Remaining required tasks:** 4.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 137 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 5.
+**Planned pending tasks:** 4.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [20.01](TASKS.md#todo-20-01) — Execute the declared runtime and platform matrix (ready now).
-2. [20.02](TASKS.md#todo-20-02) — Build complete source distributions and isolated installations (after earlier forecast work).
-3. [20.03](TASKS.md#todo-20-03) — Verify the exact delivered archive and retained qualification evidence (after earlier forecast work).
-4. [20.04](TASKS.md#todo-20-04) — Close evidence-backed tasks and publish the operational handoff (after earlier forecast work).
-5. [G20.1](TASKS.md#todo-g20-1) — Accept the complete verified Ledgislate release (after earlier forecast work).
+1. [20.02](TASKS.md#todo-20-02) — Build complete source distributions and isolated installations (ready now).
+2. [20.03](TASKS.md#todo-20-03) — Verify the exact delivered archive and retained qualification evidence (after earlier forecast work).
+3. [20.04](TASKS.md#todo-20-04) — Close evidence-backed tasks and publish the operational handoff (after earlier forecast work).
+4. [G20.1](TASKS.md#todo-g20-1) — Accept the complete verified Ledgislate release (after earlier forecast work).
 
 ## Deferrals
 
@@ -155,9 +154,8 @@ No remaining items.
 
 ### release — Installable release and exact-artifact acceptance
 
-0/5 complete.
+1/5 complete.
 
-- [20.01](TASKS.md#todo-20-01) — Execute the declared runtime and platform matrix
 - [20.02](TASKS.md#todo-20-02) — Build complete source distributions and isolated installations
 - [20.03](TASKS.md#todo-20-03) — Verify the exact delivered archive and retained qualification evidence
 - [20.04](TASKS.md#todo-20-04) — Close evidence-backed tasks and publish the operational handoff

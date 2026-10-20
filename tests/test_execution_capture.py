@@ -35,6 +35,7 @@ from ledgislate.storage.lifetimes import reclaim
 from ledgislate.storage.snapshots import snapshot as storage_snapshot
 from test_execution_runner import ExecutionFixture
 from test_storage_files import listing
+from platform_support import requires_execution_capture
 
 
 def live_process(pid):
@@ -350,6 +351,7 @@ class CaptureFixture(ExecutionFixture):
         return run
 
 
+@requires_execution_capture
 class CapturedOutput(CaptureFixture):
     def test_binary_streams_are_separate_owned_exact_objects(self):
         _, case_id, ticket = self.prepared()
@@ -471,6 +473,7 @@ class CapturedOutput(CaptureFixture):
         self.assertEqual(counter.read_text(), "1")
 
 
+@requires_execution_capture
 class ProcessLifetime(CaptureFixture):
     def test_already_exited_child_is_mapped_without_reaping_or_false_incompleteness(self):
         _, case_id, ticket = self.prepared()
@@ -766,6 +769,7 @@ class ProcessLifetime(CaptureFixture):
         self.assert_complete_stream(run.stderr, "stderr", b"")
 
 
+@requires_execution_capture
 class FinalizationCancellation(CaptureFixture):
     """Cancellation after supervision cannot corrupt a completed observation.
 
@@ -861,6 +865,7 @@ class FinalizationCancellation(CaptureFixture):
                 self.capture_with_late_request(candidate, number=number, phase="publication")
 
 
+@requires_execution_capture
 class BrokenOutput(CaptureFixture):
     def test_real_closed_read_descriptor_marks_capture_incomplete_and_stops_writer(self):
         _, case_id, ticket = self.prepared()

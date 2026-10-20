@@ -10,8 +10,12 @@ import select
 import shutil
 import socket
 import sys
+import subprocess
 import tempfile
+import threading
+import time
 import unittest
+from unittest import mock
 
 
 TOOLS = Path(__file__).resolve().parents[1] / "tools"
@@ -26,6 +30,7 @@ from checks.process import (
     ProcessBarrier,
     cleanup_registered_processes,
     run_process,
+    signal_group,
 )
 
 
@@ -417,6 +422,41 @@ class ProcessChecks(unittest.TestCase):
         with CheckpointClient(left) as checkpoints:
             with self.assertRaises(ValueError):
                 checkpoints.checkpoint("")
+
+
+class GroupSignals(unittest.TestCase):
+    """20.01: macOS reports a group of only unreaped zombies as EPERM, not ESRCH."""
+
+    def test_a_group_of_only_an_unreaped_zombie_is_not_a_permission_failure(self):
+        child = subprocess.Popen([sys.executable, "-c", "pass"], start_new_session=True,
+                                 stdout=subprocess.PIPE)
+        self.assertEqual(child.stdout.read(), b"")  # EOF: it has exited.
+        child.stdout.close()
+        # Exited but not reaped: the group holds only a zombie. (os.waitid with
+        # WNOWAIT is unavailable on macOS before Python 3.13.)
+        deadline = time.monotonic() + 10
+        while not subprocess.run(["ps", "-o", "stat=", "-p", str(child.pid)], capture_output=True,
+                                 text=True).stdout.strip().startswith("Z"):
+            self.assertLess(time.monotonic(), deadline, "the child never became a zombie")
+            time.sleep(0.01)
+        reaper = threading.Timer(0.3, child.wait)
+        reaper.start()
+        self.addCleanup(reaper.join)
+        started = time.monotonic()
+        signal_group(child.pid, signal.SIGKILL)  # Never PermissionError on either host.
+        reaper.join()
+        self.assertFalse(signal_group(child.pid, signal.SIGKILL))
+        self.assertLess(time.monotonic() - started, 5)
+
+    def test_a_lasting_permission_failure_is_raised(self):
+        with mock.patch("checks.process.os.killpg", side_effect=PermissionError(1, "denied")), \
+                mock.patch("checks.process.time.sleep"):
+            with self.assertRaises(PermissionError):
+                signal_group(12345, signal.SIGTERM)
+
+    def test_a_missing_group_is_reported_gone(self):
+        with mock.patch("checks.process.os.killpg", side_effect=ProcessLookupError):
+            self.assertFalse(signal_group(12345, signal.SIGTERM))
 
 
 if __name__ == "__main__":

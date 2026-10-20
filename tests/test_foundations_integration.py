@@ -192,11 +192,15 @@ class FoundationsIntegration(unittest.TestCase):
                     "outcome": "succeeded", "publication": None,
                     # Executables add the ledger commands wired by the composition root.
                     "result": {"version": info.version, "capabilities": list(info.capabilities)
-                               + ["init", "begin", "select", "cases", "attempt",
+                               + ["init", "begin", "select", "cases", "run",
+                                  "import-report", "result", "commit-modes", "attempt",
                                   "record", "done", "check", "refresh", "reset",
                                   "impact", "rules", "status", "history",
                                   "evidence", "action", "completion", "apply",
-                                  "request", "stage", "policy"]},
+                                  "request", "stage", "policy", "git", "link", "hooks",
+                                  "rewrite", "retention", "maintenance", "verify",
+                                  "diagnose", "recover", "rebuild", "export", "import",
+                                  "backup", "restore", "rebind"]},
                     "error": None})
                 for command, error in (("defragment", api.UnsupportedCapability),
                                        ("--unknown", api.InvalidRequest)):
@@ -302,9 +306,10 @@ class FoundationsIntegration(unittest.TestCase):
         self.assertEqual(Path(result.stderr).read_bytes(), b"")
         facts = [json.loads(line) for line in Path(result.stdout).read_text().splitlines()]
         self.assertTrue(facts[0]["ok"])
-        self.assertEqual(len(facts[0]["checks"]), 8)
+        self.assertEqual(len(facts[0]["checks"]), 9)
         self.assertIn("bypass_isolation", facts[0]["checks"])
         self.assertIn("ledger_value_types", facts[0]["checks"])
+        self.assertIn("workflow_value_types", facts[0]["checks"])
         self.assertGreater(len(facts[1:]), 1)
         for origin in facts[1:]:
             relative = Path(origin["path"]).relative_to(RUNTIME_ROOT.resolve()).as_posix()
