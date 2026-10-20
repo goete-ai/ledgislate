@@ -7644,3 +7644,57 @@ Evidence: tools/evidence_store.py record 20.04 $TMPDIR/l2004-evidence -> cap_5a2
 Limitations: no unavailable required row was waived; the platform matrix keeps every unexecuted row as not claimed. The archive verified in 20.03 predates this task's production changes, so G20.1 must rerun the tested build and verify_archive procedure on the final inputs. Completion-message adequacy is checked mechanically (length, recorded verification) plus manual review of the shortest records, not by re-executing every task's acceptance.
 <!-- /task-completion: 20.04 cycle=f588c50019ab4e7eb2bf5490bed6f11d 22c18a80f4989b75bf0ff4097d12d61b2d8eb1a24e2ecf853051285c48457731 -->
 
+<a id="todo-g20-1"></a>
+## G20.1 — Accept the complete verified Ledgislate release
+
+### Completion recorded 2026-10-20T16:09:14+00:00
+
+Canonical task: [G20.1](TASKS.md#todo-g20-1). Recorded at HEAD `388461bad2e5caae04fbc5f5f51c493f8e7a1c2d`.
+
+<!-- task-completion: G20.1 cycle=3a66493ab0c947ffafe228795dea1bd3 4d5fb67d98888cf14015345b3bf3257d7b46dc44a87242fdfaff38b10b8cf0ce -->
+G20.1 — Accept the complete verified Ledgislate release: completed.
+
+Members: 20.01 (platform matrix), 20.02 (release build), 20.03 (delivered-archive verification) and 20.04 (handoff and closure audit) are complete, each with its own evidence. G19.1 is complete.
+
+Gate implementation
+- doc/release-gate.md: the gate procedure (final production inputs; tested build; tracker-only closure; delivered archive; verify_archive --complete on every claimed row; closure audit), members, reuse rule and where results are kept. Linked from the docs index, testing and README (which now points release status at G20.1 instead of saying "pending").
+- Requirement R35 (real end-to-end, platform and exact-artifact acceptance) now cites focused release tests: test_platform_matrix, test_release_build, test_archive_verify and test_closure_audit. Its integrated witnesses are test_acceptance_gate and test_handoff. tests/test_requirement_crosswalk.py applies the normal focused-plus-integrated rule to R35 and still requires a release-task owner. The doc/requirements.md row was regenerated with the architecture formatter; prose updated there and in acceptance-gate.md.
+- Checks after these changes: test_requirement_crosswalk, test_documentation_audit, test_architecture_links, test_architecture_requirements and test_handoff OK; tools/check_architecture.py ok.
+
+Gate procedure as executed
+1. Final production inputs: 828 tracked files (manifest b7196f15…), 827 distributed. The checkout was at 388461b plus the gate's changes. The runtime package is unchanged since 3e8248b (20.01), so the 20.01 platform rows' runtime results still apply.
+2. Tested build: tools/build_release.py, Ubuntu 24.04.4 aarch64, CPython 3.11.15, setuptools 79.0.1. PASSED:
+   - declarations: no dependency or license claim;
+   - ZIP/sdist members equal by bytes and mode;
+   - wheel payload equal to the runtime;
+   - offline install and smoke;
+   - complete suite from the extracted sdist: 2100/2100;
+   - installed acceptance;
+   - unchanged.
+3. Tracker-only closure: Queuetie note 76b67b97 (task-state.json only).
+4. Delivered archive: build_release --archive-only on macOS, ledgislate-0.1.0-source.zip, sha256 76ee3b3bf8acb853f91669b20d2726a2504cad56b24b4809581d8156cb21e388, recorded outside the archive.
+5. tools/verify_archive.py --complete against the tested inputs.json, with --expected-sha256, on every claimed row (interpreter and Git recorded per row):
+   - Ubuntu 24.04.4 aarch64, CPython 3.11.15, Git 2.43.0: PASSED; complete suite 2100/2100.
+   - Ubuntu 24.04.4 aarch64, Python 3.12.3, Git 2.43.0: PASSED; complete suite 2100/2100.
+   - macos-host-a, Python 3.11.17, Homebrew Git 2.54.0: PASSED; complete suite 1978 passed + 122 host-confirmed declared skips (121 execution capture, Linux only; 1 non-UTF-8 names, refused by APFS).
+   - macos-host-a, Python 3.14.5, Apple Git 2.50.1: PASSED; same counts.
+   Every row:
+   - checksum matched; ZIP member safety clean;
+   - 0 production differences, 823 production inputs unchanged; tracker-only task-state.json (exactly note 76b67b97);
+   - fresh extraction equal;
+   - Queuetie check --strict-evidence --generated on the extraction ok (external launcher at 08f519db; clean copies in the Linux VMs); architecture ok;
+   - 255 artifact-sensitive cases passed;
+   - wheel built from the extraction equal to the delivered runtime; offline install and smoke (ledgislate 0.1.0) passed;
+   - archive and extraction unchanged.
+6. Closure audit (tools/audit_closure.py):
+   - strict check ok, no warnings;
+   - 137 tasks, 136 complete; only G20.1 pending before this completion;
+   - 23 sequences, 0 violations, 0 flagged completions; reopen histories intact;
+   - delivered vs tested manifest: 0 production changes, tracker-only task-state.json, 827 unchanged.
+Consumer workflows (G19.1 acceptance story, end-to-end workflows, scripting, Git modes, operator handoff) ran inside each complete suite and in installed acceptance.
+
+Evidence: tools/evidence_store.py record G20.1 $TMPDIR/g201-evidence -> cap_b2419840502d1b407268e158b2098870 (tested report, journal and inputs; tested tracker bytes; delivered ZIP with checksum and build report; all four verification reports with row identities; closure audit). Earlier member evidence: cap_d9e7350447755bc949490dec5f6bf406 (20.01), cap_7d8f556bfd7b63e0666d29e47afa5a50 (20.02), cap_bbae9b6bec04ff7014fda2068235919a (20.03), cap_5a2ee219fe378e639628e0ff8658d411 (20.04). Failed and superseded attempts are kept with their member tasks' evidence.
+
+Claims and limitations: the release is claimed only for the four executed rows above. Every unexecuted row in doc/platform-matrix.md stays unclaimed and remains a blocker for any release that names it: other OSes including Windows, x86_64, Python 3.13 and unlisted versions, other Git versions, non-local filesystems, running as root, and run/non-UTF-8 names on macOS. No license was added; that is the owner's decision. No planned capability is reported as implemented: the documentation audit passed on these inputs. This completion and its commit change only tracker records (TASKS.md, TODO.md, DONE.md, task-state.json) relative to the verified archive.
+<!-- /task-completion: G20.1 cycle=3a66493ab0c947ffafe228795dea1bd3 4d5fb67d98888cf14015345b3bf3257d7b46dc44a87242fdfaff38b10b8cf0ce -->
+

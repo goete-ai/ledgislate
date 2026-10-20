@@ -2143,7 +2143,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-g20-1"></a>
 
-- [ ] **G20.1 — Accept the complete verified Ledgislate release**
+- [x] **G20.1 — Accept the complete verified Ledgislate release**
 
 <!-- task: {"requires": ["G19.1"], "after": [], "priority": 219, "unit": null} -->
 

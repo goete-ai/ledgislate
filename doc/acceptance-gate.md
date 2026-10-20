@@ -66,4 +66,5 @@ These remain blockers for the release tasks (sequence 20), not passes:
 - Execution capture (`run`) is Linux-only. Elsewhere it reports
   `unsupported_capability`.
 - Requirement R35, real end-to-end, platform and exact-artifact acceptance,
-  is owned by the release tasks and claims no witness.
+  is owned by the release tasks; its executed rows follow the
+  [release gate](release-gate.md).

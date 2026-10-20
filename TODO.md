@@ -9,17 +9,17 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 1.
+**Remaining required tasks:** 0.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 137 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 1.
+**Planned pending tasks:** 0.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [G20.1](TASKS.md#todo-g20-1) — Accept the complete verified Ledgislate release (ready now).
+No selectable recommendation: complete.
 
 ## Deferrals
 
@@ -151,9 +151,9 @@ No remaining items.
 
 ### release — Installable release and exact-artifact acceptance
 
-4/5 complete.
+5/5 complete.
 
-- [G20.1](TASKS.md#todo-g20-1) — Accept the complete verified Ledgislate release
+No remaining items.
 
 ### self-hosting — Self-hosted evidence and history without in-tree evidence
 

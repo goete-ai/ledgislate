@@ -59,7 +59,8 @@ inventing continuity. Staged retention with explicit `maintenance plan|apply`,
 integrity checking, diagnosis, recovery, export/import and backups are
 implemented. Author/signature qualification is not. The executed runtime and
 platform rows are listed in the [platform matrix](doc/platform-matrix.md);
-exact-artifact release qualification is pending. Platform icon files do not
+exact-artifact release acceptance follows the [release gate](doc/release-gate.md),
+and its status is task G20.1 in [TASKS.md](TASKS.md). Platform icon files do not
 imply runtime support on that platform. Use `ledgislate capabilities --json` for the
 installed command surface and [TASKS.md](TASKS.md) for implementation and
 acceptance status. Anything a design document still describes as not yet

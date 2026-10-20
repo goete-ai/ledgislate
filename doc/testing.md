@@ -1038,6 +1038,15 @@ launcher. It flags weak completions, gate and prerequisite violations and
 failing strict checks, lists pending work, and splits deliverable manifest
 differences into production and tracker-only changes.
 
+## Release gate (G20.1)
+
+The [release gate](release-gate.md) runs the release members' tools as one
+procedure. First a tested build on the minimum interpreter, then a
+tracker-only closure and the delivered archive. Then `verify_archive.py
+--complete` runs on every claimed platform row, and the closure audit
+finishes. Failed attempts are kept. Unexecuted rows remain blockers for any
+release that claims them.
+
 ## Documentation audit (19.05)
 
 Run `test_documentation_audit.py`. It keeps the documentation truthful about

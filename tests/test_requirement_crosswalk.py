@@ -4,11 +4,11 @@
 test method and that `doc/requirements.md` mirrors `spec/requirements.json`.
 This module checks the crosswalk's shape:
 
-- every requirement except R35 cites at least one focused production test and
-  at least one integrated witness (scope `Integrated: ...`): a sequence gate,
-  a real-process workflow or a CLI operation trace;
-- R35, real end-to-end, platform and exact-artifact acceptance, is owned by
-  the later release tasks and claims no witness yet;
+- every requirement cites at least one focused production test and at least
+  one integrated witness (scope `Integrated: ...`): a sequence gate, a
+  real-process workflow or a CLI operation trace. Since the release members
+  (20.01-20.04) were completed, this includes R35, real end-to-end, platform
+  and exact-artifact acceptance, which must also keep a release-task owner;
 - the originally requested behaviours (manual some/all reset, selective
   unit/integration invalidation, unknown inputs, epoch barriers) are named
   operation-trace witnesses, and their requirements cite those traces.
@@ -54,13 +54,9 @@ def crosswalk_problems(rows: dict) -> list[str]:
         references = row["test_references"]
         integrated = [r for r in references if r["scope"].startswith("Integrated:")]
         focused = [r for r in references if not r["scope"].startswith("Integrated:")]
-        if ident == "R35":
-            if references:
-                problems.append("R35 claims a witness before its release tasks")
-            if not any(t.startswith(("19.", "20.", "G19", "G20"))
-                       for t in row["verification_tasks"]):
-                problems.append("R35 has no release-task owner")
-            continue
+        if ident == "R35" and not any(t.startswith(("20.", "G20"))
+                                      for t in row["verification_tasks"]):
+            problems.append("R35 has no release-task owner")
         if not integrated:
             problems.append(f"{ident} has no integrated witness")
         if not focused:

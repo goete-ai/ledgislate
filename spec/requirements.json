@@ -1301,7 +1301,32 @@
         "G19.1",
         "G20.1"
       ],
-      "test_references": []
+      "test_references": [
+        {
+          "id": "tests/test_platform_matrix.py::PlatformRow.test_skips_and_failures_stay_nonpassing_with_exact_identities",
+          "scope": "Platform rows keep exact host, interpreter, Git, shell and filesystem identities; skips, failures and unexecuted installed workflows never pass (20.01)"
+        },
+        {
+          "id": "tests/test_release_build.py::ArchiveComparison.test_the_zip_is_deterministic_and_keeps_bytes_and_modes",
+          "scope": "Source ZIP and sdist members equal frozen maintained inputs by bytes and mode; wheel holds only the runtime with no dependency or license claim (20.02)"
+        },
+        {
+          "id": "tests/test_archive_verify.py::SourceVersusTracker.test_production_content_mode_missing_and_added_differences_fail",
+          "scope": "Delivered archive: external checksum, member safety, production differences fail and tracker-only closures are reported (20.03)"
+        },
+        {
+          "id": "tests/test_closure_audit.py::Audit.test_a_gate_closed_over_unfinished_members_is_a_violation",
+          "scope": "Closure audit flags weak completions and gate or prerequisite violations; pending work is never waived (20.04)"
+        },
+        {
+          "id": "tests/test_acceptance_gate.py::AcceptanceSequence.test_the_whole_sequence",
+          "scope": "Integrated: G19.1 acceptance story through the public boundary, from source and from the installed wheel"
+        },
+        {
+          "id": "tests/test_handoff.py::Handoff.test_backup_restore_verify_and_rebind",
+          "scope": "Integrated: operator handoff workflows through the real executable in a real repository and state root (20.04)"
+        }
+      ]
     },
     {
       "id": "R36",
