@@ -7513,3 +7513,49 @@ Evidence: tools/evidence_store.py record 20.01 $TMPDIR/l2001-evidence-final -> c
 Limitations and open rows (not claimed): any OS other than macOS 26.6 / Ubuntu 24.04 (native Windows cannot load the runtime: fcntl); x86_64; Python 3.13 and unlisted versions (3.12 on macOS, 3.14 on Linux); Git other than 2.43.0, 2.50.1 and 2.54.0; non-local filesystems; root; execution capture and non-UTF-8 names on macOS (refused). The Linux rows ran in Lima VMs (real kernel, local ext4). Exact-artifact acceptance belongs to the later release tasks.
 <!-- /task-completion: 20.01 cycle=5a205cccba5a469f9c21ec05b5c32771 8f94d8a22f8eeb80a4f4e743355936ab042a7fd34d2bdb4bac8b71e99e09c742 -->
 
+<a id="todo-20-02"></a>
+## 20.02 — Build complete source distributions and isolated installations
+
+### Completion recorded 2026-10-20T09:34:12+00:00
+
+Canonical task: [20.02](TASKS.md#todo-20-02). Recorded at HEAD `3e8248b1820cda76fafaa5a2bed347aec0e2af4c`.
+
+<!-- task-completion: 20.02 cycle=f789aaa5e9314c97b01e3af0ab26f1c3 d11644fd3c32ff66488c92a585246d6385d26a32842451e0d3a6df7f9815646d -->
+20.02 — Build complete source distributions and isolated installations: completed.
+
+Implementation
+- tools/build_release.py builds every distribution from one frozen copy of the maintained inputs: the tracked files (git ls-files), carrying Git's 0644/0755 modes, copied outside the checkout. Tracked caches, tracker locks (.task-lock/.task-state.lock) and verification/ files are refused. The distributed set must include src, tests and fixtures, doc, spec schemas, examples, tools and the Queuetie records (TASKS.md, TODO.md, DONE.md, task-state.json, task-policy.json, queuetie.toml). Only codette.toml, the local agent-runner config, is excluded. Queuetie itself is not included.
+- Artifacts and checks:
+  - Source ZIP: deterministic (sorted, fixed timestamp, Git modes); members must equal the distributed inputs by bytes and mode.
+  - sdist: python -m build --sdist --no-isolation under a complete MANIFEST.in; members equal the inputs by bytes and mode, plus only setuptools' PKG-INFO, setup.cfg and egg-info.
+  - Wheel: built from the safely extracted sdist; payload is exactly src/ledgislate plus dist-info, pure py3-none-any, entry point ledgislate.wiring:main, top level ledgislate, full RECORD verified; no tests, tools or Queuetie.
+  - Declarations: no runtime or optional dependencies, no license field, file or classifier, Requires-Python >=3.11, build requires only setuptools>=77.
+  - Offline install (pip --isolated --no-index --no-deps) into a fresh venv outside every tree; installed files must equal the wheel runtime, with no dependency, queuetie or tools module.
+  - Smoke: the installed console runs --version, capabilities, init and verify.
+  - Complete suite: runs from the extracted sdist through the tools/checks journal, with LEDGISLATE_INSTALLED_PYTHON set to that exact wheel's venv.
+  - Installed acceptance: the acceptance modules run against the installed wheel.
+  - Unchanged: the checkout inputs, the frozen copy and the artifacts are rechecked at the end.
+- Fixed: tools/foundations verify_wheel (G00.1) expected entry point ledgislate.cli:main while pyproject declares ledgislate.wiring:main, so it rejected every real wheel; the expectation and its fixture are corrected.
+- Regressions: tests/test_release_build.py (11 tests: Git-mode authority, refusal of tracked caches/locks/evidence, distributed set, real declarations, deterministic ZIP, changed/missing/extra/forbidden detection, sdist generated-metadata rule, wheel payload/dependency/license/RECORD and metadata checks).
+- Docs: doc/release-build.md (method and executed builds), testing, tools/README, README, index.
+
+Verification. Maintained inputs: 820 tracked files, manifest digest 37db0a066251f237…; 819 distributed. The checkout was at 3e8248b plus this task's changes (new files intent-added). The only later changes are the doc/release-build.md results section and tracker state.
+Command: <python3.11> -B tools/build_release.py --output-dir <new abs> --build-python <3.11 venv with build, setuptools>=77>
+- Ubuntu 24.04.4 aarch64, CPython 3.11.15, setuptools 79.0.1: PASSED.
+  - Source ZIP: 819 members equal, sha256 b1211165….
+  - sdist: 826 = 819 equal + 7 generated.
+  - Wheel: 133 runtime files, no problems.
+  - Offline install and smoke passed (ledgislate 0.1.0).
+  - Complete suite from the extracted sdist: 2077/2077 passed.
+  - Installed acceptance passed; inputs and artifacts unchanged.
+- macos-host-a, Python 3.11.17, setuptools 84.0.0: PASSED.
+  - Same checks; the source ZIP is byte-identical to Linux.
+  - Complete suite: 1955 passed + 122 host-confirmed declared skips (execution capture: Linux only; non-UTF-8 names: APFS); no other nonpassing outcome.
+  - Installed acceptance passed.
+- The sdist and wheel bytes differ between hosts (setuptools timestamps and versions); each was verified against the same inputs.
+- After the doc results edit: test_documentation_audit, test_architecture_links and test_release_build OK; tools/check_architecture.py ok.
+Evidence: tools/evidence_store.py record 20.02 $TMPDIR/l2002-evidence -> cap_7d8f556bfd7b63e0666d29e47afa5a50 (both reports, logs, journals, artifacts). Smoke-only and superseded attempts are kept under $TMPDIR/l2002-scout and not claimed.
+
+Limitations: building from the extracted sdist needs the declared build dependency (setuptools>=77, plus the build frontend used here) provisioned beforehand; no network was used. No license was added (owner decision pending). The external checksum of the delivered archive and exact-artifact acceptance belong to task 20.03.
+<!-- /task-completion: 20.02 cycle=f789aaa5e9314c97b01e3af0ab26f1c3 d11644fd3c32ff66488c92a585246d6385d26a32842451e0d3a6df7f9815646d -->
+

@@ -1,119 +1,18 @@
-include README.md
-recursive-include assets *
-recursive-include doc *.md
-prune tests
-include tests/test_bootstrap.py
-include tests/bootstrap_probe.py
-include tools/run_bootstrap_checks.py
-include tests/test_domain_*.py
-include spec/reference_model.py
-include spec/invalidation-cases.json
-include tools/run_domain_checks.py
-recursive-include tools/checks *.py
-include tools/run_checks.py
-include tests/test_check_*.py
-recursive-include tools/architecture *.py
-include tools/check_architecture.py
-include tools/validate_bundle.py
-include tools/evidence_store.py
-include tools/self/GATES.md
-include tools/self/ledgislate.toml
-include tests/test_self_hosting.py
-include tests/test_architecture_*.py
-include spec/requirements.json
-recursive-include tools/foundations *.py
-include tools/run_foundations_checks.py
-include tests/foundations_worker.py
-include tests/test_foundations_*.py
-include tests/test_catalogue_*.py
-include tests/test_profile_*.py
-include tests/test_graph_*.py
-include tests/test_policy_*.py
-include tests/test_storage_*.py
-include tests/test_candidate_*.py
-include tests/test_integration_cases.py
-include tests/test_integration_results.py
-include tests/test_merge_wrapper.py
-include tests/test_ff_squash.py
-include tests/test_merge_requalification.py
-include tests/test_merge_gate.py
-include tests/test_hooks_install.py
-include tests/test_hooks_merge.py
-include tests/test_hooks_post_commit.py
-include tests/test_hooks_pre_commit.py
-include tests/test_hooks_reference_transaction.py
-include tests/test_hooks_rewrite_checkout.py
-include tests/test_rewrite_import.py
-include tests/test_rewrite_reconcile.py
-include tests/test_rewrite_reuse.py
-include tests/test_retention_deletion.py
-include tests/test_retention_derivatives.py
-include tests/test_retention_holds.py
-include tests/test_retention_maintenance.py
-include tests/test_portable_records.py
-include tests/test_hostile_inputs.py
-include tests/test_lock_ordering.py
-include tests/test_pure_reads.py
-include tests/test_retention_reads.py
-include tools/run_merge_gate_checks.py
-include tools/run_hooks_gate_checks.py
-include tests/test_hooks_gate.py
-include tools/run_lineage_gate_checks.py
-include tests/test_lineage_gate.py
-include tools/run_retention_gate_checks.py
-include tests/test_retention_gate.py
-include tools/run_integrity_gate_checks.py
-include tools/measure_storage.py
-include tests/test_integrity_gate.py
-include tools/run_hardening_gate_checks.py
-include tests/test_hardening_gate.py
-include tests/test_operation_traces.py
-include tests/test_requirement_crosswalk.py
-include tools/run_workflow_checks.py
-include tests/test_end_to_end_workflows.py
-include tests/test_git_mode_matrix.py
-include tests/test_fault_matrix.py
-include tests/test_documentation_audit.py
-include tools/run_acceptance_gate_checks.py
-include tests/test_acceptance_gate.py
-include tests/test_execution_*.py
-include tests/execution_workflows_worker.py
-include tools/run_execution_workflow_checks.py
-include tools/run_execution_gate_checks.py
-include tools/execution_checks.py
-include tests/execution_capture_worker.py
-include tests/test_authored_weights.py
-include tests/test_gate_weights.py
-include tests/test_weight_inspection.py
-include tests/test_weight_paths.py
-include tests/test_weight_limit*.py
-include tests/test_evidence_*.py
-include tests/test_qualification_*.py
-include tests/test_invalidation_*.py
-include tests/test_reset_*.py
-include tests/test_cli_*.py
-include tests/test_action_*.py
-include tests/test_git_commit_*.py
-include tests/action_conformance.py
-include tests/gate_processes.py
-include tests/test_api_*.py
-include tests/test_batch_*.py
-include tests/batch_worker.py
-include tests/storage_worker.py
-include tests/case_worker.py
-recursive-include examples *.py *.mjs *.md *.json *.toml
-include tests/test_scripting_*.py
-include tests/scripting_examples_worker.py
-include tests/scripting_equivalence.py
-include tests/scripting_equivalence_worker.py
-include tests/scripting_gate_worker.py
-include spec/request_validation.py
-include spec/batch-request.schema.json
+# The source distribution carries every maintained input (task 20.02): runtime
+# source, tests and fixtures, documentation, schemas, examples, development
+# tools and the top-level Queuetie records. tools/build_release.py checks that
+# its members equal the frozen tracked inputs, byte for byte and mode for mode.
+include README.md pyproject.toml MANIFEST.in MANIFEST.json .gitignore
+include TASKS.md TODO.md DONE.md task-state.json task-policy.json queuetie.toml
+graft src
+graft tests
+graft doc
+graft spec
+graft examples
+graft tools
+graft assets
+# Never distributed: interpreter caches, tracker locks, private runtime evidence
+# and the local Codette runner configuration.
+prune verification
+exclude codette.toml .task-lock .task-state.lock
 global-exclude __pycache__ *.py[cod]
-include tests/commit_invocation_worker.py
-include tools/run_commit_invocation_checks.py
-include tests/test_commit_gate.py
-include tools/run_commit_gate_checks.py
-include tests/platform_support.py
-include tests/test_platform_matrix.py
-include tools/run_platform_row.py

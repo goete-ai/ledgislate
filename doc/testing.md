@@ -1001,6 +1001,18 @@ reported as `qualified_except_unsupported`, never as a plain pass.
 `test_platform_matrix.py` checks the tool's accounting in a small real
 checkout.
 
+## Release build (20.02)
+
+Run `tools/build_release.py --output-dir <new absolute> --build-python <python
+with build and setuptools>=77>`. The [release build](release-build.md) checks
+three things against one frozen copy of the tracked inputs. The source ZIP and
+the sdist must equal it in bytes and modes, and the wheel must hold exactly
+the runtime package. The wheel is installed offline and smoke-tested. The
+complete suite then runs from the extracted sdist, with the installed tests
+using that exact wheel, and the acceptance modules run against the
+installation. `test_release_build.py` checks the input selection and the
+verifiers with real archives.
+
 ## Documentation audit (19.05)
 
 Run `test_documentation_audit.py`. It keeps the documentation truthful about

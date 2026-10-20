@@ -58,7 +58,7 @@ class DistributionIntegrity(unittest.TestCase):
             prefix + "METADATA": metadata or (
                 b"Metadata-Version: 2.4\nName: ledgislate\nVersion: 0.1.0\nRequires-Python: >=3.11\n\n"),
             prefix + "WHEEL": b"Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n",
-            prefix + "entry_points.txt": b"[console_scripts]\nledgislate = ledgislate.cli:main\n",
+            prefix + "entry_points.txt": b"[console_scripts]\nledgislate = ledgislate.wiring:main\n",
             prefix + "top_level.txt": b"ledgislate\n",
         }
         payload.update(extra or {})
@@ -186,7 +186,7 @@ class DistributionIntegrity(unittest.TestCase):
 
     def test_wheel_rejects_extra_entrypoint_group(self):
         self.assert_wheel_rejected(altered={"ledgislate-0.1.0.dist-info/entry_points.txt":
-            b"[console_scripts]\nledgislate = ledgislate.cli:main\n[plugins]\nhook = foreign:main\n"})
+            b"[console_scripts]\nledgislate = ledgislate.wiring:main\n[plugins]\nhook = foreign:main\n"})
 
     def test_wheel_rejects_symlink_payload_even_with_valid_bytes(self):
         wheel, expected = self.wheel()

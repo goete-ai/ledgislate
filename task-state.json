@@ -632,6 +632,11 @@
       "task": "20.01",
       "reason": "Begin implementation",
       "at_commit": "739b4000be5e63ab571e5548ddf240c0f49a6e3f"
+    },
+    {
+      "task": "20.02",
+      "reason": "Begin implementation",
+      "at_commit": "3e8248b1820cda76fafaa5a2bed347aec0e2af4c"
     }
   ],
   "removed": {},
@@ -1717,6 +1722,14 @@
         "digest": "8f94d8a22f8eeb80a4f4e743355936ab042a7fd34d2bdb4bac8b71e99e09c742",
         "recorded_at": "2026-10-20T06:10:49+00:00",
         "head": "739b4000be5e63ab571e5548ddf240c0f49a6e3f"
+      }
+    ],
+    "20.02": [
+      {
+        "cycle": "f789aaa5e9314c97b01e3af0ab26f1c3",
+        "digest": "d11644fd3c32ff66488c92a585246d6385d26a32842451e0d3a6df7f9815646d",
+        "recorded_at": "2026-10-20T09:34:12+00:00",
+        "head": "3e8248b1820cda76fafaa5a2bed347aec0e2af4c"
       }
     ]
   },
@@ -3052,6 +3065,30 @@
       "request_id": null,
       "recorded_at": "2026-10-20T06:09:14+00:00",
       "head": "739b4000be5e63ab571e5548ddf240c0f49a6e3f",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "6facf76717f847b5b0b2ad9babefc5c0",
+      "task": "20.02",
+      "message": "20.02 progress: added tools/build_release.py.\n- Builds from frozen tracked inputs (git ls-files, Git modes): a deterministic source ZIP, an sdist (python -m build --sdist --no-isolation) and a wheel built from the safely extracted sdist.\n- Compares ZIP/sdist members with the distributed inputs by bytes and mode; only setuptools PKG-INFO/setup.cfg/egg-info may be added. The wheel must equal src/ledgislate plus dist-info, with a full RECORD.\n- Checks declarations: no runtime/optional dependency, no license field/file/classifier, Requires-Python >=3.11, build requires only setuptools>=77.\n- Offline venv install (pip --no-index --no-deps) outside every tree; smoke runs --version/capabilities/init/verify. Then the complete suite runs from the extracted sdist with LEDGISLATE_INSTALLED_PYTHON = that wheel's venv, and the acceptance modules run against the installed wheel.\nMANIFEST.in now grafts every maintained family plus the Queuetie records. It excludes codette.toml (local agent-runner config), caches, locks and evidence.\nFixed: tools/foundations verify_wheel expected entry point ledgislate.cli:main, but pyproject declares ledgislate.wiring:main, so the G00.1 runner would reject every real wheel.\nRegressions: tests/test_release_build.py (11). doc/release-build.md, testing, tools/README, README and index updated.\nSmoke-only build on macOS 3.14 build venv (setuptools 84) passed all steps: 817 distributed inputs; sdist 824 = 817 + 7 generated; wheel without problems.\n",
+      "digest": "91d1b745cfca78c44464fb7144df263014277f552296aadf38cee5508c6b221c",
+      "request_id": null,
+      "recorded_at": "2026-10-20T06:19:16+00:00",
+      "head": "3e8248b1820cda76fafaa5a2bed347aec0e2af4c",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "8d9e8eafc5e04800b00e4d5eb548b6c9",
+      "task": "20.02",
+      "message": "20.02 verification outcome. Maintained inputs: 820 tracked files, manifest digest 37db0a066251f237…; 819 distributed (codette.toml excluded). The checkout was at 3e8248b plus this task's changes, with the new files intent-added.\nCommand: <python3.11> -B tools/build_release.py --output-dir <new abs> --build-python <3.11 venv with build + setuptools>=77>\n- Ubuntu 24.04.4 aarch64, CPython 3.11.15, setuptools 79.0.1: PASSED.\n  - Declarations: no dependencies, no license, Requires-Python >=3.11.\n  - Source ZIP: 819 members equal by bytes and mode, sha256 b1211165….\n  - sdist: 826 members = 819 equal + 7 setuptools-generated.\n  - Wheel: from the extracted sdist; payload = 133 src/ledgislate files, RECORD verified.\n  - Offline install outside every tree; smoke (--version = ledgislate 0.1.0, capabilities, init, verify).\n  - Complete suite from the extracted sdist with the installed wheel: 2077/2077 passed.\n  - Acceptance modules against the installed wheel: passed. Inputs and artifacts unchanged.\n- macos-host-a, Python 3.11.17, setuptools 84.0.0: PASSED.\n  - Same checks; the source ZIP is byte-identical to Linux.\n  - Complete suite: 1955 passed + 122 host-confirmed declared skips (execution capture, non-UTF-8 names); no other nonpassing outcome.\n  - Installed acceptance passed.\nEarlier smoke-only builds, plus a first full Linux pass on inputs whose report recorded head as the literal string \"HEAD\" (since fixed: rev-parse --verify -q), are preserved under $TMPDIR/l2002-scout and not claimed.\nEvidence: tools/evidence_store.py record 20.02 $TMPDIR/l2002-evidence -> cap_7d8f556bfd7b63e0666d29e47afa5a50.\nAfter the results edit of doc/release-build.md: test_documentation_audit, test_architecture_links and test_release_build OK; check_architecture ok.\nBoundaries: the delivered-archive external checksum and exact-artifact acceptance are task 20.03.\n",
+      "digest": "64679c0ab2932c44c77eefb0af7e2aead4d0b1bb456ecdda4a981c7efdb81f4e",
+      "request_id": null,
+      "recorded_at": "2026-10-20T09:33:03+00:00",
+      "head": "3e8248b1820cda76fafaa5a2bed347aec0e2af4c",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

@@ -182,3 +182,9 @@ executes one 20.01 runtime/platform row with the interpreter that runs it. It
 retains the host, interpreter, Git, shell, filesystem and user identities, the
 installed workflows and full test discovery. Only executed rows count; see
 [the platform matrix](../doc/platform-matrix.md).
+
+`build_release.py --output-dir <new-absolute-directory> --build-python <python>`
+builds the 20.02 source ZIP, sdist and wheel from frozen tracked inputs. It
+checks members against those inputs, inspects declarations, installs the wheel
+offline, smoke-tests it and runs the complete suites. See
+[the release build](../doc/release-build.md).

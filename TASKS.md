@@ -2095,7 +2095,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-20-02"></a>
 
-- [ ] **20.02 — Build complete source distributions and isolated installations**
+- [x] **20.02 — Build complete source distributions and isolated installations**
 
 <!-- task: {"requires": ["20.01"], "after": [], "priority": 210, "unit": null} -->
 

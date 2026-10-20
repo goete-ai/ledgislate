@@ -175,7 +175,7 @@ def verify_wheel(wheel: Path, expected: dict[str, bytes], version: str) -> dict:
         entry_points = configparser.ConfigParser(interpolation=None)
         entry_points.read_string(stream.read(prefix + "entry_points.txt").decode("utf-8"))
         if (entry_points.sections() != ["console_scripts"] or entry_points.defaults()
-                or dict(entry_points["console_scripts"]) != {"ledgislate": "ledgislate.cli:main"}):
+                or dict(entry_points["console_scripts"]) != {"ledgislate": "ledgislate.wiring:main"}):
             raise ValueError("incorrect console entry point")
         if stream.read(prefix + "top_level.txt") != b"ledgislate\n":
             raise ValueError("unexpected top-level installed package")
