@@ -16,7 +16,10 @@ python3 -B tools/build_release.py --output-dir /absolute/new/release \
   --build-python /path/to/build-venv/bin/python
 ```
 
-`--smoke-only` stops after the smoke test; such a report never passes.
+`--smoke-only` stops after the smoke test, and `--archive-only` after the
+source ZIP. Such a report never passes. `--archive-only` rebuilds the
+delivered archive after a tracker-only closure, for
+[archive verification](archive-verification.md).
 `--timeout` bounds each complete suite (default 12 hours).
 
 ## What is built and checked
@@ -72,8 +75,8 @@ the complete suite's journal. Building from the extracted sdist needs only the
 declared build dependency already provisioned; no network access is used.
 `tests/test_release_build.py` checks the input selection and every verifier
 with real archives. Retained runs belong in Ledgislate's external evidence
-store, not in Git. Delivered-archive checksums and the final exact-artifact
-acceptance belong to task 20.03.
+store, not in Git. The delivered archive's external checksum and its
+verification are described in [archive verification](archive-verification.md).
 
 ## Executed builds
 

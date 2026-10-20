@@ -269,6 +269,9 @@ def main() -> int:
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--build-python", type=Path, required=True,
                         help="interpreter with build and setuptools>=77")
+    parser.add_argument("--archive-only", action="store_true",
+                        help="stop after the source ZIP (for a tracker-only closure rebuild "
+                             "checked by tools/verify_archive.py); such a report never passes")
     parser.add_argument("--smoke-only", action="store_true",
                         help="skip the complete suites; such a report never passes")
     parser.add_argument("--timeout", type=float, default=43200.0)
@@ -353,6 +356,12 @@ def main() -> int:
         write_zip(frozen, inputs, prefix, source_zip)
         step("zip", {**compare("zip", zip_members(source_zip, prefix), inputs),
                      "path": str(source_zip), **row(source_zip)})
+
+        if args.archive_only:
+            report["status"] = "archive_only"
+            save()
+            print(json.dumps({"passed": False, "status": "archive_only", "archive": str(source_zip)}))
+            return 1
 
         built = run("build-sdist", [args.build_python, "-I", "-B", "-m", "build", "--sdist",
                                     "--no-isolation", "--outdir", artifacts, frozen], output)

@@ -188,3 +188,10 @@ builds the 20.02 source ZIP, sdist and wheel from frozen tracked inputs. It
 checks members against those inputs, inspects declarations, installs the wheel
 offline, smoke-tests it and runs the complete suites. See
 [the release build](../doc/release-build.md).
+
+`verify_archive.py --archive <zip> --tested-inputs <inputs.json> --output-dir
+<new-absolute-directory> --build-python <python>` verifies the delivered 20.03
+source ZIP against a tested build. It records the external checksum, checks
+member safety, reports source-versus-tracker differences and runs the final
+checks on a fresh extraction. See
+[archive verification](../doc/archive-verification.md).

@@ -2111,7 +2111,7 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 <a id="todo-20-03"></a>
 
-- [ ] **20.03 — Verify the exact delivered archive and retained qualification evidence**
+- [x] **20.03 — Verify the exact delivered archive and retained qualification evidence**
 
 <!-- task: {"requires": ["20.02"], "after": [], "priority": 210, "unit": null} -->
 

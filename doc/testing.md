@@ -1013,6 +1013,19 @@ using that exact wheel, and the acceptance modules run against the
 installation. `test_release_build.py` checks the input selection and the
 verifiers with real archives.
 
+## Delivered-archive verification (20.03)
+
+Run `tools/verify_archive.py --archive <zip> --tested-inputs <tested
+inputs.json> --output-dir <new absolute> --build-python <python>`.
+[Archive verification](archive-verification.md) records the checksum
+outside the archive and checks member safety. Its difference report
+separates production differences, which fail, from tracker-only closure
+updates. The archive is then extracted afresh, and Queuetie's strict generated
+check, the architecture check, the artifact-sensitive modules and an
+offline-installed wheel built from the extraction all run on it.
+`test_archive_verify.py` covers member safety, the difference report and
+extraction with real ZIP files.
+
 ## Documentation audit (19.05)
 
 Run `test_documentation_audit.py`. It keeps the documentation truthful about

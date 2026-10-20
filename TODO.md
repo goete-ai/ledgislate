@@ -9,19 +9,18 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 3.
+**Remaining required tasks:** 2.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 137 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 3.
+**Planned pending tasks:** 2.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [20.03](TASKS.md#todo-20-03) — Verify the exact delivered archive and retained qualification evidence (ready now).
-2. [20.04](TASKS.md#todo-20-04) — Close evidence-backed tasks and publish the operational handoff (after earlier forecast work).
-3. [G20.1](TASKS.md#todo-g20-1) — Accept the complete verified Ledgislate release (after earlier forecast work).
+1. [20.04](TASKS.md#todo-20-04) — Close evidence-backed tasks and publish the operational handoff (ready now).
+2. [G20.1](TASKS.md#todo-g20-1) — Accept the complete verified Ledgislate release (after earlier forecast work).
 
 ## Deferrals
 
@@ -153,9 +152,8 @@ No remaining items.
 
 ### release — Installable release and exact-artifact acceptance
 
-2/5 complete.
+3/5 complete.
 
-- [20.03](TASKS.md#todo-20-03) — Verify the exact delivered archive and retained qualification evidence
 - [20.04](TASKS.md#todo-20-04) — Close evidence-backed tasks and publish the operational handoff
 - [G20.1](TASKS.md#todo-g20-1) — Accept the complete verified Ledgislate release
 

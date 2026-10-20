@@ -7559,3 +7559,45 @@ Evidence: tools/evidence_store.py record 20.02 $TMPDIR/l2002-evidence -> cap_7d8
 Limitations: building from the extracted sdist needs the declared build dependency (setuptools>=77, plus the build frontend used here) provisioned beforehand; no network was used. No license was added (owner decision pending). The external checksum of the delivered archive and exact-artifact acceptance belong to task 20.03.
 <!-- /task-completion: 20.02 cycle=f789aaa5e9314c97b01e3af0ab26f1c3 d11644fd3c32ff66488c92a585246d6385d26a32842451e0d3a6df7f9815646d -->
 
+<a id="todo-20-03"></a>
+## 20.03 — Verify the exact delivered archive and retained qualification evidence
+
+### Completion recorded 2026-10-20T10:43:12+00:00
+
+Canonical task: [20.03](TASKS.md#todo-20-03). Recorded at HEAD `909980d1707a458cbc8b692187a77f3aa678c6f5`.
+
+<!-- task-completion: 20.03 cycle=3ce69d45c9da4586a77eda21e30f7654 3b56fd0388096d2c676f3ec1023513fb473bcaef71e77ce1399e489601f9299c -->
+20.03 — Verify the exact delivered archive and retained qualification evidence: completed.
+
+Implementation
+- tools/verify_archive.py verifies a delivered source ZIP against the inputs.json (tested-input manifest) of a build whose tests passed:
+  - external checksum: archive size and SHA-256 written to <archive>.sha256 and report.json in the output directory, never inside the archive; optional --expected-sha256;
+  - ZIP member safety: exactly one root; relative paths with no .., backslash, NUL or empty part; only ordinary 0644/0755 files (no links, devices, directories, setuid or world-write); no duplicates, case-fold collisions or encryption; stored/deflated only; CRC verified; size bounds;
+  - source-versus-tracker difference report (differences.json): every production input must equal the tested bytes and mode, with nothing missing or added and no caches, locks, evidence or codette.toml. Only TASKS.md/TODO.md/DONE.md/task-state.json may differ, each reported as tracker-only with both identities and a unified diff;
+  - fresh extraction into a new directory, which must equal the members;
+  - final structural checks on the extraction: Queuetie check --strict-evidence --generated (external launcher; an unavailable launcher fails), tools/check_architecture.py, 15 artifact-sensitive test modules, and an sdist/wheel built from a copy of the extraction (wheel payload equal to the delivered runtime) installed offline and smoke-tested; optional --complete runs the whole suite;
+  - archive and extraction unchanged.
+- tools/build_release.py --archive-only rebuilds the delivered ZIP after a tracker-only closure; such a report never passes on its own.
+- Regressions: tests/test_archive_verify.py (11 tests with real ZIPs: unsafe member shapes, duplicates, encryption, checksum line, tracker-only vs production differences including mode, forbidden members, extraction).
+- Docs: doc/archive-verification.md (procedure and checks), testing, tools/README, release-build, index.
+
+Verification (executed procedure)
+1. Tested build: tools/build_release.py on Ubuntu 24.04.4 aarch64, CPython 3.11.15, setuptools 79.0.1. Production inputs: 823 tracked files (manifest a87bf038…), 822 distributed; the checkout was at 909980d plus this task's changes. PASSED, including the complete suite from the extracted sdist (2088/2088) and installed acceptance. Tested ZIP sha256 1c83912c…. Its inputs.json and frozen tracker bytes are kept.
+2. Tracker-only closure update after testing: Queuetie note 01c699c6 (task-state.json only).
+3. Delivered archive rebuilt on macOS with --archive-only: ledgislate-0.1.0-source.zip, sha256 750f026695b4b46bc7471e2ddd72570b62ebf3d034011d8e801e4d021b2d8056 (checksum file outside the archive).
+4. tools/verify_archive.py against the tested inputs, with --expected-sha256 computed independently by shasum/sha256sum:
+   - macos-host-a, Python 3.11.17: PASSED.
+     - checksum matched; member safety clean;
+     - 0 production differences, 818 production inputs unchanged; tracker-only task-state.json, whose diff is exactly note 01c699c6;
+     - fresh extraction equal;
+     - Queuetie strict generated check ok; architecture ok;
+     - 15 artifact modules passed;
+     - build/wheel equality, offline install and smoke (ledgislate 0.1.0) passed;
+     - unchanged.
+   - Ubuntu 24.04.4, CPython 3.11.15: PASSED, same results. A first attempt failed at the Queuetie step because the VM had no launcher (kept); the rerun used a clean copy of the external Queuetie checkout at 08f519db, outside Ledgislate.
+5. After verification, the checkout differs from the tested inputs only in task-state.json (later notes). This completion and later closures are tracker-only too.
+Evidence: tools/evidence_store.py record 20.03 $TMPDIR/l2003-evidence -> cap_bbae9b6bec04ff7014fda2068235919a (tested report, journal and inputs, tested tracker bytes, the delivered ZIP and checksum, both verification reports and difference reports, the failed first Linux attempt, the Queuetie identity).
+
+Limitations: the archive verified here precedes 20.04 (handoff docs) and G20.1. Those will change production docs and tracker records, so the documented procedure (tested build, tracker-only closure, --archive-only, verify_archive) must be repeated for the final delivery. Results are kept in evidence and completion notes, not in the verified documents.
+<!-- /task-completion: 20.03 cycle=3ce69d45c9da4586a77eda21e30f7654 3b56fd0388096d2c676f3ec1023513fb473bcaef71e77ce1399e489601f9299c -->
+

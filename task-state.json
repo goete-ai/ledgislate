@@ -637,6 +637,11 @@
       "task": "20.02",
       "reason": "Begin implementation",
       "at_commit": "3e8248b1820cda76fafaa5a2bed347aec0e2af4c"
+    },
+    {
+      "task": "20.03",
+      "reason": "Begin implementation",
+      "at_commit": "909980d1707a458cbc8b692187a77f3aa678c6f5"
     }
   ],
   "removed": {},
@@ -1730,6 +1735,14 @@
         "digest": "d11644fd3c32ff66488c92a585246d6385d26a32842451e0d3a6df7f9815646d",
         "recorded_at": "2026-10-20T09:34:12+00:00",
         "head": "3e8248b1820cda76fafaa5a2bed347aec0e2af4c"
+      }
+    ],
+    "20.03": [
+      {
+        "cycle": "3ce69d45c9da4586a77eda21e30f7654",
+        "digest": "3b56fd0388096d2c676f3ec1023513fb473bcaef71e77ce1399e489601f9299c",
+        "recorded_at": "2026-10-20T10:43:12+00:00",
+        "head": "909980d1707a458cbc8b692187a77f3aa678c6f5"
       }
     ]
   },
@@ -3089,6 +3102,42 @@
       "request_id": null,
       "recorded_at": "2026-10-20T09:33:03+00:00",
       "head": "3e8248b1820cda76fafaa5a2bed347aec0e2af4c",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "8ed0b27bdf034668be7791fc68e0741e",
+      "task": "20.03",
+      "message": "20.03 progress: added tools/verify_archive.py, tests/test_archive_verify.py (11 tests), doc/archive-verification.md, and build_release --archive-only.\nverify_archive checks:\n- external checksum: <zip>.sha256 plus report, outside the archive; optional --expected-sha256;\n- ZIP member safety: one root; safe relative paths; only 0644/0755 regular files; no links, dirs, setuid, world-write, duplicates, case-fold collisions or encryption; stored/deflated only; CRC and size bounds;\n- difference report against the tested build's inputs.json: production differences fail; only TASKS.md/TODO.md/DONE.md/task-state.json may differ, reported as tracker-only with a unified diff;\n- fresh extraction must equal the members;\n- final structural checks on the extraction: Queuetie check --strict-evidence --generated, check_architecture, 15 artifact-sensitive modules, and build plus offline install plus smoke from a copy of the extraction;\n- archive and extraction unchanged.\nA shakedown on macOS 3.14 (archive-only build of the current tree verified against its own inputs) passed every step: 818 unchanged production inputs, 243 artifact cases passed, Queuetie strict check ok.\nNext: full tested build on Linux 3.11, a tracker-only note, an --archive-only rebuild on macOS, then verification against the tested inputs on macOS and Linux.\n",
+      "digest": "c3ded59102d9712bb1c2c8378f4a703f02c89ccc5f87b4b9a15e9abcd33167c5",
+      "request_id": null,
+      "recorded_at": "2026-10-20T09:40:55+00:00",
+      "head": "909980d1707a458cbc8b692187a77f3aa678c6f5",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "01c699c6b8644c09b3a5de15185d6f09",
+      "task": "20.03",
+      "message": "20.03 tested build: tools/build_release.py on Ubuntu 24.04.4 aarch64, CPython 3.11.15, setuptools 79.0.1. Production inputs: 823 tracked files, 822 distributed; the checkout was at 909980d plus this task's changes.\nPASSED:\n- declarations;\n- source ZIP and sdist members equal by bytes and mode;\n- wheel payload equal to the runtime;\n- offline install and smoke;\n- complete suite from the extracted sdist with the installed wheel: 2088/2088 passed;\n- installed acceptance;\n- unchanged.\nThis note is the tracker-only closure update made after the tested build. The delivered archive is rebuilt next (--archive-only) and verified against this build's inputs.json.\n",
+      "digest": "bde29156c9a120b9165a5cdaf916adaf1df4bb7e3dc9e90c208ad2bdab0c4020",
+      "request_id": null,
+      "recorded_at": "2026-10-20T10:37:14+00:00",
+      "head": "909980d1707a458cbc8b692187a77f3aa678c6f5",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "aa186b57fb45491486cb5f188f392520",
+      "task": "20.03",
+      "message": "20.03 verification outcome.\n1. Tested build (production inputs): tools/build_release.py on Ubuntu 24.04.4 aarch64, CPython 3.11.15. 823 tracked inputs (manifest a87bf038…), 822 distributed. PASSED, including the complete suite from the extracted sdist (2088/2088) and installed acceptance. Tested ZIP sha256 1c83912c….\n2. Tracker-only closure: Queuetie note 01c699c6… (task-state.json only).\n3. Delivered archive rebuilt from the checkout with build_release --archive-only on macOS: ledgislate-0.1.0-source.zip, sha256 750f026695b4b46bc7471e2ddd72570b62ebf3d034011d8e801e4d021b2d8056, recorded outside the archive in ledgislate-0.1.0-source.zip.sha256.\n4. tools/verify_archive.py against the tested inputs.json, with --expected-sha256 taken independently from shasum/sha256sum:\n   - macos-host-a, Python 3.11.17: PASSED.\n     - checksum matched;\n     - member safety: no problems;\n     - differences: 0 production, 818 production inputs unchanged; tracker-only task-state.json, a unified diff showing exactly note 01c699c6;\n     - fresh extraction equals the members;\n     - Queuetie check --strict-evidence --generated on the extraction: ok;\n     - check_architecture: ok;\n     - 15 artifact-sensitive modules passed;\n     - sdist and wheel built from a copy of the extraction, wheel payload equal to the delivered runtime;\n     - offline install and smoke (ledgislate 0.1.0) passed;\n     - archive and extraction unchanged.\n   - Ubuntu 24.04.4, CPython 3.11.15: PASSED, same results. The first Linux attempt failed at the Queuetie step because no launcher exists in the VM (preserved as verify-linux-attempt1-no-queuetie). Rerun with a clean copy of the external Queuetie checkout at 08f519db…, outside Ledgislate.\nEvidence: cap_bbae9b6bec04ff7014fda2068235919a (tested report/journal/inputs, tested tracker bytes, delivered ZIP and checksum, both verification reports and difference reports).\nThis note and the coming completion are further tracker-only changes after the verified archive. The archive verified here is not claimed as the final release archive: tasks 20.04 and G20.1 still change the tracker, and 20.04 the docs, so the procedure is to be repeated for the final delivery.\n",
+      "digest": "b56658f19b2cbfb29611ba8a9f166f144af37478ad897e173271f3999e837f75",
+      "request_id": null,
+      "recorded_at": "2026-10-20T10:41:58+00:00",
+      "head": "909980d1707a458cbc8b692187a77f3aa678c6f5",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false
