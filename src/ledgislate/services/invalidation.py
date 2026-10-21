@@ -46,8 +46,9 @@ def gate_projections(case, candidate: CapturedCandidate, policy: InputPolicy,
             candidate.inventory, gate.contract, revision.inputs, sets=policy.by_name,
             global_sets=policy.global_sets, context=context, consumed=consumed,
             candidate_content=str(candidate.content_id), environment=environment,
-            unclassified=unknown if gate.required or policy.unknown_changes == "invalidate-all"
-            else ())))
+            # A gate's own exclusions (24.01) take their paths out of its fallback.
+            unclassified=tuple(p for p in unknown if revision.inputs.exclusion(p) is None)
+            if gate.required or policy.unknown_changes == "invalidate-all" else ())))
     return tuple(rows)
 
 

@@ -117,7 +117,7 @@ class Analysis(RecordingFixture):
                                "expected": {"unit": "unaffected", "integration": "affected"}}]}
         cases.write_text(json.dumps(document))
         self.assertEqual(self.cli("rules", "test", "--cases", str(cases))["result"],
-                         {"cases": 1, "failed": []})
+                         {"cases": 1, "failed": [], "exclusions": []})
         document["cases"][0]["expected"]["unit"] = "affected"
         cases.write_text(json.dumps(document))
         failed = self.cli("rules", "test", "--cases", str(cases), expect=1)["result"]["failed"]

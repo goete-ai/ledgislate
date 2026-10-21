@@ -112,7 +112,10 @@ class GateRevision:
         return {
             "description": self.description,
             "inputs": [self.inputs.mode, _names(self.inputs.sets),
-                       _names(self.inputs.context), _names(self.inputs.artifacts)],
+                       _names(self.inputs.context), _names(self.inputs.artifacts)] + (
+                # 24.01; absent exclusions keep earlier contract identities exactly.
+                [[[[[item.kind, item.pattern.hex()] for item in rule.include], rule.reason]
+                  for rule in self.inputs.exclude]] if self.inputs.exclude else []),
             "evidence": (_names(self.evidence.accept) if self.evidence.report is None and self.evidence.execution is None else
                          {"accept": _names(self.evidence.accept),
                           **({"report": self.evidence.report.document()} if self.evidence.report else {}),

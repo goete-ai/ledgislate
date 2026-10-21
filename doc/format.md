@@ -54,8 +54,10 @@ or ledger-generation publication.
 `inputs.mode` is `candidate`, `declared` or `artifact`. Declared mode names closed
 input sets in `ledgislate.toml`; omitted input declarations default conservatively
 to complete candidate binding. Additional context/artifact dimensions are explicit
-in the contract. Global inputs cannot be excluded locally. The complete grammar
-and examples are in [rule language](rule-language.md).
+in the contract. Global inputs cannot be excluded locally. A declared gate's
+optional `inputs.exclude` lists `{include, reason}` rules for paths that cannot
+affect it ([per-gate exclusions](rule-language.md#per-gate-exclusions-2401)).
+The complete grammar and examples are in [rule language](rule-language.md).
 
 ## Machine records
 

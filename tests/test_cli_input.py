@@ -109,7 +109,8 @@ class StandardInput(Processes):
     def test_rule_cases_from_standard_input(self):
         document = json.dumps({"gates": {}, "cases": []}).encode()
         status, envelope = self.run_cli("rules", "test", "--cases", "-", data=document)
-        self.assertEqual((status, envelope["result"]), (0, {"cases": 0, "failed": []}))
+        self.assertEqual((status, envelope["result"]),
+                         (0, {"cases": 0, "failed": [], "exclusions": []}))
 
     def test_literal_and_quoted_file_names(self):
         folder = self.base / "it's a \"quoted\" dir"

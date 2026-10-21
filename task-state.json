@@ -667,6 +667,11 @@
       "task": "23.03",
       "reason": "Begin implementation",
       "at_commit": "cdc856dac0fd3f5b29923787f118d66ce0203dd1"
+    },
+    {
+      "task": "24.01",
+      "reason": "Begin implementation",
+      "at_commit": "705edec88f0ca3c9b4abe9758a5c4af0e02c484d"
     }
   ],
   "removed": {},
@@ -1808,6 +1813,14 @@
         "digest": "bcfffd5570d5c6271caae53e8e46ed90ee3948155cfb714061e70be348ab3f8d",
         "recorded_at": "2026-10-21T02:27:35+00:00",
         "head": "cdc856dac0fd3f5b29923787f118d66ce0203dd1"
+      }
+    ],
+    "24.01": [
+      {
+        "cycle": "43d13eb133f24770925ec92122d0a629",
+        "digest": "22bb7a8d308ec3a9f55cddd23aba1f63beb21fb2f5453d7c66065cb3406f7996",
+        "recorded_at": "2026-10-21T04:40:30+00:00",
+        "head": "705edec88f0ca3c9b4abe9758a5c4af0e02c484d"
       }
     ]
   },
@@ -3287,6 +3300,18 @@
       "request_id": null,
       "recorded_at": "2026-10-21T02:26:15+00:00",
       "head": "cdc856dac0fd3f5b29923787f118d66ce0203dd1",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "c7e678ff6fef4717a3ae23456cc61457",
+      "task": "24.01",
+      "message": "24.01 implementation (macOS host, Python 3.14.5, 2026-10-20).\n\nImplemented:\n- Catalogue: declared-mode `inputs.exclude` = [{include: [selectors], reason}] (existing selector\n  grammar; reason >= 10 chars; refused outside declared mode). New InputExclusion value (codec\n  registered with Selector); InputContract.exclude (default ()). Exclusions join the gate's\n  `inputs` contract aspect only when present, so gates without them keep their contract identity.\n- Semantics: an exclusion only classifies paths no input set and no global irrelevance rule names,\n  for its own gate. It never removes the gate's own set inputs or global inputs (overlaps\n  reported). Applied in domain.coverage.classify (per-gate unknown filtering; Classification\n  gains `excluded` and `exclusion_overlaps`), services.invalidation.gate_projections (per-gate\n  unclassified entries) and the shared evaluator (candidate unknown inputs filtered by the gate's\n  own exclusions).\n- Explanations: rules named `GATE#exclude[N]`. `impact` rows add `excluded` (path, rule, reason)\n  and mention them in the text; `status` rows add `exclusions` for the current candidate;\n  `rules test` fixtures accept `exclude` and results list `exclusions` (including overlaps).\n- Docs: rule-language.md (Per-gate exclusions), invalidation.md, format.md, configuration.md,\n  testing.md, README. test_cli_analysis/test_cli_input expectations include `exclusions`.\n\nVerification so far:\n- tests/test_gate_exclusions.py (10 tests) OK.\n- Affected set (29 modules, 389 tests incl. test_invalidation_performance) OK after updating the\n  two rules-test expectations; tools/check_architecture.py ok; tools/validate_bundle.py passes;\n  git diff --check clean.\n- Full suite (182 modules; repo root on PYTHONPATH; LEDGISLATE_INSTALLED_PYTHON = venv with a wheel\n  built from this working tree): three background shards 662 + 779 + 678 tests plus installed worker\n  runs (OK); the only failures were the 5 SIGINT-dependent tests (background launch ignores SIGINT),\n  which all pass in the foreground. test_fault_matrix ran as a nohup shard: 17 tests OK (6822 s).\n",
+      "digest": "d92a95a6ecedf2326cbec5dacd30b291a5d8a969bf2f9d780a62bdae84b0327d",
+      "request_id": null,
+      "recorded_at": "2026-10-21T04:39:23+00:00",
+      "head": "705edec88f0ca3c9b4abe9758a5c4af0e02c484d",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

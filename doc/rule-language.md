@@ -115,15 +115,43 @@ admission or complete Git semantics.
 See [configuration](configuration.md), [invalidation](invalidation.md) and
 [example policy](../examples/ledgislate.toml).
 
-## Planned per-gate exclusions and normalizers
+## Per-gate exclusions (24.01)
 
-Sequence gate-inputs lets each gate state what cannot affect it.
+A declared-input gate may state, in its own input declaration, path patterns
+that cannot affect it, each rule with a written reason (at least 10
+characters). The rules use this selector grammar: a glob string such as
+`docs/**` or `**/*.md` (a pattern without a slash is not implicitly
+recursive), or a `literal`, `prefix`, `glob` or `literal_base64` object.
 
-- **Per-gate exclusions ([24.01](../TASKS.md#todo-24-01)).** A gate's own
-  input declaration will name directories and gitignore-like patterns that
-  do not affect it, each with a reason, using the existing selector grammar.
-  Exclusions are part of the gate's frozen contract and can never remove a
-  global input.
+```json
+"inputs": {"mode": "declared", "sets": ["source", "shared", "unit"],
+           "exclude": [{"include": ["docs/**"],
+                        "reason": "Documentation never affects unit test outcomes."},
+                       {"include": ["**/*.md"],
+                        "reason": "Markdown prose is not read by the unit tests."}]}
+```
+
+- **What they exclude.** An exclusion classifies only paths that no input set
+  and no `[[coverage.irrelevant]]` rule names. Such a path no longer triggers
+  that gate's unknown-change fallback, while other gates (for example a
+  whole-candidate diff review, or a gate without the rule) still treat it as
+  usual.
+- **What they never exclude.** They never remove one of the gate's own set
+  inputs or a global input. Such an overlap is reported and the path stays
+  an input. Every other unclassified path keeps the conservative fallback.
+- **Contract.** The rules are part of the gate's frozen contract, so adding,
+  removing or changing one is a policy revision that recertifies that gate's
+  `inputs` aspect. A gate without rules keeps its earlier contract identity
+  exactly. Exclusions are refused outside declared mode.
+- **Explanations.** Each rule is named `GATE#exclude[N]` by its position.
+  `impact` lists each gate's `excluded` paths with the rule and reason (also
+  in its explanation text). `status` lists each gate's `exclusions` among the
+  current candidate's unclassified paths. `rules test` fixture gates accept
+  the same `exclude` rules, and its result lists every exclusion and overlap
+  each case exercised.
+
+## Planned content normalizers
+
 - **Content normalizers ([24.02](../TASKS.md#todo-24-02)).** A gate may opt
   in, per pattern, to versioned normalizers so that whitespace-only or
   comment-only edits do not stale it. The first normalizers will be line

@@ -111,6 +111,25 @@ class Classification:
     gates: tuple[tuple[str, str], ...]   # gate -> affected, unaffected or unknown
     complete: bool
     overlapping: tuple[tuple[bytes, tuple[str, ...]], ...] = ()
+    # 24.01: (gate, path, rule, reason) for unclassified paths a gate excludes, and
+    # (gate, path, rule) where a gate's exclusion overlaps one of its own inputs.
+    excluded: tuple[tuple[str, bytes, str, str], ...] = ()
+    exclusion_overlaps: tuple[tuple[str, bytes, str], ...] = ()
+
+
+def exclusion_rule(gate: str, index: int) -> str:
+    """The stable name of one per-gate exclusion rule, as explanations show it."""
+    return f"{gate}#exclude[{index}]"
+
+
+def excluded_for(gate: str, contract: InputContract, paths) -> tuple[tuple[bytes, str, str], ...]:
+    """(path, rule, reason) for each of `paths` the gate's own exclusions name."""
+    found = []
+    for path in paths:
+        hit = contract.exclusion(path)
+        if hit is not None:
+            found.append((path, exclusion_rule(gate, hit[0]), hit[1].reason))
+    return tuple(found)
 
 
 def unclassified(path: bytes, policy: InputPolicy) -> bool:
@@ -149,7 +168,7 @@ def classify(changes: Diff, policy: InputPolicy, gates: dict[str, tuple[InputCon
         else:
             unknown.append(path)
     globals_ = set(policy.global_sets)
-    exposure = []
+    exposure, excluded, overlaps = [], [], []
     for gate, (contract, required) in sorted(gates.items()):
         if contract.mode == "candidate":
             exposure.append((gate, "affected" if changes.paths else "unaffected"))
@@ -158,14 +177,19 @@ def classify(changes: Diff, policy: InputPolicy, gates: dict[str, tuple[InputCon
         missing = own - set(sets)
         if missing:
             raise InvalidRequest(f"gate {gate} names undefined sets: {', '.join(sorted(missing))}")
-        hit = any(set(names) & own for _, names in known)
-        if hit:
+        mine = [path for path, names in known if set(names) & own]
+        # An exclusion never removes one of the gate's own or global inputs.
+        overlaps += [(gate, path, rule) for path, rule, _ in excluded_for(gate, contract, mine)]
+        skipped = excluded_for(gate, contract, unknown)
+        excluded += [(gate, path, rule, reason) for path, rule, reason in skipped]
+        remaining = set(unknown) - {path for path, _, _ in skipped}
+        if mine:
             state = "affected"
-        elif (unknown or not changes.complete) and (
+        elif (remaining or not changes.complete) and (
                 required or policy.unknown_changes == "invalidate-all"):
             state = "unknown"
         else:
             state = "unaffected"
         exposure.append((gate, state))
     return Classification(tuple(known), tuple(irrelevant), tuple(unknown), tuple(exposure),
-                          changes.complete, tuple(overlapping))
+                          changes.complete, tuple(overlapping), tuple(excluded), tuple(overlaps))

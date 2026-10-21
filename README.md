@@ -32,6 +32,8 @@ already support local qualification workflows:
   (`begin --successor-of`), adopting only gates whose exact inputs still match.
 - Follow a `GATES.md` tracked in the repository: changes are reported per case and
   applied only through explicit `policy refresh`; a commit alone resets nothing.
+- Let a gate exclude paths that cannot affect it (`inputs.exclude`, with reasons),
+  without ever removing a declared or global input.
 - Refresh candidates, preview targeted resets, and reuse results through declared
   input contracts and distinct readiness/order/certification dependencies.
 - Run commands explicitly with captured inputs, output, environment and structured

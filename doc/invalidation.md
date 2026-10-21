@@ -127,6 +127,8 @@ a required gate.
 
 An irrelevant classification controls coverage only. It does not override a gate
 whose own input selector matches the path, and cannot suppress global inputs.
+A gate's own [exclusions](rule-language.md#per-gate-exclusions-2401) (24.01)
+classify otherwise unclassified paths for that gate alone, with the same limits.
 Overlapping classifications combine conservatively: any relevant/global match
 wins. No last-rule-wins precedence can erase a material dependency.
 

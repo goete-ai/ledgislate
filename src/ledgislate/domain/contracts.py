@@ -385,7 +385,7 @@ def evaluate(qualification: Qualification) -> Evaluation:
             applicability = "unknown"
         elif gate.contract != result.contract:
             applicability = "stale"
-        elif gate.required and qualification.candidate.unknown_inputs:
+        elif gate.required and _unknown_for(qualification, name):
             applicability = "unknown"
         elif gate.projection.entries != result.projection.entries:
             # Only unclassified inputs differ: the policy cannot say (19.01).
@@ -443,6 +443,18 @@ def evaluate(qualification: Qualification) -> Evaluation:
                       population.profile_id if population is not None else None,
                       missing_runtime, disabled, not bool(gates), qualification.allow_empty, reasons,
                       analysis)
+
+
+def _unknown_for(qualification: Qualification, gate_id: str) -> tuple[str, ...]:
+    """The candidate's unclassified paths, less those this gate excludes (24.01)."""
+    unknown = qualification.candidate.unknown_inputs
+    revision = next((g for g in qualification.policy.gates if g.instance_id == gate_id),
+                    None) if qualification.policy is not None and unknown else None
+    if revision is None or not revision.inputs.exclude:
+        return unknown
+    # A path that does not round-trip to its bytes cannot be shown excluded.
+    return tuple(path for path in unknown
+                 if revision.inputs.exclusion(path.encode("utf-8", "surrogateescape")) is None)
 
 
 def _writable(qualification: Qualification, expected_revision: int | None) -> None:

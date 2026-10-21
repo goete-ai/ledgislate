@@ -10,7 +10,8 @@ from dataclasses import fields, is_dataclass
 
 from .action_states import ActionIntent, ActionRecord, ResultDescriptor
 from .candidates import CapturedCandidate, Inventory, InventoryEntry, Provenance
-from .catalogue import AuthoredWeight, EvidencePolicy, InputContract
+from .catalogue import AuthoredWeight, EvidencePolicy, InputContract, InputExclusion
+from .selectors import Selector
 from .contracts import Candidate, Gate, Projection, Qualification, ResetEvent, Result, Selection
 from .errors import InvalidRequest
 from .executions import CapturePolicy, Command, ExecutionInputs, ExecutionRun, OutputCapture
@@ -38,7 +39,8 @@ from .weight_limits import WeightLimitEntry, WeightLimitReport
 _TYPES = {cls.__name__: cls for cls in (
     Candidate, Gate, Projection, Qualification, ResetEvent, Result, Selection, Edge, Graph,
     ProfileInstance, ProfilePopulation, GateRevision, PolicySnapshot, PolicyChange, GateChange,
-    Narrowing, PolicyRefresh, ScopeDecision, InputContract, EvidencePolicy, AuthoredWeight,
+    Narrowing, PolicyRefresh, ScopeDecision, InputContract, InputExclusion, Selector,
+    EvidencePolicy, AuthoredWeight,
     CapturedCandidate,
     Inventory, InventoryEntry, Provenance, Ticket, Origin, EvidenceRef, ResultEvidence,
     ExecutionReceipt, Decision, PredicateFact, ActionIntent, Preparation,

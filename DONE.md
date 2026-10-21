@@ -7833,3 +7833,47 @@ Limitations
 - No evidence-store capture was made; Queuetie note 2d6fa154d54c4f11b59c936a391547fe holds the outcomes.
 <!-- /task-completion: 23.03 cycle=0303eaf2f9bd4dfa9805a43ca9ca3fa4 bcfffd5570d5c6271caae53e8e46ed90ee3948155cfb714061e70be348ab3f8d -->
 
+<a id="todo-24-01"></a>
+## 24.01 — Declare per-gate path exclusions with reasons
+
+### Completion recorded 2026-10-21T04:40:30+00:00
+
+Canonical task: [24.01](TASKS.md#todo-24-01). Recorded at HEAD `705edec88f0ca3c9b4abe9758a5c4af0e02c484d`.
+
+<!-- task-completion: 24.01 cycle=43d13eb133f24770925ec92122d0a629 22bb7a8d308ec3a9f55cddd23aba1f63beb21fb2f5453d7c66065cb3406f7996 -->
+Per-gate path exclusions with reasons, as part of each gate's frozen input contract.
+
+Implementation
+- Catalogue: a declared-mode gate's `inputs.exclude` is a list of `{include: [selectors], reason}` rules. They use the existing deterministic selector grammar (glob strings or literal/prefix/glob/literal_base64 objects), need a written reason of at least 10 characters, and are refused outside declared mode. They are stored as `InputExclusion` values (registered in the codec together with `Selector`) in `InputContract.exclude`.
+- Contract: exclusions join the gate's `inputs` contract aspect only when present. Adding, removing or changing one is a policy revision that recertifies that gate; gates without exclusions keep their exact earlier contract identity.
+- Semantics: an exclusion classifies only paths that no input set and no global `coverage.irrelevant` rule names, and only for its own gate. It never removes the gate's own set inputs or a global input; such overlaps are reported and the path stays an input. Every other unclassified path keeps the conservative unknown-change fallback. This is applied in three places:
+  - `domain.coverage.classify`, which filters unknown paths per gate and adds `excluded` and `exclusion_overlaps` to the classification;
+  - `services.invalidation.gate_projections`, which builds per-gate unclassified projection entries;
+  - the shared evaluator, which filters the candidate's unknown inputs by the gate's own exclusions.
+- Explanations: rules are named `GATE#exclude[N]`.
+  - `impact` rows add `excluded` (path, rule, reason) and mention it in the text.
+  - `status` rows add `exclusions` for the current candidate.
+  - `rules test` fixture gates accept `exclude`, and results list `exclusions`, including overlaps. The `test_cli_analysis` and `test_cli_input` expectations now include that key.
+- Docs: `doc/rule-language.md` (Per-gate exclusions), `doc/invalidation.md`, `doc/format.md`, `doc/configuration.md`, `doc/testing.md`, `README.md`.
+
+Checks run (macOS host, Python 3.14.5, 2026-10-20; inputs unchanged since)
+- `tests/test_gate_exclusions.py`: 10 tests OK. They cover:
+  - directory (`docs/**`) and pattern (`**/*.md`) exclusions naming the rule and reason;
+  - declared and shared-set inputs, plus a global input (`.gitattributes`), never excluded, with overlaps reported;
+  - unclassified and globally irrelevant paths;
+  - contract identity, unchanged for gates without exclusions, and malformed rules refused;
+  - with a real repository, `impact`, `check` and `status` naming the rule, and a declared input matching a pattern that still stales the gate;
+  - a policy refresh that removes and then adds an exclusion (stale, rerun, unknown versus current);
+  - `rules test` fixtures with exclusions, overlaps, mismatches and invalid rules.
+- The 29 affected modules (389 tests, including `test_invalidation_performance`) pass. `tools/check_architecture.py` ok; `tools/validate_bundle.py` passes; `git diff --check` clean.
+- Full suite, 182 modules:
+  - Run with the repo root on PYTHONPATH and `LEDGISLATE_INSTALLED_PYTHON` set to a venv holding a wheel built from this working tree. Three background shards ran 662 + 779 + 678 tests plus the installed worker runs (OK).
+  - The only failures were the 5 SIGINT-dependent tests, because background launches ignore SIGINT; all 5 pass in the foreground.
+  - `test_fault_matrix` ran as a separate nohup shard: 17 tests OK.
+
+Limitations
+- A pattern without a slash is not implicitly recursive (use `**/*.md`), as in the existing grammar.
+- Adding an exclusion is not treated as a narrowing that needs a scope decision; it is an ordinary policy revision that recertifies the gate.
+- No evidence-store capture was recorded; Queuetie note c7e678ff6fef4717a3ae23456cc61457 holds the outcomes.
+<!-- /task-completion: 24.01 cycle=43d13eb133f24770925ec92122d0a629 22bb7a8d308ec3a9f55cddd23aba1f63beb21fb2f5453d7c66065cb3406f7996 -->
+

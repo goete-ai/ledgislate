@@ -79,7 +79,8 @@ the repository.
 `[inputs]` supplies unknown-change behavior and named global input sets.
 `[input_sets.NAME]` defines deterministic includes/excludes.
 `[[coverage.irrelevant]]` supplies selector plus rationale for changes deliberately
-not material to declared checks. Gate/profile definitions remain in GATES.md and
+not material to declared checks; a gate may instead exclude paths for itself
+alone ([per-gate exclusions](rule-language.md#per-gate-exclusions-2401)). Gate/profile definitions remain in GATES.md and
 reference those sets. Avoid two authorities for the same gate membership.
 
 The implemented [profile schema](profile-resolution.md) keeps matrices,

@@ -787,7 +787,8 @@ def run_recording(command: str, argv: list[str], ledger) -> tuple[dict, int]:
 from ledgislate.domain.candidates import Inventory, InventoryEntry  # noqa: E402
 from ledgislate.domain.catalogue import InputContract  # noqa: E402
 from ledgislate.domain.resets import ALL, apply_reset, preview_reset  # noqa: E402
-from ledgislate.services.impact import RuleCase, explain, rule_test  # noqa: E402
+from ledgislate.services.impact import (RuleCase, explain, rule_exclusions,  # noqa: E402
+                                       rule_test)
 
 ANALYSIS = ("reset", "impact", "rules")
 COMMANDS = COMMANDS + ANALYSIS
@@ -821,6 +822,8 @@ def _rule_cases(document: dict) -> tuple[dict, tuple]:
     """Validate a rule-test document; a malformed one is a typed request error (18.04)."""
     if type(document["gates"]) is not dict or type(document["cases"]) is not list:
         raise InvalidRequest("rule cases map 'gates' to an object and 'cases' to a list")
+    from ledgislate.domain.catalogue import InputExclusion
+    from ledgislate.domain.selectors import parse_selector
     gates = {}
     for name, spec in document["gates"].items():
         sets = spec.get("sets", []) if type(spec) is dict else None
@@ -828,7 +831,16 @@ def _rule_cases(document: dict) -> tuple[dict, tuple]:
                 or type(sets) is not list or any(type(item) is not str for item in sets)):
             raise InvalidRequest(f"rule gate {name!r} is an object with a string 'mode' "
                                  "and a list of string 'sets'")
-        gates[name] = (InputContract(spec.get("mode", "declared"), tuple(sets)),
+        rules = spec.get("exclude", [])
+        if type(rules) is not list or any(
+                type(r) is not dict or set(r) != {"include", "reason"}
+                or type(r["include"]) is not list or not r["include"] for r in rules):
+            raise InvalidRequest(f"rule gate {name!r} 'exclude' lists {{include, reason}} rules")
+        # The same per-gate exclusions (24.01) a catalogue gate declares.
+        exclude = tuple(InputExclusion(tuple(parse_selector(i) for i in r["include"]),
+                                       r["reason"]) for r in rules)
+        gates[name] = (InputContract(spec.get("mode", "declared"), tuple(sets),
+                                     exclude=exclude),
                        bool(spec.get("required", True)))
     cases = []
     for number, case in enumerate(document["cases"], 1):
@@ -862,7 +874,9 @@ def run_analysis(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         gates, cases = _rule_cases(document)
         report = rule_test(policy, gates, cases)
         failures = [{"case": name, "mismatches": list(rows)} for name, rows in report if rows]
-        return {"cases": len(report), "failed": failures}, (1 if failures else 0)
+        return {"cases": len(report), "failed": failures,
+                "exclusions": list(rule_exclusions(policy, gates, cases))}, (
+                    1 if failures else 0)
 
     parser = _parser(command)
     _case_options(parser)
@@ -899,7 +913,10 @@ def run_analysis(command: str, argv: list[str], ledger) -> tuple[dict, int]:
                 "gates": [{"gate": r.gate, "decision": r.decision, "explanation": r.text(),
                            "changed_inputs": list(r.changed_inputs),
                            "unclassified": list(r.unknown_paths),
-                           "consumed_changed": list(r.dependencies)} for r in rows]}, 0
+                           "consumed_changed": list(r.dependencies),
+                           "excluded": [{"path": path, "rule": rule, "reason": reason}
+                                        for path, rule, reason in r.excluded]}
+                          for r in rows]}, 0
 
     # reset
     parser.add_argument("--gate", action="append", default=[])
@@ -1022,6 +1039,23 @@ def weight_fields(case) -> dict:
             "latest_executions": [asdict(row) for row in latest_executions(case, report)]}
 
 
+def gate_exclusions(ledger, root, case) -> dict[str, list]:
+    """Per gate, the candidate's unclassified paths its own rules exclude (24.01)."""
+    from ledgislate.domain.coverage import excluded_for, unclassified
+    if not case.candidates or case.qualification.policy is None:
+        return {}
+    policy = input_policy(ledger, root)
+    unknown = [e.path for e in case.candidates[-1].inventory.entries
+               if e.type != "absent" and unclassified(e.path, policy)]
+    found = {}
+    for revision in case.qualification.policy.gates:
+        rows = excluded_for(revision.instance_id, revision.inputs, unknown)
+        if rows:
+            found[revision.instance_id] = [{"path": _path_text(path), "rule": rule,
+                                            "reason": reason} for path, rule, reason in rows]
+    return found
+
+
 def _path_text(path: bytes) -> str:
     return path.decode("utf-8", "backslashreplace")
 
@@ -1099,6 +1133,7 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
             raise InvalidRequest("--weight-environment requires exactly one --gate")
         revisions = gate_revisions(case)
         gates = {g.id: g for g in q.gates}
+        exclusions = gate_exclusions(ledger, root, case)
         adopted = {a.result: {"case": a.source_case, "result": a.source_result,
                               "candidate": a.source_candidate, "epoch": a.source_epoch}
                    for a in case.adoptions}
@@ -1117,7 +1152,7 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
                  "runtime_present": a.gate in gates, "clearing": clearing.get(a.gate),
                  "adopted_from": adopted.get(gates[a.gate].selected) if a.gate in gates
                  else None,
-                 "weight": weights[a.gate],
+                 "weight": weights[a.gate], "exclusions": exclusions.get(a.gate, []),
                  "reasons": list(a.reasons), "why": [why(r) for r in a.reasons]
                  if not a.ready or a.satisfied_by != "passed" else []}
                 for a in assessment.gates]

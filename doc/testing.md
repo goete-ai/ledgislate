@@ -873,6 +873,21 @@ With a real repository whose staged `GATES.md` is followed, it covers:
   ceiling;
 - strict configuration.
 
+## Per-gate exclusion checks (24.01)
+
+Run `test_gate_exclusions.py` with `test_invalidation_coverage.py`,
+`test_invalidation_impact.py`, `test_cli_analysis.py`, `test_policy_revisions.py`
+and `test_catalogue_parser.py`. It covers:
+
+- directory and pattern exclusions, with the rule and reason named;
+- shared, declared and global inputs that are never excluded (overlaps
+  reported);
+- unclassified and globally irrelevant paths;
+- contract identity, and malformed rules;
+- with a real repository, `impact`, `check` and `status` naming the rule;
+- a policy refresh that removes, then adds, an exclusion;
+- `rules test` fixtures with exclusions and overlaps.
+
 ## Hook installation checks (14.01)
 
 Run `test_hooks_install.py` with real Git. Repository and state paths contain

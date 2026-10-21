@@ -30,10 +30,12 @@ class Explanation:
     matched: tuple[tuple[str, tuple[str, ...]], ...]  # changed path -> declaring sets
     unknown_paths: tuple[str, ...]
     dependencies: tuple[str, ...]      # consumed prerequisites whose results changed
+    excluded: tuple[tuple[str, str, str], ...] = ()  # (path, rule, reason), 24.01
 
     def text(self) -> str:
         if self.decision == "retained":
-            return f"{self.gate}: retained; none of its declared inputs changed"
+            return "; ".join([f"{self.gate}: retained; none of its declared inputs changed"] + [
+                f"{path} excluded by {rule} ({reason})" for path, rule, reason in self.excluded])
         if self.decision == "missing":
             return f"{self.gate}: no selected result"
         parts = [f"{self.gate}: {self.decision}"]
@@ -43,7 +45,8 @@ class Explanation:
             parts.append("unclassified changes " + ", ".join(self.unknown_paths))
         if self.dependencies:
             parts.append("consumed results changed: " + ", ".join(self.dependencies))
-        return "; ".join(parts)
+        return "; ".join(parts + [f"{path} excluded by {rule} ({reason})"
+                                  for path, rule, reason in self.excluded])
 
 
 def _label(key: str) -> str:
@@ -72,12 +75,17 @@ def explain(book: CaseBook, case_id: TypedID, observed: CapturedCandidate,
                                           for g in q.gates})
     known = dict(exposure.known)
     gates_state = dict(exposure.gates)
+    excluded: dict[str, list] = {}
+    for gate_id, path, rule, reason in exposure.excluded:
+        excluded.setdefault(gate_id, []).append(
+            (path.decode("utf-8", "backslashreplace"), rule, reason))
     results = {r.id: r for r in q.results}
     rows = []
     for gate in q.gates:
         result = results.get(gate.selected)
+        skipped = tuple(excluded.get(gate.id, ()))
         if result is None:
-            rows.append(Explanation(gate.id, "missing", (), (), (), ()))
+            rows.append(Explanation(gate.id, "missing", (), (), (), (), skipped))
             continue
         old, new = dict(result.projection.entries), dict(projections[gate.id].entries)
         changed = tuple(sorted(_label(k) for k in old.keys() | new.keys()
@@ -91,6 +99,7 @@ def explain(book: CaseBook, case_id: TypedID, observed: CapturedCandidate,
         unknown = tuple(sorted({k[len("unclassified:"):] for k in changed
                                 if k.startswith("unclassified:")} | (
             {p.decode("utf-8", "backslashreplace") for p in exposure.unknown}
+            - {path for path, _, _ in skipped}
             if gates_state.get(gate.id) == "unknown" else set())))
         if not projections[gate.id].complete or unknown:
             decision = "unknown"
@@ -98,7 +107,7 @@ def explain(book: CaseBook, case_id: TypedID, observed: CapturedCandidate,
             decision = "stale"
         else:
             decision = "retained"
-        rows.append(Explanation(gate.id, decision, changed, matched, unknown, deps))
+        rows.append(Explanation(gate.id, decision, changed, matched, unknown, deps, skipped))
     return tuple(rows)
 
 
@@ -114,6 +123,20 @@ class RuleCase:
     before: Inventory
     after: Inventory
     expected: tuple[tuple[str, str], ...]   # gate -> affected, unaffected or unknown
+
+
+def rule_exclusions(policy: InputPolicy, gates: dict[str, tuple[InputContract, bool]],
+                    cases: tuple[RuleCase, ...]) -> tuple[dict, ...]:
+    """Every per-gate exclusion (24.01) and exclusion overlap each fixture exercises."""
+    rows = []
+    for case in cases:
+        found = classify(diff(case.before, case.after), policy, gates)
+        rows += [{"case": case.name, "gate": gate, "path": path.decode("utf-8", "backslashreplace"),
+                  "rule": rule, "reason": reason} for gate, path, rule, reason in found.excluded]
+        rows += [{"case": case.name, "gate": gate, "path": path.decode("utf-8", "backslashreplace"),
+                  "rule": rule, "reason": "overlaps a declared input of the gate; it stays "
+                                          "an input"} for gate, path, rule in found.exclusion_overlaps]
+    return tuple(rows)
 
 
 def rule_test(policy: InputPolicy, gates: dict[str, tuple[InputContract, bool]],

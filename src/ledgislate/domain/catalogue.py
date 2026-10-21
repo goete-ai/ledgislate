@@ -15,6 +15,7 @@ import unicodedata
 
 from .report_contract import ReportPolicy
 from .errors import InvalidRequest
+from .selectors import Selector, parse_selector
 
 
 class CatalogueError(InvalidRequest):
@@ -38,11 +39,46 @@ class SourceSpan:
 
 
 @dataclass(frozen=True, slots=True)
+class InputExclusion:
+    """Paths that cannot affect one gate, with the author's reason (24.01).
+
+    An exclusion only classifies paths no input set and no global irrelevance
+    rule names; it never removes a declared or global input of its gate.
+    """
+
+    include: tuple[Selector, ...]
+    reason: str
+
+    def __post_init__(self) -> None:
+        if (not isinstance(self.include, tuple) or not self.include
+                or any(not isinstance(item, Selector) for item in self.include)):
+            raise InvalidRequest("an input exclusion names at least one selector")
+        if not isinstance(self.reason, str) or len(self.reason.strip()) < 10:
+            raise InvalidRequest("an input exclusion needs a written reason")
+
+    def matches(self, path: bytes) -> bool:
+        return any(item.matches(path) for item in self.include)
+
+
+@dataclass(frozen=True, slots=True)
 class InputContract:
     mode: str = "candidate"
     sets: tuple[str, ...] | None = None
     context: tuple[str, ...] | None = None
     artifacts: tuple[str, ...] | None = None
+    exclude: tuple[InputExclusion, ...] = ()
+
+    def __post_init__(self) -> None:
+        if (not isinstance(self.exclude, tuple)
+                or any(not isinstance(item, InputExclusion) for item in self.exclude)):
+            raise InvalidRequest("input exclusions are InputExclusion values")
+        if self.exclude and self.mode != "declared":
+            raise InvalidRequest("inputs.exclude is only valid in declared mode")
+
+    def exclusion(self, path: bytes) -> tuple[int, InputExclusion] | None:
+        """The first per-gate rule that excludes `path`, by its index."""
+        return next(((index, rule) for index, rule in enumerate(self.exclude)
+                     if rule.matches(path)), None)
 
 
 @dataclass(frozen=True, slots=True)
@@ -345,7 +381,7 @@ def _json(body: str, source: bytes, offset: int) -> dict:
 
 
 def _inputs(value: object, source: bytes, offset: int) -> InputContract:
-    data = _object(value, frozenset({"mode", "sets", "context", "artifacts"}),
+    data = _object(value, frozenset({"mode", "sets", "context", "artifacts", "exclude"}),
                    "inputs", source, offset)
     mode = data.get("mode")
     if not isinstance(mode, str) or mode not in {"candidate", "declared", "artifact"}:
@@ -360,7 +396,28 @@ def _inputs(value: object, source: bytes, offset: int) -> InputContract:
         raise _error("inputs.sets is only valid in declared mode", source, offset)
     if mode == "candidate" and values["artifacts"] is not None:
         raise _error("candidate mode does not accept inputs.artifacts", source, offset)
-    return InputContract(mode=mode, **values)
+    exclude = ()
+    if "exclude" in data:
+        if mode != "declared":
+            raise _error("inputs.exclude is only valid in declared mode", source, offset)
+        rules = data["exclude"]
+        if not isinstance(rules, list) or not rules:
+            raise _error("inputs.exclude is a nonempty array of {include, reason} rules",
+                         source, offset)
+        parsed = []
+        for index, rule in enumerate(rules):
+            if not isinstance(rule, dict) or set(rule) != {"include", "reason"} or (
+                    not isinstance(rule["include"], list) or not rule["include"]):
+                raise _error(f"inputs.exclude[{index}] has a nonempty include array and a "
+                             "reason", source, offset)
+            try:
+                parsed.append(InputExclusion(tuple(parse_selector(item)
+                                                   for item in rule["include"]),
+                                             rule["reason"]))
+            except InvalidRequest as error:
+                raise _error(f"inputs.exclude[{index}]: {error.message}", source, offset) from None
+        exclude = tuple(parsed)
+    return InputContract(mode=mode, **values, exclude=exclude)
 
 
 def _matrix(value: object, source: bytes, offset: int

@@ -2433,7 +2433,7 @@ Give gates a weight, measured where possible from executions Ledgislate runs, an
 
 <a id="todo-24-01"></a>
 
-- [ ] **24.01 — Declare per-gate path exclusions with reasons**
+- [x] **24.01 — Declare per-gate path exclusions with reasons**
 
 <!-- task: {"requires": ["06.01", "06.04", "06.06"], "after": [], "priority": 100, "unit": null, "labels": ["gate-inputs"]} -->
 
