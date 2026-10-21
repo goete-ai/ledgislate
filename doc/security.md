@@ -152,6 +152,15 @@ textconv, pager and external diff record their own execution. Each sentinel is
 first shown to fire on a deliberate control (a write command, a lookup and an
 import, plain `git status`).
 
+## Tracked catalogues (23.03)
+
+A followed repository catalogue is read as a stored Git blob by its recorded
+identity (`cat-file blob` with replacement objects disabled), or from bytes the
+candidate already retained. No filter, textconv, hook or file-system monitor
+runs, nothing is fetched, the size is checked before reading and the bytes are
+hashed again. The repository supplies only the catalogue, never settings, so it
+cannot raise a limit; narrowing obligations still needs a named scope decision.
+
 ## Races
 
 Use exact revisions, identities and epochs at publication. Never hold ledger locks

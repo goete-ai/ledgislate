@@ -14,13 +14,65 @@ where introduced, cannot be silently raised by repository-provided templates.
 Runtime settings and policy revisions are distinct: a display preference should
 not invalidate tests, while a runner/input/acceptance change must be reconciled.
 
-**Planned: repository-tracked policy ([23.03](../TASKS.md#todo-23-03)).**
-Gate definitions and rules are often tracked in the repository while evidence
-stays in the external state root. A state root will be able to follow a
-repository-relative catalogue: `status` and `check` will report a pending
-difference from a case's frozen policy, and `policy refresh` applies it. A
-narrowing still needs its named scope decision, and repository settings
-still cannot raise user ceilings. A commit alone never resets results.
+### Repository-tracked catalogue (23.03)
+
+Gate definitions are often tracked in the repository while evidence stays in
+the external state root. The state root's `ledgislate.toml` may name a
+repository-relative catalogue to follow:
+
+```toml
+[catalogue]
+tracked = "GATES.md"
+max_bytes = 1048576   # optional; at most the built-in ceiling of 8 MiB
+
+[[coverage.irrelevant]]
+include = ["GATES.md"]
+reason = "The tracked catalogue reaches gates only through policy refresh."
+```
+
+The path must be classified (normally as irrelevant, as here); otherwise
+following it is refused, because every catalogue edit would then be an unknown
+input change invalidating required gates. Its effect belongs to policy
+refresh. A gate bound to the whole candidate (such as a full diff review)
+still sees the edited file as part of the candidate.
+
+The catalogue is read from each case's own captured candidate, by the blob
+identity recorded in its inventory. It is therefore the catalogue at the
+revision being qualified, staged changes included. Reading it is
+`git cat-file blob` of that object, or the candidate's retained bytes. No
+filter, textconv, hook or other repository program runs, and replacement
+objects are ignored. The bytes are hashed again, and a blob over `max_bytes` is
+reported rather than read.
+
+- `begin` without `--catalogue` freezes the tracked catalogue of the candidate
+  it captures. The response's `catalogue` records `source`, `path` and `blob`
+  (or `file`, `state_root` or `predecessor`). If the file is missing at that
+  candidate, `begin` refuses and suggests `--catalogue`.
+- `status` and `check` report `tracked_catalogue`. It holds the frozen
+  semantic and presentation policy IDs, the tracked blob and `state`:
+  - `current`;
+  - `presentation` (titles or authored weights only: nothing is invalidated);
+  - `pending` (semantic changes, with the exact changed, added and removed
+    obligations and narrowings);
+  - `missing`, `unreadable`, `invalid`, `unsupported` or `closed`.
+
+  Reporting never changes a frozen policy, and readiness and exit status do
+  not depend on it.
+- `policy refresh` without `--catalogue` applies the tracked catalogue at the
+  case's latest candidate, so run `refresh` first to capture a newer one. Its
+  dry run shows the `catalogue` source. Narrowings, including removed or
+  weakened gates and a relaxed weight limit, still need their named
+  `--accept-narrowing` decision. Semantic changes stale exactly the
+  recertified contracts.
+
+Only the catalogue comes from the repository. Input rules, retention and every
+setting stay in the state root, and a `ledgislate.toml` in the repository is
+never read. A repository therefore cannot raise a limit, and the state root's
+own `max_bytes` cannot exceed the built-in ceiling. A commit alone resets
+nothing. A successor case of a commit that left the catalogue's semantics
+unchanged is under the same policy, so its passes carry forward
+([adoption](cases.md#carrying-results-forward-2302)). Evidence never moves into
+the repository.
 
 ## Core tables
 

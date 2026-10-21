@@ -235,6 +235,47 @@ class FileLedger:
                                  "derived_from": found.derived_from}
         return rows
 
+    def tracked_catalogue(self, root, context, candidate, path, max_bytes):
+        from ledgislate.domain.candidates import GIT_BLOB_KINDS, retained_git_blobs
+        from ledgislate.domain.errors import LedgislateError
+
+        def row(state, identity=None, data=None, detail=""):
+            return {"state": state, "identity": identity, "data": data, "detail": detail}
+
+        if candidate.kind not in GIT_BLOB_KINDS:
+            return row("unsupported", detail=f"a {candidate.kind} candidate has no tracked files")
+        wanted = path.encode("utf-8")
+        entry = next((e for e in candidate.inventory.entries if e.path == wanted), None)
+        if entry is None or entry.type != "file":
+            return row("missing", detail=f"{path} is not a file in candidate {candidate.id}")
+        try:
+            owned = dict(retained_git_blobs(candidate))
+            if entry.identity in owned:  # Bytes this candidate already retained.
+                from ledgislate.storage.representations import read_object
+                data = read_object(root, owned[entry.identity])
+                if data is not None and len(data) > max_bytes:
+                    return row("unreadable", entry.identity,
+                               detail=f"{path} is over the {max_bytes}-byte limit")
+            else:
+                data = None
+            if data is None:
+                from ledgislate.adapters.git.blobs import read_blob
+                from ledgislate.storage.registrations import load_registrations
+                repository = context.split("/", 1)[0]
+                registrations, _ = load_registrations(root)
+                known = next((r for r in registrations.repositories
+                              if str(r.id) == repository), None)
+                if known is None:
+                    return row("unsupported", entry.identity,
+                               detail="the case's context is not a registered repository")
+                data = read_blob(known.common_dir, entry.identity, max_bytes=max_bytes)
+            if data is None:
+                return row("unreadable", entry.identity,
+                           detail=f"object {entry.identity} is not in the repository")
+        except LedgislateError as error:
+            return row("unreadable", entry.identity, detail=error.message)
+        return row("found", entry.identity, data)
+
     def withdraw_evidence(self, root, capture, reason, request):
         from ledgislate.domain.identity import parse_id
         from ledgislate.storage.inspection import withdraw

@@ -30,6 +30,8 @@ already support local qualification workflows:
   and cases that lose support; nothing is deleted and finalized receipts stay intact.
 - Carry a committed case's current results into the next case
   (`begin --successor-of`), adopting only gates whose exact inputs still match.
+- Follow a `GATES.md` tracked in the repository: changes are reported per case and
+  applied only through explicit `policy refresh`; a commit alone resets nothing.
 - Refresh candidates, preview targeted resets, and reuse results through declared
   input contracts and distinct readiness/order/certification dependencies.
 - Run commands explicitly with captured inputs, output, environment and structured

@@ -856,6 +856,23 @@ commits through the wrapped `git commit`, it covers:
 - adoption through the Python `Batch`, `ledgislate apply` JSON and the
   refusal to adopt from anything but the case's own predecessor.
 
+## Tracked catalogue checks (23.03)
+
+Run `test_tracked_catalogue.py` with `test_cli_recording.py`,
+`test_policy_revisions.py`, `test_successor_adoption.py` and `test_cli_input.py`.
+With a real repository whose staged `GATES.md` is followed, it covers:
+
+- `begin` recording the tracked blob;
+- presentation-only, semantic and narrowing edits (the latter on a branch),
+  reported by `status`/`check` before any refresh and applied with and
+  without the named scope decision;
+- a catalogue missing at the candidate;
+- a commit that resets nothing and lets the successor adopt;
+- configured filters and textconv that never run, a repository
+  `ledgislate.toml` that is ignored, the state root's limit and the built-in
+  ceiling;
+- strict configuration.
+
 ## Hook installation checks (14.01)
 
 Run `test_hooks_install.py` with real Git. Repository and state paths contain

@@ -70,6 +70,11 @@ own inputs change. Before 19.01, the gate kept its old projection. Such a
 result went stale at the next refresh even when nothing it reads had changed,
 until an operation trace found it.
 
+A state root may follow a repository-tracked catalogue (23.03). `status` and
+`check` then report its pending difference from each open case's frozen
+policy, and `policy refresh` applies it from the case's candidate; see
+[repository-tracked catalogue](configuration.md#repository-tracked-catalogue-2303).
+
 ## Scope decisions
 
 A revision that demands less than the previous one needs a `ScopeDecision` with a

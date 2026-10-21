@@ -7785,3 +7785,51 @@ Limitations
 - No evidence-store capture was recorded; Queuetie note b16370e629d74800af48a2d04d0bb360 holds the outcomes.
 <!-- /task-completion: 23.02 cycle=a2938e8ae1464113ab97b63a3d534a1c 0109c963771baa5841f62e6f706b9f2dad253d8b4d2aa7ac2b364ff1fbddd6a5 -->
 
+<a id="todo-23-03"></a>
+## 23.03 — Follow a repository-tracked catalogue through explicit policy refresh
+
+### Completion recorded 2026-10-21T02:27:35+00:00
+
+Canonical task: [23.03](TASKS.md#todo-23-03). Recorded at HEAD `cdc856dac0fd3f5b29923787f118d66ce0203dd1`.
+
+<!-- task-completion: 23.03 cycle=0303eaf2f9bd4dfa9805a43ca9ca3fa4 bcfffd5570d5c6271caae53e8e46ed90ee3948155cfb714061e70be348ab3f8d -->
+A state root can follow a repository-tracked catalogue; changes reach a case only through explicit `policy refresh`.
+
+Implementation
+- Configuration:
+  - The state root's `ledgislate.toml` takes `[catalogue] tracked = "GATES.md"` and an optional `max_bytes`. These are resolved by `services.settings`, with a built-in 8 MiB ceiling that no layer can exceed.
+  - The path must be repository-relative and classified (normally in `[[coverage.irrelevant]]`), so catalogue edits are not unknown input changes that would invalidate required gates; otherwise following it is refused.
+  - A `ledgislate.toml` in the repository is never read, so the repository supplies no settings and cannot raise a limit.
+- Reading:
+  - The catalogue comes from each case's own captured candidate, by its recorded blob identity.
+  - `adapters/git/blobs.py` uses `--no-replace-objects cat-file` with the type and size checked first and the bytes hashed again; no filter, textconv, hook or file-system monitor runs. Bytes the candidate already retained are used when present.
+  - The Ledger port's `tracked_catalogue` finds the repository from the case context's registration.
+- Comparison: `services/tracked_catalogue.py` compares the tracked catalogue with the frozen policy via `preview_refresh` and never applies anything. States: `current`, `presentation`, `pending` (with the exact changed, added and removed obligations and narrowings), `missing`, `unreadable`, `invalid`, `unsupported` or `closed`.
+- CLI:
+  - `begin` without `--catalogue` freezes the candidate's tracked catalogue and records `catalogue` {source, path, blob}; a catalogue missing at that candidate is refused.
+  - `status` and `check` report `tracked_catalogue` without changing the frozen policy, readiness or exit status.
+  - `policy refresh` without `--catalogue` applies the tracked catalogue at the case's latest candidate; the dry run shows the source. Narrowings still need `--accept-narrowing`, and semantic changes stale only the recertified contracts. The semantic and presentation policy IDs of each case remain recorded and visible.
+- Docs: `doc/configuration.md` (Repository-tracked catalogue), `doc/policy-revisions.md`, `doc/security.md`, `doc/cli.md`, `doc/testing.md`, `README.md`. `tests/test_documentation_audit.py` lists `catalogue` as an interpreted table.
+
+Checks run (macOS host, Python 3.14.5, 2026-10-20; inputs unchanged since)
+- `tests/test_tracked_catalogue.py`: 8 tests OK with a real repository and a staged, tracked `GATES.md`. They cover:
+  - `begin` recording the tracked blob;
+  - presentation-only edits that invalidate nothing;
+  - a semantic edit reported as pending, leaving the frozen policy and results untouched until refresh, after which only test/unit goes stale;
+  - a narrowing (requirement weakened) on a branch, refused without and applied with the named scope decision;
+  - a catalogue missing at the candidate (status `missing`, refresh and `begin` refused, explicit `--catalogue` still works);
+  - a wrapped commit that resets nothing, with the successor adopting under the same policy;
+  - configured smudge/clean/textconv programs that never run, a repository `ledgislate.toml` that is ignored, the state root's `max_bytes` and the built-in ceiling;
+  - strict configuration.
+- The affected modules pass (22 modules, 275 tests, plus the documentation audit and weight-limit modules). `tools/check_architecture.py` ok; `tools/validate_bundle.py` passes; `git diff --check` clean.
+- Full suite, 181 modules:
+  - Run in four background shards, with the repo root on PYTHONPATH and `LEDGISLATE_INSTALLED_PYTHON` set to a venv holding a wheel built from this working tree: 712 + 773 + 624 tests plus the installed worker runs (OK).
+  - The only failures were the 5 SIGINT-dependent tests, because background launches ignore SIGINT: `test_cli_gate` (3 entry points), `test_cli_envelopes` SIGINT, the `test_git_commit_wrapper` interrupt test and `test_platform_matrix` SIGINT restoration. All 5 pass in the foreground.
+  - The `test_fault_matrix` shard reached the 2 h time limit after 11 passing tests; its remaining 6 then passed via nohup, so all 17 pass.
+
+Limitations
+- Only the catalogue is followed; input rules stay in the state root.
+- The tracked blob identity is reported in responses, while the case durably records the resulting semantic and presentation policy IDs.
+- No evidence-store capture was made; Queuetie note 2d6fa154d54c4f11b59c936a391547fe holds the outcomes.
+<!-- /task-completion: 23.03 cycle=0303eaf2f9bd4dfa9805a43ca9ca3fa4 bcfffd5570d5c6271caae53e8e46ed90ee3948155cfb714061e70be348ab3f8d -->
+

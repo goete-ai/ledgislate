@@ -254,6 +254,15 @@ class Ledger(Protocol):
         A damaged record reports `corrupt` and an unknown one `missing`; neither raises.
         """
 
+    def tracked_catalogue(self, root: object, context: str, candidate, path: str,
+                          max_bytes: int) -> dict:
+        """The bytes of a repository-relative catalogue in a captured candidate (23.03).
+
+        Returns `state` (`found`, `missing`, `unsupported` or `unreadable`),
+        the blob `identity`, the `data` when found and a `detail`. It reads a
+        stored object only; no repository program runs.
+        """
+
     def withdraw_evidence(self, root: object, capture: str, reason: str, request: str) -> bool:
         """Append the withdrawal record of one capture (23.01); False if this request wrote it."""
 

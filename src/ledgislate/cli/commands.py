@@ -104,16 +104,48 @@ def _environment_fields(environment) -> dict:
             "environment_identity": environment.content_id}
 
 
-def input_policy(ledger, root) -> InputPolicy:
+def _config(ledger, root) -> dict | None:
     import tomllib
     data = ledger.read_file(root, "ledgislate.toml")
     if data is None:
-        return InputPolicy((), (), ())
+        return None
     try:
-        config = tomllib.loads(data.decode("utf-8"))
+        return tomllib.loads(data.decode("utf-8"))
     except (UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
         raise InvalidRequest(f"ledgislate.toml is invalid: {error}") from None
-    return parse_input_policy(config)
+
+
+def input_policy(ledger, root) -> InputPolicy:
+    config = _config(ledger, root)
+    return InputPolicy((), (), ()) if config is None else parse_input_policy(config)
+
+
+def tracked_of(ledger, root):
+    """The repository-relative catalogue this state root follows (23.03), or None."""
+    from ledgislate.services.tracked_catalogue import tracked_setting
+    from ledgislate.domain.coverage import unclassified
+    config = _config(ledger, root)
+    tracked = tracked_setting(config)
+    if tracked is not None and unclassified(tracked.path.encode("utf-8"),
+                                            parse_input_policy(config)):
+        # Otherwise every catalogue edit would be an unknown input change that
+        # invalidates required gates; its effect belongs to `policy refresh`.
+        raise InvalidRequest(f"the tracked catalogue {tracked.path} must be classified, "
+                             "normally in [[coverage.irrelevant]], so catalogue edits reach "
+                             "gates only through policy refresh")
+    return tracked
+
+
+def tracked_fields(ledger, root, case) -> dict:
+    """How a followed tracked catalogue differs from the case's frozen policy; read-only."""
+    from ledgislate.services.tracked_catalogue import compare
+    tracked = tracked_of(ledger, root)
+    if tracked is None:
+        return {}
+    row = compare(ledger, root, case, tracked)
+    change = row.pop("change")
+    return {"tracked_catalogue": {**row, "change": None if change is None
+                                  else _change_json(change)}}
 
 
 SUBJECTS = ("git.branch", "git.integration")
@@ -373,12 +405,13 @@ def _run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
             raise InvalidRequest("the predecessor has no frozen policy for this profile")
         source = None
     else:
-        source = ledger.read_path(args.catalogue) if args.catalogue else ledger.read_file(
-            root, "GATES.md")
-        if source is None:
+        tracked = None if args.catalogue else tracked_of(ledger, root)
+        source = (ledger.read_path(args.catalogue) if args.catalogue
+                  else None if tracked is not None else ledger.read_file(root, "GATES.md"))
+        if source is None and tracked is None:
             raise InvalidRequest("no catalogue: pass --catalogue or add GATES.md to the "
                                  "state root")
-        snapshot = capture_policy(source, args.profile)
+        snapshot = capture_policy(source, args.profile) if source is not None else None
     policy = input_policy(ledger, root)
     request = _request(args, ledger)
     case_id = (parse_id(args.qualification, "qualification") if args.qualification
@@ -396,6 +429,14 @@ def _run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     else:
         candidate = commit_capture.capture(ledger, root, candidate_id, args.repository,
                                            index=args.index, document=args.commit_args)
+    catalogue = {"source": "predecessor" if args.predecessor_policy
+                 else "file" if args.catalogue else "state_root"}
+    if snapshot is None:
+        # 23.03: the catalogue tracked in the repository, read from this very candidate.
+        from ledgislate.services.tracked_catalogue import source as tracked_source
+        source, found = tracked_source(ledger, root, context, candidate, tracked)
+        snapshot = capture_policy(source, args.profile)
+        catalogue = {"source": "tracked", "path": tracked.path, "blob": found["identity"]}
     # A branch or integration case is addressed by its qualification ID; it never
     # becomes the worktree's current commit case.
     select = not args.no_select and subject is None
@@ -452,7 +493,7 @@ def _run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
             "candidate_content": str(candidate.content_id),
             "gates": [g.id for g in case.qualification.gates], "kind": candidate.kind,
             "subject": dict(candidate.context) if candidate.kind in SUBJECTS else None,
-            "selected": select, "request_id": request,
+            "selected": select, "request_id": request, "catalogue": catalogue,
             **({"adoption": adoption["rows"]} if adopting else {}),
             **_environment_fields(environment)}, 0
 
@@ -635,8 +676,8 @@ def run_recording(command: str, argv: list[str], ledger) -> tuple[dict, int]:
                 "gates": [{"gate": g.gate, "required": g.required, "outcome": g.outcome,
                            "applicability": g.applicability, "satisfied_by": g.satisfied_by,
                            "ready": g.ready, "reasons": list(g.reasons)} for g in result.gates],
-                **weight_fields(case), **imported_fields(ledger, root, case_id)}, (
-                    0 if result.ready else 1)
+                **weight_fields(case), **imported_fields(ledger, root, case_id),
+                **tracked_fields(ledger, root, case)}, (0 if result.ready else 1)
 
     request = _request(args, ledger)
     operation = operation_for(request)
@@ -1084,6 +1125,7 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
                    and (not args.not_ready or not r["ready"])]
         return {**header, **case_fields(case),
                 **weight_fields(case), **imported_fields(ledger, root, case_id),
+                **tracked_fields(ledger, root, case),
                 "missing_runtime": list(assessment.missing_runtime),
                 "total": len(rows), "matched": len(matched), "displayed": len(matched),
                 "gates": matched}, 0
@@ -1749,13 +1791,28 @@ def run_policy(argv: list[str], ledger) -> tuple[dict, int]:
     book = ledger.load_cases(root)
     case_id = _case_id(args, ledger, root, book)
     case = book.get(case_id)
-    source = ledger.read_path(args.catalogue) if args.catalogue else ledger.read_file(
-        root, "GATES.md")
+    tracked = None if args.catalogue else tracked_of(ledger, root)
+    catalogue = {"source": "file" if args.catalogue else "state_root"}
+    if tracked is not None:
+        # 23.03: the tracked catalogue at the case's latest captured candidate;
+        # `refresh` captures a newer candidate first.
+        from ledgislate.services.tracked_catalogue import source as tracked_source
+        if not case.candidates:
+            raise InvalidRequest("the case has no captured candidate to read the tracked "
+                                 "catalogue from")
+        source, found = tracked_source(ledger, root, case.context, case.candidates[-1],
+                                       tracked)
+        catalogue = {"source": "tracked", "path": tracked.path, "blob": found["identity"],
+                     "candidate": str(case.candidates[-1].id)}
+    else:
+        source = ledger.read_path(args.catalogue) if args.catalogue else ledger.read_file(
+            root, "GATES.md")
     if source is None:
         raise InvalidRequest("no catalogue: pass --catalogue or add GATES.md to the state root")
     q = case.qualification
     change = preview_refresh(q, source, case=case)
     result = {"qualification": str(case_id), "change": _change_json(change),
+              "catalogue": catalogue,
               "expected_revision": q.revision, "expected_policy": q.policy_id}
     if args.dry_run:
         return {**result, "applied": False}, 0

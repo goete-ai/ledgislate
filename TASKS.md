@@ -2415,7 +2415,7 @@ Give gates a weight, measured where possible from executions Ledgislate runs, an
 
 <a id="todo-23-03"></a>
 
-- [ ] **23.03 — Follow a repository-tracked catalogue through explicit policy refresh**
+- [x] **23.03 — Follow a repository-tracked catalogue through explicit policy refresh**
 
 <!-- task: {"requires": ["01.04", "01.05", "07.05"], "after": [], "priority": 100, "unit": null, "labels": ["continuity"]} -->
 

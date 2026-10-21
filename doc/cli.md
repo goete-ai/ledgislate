@@ -261,6 +261,13 @@ as `adopted`, `stale` or `missing` with the reason. `--no-adopt` opts out, and
 `adopted_from` and `history` an `adoption` event; see
 [carrying results forward](cases.md#carrying-results-forward-2302).
 
+Task 23.03 lets a state root follow a repository-tracked catalogue
+(`[catalogue] tracked = "GATES.md"`). `begin` freezes it from the captured
+candidate, and `status` and `check` report `tracked_catalogue` (`current`,
+`presentation`, `pending` with the exact changes, `missing`, ...). `policy
+refresh` without `--catalogue` applies it. See
+[repository-tracked catalogue](configuration.md#repository-tracked-catalogue-2303).
+
 Task 08.06 adds input conveniences that never prompt:
 
 - `--message -` (on `record`, `done` and `attempt finish`) and

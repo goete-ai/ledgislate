@@ -662,6 +662,11 @@
       "task": "23.02",
       "reason": "Begin implementation",
       "at_commit": "7e4581b68e3b052cf709d0f9d24404a3eeb33a14"
+    },
+    {
+      "task": "23.03",
+      "reason": "Begin implementation",
+      "at_commit": "cdc856dac0fd3f5b29923787f118d66ce0203dd1"
     }
   ],
   "removed": {},
@@ -1795,6 +1800,14 @@
         "digest": "0109c963771baa5841f62e6f706b9f2dad253d8b4d2aa7ac2b364ff1fbddd6a5",
         "recorded_at": "2026-10-21T00:05:14+00:00",
         "head": "7e4581b68e3b052cf709d0f9d24404a3eeb33a14"
+      }
+    ],
+    "23.03": [
+      {
+        "cycle": "0303eaf2f9bd4dfa9805a43ca9ca3fa4",
+        "digest": "bcfffd5570d5c6271caae53e8e46ed90ee3948155cfb714061e70be348ab3f8d",
+        "recorded_at": "2026-10-21T02:27:35+00:00",
+        "head": "cdc856dac0fd3f5b29923787f118d66ce0203dd1"
       }
     ]
   },
@@ -3262,6 +3275,18 @@
       "request_id": null,
       "recorded_at": "2026-10-21T00:04:09+00:00",
       "head": "7e4581b68e3b052cf709d0f9d24404a3eeb33a14",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "2d6fa154d54c4f11b59c936a391547fe",
+      "task": "23.03",
+      "message": "23.03 implementation (macOS host, Python 3.14.5, 2026-10-20).\n\nImplemented:\n- State-root `[catalogue] tracked = \"GATES.md\"` (+ optional `max_bytes`, resolved by\n  services.settings with a built-in 8 MiB ceiling). The tracked path must be classified (normally\n  [[coverage.irrelevant]]) so catalogue edits reach gates only through policy refresh; otherwise\n  following it is refused.\n- adapters/git/blobs.py: read one blob by recorded identity with `--no-replace-objects cat-file`\n  (type and size checked first, bytes re-hashed); no filter/textconv/hook/fsmonitor; candidate-\n  retained bytes used when present. Ledger port/FileLedger `tracked_catalogue` resolves the\n  repository from the case context's registration.\n- services/tracked_catalogue.py: setting parse, read from a case's own candidate, compare with\n  the frozen policy (current / presentation / pending / missing / unreadable / invalid /\n  unsupported / closed) using preview_refresh; never applies anything.\n- CLI: `begin` without --catalogue freezes the candidate's tracked catalogue and reports\n  `catalogue` {source, path, blob}; `status` and `check` add `tracked_catalogue` (exit status and\n  readiness unaffected); `policy refresh` without --catalogue applies the tracked catalogue at the\n  case's latest candidate (dry run shows the source); narrowings still need --accept-narrowing.\n- Docs: configuration.md (Repository-tracked catalogue), policy-revisions.md, security.md, cli.md,\n  testing.md, README. tests/test_documentation_audit.py now lists `catalogue` as interpreted.\n\nVerification so far:\n- tests/test_tracked_catalogue.py (8 tests, real repository) OK.\n- Affected set (22 modules, 275 tests; plus documentation audit and weight-limit modules) OK;\n  tools/check_architecture.py ok; tools/validate_bundle.py passes; git diff --check clean.\n- Full suite in four background shards (181 modules; repo root on PYTHONPATH;\n  LEDGISLATE_INSTALLED_PYTHON = venv with a wheel built from this working tree): 712 + 773 + 624\n  tests plus the installed worker runs (OK). Failures only in the 5 SIGINT-dependent tests\n  (background launch ignores SIGINT: test_cli_gate x3 entries, test_cli_envelopes SIGINT,\n  test_git_commit_wrapper interrupt, test_platform_matrix SIGINT restoration); all 5 pass in the\n  foreground. The test_fault_matrix shard was stopped at the 2 h time limit after 11 passing\n  tests; its remaining 6 tests ran via nohup: 6 OK. All 17 fault-matrix tests pass.\n",
+      "digest": "7e9e9a13c4327c26f913da5284f204f9237d554c902178810e85078ac5a6290c",
+      "request_id": null,
+      "recorded_at": "2026-10-21T02:26:15+00:00",
+      "head": "cdc856dac0fd3f5b29923787f118d66ce0203dd1",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false
