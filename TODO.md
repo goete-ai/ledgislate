@@ -9,17 +9,17 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 1.
+**Remaining required tasks:** 0.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 144 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 1.
+**Planned pending tasks:** 0.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [25.02](TASKS.md#todo-25-02) — Cull old evidence automatically as new evidence arrives (opt-in) (ready now).
+No selectable recommendation: complete.
 
 ## Deferrals
 
@@ -181,9 +181,9 @@ No remaining items.
 
 ### evidence-budget — Bounded evidence storage
 
-1/2 complete.
+2/2 complete.
 
-- [25.02](TASKS.md#todo-25-02) — Cull old evidence automatically as new evidence arrives (opt-in)
+No remaining items.
 
 
 ## All remaining unsequenced tasks by group

@@ -14,7 +14,10 @@ record unless it was explicitly exported. Treat state-root loss as lost accounti
 not permission to reconstruct passing claims from branch names. To bound the
 space evidence uses, set a retention
 [size budget](retention.md#aggregate-size-budget-2501) and run
-`maintenance plan` and `apply`; held evidence is never removed to meet it.
+`maintenance plan` and `apply`, or opt in to
+[automatic maintenance](retention.md#automatic-budget-maintenance-2502) after
+writes; held evidence is never removed to meet it. Check `maintenance runs`
+or `status` for failed or interrupted runs.
 
 ## Pending action
 

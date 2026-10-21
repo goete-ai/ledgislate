@@ -498,6 +498,14 @@ class FileLedger:
         from ledgislate.storage.maintenance import write_intent
         return write_intent(root, plan, value)
 
+    def record_maintenance_run(self, root, name, value):
+        from ledgislate.storage.maintenance import write_run
+        return write_run(root, name, value)
+
+    def maintenance_runs(self, root):
+        from ledgislate.storage.maintenance import read_runs
+        return read_runs(root)
+
     def clear_maintenance_intent(self, root, plan):
         from ledgislate.storage.maintenance import clear_intent
         return clear_intent(root, plan)

@@ -268,6 +268,10 @@ candidate, and `status` and `check` report `tracked_catalogue` (`current`,
 refresh` without `--catalogue` applies it. See
 [repository-tracked catalogue](configuration.md#repository-tracked-catalogue-2303).
 
+Task 25.02 adds `maintenance runs`, which lists automatic budget maintenance
+runs and interrupted applies; see
+[automatic maintenance](retention.md#automatic-budget-maintenance-2502).
+
 Task 08.06 adds input conveniences that never prompt:
 
 - `--message -` (on `record`, `done` and `attempt finish`) and
@@ -316,7 +320,7 @@ command, subcommand and option the documentation shows exists.
 | `git commit/merge` | Optional adapters around actual Git invocations. |
 | `hooks install/uninstall/status/spool/replay/discard` | Explicit cooperative integration and ownership-safe removal. |
 | `rewrite import/reuse/suggest/lineage/reconcile` | Record provided lineage mappings, never automatic passing results. |
-| `retention ...` / `maintenance plan/apply` | Explicit staged compaction and deletion. |
+| `retention ...` / `maintenance plan/apply/runs` | Explicit staged compaction and deletion; opt-in automatic budget runs. |
 | `verify` / `diagnose` / `recover` / `rebuild` | Integrity checking, read-only diagnosis and explicit recognized recovery. |
 | `export` / `import` / `backup` / `restore` / `rebind` | Explicit local interchange and preservation. |
 

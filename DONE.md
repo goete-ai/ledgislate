@@ -7981,3 +7981,51 @@ Limitations
 - No evidence-store capture was recorded; Queuetie note 1e1977c6a6cc4c7aab844b69ec5e50e9 holds the outcomes.
 <!-- /task-completion: 25.01 cycle=c9b7a31f44044b9184872c5c1f04e6ca edc24cf4a567627dae1952a164c0ab85aedbd56d3eb8c625a4c093397c3425ad -->
 
+<a id="todo-25-02"></a>
+## 25.02 — Cull old evidence automatically as new evidence arrives (opt-in)
+
+### Completion recorded 2026-10-21T09:34:41+00:00
+
+Canonical task: [25.02](TASKS.md#todo-25-02). Recorded at HEAD `e68f988fc0c964b88ac60168f71604b0ee5c86ba`.
+
+<!-- task-completion: 25.02 cycle=0de20a35f15e4f508f5ded687e0abded b67a96d1dee8c6a635d940f532163d06798cb76a4f610b45c803dcebdb9673de -->
+Opt-in automatic budget maintenance after new evidence arrives (`[retention] automatic = true`).
+
+Implementation
+- Configuration: `RetentionPolicy.automatic` requires `max_bytes` and is part of the policy snapshot and digest only when enabled. It is off unless configured.
+- Runner: `cli.maintenance.run_automatic`:
+  - first resumes interrupted applies (the intents under `maintenance/`);
+  - then plans, and only when the budget is `over` applies the plan through the ordinary `maintenance apply` code with request `auto:PLAN_ID`. That is the same collection guard, the same revalidation under the writer lock (taken only around tombstones, never across capture or packing work), and the same tombstones and receipt.
+  - Each run is recorded under `maintenance-runs/` (running, then completed or failed) with its trigger, plan, request, budget report and what was deleted, reclaimed, packed, kept shared, dropped or listed for derivation.
+  - Errors are recorded and never raised. Run names carry a sequence, so runs started in the same second stay ordered (a flaky-ordering bug found and fixed during verification).
+  - Storage gains `write_run`/`read_runs`, exposed through the Ledger port as `record_maintenance_run`/`maintenance_runs`.
+- Trigger: `cli._automatic_maintenance`.
+  - It runs only after a command has published (or `stage` captured evidence), and only once that command's output and exit status are settled.
+  - Reads, previews, hooks and maintenance, retention, recovery and interchange commands never trigger it.
+  - In human mode, one stderr line reports what was culled or that a run failed; `--json` keeps stderr empty.
+  - A ledger without these methods, or unreadable configuration, is skipped silently.
+- Visibility: `maintenance runs` lists every run and interrupted apply. `status` reports `automatic_maintenance` (configured, run count, last run, interrupted applies) whenever it is configured or has run. Help and shell completion are updated.
+- Docs: `doc/retention.md` (Automatic budget maintenance), `doc/configuration.md`, `doc/operations.md`, `doc/cli.md`, `doc/testing.md`, `README.md`.
+
+Checks run (macOS host, Python 3.14.5, 2026-10-21; inputs unchanged since)
+- `tests/test_automatic_maintenance.py`: 8 tests OK on a real store, repeated runs stable. They cover:
+  - the option off;
+  - a write over budget culling the finalized case's evidence, with the trigger's exit 0 and output first, stderr "automatic maintenance culled ...", a completed run record, a tombstone, and `status`;
+  - reads and previews never running it;
+  - an injected StorageFailure leaving the trigger at exit 0, with a recorded failed run, the interrupted apply resumed by the next write, and evidence then culled;
+  - process death (`os._exit` at payload deletion) mid-run, with the trigger's published output intact, a `running` record and an intent, then recovery by the next write;
+  - a budget unreachable because of pins and an open case (shortfall, nothing deleted);
+  - a concurrent writer started during the run, completing afterwards with its evidence available;
+  - configuration needing a budget.
+- The 22 affected modules (215 tests) pass. `tools/check_architecture.py` ok; `tools/validate_bundle.py` passes; `git diff --check` clean.
+- Full suite, 185 modules:
+  - Run with the repo root on PYTHONPATH and `LEDGISLATE_INSTALLED_PYTHON` set to a venv holding a wheel built from this working tree. Three background shards ran 626 + 828 + 694 tests plus the installed worker runs (OK); `test_fault_matrix` ran as a nohup shard: 17 OK.
+  - The 5 SIGINT-dependent tests (background launch) and `test_platform_matrix.PatchIdTimeout` failed in the background and pass in the foreground.
+  - `test_hooks_reference_transaction` LockOrdering (a 60 s limit around a roughly 35 s hook lock wait) failed in the shard and once more in a combined foreground run, then passed. Comparing against a `git archive HEAD` copy, the whole module passed twice on both trees with similar times. It is a pre-existing timing margin, and hook forwarders never trigger automatic maintenance.
+
+Limitations
+- Automatic maintenance runs in the same process after the triggering command's output, so it can lengthen that process's lifetime (not its result).
+- Run history is store-level (`maintenance runs` and `status`), not per-case history.
+- No evidence-store capture was recorded; Queuetie note 26803cc8317a45b38e416511309d2fbc holds the outcomes.
+<!-- /task-completion: 25.02 cycle=0de20a35f15e4f508f5ded687e0abded b67a96d1dee8c6a635d940f532163d06798cb76a4f610b45c803dcebdb9673de -->
+

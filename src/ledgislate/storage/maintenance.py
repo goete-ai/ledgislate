@@ -41,6 +41,32 @@ def read_intents(root: StateRoot, *, ops: FileOps = _OS) -> dict[str, dict]:
             if name.endswith(".json") and not name.startswith(".")}
 
 
+RUNS = "maintenance-runs"
+
+
+def write_run(root: StateRoot, name: str, value: dict, *, ops: FileOps = _OS) -> None:
+    """Record one automatic maintenance run (25.02); its state is rewritten in place."""
+    if not isinstance(name, str) or not name.replace("-", "").isalnum():
+        raise InvalidRequest("a maintenance run is named by its start time and identity")
+    folder = root.path / RUNS
+    try:
+        os.mkdir(folder, 0o700)
+    except FileExistsError:
+        pass
+    write_durable(folder, f"{name}.json", canonical_json({"schema": 1, **value}), replace=True,
+                  token="mrun", ops=ops)
+
+
+def read_runs(root: StateRoot, *, ops: FileOps = _OS) -> list[dict]:
+    """Every recorded automatic run, oldest first."""
+    folder = root.path / RUNS
+    if not folder.is_dir():
+        return []
+    return [parse_canonical(read_regular(folder / name, ops=ops))
+            for name in sorted(os.listdir(folder))
+            if name.endswith(".json") and not name.startswith(".")]
+
+
 def clear_intent(root: StateRoot, plan: str, *, ops: FileOps = _OS) -> None:
     path = root.path / "maintenance" / _name(plan)
     if _exists(path, ops):

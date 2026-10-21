@@ -71,10 +71,9 @@ Read-only commands and Git hooks never compact or delete data. An opt-in explici
 maintenance invocation policy can run due stages; no resident scheduler is needed.
 
 A size budget (`max_bytes`, below) is met through the same stages
-([25.01](#aggregate-size-budget-2501)). **Planned:** an opt-in setting will
-run that maintenance automatically as a separate request after new evidence
-takes the store over budget, without holding locks across the triggering
-capture ([25.02](../TASKS.md#todo-25-02)).
+([25.01](#aggregate-size-budget-2501)). An opt-in setting runs that maintenance
+automatically, as a separate request, after new evidence takes the store over
+budget ([25.02](#automatic-budget-maintenance-2502)).
 
 ## Policy classes, stages and clocks (16.01)
 
@@ -370,6 +369,39 @@ deletion, and revalidates every deletion under the writer lock. It writes the
 same tombstones (`retention-policy:DIGEST`) and receipt, which also carries
 the plan's `budget` report. A pin, reference or lease taken after planning
 drops the step with its reason.
+
+## Automatic budget maintenance (25.02)
+
+`[retention] automatic = true` (it needs `max_bytes`) culls old evidence as
+new evidence arrives, with no resident scheduler. It is off unless configured
+and, like the budget, part of the retention policy snapshot.
+
+- **When.** After a ledger command has published a request (or `stage` has
+  captured evidence), and only after that command has written its output and
+  fixed its exit status. Reads, previews (`--dry-run`, `maintenance plan`),
+  hooks and the maintenance, retention, recovery and interchange commands
+  never trigger it.
+- **What.** One pass first resumes any interrupted maintenance apply, then
+  plans. Only when the store is `over` budget does it apply the plan as an
+  ordinary `maintenance apply` with the request ID `auto:PLAN_ID`. It gets
+  the same collection guard, the same revalidation under the writer lock
+  (taken only around tombstones, never across capture or packing work), and
+  the same tombstones and receipt. Held evidence is never culled, and an
+  unreachable budget is recorded as a shortfall.
+- **Never fails the trigger.** Any error is recorded, the interrupted apply
+  is left resumable (its intent stays under `maintenance/`), and the
+  triggering command keeps its result and exit status. A process that dies
+  mid-run leaves its run record `running` and its intent. The next automatic
+  run, or `maintenance apply --plan` with that plan, finishes it.
+- **Visible.** Each run is recorded under `maintenance-runs/` with its
+  trigger, start time, state (`running`, `completed` or `failed`), plan,
+  request, budget report, and what it deleted, reclaimed, packed, kept shared,
+  dropped or listed for derivation. `maintenance runs` lists every run and
+  interrupted apply. `status` reports `automatic_maintenance` (configured,
+  run count, last run, interrupted applies) whenever it is configured or has
+  run. In human mode a run that culled something, or failed, adds one stderr
+  line after the command's output; `--json` leaves stderr empty and relies on
+  `status` and `maintenance runs`.
 
 ## Required acceptance cases
 

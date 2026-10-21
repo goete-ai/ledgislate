@@ -682,6 +682,11 @@
       "task": "25.01",
       "reason": "Begin implementation",
       "at_commit": "cab2f0ba06a005a01151b309d53f74edfd274c7a"
+    },
+    {
+      "task": "25.02",
+      "reason": "Begin implementation",
+      "at_commit": "e68f988fc0c964b88ac60168f71604b0ee5c86ba"
     }
   ],
   "removed": {},
@@ -1847,6 +1852,14 @@
         "digest": "edc24cf4a567627dae1952a164c0ab85aedbd56d3eb8c625a4c093397c3425ad",
         "recorded_at": "2026-10-21T08:03:37+00:00",
         "head": "cab2f0ba06a005a01151b309d53f74edfd274c7a"
+      }
+    ],
+    "25.02": [
+      {
+        "cycle": "0de20a35f15e4f508f5ded687e0abded",
+        "digest": "b67a96d1dee8c6a635d940f532163d06798cb76a4f610b45c803dcebdb9673de",
+        "recorded_at": "2026-10-21T09:34:41+00:00",
+        "head": "e68f988fc0c964b88ac60168f71604b0ee5c86ba"
       }
     ]
   },
@@ -3362,6 +3375,18 @@
       "request_id": null,
       "recorded_at": "2026-10-21T08:02:41+00:00",
       "head": "cab2f0ba06a005a01151b309d53f74edfd274c7a",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "26803cc8317a45b38e416511309d2fbc",
+      "task": "25.02",
+      "message": "25.02 implementation (macOS host, Python 3.14.5, 2026-10-21).\n\nImplemented:\n- `[retention] automatic = true` (needs max_bytes; part of the policy snapshot/digest only when\n  enabled). Off unless configured.\n- cli.maintenance.run_automatic: resumes interrupted applies (maintenance/ intents), plans, and only\n  when the budget is `over` applies the plan through the ordinary `_apply` (collection guard,\n  revalidation under the writer lock only around tombstones, same tombstones/receipt) with request\n  ID `auto:PLAN_ID`. Records each run (running -> completed/failed, trigger, plan, request, budget,\n  deleted/reclaimed/packed/kept_shared/dropped/derive) under maintenance-runs/ (storage\n  write_run/read_runs; Ledger port record_maintenance_run/maintenance_runs). Errors are recorded,\n  never raised; run names carry a sequence so same-second runs order correctly (found flaky).\n- CLI trigger (_automatic_maintenance in cli/__init__): after a command published (or `stage`) and\n  only after its output and exit status are settled; never for reads, previews, hooks or\n  maintenance/retention/recovery/interchange commands; human mode prints one stderr line for a\n  culling or failed run; --json keeps stderr empty. A ledger without these methods or unreadable\n  configuration is silently skipped.\n- `maintenance runs` (runs + interrupted applies); `status` adds `automatic_maintenance` when\n  configured or after a run. Help/completion updated.\n- Docs: retention.md (Automatic budget maintenance), configuration.md, operations.md, cli.md,\n  testing.md, README.\n\nVerification so far:\n- tests/test_automatic_maintenance.py (8 tests) OK, repeated runs stable after the ordering fix.\n- Affected set (22 modules, 215 tests) OK; tools/check_architecture.py ok; tools/validate_bundle.py\n  passes; git diff --check clean.\n- Full suite (185 modules; repo root on PYTHONPATH; LEDGISLATE_INSTALLED_PYTHON = venv with a wheel\n  built from this working tree): three background shards 626 + 828 + 694 tests plus installed\n  worker runs (OK); test_fault_matrix as a nohup shard: 17 OK (4674 s). Failures: the 5\n  SIGINT-dependent tests (background launch), test_platform_matrix.PatchIdTimeout and\n  test_hooks_reference_transaction LockOrdering (git commit exceeded the test's 60 s while the hook\n  waits ~35 s for the held lock). All pass rerun in the foreground except LockOrdering, which failed\n  once more in a combined foreground run and then passed. Bisected against a `git archive HEAD`\n  copy: the whole module passed twice on both trees (HEAD 101 s/93 s, working tree 100 s/115 s),\n  so it is a pre-existing timing margin, not caused by this change (hook forwarders\n  are excluded from automatic maintenance).\n",
+      "digest": "f381fcab4739f83ea8d61aafb89ce58dacf1163bf0b1ab01636a9b795fe7f271",
+      "request_id": null,
+      "recorded_at": "2026-10-21T09:33:44+00:00",
+      "head": "e68f988fc0c964b88ac60168f71604b0ee5c86ba",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

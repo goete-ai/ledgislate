@@ -74,6 +74,7 @@ class RetentionPolicy:
     age_origin: str = "closed-use"
     skew_seconds: int = 0
     max_bytes: int | None = None  # Aggregate stored-evidence budget (25.01).
+    automatic: bool = False  # Apply budget maintenance after writes (25.02).
 
     def __post_init__(self) -> None:
         if self.clock != "utc":
@@ -86,6 +87,10 @@ class RetentionPolicy:
         if self.max_bytes is not None and (type(self.max_bytes) is not int
                                            or self.max_bytes <= 0):
             raise InvalidRequest("retention max_bytes is a positive number of bytes")
+        if type(self.automatic) is not bool:
+            raise InvalidRequest("retention automatic is true or false")
+        if self.automatic and self.max_bytes is None:
+            raise InvalidRequest("retention automatic maintenance needs a max_bytes budget")
         names = [name for name, _ in self.classes]
         if len(set(names)) != len(names) or any(not _NAME.fullmatch(n) for n in names):
             raise InvalidRequest("retention classes have distinct lowercase names")
@@ -222,7 +227,7 @@ def evaluate(policy: RetentionPolicy, references: tuple[Reference, ...], *, now:
 
 # --- configuration --------------------------------------------------------------
 
-_KEYS = {"clock", "age_origin", "skew_seconds", "stages", "classes", "max_bytes"}
+_KEYS = {"clock", "age_origin", "skew_seconds", "stages", "classes", "max_bytes", "automatic"}
 
 
 def _stages(raw, label) -> tuple[Stage, ...]:
@@ -251,7 +256,7 @@ def parse_retention(config: dict) -> RetentionPolicy | None:
         return None
     if type(raw) is not dict or set(raw) - _KEYS:
         raise InvalidRequest("[retention] accepts clock, age_origin, skew_seconds, stages, "
-                             "classes and max_bytes")
+                             "classes, max_bytes and automatic")
     classes = []
     if "stages" in raw:
         classes.append((DEFAULT_CLASS, _stages(raw["stages"], "retention.stages")))
@@ -266,7 +271,7 @@ def parse_retention(config: dict) -> RetentionPolicy | None:
         classes.append((name, _stages(body["stages"], f"retention.classes.{name}.stages")))
     return RetentionPolicy(tuple(classes), raw.get("clock", "utc"),
                            raw.get("age_origin", "closed-use"), raw.get("skew_seconds", 0),
-                           raw.get("max_bytes"))
+                           raw.get("max_bytes"), raw.get("automatic", False))
 
 
 def encode_policy(policy: RetentionPolicy) -> dict:
@@ -276,7 +281,9 @@ def encode_policy(policy: RetentionPolicy) -> dict:
                                 "kind": s.kind} for s in stages]
                         for name, stages in policy.classes},
             # 25.01; absent when unset, so earlier snapshot identities are unchanged.
-            **({"max_bytes": policy.max_bytes} if policy.max_bytes is not None else {})}
+            **({"max_bytes": policy.max_bytes} if policy.max_bytes is not None else {}),
+            # 25.02; likewise absent unless enabled.
+            **({"automatic": True} if policy.automatic else {})}
 
 
 __all__ = ["DEFAULT_CLASS", "KINDS", "OPERATIONS", "Reference", "RetentionPolicy", "Stage",

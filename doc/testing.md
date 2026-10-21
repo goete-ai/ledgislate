@@ -925,6 +925,21 @@ On a real store through `maintenance plan|apply` they also cover:
 - a pin taken after planning that drops its step;
 - a changed budget refused at apply.
 
+## Automatic maintenance checks (25.02)
+
+Run `test_automatic_maintenance.py` with `test_evidence_budget.py`, the
+retention modules and `test_cli_input.py`. On a real store it covers:
+
+- the option off;
+- a write over budget culling old evidence, reported on stderr and in
+  `status`/`maintenance runs`;
+- reads and previews never running it;
+- an injected failure that leaves the trigger at exit 0 and is resumed by
+  the next write;
+- process death mid-run (`os._exit` at payload deletion) and recovery;
+- a budget unreachable because of pins and an open case;
+- a concurrent writer started during the run that completes after it.
+
 ## Hook installation checks (14.01)
 
 Run `test_hooks_install.py` with real Git. Repository and state paths contain

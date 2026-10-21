@@ -1051,6 +1051,22 @@ def weight_fields(case) -> dict:
             "latest_executions": [asdict(row) for row in latest_executions(case, report)]}
 
 
+def maintenance_fields(ledger, root) -> dict:
+    """Automatic budget maintenance (25.02): configured, its latest run and interrupted applies.
+
+    Shown only when it is configured or has run, so failures are never hidden.
+    """
+    from .retention import _policy
+    policy = _policy(ledger, root)
+    runs = ledger.maintenance_runs(root)
+    if not runs and (policy is None or not policy.automatic):
+        return {}
+    return {"automatic_maintenance": {
+        "configured": bool(policy is not None and policy.automatic),
+        "runs": len(runs), "last": runs[-1] if runs else None,
+        "interrupted": sorted(ledger.maintenance_intents(root))}}
+
+
 def gate_exclusions(ledger, root, case) -> dict[str, list]:
     """Per gate, the candidate's unclassified paths its own rules exclude (24.01)."""
     from ledgislate.domain.coverage import excluded_for, unclassified
@@ -1172,7 +1188,7 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
                    and (not args.not_ready or not r["ready"])]
         return {**header, **case_fields(case),
                 **weight_fields(case), **imported_fields(ledger, root, case_id),
-                **tracked_fields(ledger, root, case),
+                **tracked_fields(ledger, root, case), **maintenance_fields(ledger, root),
                 "missing_runtime": list(assessment.missing_runtime),
                 "total": len(rows), "matched": len(matched), "displayed": len(matched),
                 "gates": matched}, 0

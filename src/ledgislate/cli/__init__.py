@@ -78,6 +78,7 @@ ledger commands (state root: --state-root or LEDGISLATE_STATE_ROOT):
   retention purge-metadata  explicitly erase an unreferenced deleted capture's metadata
   maintenance plan   list retention steps the policy allows now (read-only)
   maintenance apply  revalidate a plan under the collection guard and apply what still holds
+  maintenance runs   list automatic budget maintenance runs and interrupted applies
   verify        check generations, records, cases and evidence (read-only); --payloads
                 reads every retained representation; never test evidence
   diagnose      list everything needing attention and its explicit repair (read-only)
@@ -159,7 +160,7 @@ _SUBCOMMANDS = {"attempt": ("start", "finish", "show"), "result": ("evaluate", "
                 "rewrite": ("import", "reuse", "suggest", "lineage", "reconcile"),
                 "retention": ("holds", "pin", "unpin", "pack", "recover-packs", "derive", "delete",
                       "purge-metadata"),
-                "maintenance": ("plan", "apply"),
+                "maintenance": ("plan", "apply", "runs"),
                 "action": ("prepare", "verify", "cancel", "observe", "finalize",
                            "diagnose", "reconcile", "uses")}
 
@@ -213,9 +214,15 @@ class _Observed:
         self.request_id: str | None = None
         self.started = 0
         self.published: list[dict] = []
+        self.roots: list = []
 
     def __getattr__(self, name):
         return getattr(self._ledger, name)
+
+    def admit_root(self, path):
+        root = self._ledger.admit_root(path)
+        self.roots.append(root)
+        return root
 
     def new_id(self, kind):
         value = self._ledger.new_id(kind)
@@ -413,7 +420,48 @@ def _ledger_command(args: list[str], ledger, json_output: bool) -> int:
         warning = weight_warning(result)
         if warning is not None:  # Best effort: published work is never repeated for it.
             _report(sys.stderr, warning)
+    _automatic_maintenance(command, observed, json_output)
     return status
+
+
+# Maintenance-family and inspection commands never start automatic maintenance.
+_NO_AUTOMATIC = frozenset({"maintenance", "retention", "recover", "rebuild", "restore",
+                           "backup", "export", "import", "verify", "diagnose", "hooks", "init",
+                           "completion", "rebind"})
+
+
+def _automatic_maintenance(command: str | None, observed, json_output: bool) -> None:
+    """Opt-in budget maintenance after a write (25.02), once its output is written.
+
+    It runs only when the command published (or staged evidence), never for
+    reads or previews, and it cannot change the command's outcome: a failure
+    is recorded under `maintenance-runs/` and, in human mode, reported on
+    stderr; `--json` keeps successful stderr empty and leaves it to `status`.
+    """
+    top = (command or "").split(".")[0]
+    published = any(p.get("state") == "published" for p in observed.published)
+    if (top in _NO_AUTOMATIC or not observed.roots or not (published or top == "stage")
+            or not hasattr(observed._ledger, "maintenance_runs")):
+        return
+    try:
+        from .maintenance import run_automatic
+        record = run_automatic(observed._ledger, observed.roots[-1], command)
+    except Exception as exc:  # Never let maintenance fail the finished command.
+        record = {"state": "failed", "error": f"{type(exc).__name__}: {exc}"}
+    if record is None or json_output:
+        return
+    try:
+        if record["state"] == "failed":
+            _report(sys.stderr, "ledgislate: warning: automatic maintenance failed: "
+                    + escape(str(record.get("error"))) + "; it is recorded and resumable")
+        elif record.get("deleted") or record.get("packed"):
+            budget = record.get("budget") or {}
+            _report(sys.stderr, "ledgislate: automatic maintenance culled "
+                    f"{len(record.get('deleted', []))} capture(s) and packed "
+                    f"{len(record.get('packed', []))} object(s); budget "
+                    f"{budget.get('status', 'unknown')}")
+    except (OSError, ValueError):
+        pass
 
 
 def main(argv: Sequence[str] | None = None, *, ledger=None) -> int:

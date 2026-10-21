@@ -165,6 +165,12 @@ class Ledger(Protocol):
     def write_maintenance_intent(self, root: object, plan: str, value: dict) -> None:
         """Durably record a maintenance apply before its first destructive step."""
 
+    def record_maintenance_run(self, root: object, name: str, value: dict) -> None:
+        """Write (or update) one automatic maintenance run record (25.02)."""
+
+    def maintenance_runs(self, root: object) -> list[dict]:
+        """Every automatic maintenance run record, oldest first."""
+
     def clear_maintenance_intent(self, root: object, plan: str) -> None:
         """Remove a maintenance intent once its receipt is published."""
 

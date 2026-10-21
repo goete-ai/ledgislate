@@ -2483,7 +2483,7 @@ Give gates a weight, measured where possible from executions Ledgislate runs, an
 
 <a id="todo-25-02"></a>
 
-- [ ] **25.02 — Cull old evidence automatically as new evidence arrives (opt-in)**
+- [x] **25.02 — Cull old evidence automatically as new evidence arrives (opt-in)**
 
 <!-- task: {"requires": ["25.01", "16.06"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-budget"]} -->
 

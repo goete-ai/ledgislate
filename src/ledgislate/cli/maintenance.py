@@ -21,6 +21,12 @@ exactly. Hooks and status never run maintenance.
 With `[retention] max_bytes` (25.01) the plan also carries a `budget` report
 and the extra steps that bring stored evidence within it (`domain.holds.
 budget_steps`); apply revalidates them exactly like age-driven steps.
+
+With `[retention] automatic = true` (25.02), `run_automatic` is called after a
+write has published and its output is written: it resumes any interrupted
+apply, then plans, and applies the plan only when the store is over budget,
+as an ordinary `maintenance apply` with its own request. Each run is recorded
+under `maintenance-runs/`; `maintenance runs` lists them.
 """
 
 from __future__ import annotations
@@ -34,18 +40,24 @@ from ledgislate.domain.identity import canonical_json, digest_bytes
 from .commands import _parser, state_root
 from .retention import _clock, _policy
 
-SUBCOMMANDS = ("plan", "apply")
+SUBCOMMANDS = ("plan", "apply", "runs")
 _FIELDS = {"schema", "plan_id", "generation", "policy", "now", "delete", "pack", "derive",
            "budget"}
 
 
 def run_maintenance(argv: list[str], ledger) -> tuple[dict, int]:
     if not argv or argv[0] not in SUBCOMMANDS:
-        raise InvalidRequest("use 'maintenance plan|apply'")
+        raise InvalidRequest("use 'maintenance plan|apply|runs'")
     sub, argv = argv[0], argv[1:]
     parser = _parser(f"maintenance {sub}")
     if sub == "plan":
         parser.add_argument("--at")
+    elif sub == "runs":
+        args = parser.parse_args(argv)
+        root = ledger.admit_root(state_root(args.state_root))
+        runs = ledger.maintenance_runs(root)
+        return {"runs": runs, "total": len(runs),
+                "interrupted": sorted(ledger.maintenance_intents(root))}, 0
     else:
         parser.add_argument("--plan", required=True)
         parser.add_argument("--request-id")
@@ -170,4 +182,61 @@ def _apply(ledger, root, plan, request_id) -> dict:
     return result
 
 
-__all__ = ["run_maintenance"]
+def run_automatic(ledger, root, trigger: str) -> dict | None:
+    """One automatic maintenance pass after a published write (25.02).
+
+    Returns None when automatic maintenance is not configured or the store is
+    within budget; otherwise the run record. Failures are recorded and
+    returned, never raised: the triggering operation has already completed.
+    """
+    try:
+        policy = _policy(ledger, root)
+    except Exception:  # Unreadable configuration cannot have opted in.
+        return None
+    if policy is None or not policy.automatic:
+        return None
+    now = ledger.now()
+    record = {"trigger": trigger, "started_at": now, "state": "running"}
+    name = None
+    try:
+        resumed = []
+        for plan_id, intent in sorted(ledger.maintenance_intents(root).items()):
+            # An earlier run (or explicit apply) stopped mid-way: finish it first.
+            _apply(ledger, root, intent["plan"], intent["request_id"])
+            resumed.append(plan_id)
+        plan = _plan(ledger, root, now)
+        if plan["budget"] is None or plan["budget"]["before"] != "over":
+            if not resumed:
+                return None
+            plan = None
+        # Seconds alone do not order two runs started in the same second.
+        name = (f"{now:012d}-{len(ledger.maintenance_runs(root)):06d}-"
+                f"{(plan or {}).get('plan_id', 'resume')[:16]}")
+        record.update(resumed=resumed, plan_id=None if plan is None else plan["plan_id"],
+                      budget=None if plan is None else plan["budget"])
+        ledger.record_maintenance_run(root, name, record)
+        if plan is not None:
+            receipt = _apply(ledger, root, plan, f"auto:{plan['plan_id']}")
+            record.update(request_id=receipt["request_id"], deleted=receipt["deleted"],
+                          reclaimed=receipt["reclaimed"], packed=receipt["packed"],
+                          kept_shared=receipt["kept_shared"], dropped=receipt["dropped"],
+                          derive_explicitly=receipt["derive_explicitly"])
+        record["state"] = "completed"
+    except Exception as error:  # Recorded and reported; the trigger already succeeded.
+        message = getattr(error, "message", None) or f"{type(error).__name__}: {error}"
+        record.update(state="failed", error=message,
+                      recovery="the next automatic run, or 'maintenance apply' with the "
+                               "interrupted plan, resumes it")
+    if name is None:
+        try:
+            name = f"{now:012d}-{len(ledger.maintenance_runs(root)):06d}-failed"
+        except Exception:
+            name = f"{now:012d}-failed"
+    try:
+        ledger.record_maintenance_run(root, name, record)
+    except Exception:  # The run itself is still reported to the caller.
+        pass
+    return record
+
+
+__all__ = ["run_automatic", "run_maintenance"]
