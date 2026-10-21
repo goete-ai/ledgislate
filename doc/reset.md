@@ -173,4 +173,6 @@ Task 07.05 connects resets and policy revisions to actions:
   whether through the CLI or a batch. A challenge to a finalized
   qualification is a new case opened with `begin --successor-of QUAL` in the
   same context; it records its origin and leaves the finalized case and its
-  action uses untouched.
+  action uses untouched. It adopts only the predecessor's current selections
+  whose inputs still match ([23.02](cases.md#carrying-results-forward-2302)),
+  never a reset or withdrawn pass; `--no-adopt` starts from nothing.

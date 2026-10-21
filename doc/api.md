@@ -77,7 +77,10 @@ Implemented operations (09.01) are `Ledger.open`, `cases`, `qualification(...)`
 with `snapshot`, `history`, `evidence`, `start_attempt`, `attempt`, `run`,
 `import_report`, `evaluate_result`, `select_result`, `weight`, `weight_limit` and
 `latest_executions`, plus `capture_message`, `capture_file`, `stage` and
-`batch(...)` with `record`, `finish`, `reset`, `request`, `preview` and `apply`.
+`batch(...)` with `record`, `finish`, `reset`, `adopt`, `request`, `preview` and `apply`.
+Task 23.02 adds `Batch.adopt(qualification=, predecessor=, gates=None)`, which
+carries a predecessor's current selections into its successor; see
+[carrying results forward](cases.md#carrying-results-forward-2302).
 Task 23.01 adds `preview_withdrawal(capture, reason=)`, which returns a
 `WithdrawalPreview` (`fingerprint`, `expected`, `not_ready` and one `CaseImpact`
 per affected case), and `withdraw(capture, reason=, request_id=,
@@ -132,7 +135,7 @@ wildcards.
 ```
 
 This is the complete version-1 protocol of [scripting](scripting.md#implemented-request-protocol):
-`reset`, `record` and `finish` operations, an integer or granular `expected`
+`reset`, `record`, `finish` and `adopt` (23.02) operations, an integer or granular `expected`
 entry per case, and no unknown fields at any level. The audit parses this
 example with the real request parser. A `record` of an imported report keeps
 the report's original candidate, ticket and epoch, and a client cannot claim

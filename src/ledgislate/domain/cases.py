@@ -80,6 +80,7 @@ class Case:
     result_choices: tuple = ()  # explicit clearance selection history
     links: tuple = ()  # domain.links.ResultLink values: explicitly linked source results
     handoffs: tuple = ()  # domain.handoffs.MergeHandoff values: merges stopped before commit
+    adoptions: tuple = ()  # domain.adoption.Adoption values: selections carried from the origin
     # A derived observation, never persisted as a reusable admission/pass bit.
     weight_limit: WeightLimitReport | None = field(default=None, init=False,
                                                   repr=False, compare=False)
@@ -173,6 +174,18 @@ class Case:
                 or len({item.action for item in self.handoffs}) != len(self.handoffs)
                 or sum(item.state == "in_progress" for item in self.handoffs) > 1):
             raise InvalidRequest("a case holds distinct merge handoffs, at most one in progress")
+        from .adoption import Adoption
+        if (not isinstance(self.adoptions, tuple)
+                or any(not isinstance(item, Adoption) for item in self.adoptions)
+                or len({item.result for item in self.adoptions}) != len(self.adoptions)):
+            raise InvalidRequest("a case holds distinct adoptions")
+        for item in self.adoptions:
+            adopted = results.get(item.result)
+            if (self.origin is None or item.source_case != str(self.origin) or adopted is None
+                    or (adopted.gate_id, adopted.candidate_id) != (item.gate,
+                                                                   item.source_candidate)):
+                raise InvalidRequest("an adoption names its exact adopted result and the "
+                                     "case's predecessor")
         from .results import ResultEvidence
         from .satisfaction import Decision, PredicateFact
         for items, kind in ((self.decisions, Decision), (self.predicates, PredicateFact)):

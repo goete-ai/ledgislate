@@ -2399,7 +2399,7 @@ Give gates a weight, measured where possible from executions Ledgislate runs, an
 
 <a id="todo-23-02"></a>
 
-- [ ] **23.02 — Carry current results forward into successor cases**
+- [x] **23.02 — Carry current results forward into successor cases**
 
 <!-- task: {"requires": ["06.05", "07.05", "11.03"], "after": [], "priority": 100, "unit": null, "labels": ["continuity"]} -->
 

@@ -19,6 +19,7 @@ from .environments import (EnvironmentComparison, EnvironmentDeclarations, Envir
 from .graphs import Edge, Graph
 from .identity import TypedID, parse_id
 from .links import ResultLink
+from .adoption import Adoption
 from .handoffs import MergeHandoff
 from .policy import (GateChange, GateRevision, Narrowing, PolicyChange, PolicyRefresh,
                      PolicySnapshot, ScopeDecision)
@@ -45,7 +46,7 @@ _TYPES = {cls.__name__: cls for cls in (
     OutputCapture, EnvironmentComparison, EnvironmentDeclarations, EnvironmentFact,
     EnvironmentSnapshot, WeightLimitEntry, WeightLimitReport, ReportBinding, ReportCheck,
     ReportPlan, ReportPolicy, ReportProof, ReportShard, ShardPlan, TestInstance, TestOutcome,
-    ReportValidation, OutcomeEvaluation, ResultChoice, ResultLink, MergeHandoff)}
+    ReportValidation, OutcomeEvaluation, ResultChoice, ResultLink, MergeHandoff, Adoption)}
 
 
 def encode(value: object) -> object:

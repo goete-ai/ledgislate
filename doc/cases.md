@@ -185,3 +185,49 @@ independent of later changes.
 
 History does not yet interleave different kinds into one global order; each
 kind is ordered and revisions are shown where recorded.
+
+## Carrying results forward (23.02)
+
+`begin --successor-of PREDECESSOR` opens the case for the next change and, by
+default, adopts the predecessor's current selections (`domain.adoption`).
+`--no-adopt` opens it without adopting. The response's `adoption` lists every
+gate as `adopted`, `stale` or `missing` with a reason, plus the source
+result, candidate and epoch. An exact retry reports the original decisions
+from the request's receipt.
+
+A gate is adopted only when all of these hold:
+
+- the predecessor is `closed_finalized` and was not imported. An open case,
+  including one whose action was observed-unqualified, is reported as
+  `predecessor_open`; abandoned and unresolved cases are reported the same way;
+- both cases are under the same policy revision; otherwise every gate is
+  `stale` with `policy_revision`;
+- the predecessor's *selected* result passed and clears its gate there now.
+  Reset (no selection), withdrawn, unavailable, stale or failed results are
+  `missing` with that reason, and superseded results are never considered;
+- the result consumed no other results, its contract is unchanged, and its
+  exact input projection equals the successor gate's. Otherwise the gate is
+  `stale` with `inputs_changed` (with the `changed_inputs` paths),
+  `contract_changed` or `inputs_unknown`.
+
+An adopted selection is recorded under a derived ID with the original
+candidate, projection, contract, provenance, report proof and evidence
+references unchanged, and an `Adoption` record links it to the original
+result, candidate, case and epoch. It stays current only while its own inputs
+match, exactly as within one case: a later edit and `refresh` make it stale.
+The predecessor, its receipts and its action uses are never changed. The
+successor's later action records only its own uses, so the predecessor's
+action never counts twice. While the successor is open, its evidence rows
+hold the adopted evidence for retention.
+
+To carry results across a catalogue revision, begin with
+`--predecessor-policy`, which freezes the predecessor's own revision (it takes
+no `--catalogue`). Then reconcile with the ordinary
+`policy refresh --dry-run` and apply, whose scope-decision rules judge adopted
+results like any other. `history` lists an `adoption` event for each adopted
+selection, and `status` gives each gate's `adopted_from` (case, result,
+candidate and epoch) or `null`. The batch protocol's `adopt` operation and
+the Python `Batch.adopt(qualification=, predecessor=, gates=None)` apply the
+same rules to an open successor. They need the successor's own predecessor:
+adoption is never a search of historical passes. A gate the successor already
+selected for itself is reported as `kept`.

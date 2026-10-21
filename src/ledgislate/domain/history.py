@@ -71,6 +71,11 @@ def history(case: Case) -> tuple[Event, ...]:
                      ("source_candidate", link.source_candidate),
                      ("source_epoch", str(link.source_epoch)), ("request", link.request)))
                for link in case.links]
+    events += [Event("adoption", item.result, (
+        ("gate", item.gate), ("source_case", item.source_case),
+        ("source_result", item.source_result), ("source_candidate", item.source_candidate),
+        ("source_epoch", str(item.source_epoch)), ("request", item.request)))
+               for item in case.adoptions]
     events += [Event("merge_handoff", h.action, (("state", h.state), ("source_tip", h.source_tip),
                      ("destination_ref", h.destination_ref),
                      ("destination_tip", h.destination_tip),

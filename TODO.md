@@ -9,22 +9,21 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 6.
+**Remaining required tasks:** 5.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 144 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 6.
+**Planned pending tasks:** 5.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [23.02](TASKS.md#todo-23-02) — Carry current results forward into successor cases (ready now).
-2. [23.03](TASKS.md#todo-23-03) — Follow a repository-tracked catalogue through explicit policy refresh (after earlier forecast work).
-3. [24.01](TASKS.md#todo-24-01) — Declare per-gate path exclusions with reasons (ready now).
-4. [24.02](TASKS.md#todo-24-02) — Ignore whitespace- or comment-only changes per gate through versioned normalizers (after earlier forecast work).
-5. [25.01](TASKS.md#todo-25-01) — Keep stored evidence within an aggregate size budget (ready now).
-6. [25.02](TASKS.md#todo-25-02) — Cull old evidence automatically as new evidence arrives (opt-in) (after earlier forecast work).
+1. [23.03](TASKS.md#todo-23-03) — Follow a repository-tracked catalogue through explicit policy refresh (ready now).
+2. [24.01](TASKS.md#todo-24-01) — Declare per-gate path exclusions with reasons (ready now).
+3. [24.02](TASKS.md#todo-24-02) — Ignore whitespace- or comment-only changes per gate through versioned normalizers (after earlier forecast work).
+4. [25.01](TASKS.md#todo-25-01) — Keep stored evidence within an aggregate size budget (ready now).
+5. [25.02](TASKS.md#todo-25-02) — Cull old evidence automatically as new evidence arrives (opt-in) (after earlier forecast work).
 
 ## Deferrals
 
@@ -174,9 +173,8 @@ No remaining items.
 
 ### continuity — Qualification continuity across commits and repository-tracked policy
 
-1/3 complete.
+2/3 complete.
 
-- [23.02](TASKS.md#todo-23-02) — Carry current results forward into successor cases
 - [23.03](TASKS.md#todo-23-03) — Follow a repository-tracked catalogue through explicit policy refresh
 
 ### gate-inputs — Per-gate exclusions and content normalizers

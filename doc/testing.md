@@ -834,6 +834,28 @@ Run `test_evidence_withdrawal.py` with `test_evidence_inspection.py`,
 - an interrupted publication completed only by the same request ID;
 - malformed input.
 
+## Successor adoption checks (23.02)
+
+Run `test_successor_adoption.py` with `test_cli_input.py`, `test_api_v1.py`,
+`test_batch_validation.py` and `test_storage_versions.py`. With real Git
+commits through the wrapped `git commit`, it covers:
+
+- an integration-only edit after a commit (unit adopted; integration and the
+  candidate-bound review stale);
+- the adopted result's original candidate, provenance and evidence, with the
+  predecessor and its action uses unchanged;
+- `status` and `history` naming the origin, and retention holds from the open
+  successor;
+- exact retries, and staleness after a later edit;
+- an unchanged follow-up and an exact revert, then a second commit that uses
+  only its own results;
+- open, observed-unqualified and withdrawn predecessors, `--no-adopt`, and a
+  pass rerun after a reset carried with its epoch;
+- a policy revision between cases, reconciled through `--predecessor-policy`
+  and an explicit refresh;
+- adoption through the Python `Batch`, `ledgislate apply` JSON and the
+  refusal to adopt from anything but the case's own predecessor.
+
 ## Hook installation checks (14.01)
 
 Run `test_hooks_install.py` with real Git. Repository and state paths contain

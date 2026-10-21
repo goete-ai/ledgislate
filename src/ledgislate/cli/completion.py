@@ -21,7 +21,8 @@ OPTIONS: dict[str, tuple[str, ...]] = {
     "init": ("--source-root", "--allow-inside-source", "--exclude"),
     "begin": ("--repository", "--index", "--context", "--request-id", "--profile",
               "--catalogue", "--path", "--include", "--qualification", "--no-select",
-              "--successor-of", "--env", "--environment-file", "--commit-args",
+              "--successor-of", "--no-adopt", "--predecessor-policy", "--env",
+              "--environment-file", "--commit-args",
               "--branch", "--integrate", "--into", "--mode", "--strategy-option", "--merge-base"),
     "select": ("--repository", "--index", "--context", "--request-id", "--qualification"),
     "cases": ("--repository", "--index", "--context", "--archived"),
@@ -113,7 +114,8 @@ SUBCOMMANDS = {"attempt": ("start", "finish", "show"), "result": ("evaluate", "s
                "maintenance": ("plan", "apply"),
                "action": ("prepare", "verify", "cancel", "observe", "finalize",
                           "diagnose", "reconcile", "uses")}
-FLAGS = frozenset({"--json", "--allow-inside-source", "--no-select", "--archived", "--edit",
+FLAGS = frozenset({"--json", "--allow-inside-source", "--no-select", "--no-adopt",
+                   "--predecessor-policy", "--archived", "--edit",
                    "--all", "--dry-run", "--resolution", "--no-commit", "--continue", "--abort", "--not-ready", "--preview", "--granular", "--auto-select", "--allow-workspace"})
 PATHS = frozenset({"--state-root", "--source-root", "--repository", "--index", "--catalogue",
                    "--path", "--file", "--directory", "--cases", "--destination",

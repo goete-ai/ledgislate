@@ -67,6 +67,11 @@ Python `Snapshot.expected(gates)` returns that object.
 - `finish` (07.04) takes `qualification`, `ticket` and `outcome`, plus optional
   `evidence` and `actor`, and finishes an existing ticket at its original
   epoch; see [reset](reset.md#resets-in-batches).
+- `adopt` (23.02) takes `qualification` (an open successor case) and `from`
+  (exactly its predecessor), plus optional `gates`. Its effect lists `from`
+  and each gate as `adopted:RESULT`, `stale:REASON`, `missing:REASON` or
+  `kept:successor_selected`; see
+  [carrying results forward](cases.md#carrying-results-forward-2302).
 
 Parsing rejects:
 - duplicate keys, unknown fields at any level, and missing fields;

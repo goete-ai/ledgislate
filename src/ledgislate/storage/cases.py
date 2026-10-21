@@ -44,6 +44,8 @@ def _encode_case(case: Case, selected_in: tuple[str, ...]) -> bytes:
                            # 13.01; omitted when empty so earlier projections keep their bytes.
                            **({"links": encode(case.links)} if case.links else {}),
                            **({"handoffs": encode(case.handoffs)} if case.handoffs else {}),
+                           # 23.02; omitted when empty for the same reason.
+                           **({"adoptions": encode(case.adoptions)} if case.adoptions else {}),
                            "qualification": encode(case.qualification)})
 
 
@@ -170,7 +172,8 @@ def _decode_cases(projections) -> CaseBook:
                     decode(value.get("evaluations", [])),
                     decode(value.get("result_choices", [])),
                     decode(value.get("links", [])),
-                    decode(value.get("handoffs", [])))
+                    decode(value.get("handoffs", [])),
+                    decode(value.get("adoptions", [])))
         if str(case.id) != qualification:
             raise IntegrityFailure("a case projection is stored under another case's ID")
         cases.append(case)

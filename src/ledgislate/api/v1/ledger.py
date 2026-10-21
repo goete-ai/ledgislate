@@ -434,6 +434,17 @@ class Batch:
             row["expected_epochs"] = dict(expected_epochs)
         return self._add(row)
 
+    def adopt(self, *, qualification: str, predecessor: str, gates=None) -> "Batch":
+        """Carry the predecessor's current selections into its successor case (23.02).
+
+        `predecessor` must be the case the successor names as its origin; each
+        gate is reported as adopted, stale, missing or kept in the effects.
+        """
+        row = {"op": "adopt", "qualification": qualification, "from": predecessor}
+        if gates is not None:
+            row["gates"] = list(gates)
+        return self._add(row)
+
     def finish(self, *, qualification: str, ticket: str, outcome: str, evidence=(),
                files=(), messages=(), actor: str = "script") -> "Batch":
         """Finish an existing ticket; refused if a reset moved its gate to a new epoch."""

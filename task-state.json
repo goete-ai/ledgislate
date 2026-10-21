@@ -657,6 +657,11 @@
       "task": "23.01",
       "reason": "Begin implementation",
       "at_commit": "e586226eb9d668b777a1bc7ae7538f7fb24035b7"
+    },
+    {
+      "task": "23.02",
+      "reason": "Begin implementation",
+      "at_commit": "7e4581b68e3b052cf709d0f9d24404a3eeb33a14"
     }
   ],
   "removed": {},
@@ -1782,6 +1787,14 @@
         "digest": "a2cd25ee6fc2eb0616871a20b7244e5e2e282c281c9b8b404cc2a3dd55482dc4",
         "recorded_at": "2026-10-20T22:06:08+00:00",
         "head": "e586226eb9d668b777a1bc7ae7538f7fb24035b7"
+      }
+    ],
+    "23.02": [
+      {
+        "cycle": "a2938e8ae1464113ab97b63a3d534a1c",
+        "digest": "0109c963771baa5841f62e6f706b9f2dad253d8b4d2aa7ac2b364ff1fbddd6a5",
+        "recorded_at": "2026-10-21T00:05:14+00:00",
+        "head": "7e4581b68e3b052cf709d0f9d24404a3eeb33a14"
       }
     ]
   },
@@ -3237,6 +3250,18 @@
       "request_id": null,
       "recorded_at": "2026-10-20T22:05:00+00:00",
       "head": "e586226eb9d668b777a1bc7ae7538f7fb24035b7",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "b16370e629d74800af48a2d04d0bb360",
+      "task": "23.02",
+      "message": "23.02 implementation (macOS host, Python 3.14.5, 2026-10-20).\n\nImplemented:\n- domain/adoption.py: `adopt()` carries the predecessor's selected results into its successor\n  per gate (adopted / stale / missing / kept with reasons). Only from a `closed_finalized`,\n  non-imported predecessor under the same policy revision; only selected passes that clear their gate\n  there now (reset, withdrawn, unavailable, stale, failed, superseded never adopted); no consumed\n  results; same contract; exact input projection equality (changed_inputs reported as paths).\n  Adopted result keeps original candidate, projection, contract, origin, report and evidence refs\n  under a derived ID; `Adoption` record (source case/result/candidate/epoch/request). New Case field\n  `adoptions` (codec + storage, encoded only when non-empty), history `adoption` events.\n- CLI: `begin --successor-of` adopts by default; `--no-adopt`; `--predecessor-policy` freezes the\n  predecessor's revision for reconciliation via `policy refresh`. Response `adoption` rows; exact\n  retries report original decisions from the request receipt. `status` adds `adopted_from`.\n- Batch protocol op `adopt` {qualification, from, gates?} (must be the case's own predecessor),\n  evidence/clock refreshed under the writer lock; Python `Batch.adopt(qualification=, predecessor=,\n  gates=None)`.\n- Docs: cases.md (Carrying results forward), lifecycle.md, scripting.md, api.md, reset.md, cli.md,\n  testing.md, README; completion metadata for the new begin flags.\n\nVerification so far:\n- tests/test_successor_adoption.py (7 tests, real Git commits through the wrapped git commit) OK.\n- Affected set of 26 modules (298 tests) OK; tools/check_architecture.py ok; tools/validate_bundle.py\n  passes; git diff --check clean.\n- Full suite in four background shards (all 180 modules; repo root on PYTHONPATH;\n  LEDGISLATE_INSTALLED_PYTHON = venv with a wheel built from this working tree): 720 + 765 + 616\n  tests plus test_fault_matrix (17, OK) and the installed worker runs (OK). Failures only in\n  SIGINT-dependent tests, because the background launch ignores SIGINT (exit 2 instead of 130):\n  test_cli_gate (3 entry points), test_cli_envelopes SIGINT, test_git_commit_wrapper interrupt and\n  test_platform_matrix SIGINT restoration. All 5 pass when rerun in the foreground.\n",
+      "digest": "a67870851d1a9ff770e4d96d944a9391621a4c7b870f91f50efd31fb5d24efa3",
+      "request_id": null,
+      "recorded_at": "2026-10-21T00:04:09+00:00",
+      "head": "7e4581b68e3b052cf709d0f9d24404a3eeb33a14",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

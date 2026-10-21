@@ -7740,3 +7740,48 @@ Limitations
 - No Ledgislate evidence-store capture was recorded; the Queuetie note a3fa6311551448d4adcb2ebe5ec1108b holds the command outcomes.
 <!-- /task-completion: 23.01 cycle=7ac861ddc5054e4a94570d5d4331b895 a2cd25ee6fc2eb0616871a20b7244e5e2e282c281c9b8b404cc2a3dd55482dc4 -->
 
+<a id="todo-23-02"></a>
+## 23.02 — Carry current results forward into successor cases
+
+### Completion recorded 2026-10-21T00:05:14+00:00
+
+Canonical task: [23.02](TASKS.md#todo-23-02). Recorded at HEAD `7e4581b68e3b052cf709d0f9d24404a3eeb33a14`.
+
+<!-- task-completion: 23.02 cycle=a2938e8ae1464113ab97b63a3d534a1c 0109c963771baa5841f62e6f706b9f2dad253d8b4d2aa7ac2b364ff1fbddd6a5 -->
+Successor cases carry the predecessor's current results forward (`begin --successor-of`, the batch `adopt` operation and the Python `Batch.adopt`).
+
+Implementation
+- `domain/adoption.py` `adopt()` decides per successor gate: `adopted`, `stale`, `missing` or `kept`, each with a reason. A gate is adopted only when:
+  - the predecessor is `closed_finalized` and not imported; open cases, including those with an observed-unqualified action, and abandoned or unresolved cases are `missing: predecessor_<state>`;
+  - both cases are under the same policy revision; otherwise every gate is `stale: policy_revision`;
+  - the predecessor's *selected* result passed and clears its gate there now; reset, withdrawn, unavailable, stale, failed and superseded results are never adopted;
+  - it consumed no other results, its contract is unchanged, its report epoch matches, and its exact input projection equals the successor gate's; otherwise the gate is `stale` with `inputs_changed` (with readable `changed_inputs` paths), `contract_changed`, `inputs_unknown` or `report_epoch`.
+- An adopted selection is a successor result under a derived ID with the original candidate, projection, contract, origin, report proof and evidence references unchanged. A new `Adoption` record (case field `adoptions`, stored only when non-empty) links it to the source case, result, candidate, epoch and request. It stays current only while its own inputs match.
+- The predecessor, its receipts and its action uses are never changed. The successor's evidence rows hold the adopted evidence for retention while the successor is open.
+- CLI: `begin --successor-of` adopts by default and reports `adoption` rows; exact retries return the original decisions from the request receipt. `--no-adopt` opts out. `--predecessor-policy` freezes the predecessor's revision so a later `policy refresh` (dry run plus expectations) reconciles a new catalogue under the existing scope-decision rules. `status` adds `adopted_from`; `history` adds `adoption` events.
+- Batch protocol `adopt` {qualification, from, gates?}: `from` must be the case's own predecessor, never a search. Evidence and the clock are re-read under the writer lock. The Python API adds `Batch.adopt(qualification=, predecessor=, gates=None)`.
+- Docs: `doc/cases.md` (Carrying results forward), `doc/lifecycle.md`, `doc/scripting.md`, `doc/api.md`, `doc/reset.md`, `doc/cli.md`, `doc/testing.md`, `README.md`; shell-completion metadata.
+
+Checks run (macOS host, Python 3.14.5, 2026-10-20; source inputs unchanged since these runs)
+- `tests/test_successor_adoption.py`: 7 tests OK, with real Git commits through the wrapped `git commit`. They cover:
+  - a commit followed by an integration-only edit (unit adopted; integration and the candidate-bound review stale, then `missing` in `check`);
+  - original provenance, candidate and evidence kept, with the predecessor and its action uses unchanged;
+  - `status` `adopted_from` and `history` adoption events;
+  - retention holds from the open successor;
+  - exact replay, and staleness after a later edit plus `refresh`;
+  - an unchanged follow-up and an exact revert, then a second commit using only its own results (the predecessor's action is not counted twice);
+  - open, observed-unqualified and withdrawn predecessors, and `--no-adopt`;
+  - a pass rerun after a reset carried with its reset epoch;
+  - a policy revision between cases, reconciled via `--predecessor-policy` and an explicit refresh;
+  - adoption through the Python `Batch` (preview, apply, replay) and through `ledgislate apply` JSON, plus refusal for a case that is not the predecessor.
+- The 26 affected modules (298 tests) pass. `tools/check_architecture.py` ok; `tools/validate_bundle.py` passes; `git diff --check` clean.
+- Full suite, all 180 modules:
+  - Run in four background shards, with the repo root on PYTHONPATH and `LEDGISLATE_INSTALLED_PYTHON` set to a venv holding a wheel built from this working tree: 720 + 765 + 616 tests, plus `test_fault_matrix` (17 OK) and the installed worker runs (OK).
+  - Only the five SIGINT-dependent tests failed, because background launches ignore SIGINT (exit 2 instead of 130): `test_cli_gate` (3 entry points), `test_cli_envelopes` SIGINT, the `test_git_commit_wrapper` interrupt test and `test_platform_matrix` SIGINT restoration. All 5 pass when rerun in the foreground.
+
+Limitations
+- Results that consumed other results are reported as `missing: consumes_results` rather than adopted as a chain.
+- The full suite was sharded rather than run as one discover process.
+- No evidence-store capture was recorded; Queuetie note b16370e629d74800af48a2d04d0bb360 holds the outcomes.
+<!-- /task-completion: 23.02 cycle=a2938e8ae1464113ab97b63a3d534a1c 0109c963771baa5841f62e6f706b9f2dad253d8b4d2aa7ac2b364ff1fbddd6a5 -->
+

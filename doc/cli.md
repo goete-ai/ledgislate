@@ -253,6 +253,14 @@ and `expected_revisions`. Applying needs one of those back and refuses with
 `conflict` if anything changed; it never deletes bytes. See
 [explicit withdrawal](evidence.md#explicit-withdrawal-2301).
 
+Task 23.02 makes `begin --successor-of QUAL` adopt the predecessor's current
+selections whose inputs still match. The response's `adoption` lists each gate
+as `adopted`, `stale` or `missing` with the reason. `--no-adopt` opts out, and
+`--predecessor-policy` freezes the predecessor's revision so a later
+`policy refresh` reconciles a newer catalogue. `status` reports each gate's
+`adopted_from` and `history` an `adoption` event; see
+[carrying results forward](cases.md#carrying-results-forward-2302).
+
 Task 08.06 adds input conveniences that never prompt:
 
 - `--message -` (on `record`, `done` and `attempt finish`) and

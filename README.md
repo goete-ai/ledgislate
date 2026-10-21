@@ -28,6 +28,8 @@ already support local qualification workflows:
   readiness, history and reasons for stale or missing results.
 - Withdraw recorded evidence explicitly, after a preview of the results, selections
   and cases that lose support; nothing is deleted and finalized receipts stay intact.
+- Carry a committed case's current results into the next case
+  (`begin --successor-of`), adopting only gates whose exact inputs still match.
 - Refresh candidates, preview targeted resets, and reuse results through declared
   input contracts and distinct readiness/order/certification dependencies.
 - Run commands explicitly with captured inputs, output, environment and structured

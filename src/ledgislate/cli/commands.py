@@ -17,6 +17,7 @@ import json
 import os
 import sys
 
+from ledgislate.domain.adoption import adopt, decision_json as adoption_json
 from ledgislate.domain.cases import CaseBook, open_case, select_case
 from ledgislate.domain.contracts import Gate, Projection, Qualification
 from ledgislate.domain.coverage import InputPolicy, parse_input_policy
@@ -25,6 +26,7 @@ from ledgislate.domain.errors import (IntegrityFailure, InvalidRequest, Ledgisla
 from ledgislate.domain.identity import TypedID, canonical_json, parse_id
 from ledgislate.services.invalidation import gate_projections
 from ledgislate.services.policy import capture_policy, create_qualification
+from ledgislate.domain.refresh import freeze_policy
 from ledgislate.services import commit_capture
 
 COMMANDS = ("init", "begin", "select", "cases", "run", "import-report", "result", "commit-modes")
@@ -345,6 +347,8 @@ def _run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     parser.add_argument("--qualification")
     parser.add_argument("--no-select", action="store_true")
     parser.add_argument("--successor-of")
+    parser.add_argument("--no-adopt", action="store_true")
+    parser.add_argument("--predecessor-policy", action="store_true")
     parser.add_argument("--commit-args")
     _subject_options(parser)
     _environment_options(parser)
@@ -352,14 +356,29 @@ def _run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     subject = subject_of(args)
     if subject is not None and (args.commit_args is not None or args.path or args.context):
         raise InvalidRequest("a branch or integration case is captured from --repository only")
+    if (args.no_adopt or args.predecessor_policy) and args.successor_of is None:
+        raise InvalidRequest("--no-adopt and --predecessor-policy apply to --successor-of")
+    if args.predecessor_policy and args.catalogue:
+        raise InvalidRequest("--predecessor-policy freezes the predecessor's revision; "
+                             "it takes no --catalogue")
     root = ledger.admit_root(state_root(args.state_root))
     environment = _input_environment(args, ledger)
     context = context_of(args, ledger, root)
-    source = ledger.read_path(args.catalogue) if args.catalogue else ledger.read_file(
-        root, "GATES.md")
-    if source is None:
-        raise InvalidRequest("no catalogue: pass --catalogue or add GATES.md to the state root")
-    snapshot = capture_policy(source, args.profile)
+    if args.predecessor_policy:
+        # 23.02: the predecessor's own frozen revision, so its results can be
+        # adopted and a later revision reconciled through explicit `policy refresh`.
+        predecessor = ledger.load_cases(root).get(parse_id(args.successor_of, "qualification"))
+        snapshot = predecessor.qualification.policy
+        if snapshot is None or predecessor.qualification.population.profile_id != args.profile:
+            raise InvalidRequest("the predecessor has no frozen policy for this profile")
+        source = None
+    else:
+        source = ledger.read_path(args.catalogue) if args.catalogue else ledger.read_file(
+            root, "GATES.md")
+        if source is None:
+            raise InvalidRequest("no catalogue: pass --catalogue or add GATES.md to the "
+                                 "state root")
+        snapshot = capture_policy(source, args.profile)
     policy = input_policy(ledger, root)
     request = _request(args, ledger)
     case_id = (parse_id(args.qualification, "qualification") if args.qualification
@@ -383,7 +402,9 @@ def _run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     active = tuple(i.id for i in snapshot.population.instances if i.requirement != "disabled")
     empty = Qualification(str(case_id), candidate.admitted(), "unfrozen",
                           tuple(Gate(name, 0, Projection(complete=False)) for name in active))
-    qualification = create_qualification(empty, source, args.profile)
+    qualification = (freeze_policy(empty, snapshot) if source is None
+                     else create_qualification(empty, source, args.profile))
+    adoption: dict = {}
 
     def change(book: CaseBook) -> CaseBook:
         from dataclasses import replace
@@ -400,14 +421,31 @@ def _run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
                                      environment=environment))
         case = replace(case, qualification=replace(case.qualification, gates=tuple(
             replace(g, projection=rows[g.id]) for g in case.qualification.gates)))
-        return CaseBook(tuple(case if c.id == case_id else c for c in opened.cases),
+        book = CaseBook(tuple(case if c.id == case_id else c for c in opened.cases),
                         opened.selected)
+        if origin is not None and not args.no_adopt:
+            # Evidence availability is read here, under the writer lock.
+            statuses = ledger.evidence_status(root, clearing_captures(book.get(origin)))
+            book, decisions = adopt(book, case_id, request=request, now=ledger.now(),
+                                    evidence=statuses,
+                                    imported=str(origin) in ledger.imported_cases(root))
+            adoption["rows"] = [adoption_json(row) for row in decisions]
+        return book
 
-    book = ledger.transact(root, operation_for(request), canonical_json(
+    body = canonical_json(
         {"begin": str(case_id), "profile": args.profile, "context": context,
          "candidate": str(candidate.content_id), "successor_of": args.successor_of,
+         **({"no_adopt": True} if args.no_adopt else {}),
+         **({"predecessor_policy": True} if args.predecessor_policy else {}),
          **commit_capture.request_fields(candidate), **subject_fields(candidate),
-         **_environment_fields(environment)}), change)
+         **_environment_fields(environment)})
+    adopting = args.successor_of is not None and not args.no_adopt
+    book = ledger.transact(root, operation_for(request), body, change,
+                           **({"receipt": lambda: {"adoption": adoption.get("rows", [])}}
+                              if adopting else {}))
+    if adopting and "rows" not in adoption:  # A replay: report the original decisions.
+        found = ledger.lookup_request(root, operation_for(request), body)
+        adoption["rows"] = (found or {}).get("receipt", {}).get("adoption", [])
     case = book.get(case_id)
     return {"qualification": str(case_id), "context": context, "profile": args.profile,
             "policy": case.qualification.policy_id, "candidate": str(candidate.id),
@@ -415,6 +453,7 @@ def _run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
             "gates": [g.id for g in case.qualification.gates], "kind": candidate.kind,
             "subject": dict(candidate.context) if candidate.kind in SUBJECTS else None,
             "selected": select, "request_id": request,
+            **({"adoption": adoption["rows"]} if adopting else {}),
             **_environment_fields(environment)}, 0
 
 
@@ -1019,6 +1058,9 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
             raise InvalidRequest("--weight-environment requires exactly one --gate")
         revisions = gate_revisions(case)
         gates = {g.id: g for g in q.gates}
+        adopted = {a.result: {"case": a.source_case, "result": a.source_result,
+                              "candidate": a.source_candidate, "epoch": a.source_epoch}
+                   for a in case.adoptions}
         consumed = {a.gate: [edge.prerequisite for edge in q.policy.graph.edges
                              if edge.dependent == a.gate and edge.kind == "consumes"]
                     for a in assessment.gates}
@@ -1032,6 +1074,8 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
                  "revision": revisions.get(a.gate), "consumes": consumed[a.gate],
                  "selected": gates[a.gate].selected if a.gate in gates else None,
                  "runtime_present": a.gate in gates, "clearing": clearing.get(a.gate),
+                 "adopted_from": adopted.get(gates[a.gate].selected) if a.gate in gates
+                 else None,
                  "weight": weights[a.gate],
                  "reasons": list(a.reasons), "why": [why(r) for r in a.reasons]
                  if not a.ready or a.satisfied_by != "passed" else []}

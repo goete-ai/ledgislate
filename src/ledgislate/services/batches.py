@@ -49,6 +49,7 @@ _FIELDS = {
     "reset": ({"op", "qualification", "gates", "reason"}, {"expected_epochs"}),
     "record": ({"op", "qualification", "gate", "outcome"}, {"evidence", "actor", "import"}),
     "finish": ({"op", "qualification", "ticket", "outcome"}, {"evidence", "actor"}),
+    "adopt": ({"op", "qualification", "from"}, {"gates"}),
     "import": ({"run", "epoch"}, {"candidate"}),
     "evidence": ({"capture", "kind"}, {"availability"}),
     "file": ({"file"}, set()),
@@ -167,8 +168,9 @@ def parse_request(raw: bytes) -> BatchRequest:
     touched = set()
     for index, raw_op in enumerate(data["operations"]):
         where = f"operations[{index}]"
-        if type(raw_op) is not dict or raw_op.get("op") not in ("reset", "record", "finish"):
-            raise InvalidRequest(f"{where}.op is 'reset', 'record' or 'finish'")
+        if type(raw_op) is not dict or raw_op.get("op") not in ("reset", "record", "finish",
+                                                                 "adopt"):
+            raise InvalidRequest(f"{where}.op is 'reset', 'record', 'finish' or 'adopt'")
         op = _fields(raw_op, raw_op["op"], where)
         qualification = str(parse_id(_text(op["qualification"], f"{where}.qualification"),
                                      "qualification"))
@@ -184,6 +186,19 @@ def parse_request(raw: bytes) -> BatchRequest:
                 raise InvalidRequest(f"{where}.expected_epochs names a gate it does not reset")
             fields = (("gates", gates), ("reason", _text(op["reason"], f"{where}.reason")),
                       ("expected_epochs", epochs))
+        elif op["op"] == "adopt":
+            # 23.02: carry the named predecessor's current selections forward.
+            source = str(parse_id(_text(op["from"], f"{where}.from"), "qualification"))
+            if source == qualification:
+                raise InvalidRequest(f"{where}.from names the case's predecessor")
+            gates = None
+            if "gates" in op:
+                if type(op["gates"]) is not list or not op["gates"]:
+                    raise InvalidRequest(f"{where}.gates lists exact gate IDs")
+                gates = tuple(_gate(g, f"{where}.gates[{i}]") for i, g in enumerate(op["gates"]))
+                if len(set(gates)) != len(gates):
+                    raise InvalidRequest(f"{where}.gates names a gate twice")
+            fields = (("from", source), ("gates", gates))
         else:
             if op["outcome"] not in OUTCOMES:
                 raise InvalidRequest(f"{where}.outcome is one of {', '.join(OUTCOMES)}")
@@ -252,6 +267,10 @@ def to_json(request: BatchRequest) -> dict:
                    "reason": f["reason"]}
             if f["expected_epochs"]:
                 row["expected_epochs"] = dict(f["expected_epochs"])
+        elif op.kind == "adopt":
+            row = {"op": "adopt", "qualification": op.qualification, "from": f["from"]}
+            if f["gates"] is not None:
+                row["gates"] = list(f["gates"])
         elif op.kind == "finish":
             row = {"op": "finish", "qualification": op.qualification, "ticket": f["ticket"],
                    "outcome": f["outcome"], "actor": f["actor"],
@@ -299,6 +318,8 @@ def _read_sets(request: BatchRequest, book) -> dict[str, set[str]]:
         fields = dict(op.fields)
         if op.kind == "reset":
             names = fields["gates"]
+        elif op.kind == "adopt":
+            names = fields["gates"] or tuple(g.id for g in case.qualification.gates)
         elif op.kind == "record":
             names = (fields["gate"],)
         else:
@@ -312,7 +333,7 @@ def _read_sets(request: BatchRequest, book) -> dict[str, set[str]]:
                 raise InvalidRequest(f"unknown exact gate {name}; resolve definition selectors "
                                      "before constructing a batch")
         read_sets[op.qualification].update(
-            names if op.kind == "reset" else consumed_closure(case, names))
+            names if op.kind in ("reset", "adopt") else consumed_closure(case, names))
     return read_sets
 
 
@@ -322,7 +343,7 @@ def change_for(request: BatchRequest, effects: list, evidence: dict | None = Non
     `evidence` maps each record operation's index to its resolved
     (EvidenceRef, digest) pairs; without it, only capture references resolve.
     """
-    resolved = evidence or {}
+    resolved = {} if evidence is None else evidence
 
     def change(book):
         effects.clear()
@@ -355,6 +376,18 @@ def change_for(request: BatchRequest, effects: list, evidence: dict | None = Non
                                    request_id=f"{request.request_id}#{index}")
                 effects.append(Effect("reset", op.qualification, tuple(
                     (gate, f"{old}->{new}") for gate, old, new in preview.targets)))
+            elif op.kind == "adopt":
+                from ledgislate.domain.adoption import ADOPTED, adopt
+                if str(book.get(case_id).origin) != fields["from"]:
+                    raise InvalidRequest(f"{fields['from']} is not the predecessor of "
+                                         f"{op.qualification}; adoption is never a search")
+                statuses, now, imported = resolved[index]
+                book, decisions = adopt(book, case_id, request=f"{request.request_id}#{index}",
+                                        now=now, evidence=statuses, gates=fields["gates"],
+                                        imported=imported)
+                effects.append(Effect("adopt", op.qualification, (("from", fields["from"]),) + tuple(
+                    (row.gate, f"{row.status}:{row.result if row.status == ADOPTED else row.reason}")
+                    for row in decisions)))
             else:
                 digest = _derived(request, index)
                 case = book.get(case_id)
@@ -422,6 +455,9 @@ def recorded_effects(request: BatchRequest, book, ledger, root) -> tuple[Effect,
     for index, op in enumerate(request.operations):
         case = book.get(parse_id(op.qualification, "qualification"))
         q = case.qualification
+        if op.kind == "adopt":
+            # Adoption (23.02) postdates durable batch receipts (09.04).
+            raise InvalidRequest("an adopt request always replays from its receipt")
         if op.kind == "reset":
             row = next(r for r in case.reset_requests if r[0] == f"{request.request_id}#{index}")
             event = next((e for e in q.reset_events if str(e.revision) == row[2]), None)
@@ -462,10 +498,26 @@ def _digest_bytes(data: bytes) -> str:
     return "sha256:" + hashlib.sha256(data).hexdigest()
 
 
+def _adoption_inputs(ledger, root, request: BatchRequest, book) -> dict:
+    """Current evidence of each named predecessor, the clock and whether it was imported."""
+    from ledgislate.domain.readiness import clearing_captures
+    inputs = {}
+    imported = ledger.imported_cases(root)
+    for index, op in enumerate(request.operations):
+        if op.kind == "adopt":
+            source = dict(op.fields)["from"]
+            statuses = ledger.evidence_status(root, clearing_captures(
+                book.get(parse_id(source, "qualification"))))
+            inputs[index] = (statuses, ledger.now(), source in imported)
+    return inputs
+
+
 def _resolve(ledger, root, request: BatchRequest, *, capture: bool) -> dict:
     """Resolve inline evidence: hash it (preview) or capture it (apply), outside any lock."""
     resolved = {}
     captures = {}
+    if any(op.kind == "adopt" for op in request.operations):
+        resolved.update(_adoption_inputs(ledger, root, request, ledger.load_cases(root)))
     for index, op in enumerate(request.operations):
         if op.kind not in ("record", "finish"):
             continue
@@ -577,8 +629,11 @@ def apply(ledger, root, request: BatchRequest, *, expected_preview: str | None =
         # Evidence availability is part of validation, not merely acquisition.
         # Recheck after any concurrent withdrawal while inputs were captured.
         _check_references(ledger, root, request)
+        # Adoption judges the predecessor's evidence as it is under the lock.
+        resolved.update(_adoption_inputs(ledger, root, request, current))
         from ledgislate.domain.results import USABLE
-        captures = tuple(ref.capture for pairs in resolved.values() for ref, _ in pairs)
+        captures = tuple(ref.capture for index, pairs in resolved.items()
+                         if request.operations[index].kind != "adopt" for ref, _ in pairs)
         for capture, status in ledger.evidence_status(root, captures).items():
             if status not in USABLE:
                 raise InvalidRequest(f"evidence {capture} is {status}; the request cannot use it")
