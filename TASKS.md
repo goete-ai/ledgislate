@@ -2449,7 +2449,7 @@ Give gates a weight, measured where possible from executions Ledgislate runs, an
 
 <a id="todo-24-02"></a>
 
-- [ ] **24.02 — Ignore whitespace- or comment-only changes per gate through versioned normalizers**
+- [x] **24.02 — Ignore whitespace- or comment-only changes per gate through versioned normalizers**
 
 <!-- task: {"requires": ["24.01", "06.03", "06.04"], "after": [], "priority": 100, "unit": null, "labels": ["gate-inputs"]} -->
 

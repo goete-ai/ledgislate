@@ -888,6 +888,22 @@ and `test_catalogue_parser.py`. It covers:
 - a policy refresh that removes, then adds, an exclusion;
 - `rules test` fixtures with exclusions and overlaps.
 
+## Content normalizer checks (24.02)
+
+Run `test_gate_normalizers.py` with `test_gate_exclusions.py`,
+`test_invalidation_*.py`, `test_policy_revisions.py`, `test_tracked_catalogue.py`
+and the architecture checks. It covers:
+
+- whitespace-only and comment-only edits;
+- docstring, doctest, pragma, shebang, encoding-line and byte-order-mark edits
+  (all changed);
+- parse and decode failures, mixed edits, binary and oversized files;
+- contract identity and refused normalizers;
+- with a real repository, `impact` naming the normalizer, gates staying
+  current or going stale, raw identities still recorded, and exact reverts;
+- a normalizer upgrade (`whitespace@1` to a test-registered `whitespace@2`) as
+  a policy revision.
+
 ## Hook installation checks (14.01)
 
 Run `test_hooks_install.py` with real Git. Repository and state paths contain

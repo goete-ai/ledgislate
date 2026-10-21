@@ -40,13 +40,18 @@ def project(inventory: Inventory, contract: str, inputs: InputContract, *,
             sets: dict[str, InputSet], global_sets: tuple[str, ...] = (), context: Facts = (),
             consumed: tuple[Selection, ...] = (), candidate_content: str | None = None,
             environment: EnvironmentSnapshot | None = None,
-            unclassified: tuple[bytes, ...] = ()) -> Projection:
+            unclassified: tuple[bytes, ...] = (),
+            normalized: dict[tuple[str, str], str] | None = None) -> Projection:
     """Compute one gate's projection from a candidate inventory and its contract.
 
     `unclassified` names inventory paths the input policy classifies nowhere
     that this declared-input gate must treat as inputs under its unknown-change
     fallback (19.01). They are entries of their own kind, so a result recorded
     without them is unknown, never current, while they differ.
+
+    `normalized` maps (normalizer, raw identity) to a normalized identity
+    (24.02). A path one of the gate's rules names takes that identity instead
+    of its raw one; without an entry the raw identity stays, so any change counts.
     """
     if not isinstance(inventory, Inventory) or not isinstance(inputs, InputContract):
         raise InvalidRequest("a projection needs an inventory and an input contract")
@@ -72,7 +77,8 @@ def project(inventory: Inventory, contract: str, inputs: InputContract, *,
         by_path = {e.path: e for e in inventory.entries}
         for path in sorted(chosen):
             entry = by_path[path]
-            entries.append((f"path:{path.hex()}", f"{entry.type}:{entry.mode}:{entry.identity}"))
+            entries.append((f"path:{path.hex()}",
+                            f"{entry.type}:{entry.mode}:{_identity(inputs, entry, normalized)}"))
         for name in names:
             entries += _set_entries(name, sets[name], inventory, chosen)
         entries += _unclassified_entries(inventory, unclassified)
@@ -89,6 +95,11 @@ def project(inventory: Inventory, contract: str, inputs: InputContract, *,
         entries.append((f"consumes:{selection.gate_id}",
                         f"{selection.result_id}@{selection.epoch}"))
     return Projection(tuple(entries), complete)
+
+
+def _identity(inputs: InputContract, entry, normalized) -> str:
+    name = inputs.normalizer(entry.path) if inputs.normalize and entry.type == "file" else None
+    return (normalized or {}).get((name, entry.identity), entry.identity) if name else entry.identity
 
 
 def _unclassified_entries(inventory: Inventory, unclassified: tuple[bytes, ...]) -> list:
@@ -118,7 +129,10 @@ class ProjectionCache:
             [[s.gate_id, s.result_id, s.epoch] for s in options.get("consumed", ())],
             options.get("candidate_content"),
             list(projection_context((), options.get("environment"))),
-            sorted(p.hex() for p in options.get("unclassified", ()))])
+            sorted(p.hex() for p in options.get("unclassified", ())),
+            [[r.normalizer, [[s.kind, s.pattern.hex()] for s in r.include]]
+             for r in inputs.normalize],
+            sorted([list(k), v] for k, v in (options.get("normalized") or {}).items())])
         if key not in self.entries:
             self.entries[key] = project(inventory, contract, inputs, **options)
         return self.entries[key]

@@ -120,6 +120,13 @@ def input_policy(ledger, root) -> InputPolicy:
     return InputPolicy((), (), ()) if config is None else parse_input_policy(config)
 
 
+def blob_reader(ledger, root, context, candidate):
+    """File bytes of one candidate by blob identity, for gate normalizers (24.02)."""
+    from ledgislate.services.normalizers import MAX_BYTES
+    return lambda identity: ledger.candidate_blob(root, context, candidate, identity,
+                                                  MAX_BYTES)[0]
+
+
 def tracked_of(ledger, root):
     """The repository-relative catalogue this state root follows (23.03), or None."""
     from ledgislate.services.tracked_catalogue import tracked_setting
@@ -459,6 +466,7 @@ def _run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
                            select=select, origin=origin)
         case = replace(opened.get(case_id), candidates=(candidate,))
         rows = dict(gate_projections(case, candidate, policy, context=candidate.context,
+                                     content=blob_reader(ledger, root, context, candidate),
                                      environment=environment))
         case = replace(case, qualification=replace(case.qualification, gates=tuple(
             replace(g, projection=rows[g.id]) for g in case.qualification.gates)))
@@ -720,7 +728,8 @@ def run_recording(command: str, argv: list[str], ledger) -> tuple[dict, int]:
             lambda current: refresh_with_policy(
                 current, case_id, candidate, policy,
                 expected_revision=current.get(case_id).qualification.revision,
-                context=candidate.context, environment=environment))
+                context=candidate.context, environment=environment,
+                content=blob_reader(ledger, root, current.get(case_id).context, candidate)))
         q = book.get(case_id).qualification
         return {"qualification": str(case_id), "candidate": str(book.get(case_id).candidates[-1].id),
                 "unknown_inputs": list(q.candidate.unknown_inputs), "request_id": request,
@@ -908,14 +917,17 @@ def run_analysis(command: str, argv: list[str], ledger) -> tuple[dict, int]:
             else:
                 observed = ledger.capture(root, kind, observed_id, args.repository,
                                           index=args.index, retain=False)
-        rows = explain(book, case_id, observed, input_policy(ledger, root))
+        rows = explain(book, case_id, observed, input_policy(ledger, root),
+                       content=blob_reader(ledger, root, case.context, observed))
         return {"qualification": str(case_id), "recorded": False,
                 "gates": [{"gate": r.gate, "decision": r.decision, "explanation": r.text(),
                            "changed_inputs": list(r.changed_inputs),
                            "unclassified": list(r.unknown_paths),
                            "consumed_changed": list(r.dependencies),
                            "excluded": [{"path": path, "rule": rule, "reason": reason}
-                                        for path, rule, reason in r.excluded]}
+                                        for path, rule, reason in r.excluded],
+                           "ignored": [{"path": path, "normalizer": name}
+                                       for path, name in r.ignored]}
                           for r in rows]}, 0
 
     # reset
@@ -1400,7 +1412,8 @@ def run_preparation(sub: str, argv: list[str], ledger) -> tuple[dict, int]:
                 or (c.candidates and observed.context != c.candidates[-1].context)):
             current = refresh_with_policy(current, case_id, observed, policy,
                                           expected_revision=c.qualification.revision,
-                                          context=observed.context)
+                                          context=observed.context,
+                                          content=blob_reader(ledger, root, c.context, observed))
             c = current.get(case_id)
         descriptor = ActionDescriptor(kind, c.qualification.candidate.id,
                                       expected_external_state=external,
@@ -1877,7 +1890,9 @@ def run_policy(argv: list[str], ledger) -> tuple[dict, int]:
         changed = {g.id for g in refreshed.gates if before.get(g.id) != g.contract}
         if changed and updated.candidates:
             latest = updated.candidates[-1]
-            rows = dict(gate_projections(updated, latest, policy, context=latest.context))
+            rows = dict(gate_projections(updated, latest, policy, context=latest.context,
+                                         content=blob_reader(ledger, root, updated.context,
+                                                             latest)))
             updated = replace(updated, qualification=replace(refreshed, gates=tuple(
                 replace(g, projection=rows[g.id]) if g.id in changed else g
                 for g in refreshed.gates)))

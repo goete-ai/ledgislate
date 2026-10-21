@@ -61,19 +61,47 @@ class InputExclusion:
 
 
 @dataclass(frozen=True, slots=True)
+class InputNormalization:
+    """Paths whose identity one gate takes after a named, versioned normalizer (24.02)."""
+
+    include: tuple[Selector, ...]
+    normalizer: str
+
+    def __post_init__(self) -> None:
+        from .normalizers import require
+        if (not isinstance(self.include, tuple) or not self.include
+                or any(not isinstance(item, Selector) for item in self.include)):
+            raise InvalidRequest("a normalization names at least one selector")
+        require(self.normalizer)
+
+    def matches(self, path: bytes) -> bool:
+        return any(item.matches(path) for item in self.include)
+
+
+@dataclass(frozen=True, slots=True)
 class InputContract:
     mode: str = "candidate"
     sets: tuple[str, ...] | None = None
     context: tuple[str, ...] | None = None
     artifacts: tuple[str, ...] | None = None
     exclude: tuple[InputExclusion, ...] = ()
+    normalize: tuple[InputNormalization, ...] = ()
 
     def __post_init__(self) -> None:
+        if (not isinstance(self.normalize, tuple)
+                or any(not isinstance(item, InputNormalization) for item in self.normalize)):
+            raise InvalidRequest("input normalizations are InputNormalization values")
+        if self.normalize and self.mode != "declared":
+            raise InvalidRequest("inputs.normalize is only valid in declared mode")
         if (not isinstance(self.exclude, tuple)
                 or any(not isinstance(item, InputExclusion) for item in self.exclude)):
             raise InvalidRequest("input exclusions are InputExclusion values")
         if self.exclude and self.mode != "declared":
             raise InvalidRequest("inputs.exclude is only valid in declared mode")
+
+    def normalizer(self, path: bytes) -> str | None:
+        """The normalizer of the first rule naming `path`, if any (one per path)."""
+        return next((rule.normalizer for rule in self.normalize if rule.matches(path)), None)
 
     def exclusion(self, path: bytes) -> tuple[int, InputExclusion] | None:
         """The first per-gate rule that excludes `path`, by its index."""
@@ -381,8 +409,8 @@ def _json(body: str, source: bytes, offset: int) -> dict:
 
 
 def _inputs(value: object, source: bytes, offset: int) -> InputContract:
-    data = _object(value, frozenset({"mode", "sets", "context", "artifacts", "exclude"}),
-                   "inputs", source, offset)
+    data = _object(value, frozenset({"mode", "sets", "context", "artifacts", "exclude",
+                                     "normalize"}), "inputs", source, offset)
     mode = data.get("mode")
     if not isinstance(mode, str) or mode not in {"candidate", "declared", "artifact"}:
         raise _error("inputs.mode must be candidate, declared or artifact", source, offset)
@@ -417,7 +445,29 @@ def _inputs(value: object, source: bytes, offset: int) -> InputContract:
             except InvalidRequest as error:
                 raise _error(f"inputs.exclude[{index}]: {error.message}", source, offset) from None
         exclude = tuple(parsed)
-    return InputContract(mode=mode, **values, exclude=exclude)
+    normalize = ()
+    if "normalize" in data:
+        if mode != "declared":
+            raise _error("inputs.normalize is only valid in declared mode", source, offset)
+        rules = data["normalize"]
+        if not isinstance(rules, list) or not rules:
+            raise _error("inputs.normalize is a nonempty array of {include, normalizer} rules",
+                         source, offset)
+        parsed = []
+        for index, rule in enumerate(rules):
+            if not isinstance(rule, dict) or set(rule) != {"include", "normalizer"} or (
+                    not isinstance(rule["include"], list) or not rule["include"]):
+                raise _error(f"inputs.normalize[{index}] has a nonempty include array and a "
+                             "normalizer", source, offset)
+            try:
+                parsed.append(InputNormalization(tuple(parse_selector(item)
+                                                       for item in rule["include"]),
+                                                 rule["normalizer"]))
+            except InvalidRequest as error:
+                raise _error(f"inputs.normalize[{index}]: {error.message}", source,
+                             offset) from None
+        normalize = tuple(parsed)
+    return InputContract(mode=mode, **values, exclude=exclude, normalize=normalize)
 
 
 def _matrix(value: object, source: bytes, offset: int

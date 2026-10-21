@@ -115,7 +115,11 @@ class GateRevision:
                        _names(self.inputs.context), _names(self.inputs.artifacts)] + (
                 # 24.01; absent exclusions keep earlier contract identities exactly.
                 [[[[[item.kind, item.pattern.hex()] for item in rule.include], rule.reason]
-                  for rule in self.inputs.exclude]] if self.inputs.exclude else []),
+                  for rule in self.inputs.exclude]] if self.inputs.exclude else []) + (
+                # 24.02; tagged, and absent normalizations keep identities exactly.
+                [["normalize", [[[[item.kind, item.pattern.hex()] for item in rule.include],
+                                 rule.normalizer] for rule in self.inputs.normalize]]]
+                if self.inputs.normalize else []),
             "evidence": (_names(self.evidence.accept) if self.evidence.report is None and self.evidence.execution is None else
                          {"accept": _names(self.evidence.accept),
                           **({"report": self.evidence.report.document()} if self.evidence.report else {}),

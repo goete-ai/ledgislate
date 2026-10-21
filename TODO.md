@@ -9,19 +9,18 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 3.
+**Remaining required tasks:** 2.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 144 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 3.
+**Planned pending tasks:** 2.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [24.02](TASKS.md#todo-24-02) — Ignore whitespace- or comment-only changes per gate through versioned normalizers (ready now).
-2. [25.01](TASKS.md#todo-25-01) — Keep stored evidence within an aggregate size budget (ready now).
-3. [25.02](TASKS.md#todo-25-02) — Cull old evidence automatically as new evidence arrives (opt-in) (after earlier forecast work).
+1. [25.01](TASKS.md#todo-25-01) — Keep stored evidence within an aggregate size budget (ready now).
+2. [25.02](TASKS.md#todo-25-02) — Cull old evidence automatically as new evidence arrives (opt-in) (after earlier forecast work).
 
 ## Deferrals
 
@@ -177,9 +176,9 @@ No remaining items.
 
 ### gate-inputs — Per-gate exclusions and content normalizers
 
-1/2 complete.
+2/2 complete.
 
-- [24.02](TASKS.md#todo-24-02) — Ignore whitespace- or comment-only changes per gate through versioned normalizers
+No remaining items.
 
 ### evidence-budget — Bounded evidence storage
 

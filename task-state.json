@@ -672,6 +672,11 @@
       "task": "24.01",
       "reason": "Begin implementation",
       "at_commit": "705edec88f0ca3c9b4abe9758a5c4af0e02c484d"
+    },
+    {
+      "task": "24.02",
+      "reason": "Begin implementation",
+      "at_commit": "a82853f8c2aa9f81e73673f9515fdcc850087d4f"
     }
   ],
   "removed": {},
@@ -1821,6 +1826,14 @@
         "digest": "22bb7a8d308ec3a9f55cddd23aba1f63beb21fb2f5453d7c66065cb3406f7996",
         "recorded_at": "2026-10-21T04:40:30+00:00",
         "head": "705edec88f0ca3c9b4abe9758a5c4af0e02c484d"
+      }
+    ],
+    "24.02": [
+      {
+        "cycle": "26a1116f887f422e92af0844a4a3fb8b",
+        "digest": "fdda1b96f3bfba231652e81d4f5a7f66c3c223b4e2760aaef9afa6f58da55e1c",
+        "recorded_at": "2026-10-21T06:18:56+00:00",
+        "head": "a82853f8c2aa9f81e73673f9515fdcc850087d4f"
       }
     ]
   },
@@ -3312,6 +3325,18 @@
       "request_id": null,
       "recorded_at": "2026-10-21T04:39:23+00:00",
       "head": "705edec88f0ca3c9b4abe9758a5c4af0e02c484d",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "a7daf30a75b44d03b77a5284c9bd03c5",
+      "task": "24.02",
+      "message": "24.02 implementation (macOS host, Python 3.14.5, 2026-10-20).\n\nImplemented:\n- Catalogue: declared-mode `inputs.normalize` = [{include: [selectors], normalizer: \"name@version\"}]\n  (InputNormalization, codec registered); unknown normalizers refused (domain.normalizers holds the\n  registered names). Rules join the gate's `inputs` contract aspect (tagged \"normalize\") only when\n  present, so other gates keep their identity; adding/removing/upgrading is a policy revision.\n- services/normalizers.py (reviewed product code; tokenize is not allowed in the domain layer):\n  `whitespace@1` (CRLF/CR -> LF, trailing spaces/tabs; NUL = binary -> raw) and\n  `python-comments@1` (stdlib tokenize; removes ordinary comments and preceding whitespace, keeping\n  every line so line numbers never move; strings/docstrings/doctests untouched; shebang, line 1-2\n  encoding declarations, pragmas and `>>>` comments significant; encoding + BOM in the identity;\n  tokenize/decode failures -> raw). Files > 8 MiB or unreadable keep the raw identity.\n- Projection: services.invalidation.normalized_identities computes (normalizer, raw identity) ->\n  normalized identity via a content reader; fingerprints.project substitutes it only for paths a\n  rule of that gate names (raw identities stay in the candidate inventory); impact_index delegates\n  to the reference projection when a gate normalizes; ProjectionCache key includes both.\n- Ledger port/FileLedger `candidate_blob` (retained bytes or stored Git object; tracked catalogue\n  reading now shares it). CLI passes the reader at begin, refresh, action-preparation refresh,\n  policy refresh and impact.\n- impact rows add `ignored` (path, normalizer) and the text \"PATH changed only in content ignored\n  by NORMALIZER\".\n- Docs: rule-language.md (Content normalizers), invalidation.md, format.md, security.md,\n  testing.md, README.\n\nVerification so far:\n- tests/test_gate_normalizers.py (12 tests) OK.\n- Affected set (29 modules, 382 tests) OK; tools/check_architecture.py ok; tools/validate_bundle.py\n  passes; git diff --check clean.\n- Full suite (183 modules; repo root on PYTHONPATH; LEDGISLATE_INSTALLED_PYTHON = venv with a wheel\n  built from this working tree): three background shards 718 + 729 + 684 tests plus installed worker\n  runs (OK); the only failures were the 5 SIGINT-dependent tests (background launch ignores SIGINT),\n  which all pass in the foreground. test_fault_matrix as a nohup shard: 17 tests OK (4861 s).\n",
+      "digest": "96cf222666fd771610e1f83ae9d36f73e2a32a56daa523a6fc1f31a163979cb3",
+      "request_id": null,
+      "recorded_at": "2026-10-21T06:18:02+00:00",
+      "head": "a82853f8c2aa9f81e73673f9515fdcc850087d4f",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

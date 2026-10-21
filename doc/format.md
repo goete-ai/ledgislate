@@ -56,7 +56,9 @@ input sets in `ledgislate.toml`; omitted input declarations default conservative
 to complete candidate binding. Additional context/artifact dimensions are explicit
 in the contract. Global inputs cannot be excluded locally. A declared gate's
 optional `inputs.exclude` lists `{include, reason}` rules for paths that cannot
-affect it ([per-gate exclusions](rule-language.md#per-gate-exclusions-2401)).
+affect it ([per-gate exclusions](rule-language.md#per-gate-exclusions-2401)), and
+`inputs.normalize` lists `{include, normalizer}` rules for
+[content normalizers](rule-language.md#content-normalizers-2402).
 The complete grammar and examples are in [rule language](rule-language.md).
 
 ## Machine records

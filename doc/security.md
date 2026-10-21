@@ -161,6 +161,14 @@ runs, nothing is fetched, the size is checked before reading and the bytes are
 hashed again. The repository supplies only the catalogue, never settings, so it
 cannot raise a limit; narrowing obligations still needs a named scope decision.
 
+## Content normalizers (24.02)
+
+Gate normalizers are reviewed product code (`services.normalizers`) that run
+in-process on bytes already captured or read as stored Git objects. Python
+comments are found with the standard `tokenize` module, which never imports or
+executes the file. No project-supplied normalizer is loaded, and a file a
+normalizer cannot handle with certainty keeps its raw identity.
+
 ## Races
 
 Use exact revisions, identities and epochs at publication. Never hold ledger locks

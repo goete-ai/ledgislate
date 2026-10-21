@@ -73,13 +73,17 @@ def project_indexed(index: SetIndex, contract: str, inputs: InputContract, *,
                     consumed: tuple[Selection, ...] = (),
                     candidate_content: str | None = None, cache: dict | None = None,
                     environment: EnvironmentSnapshot | None = None,
-                    unclassified: tuple[bytes, ...] = ()) -> Projection:
+                    unclassified: tuple[bytes, ...] = (),
+                    normalized: dict[tuple[str, str], str] | None = None) -> Projection:
     """The same projection as `fingerprints.project`, using precomputed members."""
-    if inputs.mode != "declared":
-        from .fingerprints import project  # Only declared mode benefits from the index.
+    if inputs.mode != "declared" or inputs.normalize:
+        # Only plain declared mode benefits from the index; normalized identities
+        # (24.02) need content, which the reference projection receives.
+        from .fingerprints import project
         return project(index.inventory, contract, inputs, sets=sets, global_sets=global_sets,
                        context=context, consumed=consumed, candidate_content=candidate_content,
-                       environment=environment, unclassified=unclassified)
+                       environment=environment, unclassified=unclassified,
+                       normalized=normalized)
     context = projection_context(context, environment)
     key = digest_value([str(index.inventory.content_id), contract, list(inputs.sets or ()),
                         list(inputs.context or ()), list(inputs.artifacts or ()),

@@ -7877,3 +7877,51 @@ Limitations
 - No evidence-store capture was recorded; Queuetie note c7e678ff6fef4717a3ae23456cc61457 holds the outcomes.
 <!-- /task-completion: 24.01 cycle=43d13eb133f24770925ec92122d0a629 22bb7a8d308ec3a9f55cddd23aba1f63beb21fb2f5453d7c66065cb3406f7996 -->
 
+<a id="todo-24-02"></a>
+## 24.02 — Ignore whitespace- or comment-only changes per gate through versioned normalizers
+
+### Completion recorded 2026-10-21T06:18:56+00:00
+
+Canonical task: [24.02](TASKS.md#todo-24-02). Recorded at HEAD `a82853f8c2aa9f81e73673f9515fdcc850087d4f`.
+
+<!-- task-completion: 24.02 cycle=26a1116f887f422e92af0844a4a3fb8b fdda1b96f3bfba231652e81d4f5a7f66c3c223b4e2760aaef9afa6f58da55e1c -->
+Per-gate, opt-in, versioned content normalizers that ignore whitespace-only or comment-only edits conservatively.
+
+Implementation
+- Catalogue: a declared-mode gate's `inputs.normalize` is a list of `{include: [selectors], normalizer: "name@version"}` rules (`InputNormalization`, registered in the codec). Normalization is opt-in per gate and per pattern, never global; the first matching rule applies. Unknown normalizers are refused: `domain.normalizers` holds the registered names.
+- Contract: the rules and normalizer identities join the gate's `inputs` contract aspect (tagged `normalize`) only when present. Adding, removing or upgrading a normalizer is a policy revision that recertifies the gate; gates without rules keep their earlier contract identity.
+- `services/normalizers.py` holds the reviewed product code; it runs in-process, and no project-supplied code is loaded.
+  - `whitespace@1`: CRLF/CR become LF and trailing spaces/tabs are removed; NUL-containing (binary) files keep their raw identity.
+  - `python-comments@1`: uses the standard `tokenize` module and never imports the file. It removes ordinary comments and the whitespace before them while keeping every line, so line numbers never move. Strings, docstrings and doctests are untouched. Shebangs, encoding declarations on line 1 or 2, pragmas (`type:`, `noqa`, `pragma`, `pylint:`, `fmt:`, `isort:`, `mypy:`, `pyright:`, `ruff:`, `nosec`, `pyre-`) and `>>>` comments count as significant. The detected encoding and any byte-order mark are part of the identity. Tokenize or decode failures, files over 8 MiB and unreadable files keep the raw identity.
+- Projection:
+  - `services.invalidation.normalized_identities` computes normalized identities through a content reader.
+  - `fingerprints.project` uses a normalized identity only for paths that one of the gate's rules names.
+  - Raw identities remain recorded in the candidate inventory.
+  - The `impact_index` fast path defers to the reference projection when a gate normalizes, and the projection-cache key covers rules and identities.
+- The Ledger port's `candidate_blob` reads retained bytes or the stored Git object, running nothing; tracked-catalogue reading (23.03) now shares it. The CLI passes the reader to `begin`, `refresh`, action-preparation refresh, `policy refresh` and `impact`.
+- `impact` rows add `ignored` (path, normalizer), and the explanation says "PATH changed only in content ignored by NORMALIZER".
+- Docs: `doc/rule-language.md` (Content normalizers), `doc/invalidation.md`, `doc/format.md`, `doc/security.md`, `doc/testing.md`, `README.md`.
+
+Checks run (macOS host, Python 3.14.5, 2026-10-20; inputs unchanged since)
+- `tests/test_gate_normalizers.py`: 12 tests OK. They cover:
+  - whitespace-only and comment-only edits;
+  - line moves, code changes and mixed edits, which count as changes;
+  - docstring, doctest, type pragma, noqa, pragma, shebang, encoding-line, `>>>`-comment and byte-order-mark edits, all counted as changes;
+  - parse and decode failures, unknown codecs, binary and oversized files;
+  - contract identity, and refused normalizers;
+  - projection substitution only for named paths;
+  - with a real repository: `impact` naming the normalizer, the unit gate staying current while integration goes stale, raw identities still recorded, significant edits, parse failures and binary edits going stale, and exact reverts becoming current again;
+  - an upgrade to a test-registered `whitespace@2` as a policy revision.
+- The 29 affected modules (382 tests) pass. `tools/check_architecture.py` ok; `tools/validate_bundle.py` passes; `git diff --check` clean.
+- Full suite, 183 modules:
+  - Run with the repo root on PYTHONPATH and `LEDGISLATE_INSTALLED_PYTHON` set to a venv holding a wheel built from this working tree. Three background shards ran 718 + 729 + 684 tests plus the installed worker runs (OK).
+  - The only failures were the 5 SIGINT-dependent tests, because background launches ignore SIGINT; all 5 pass in the foreground.
+  - `test_fault_matrix` ran as a nohup shard: 17 tests OK.
+
+Limitations
+- Only `whitespace@1` and `python-comments@1` exist; other languages need new, explicitly registered normalizers.
+- One normalizer applies per path (first matching rule).
+- Python comment removal keeps line structure, so adding or removing a whole comment line counts as a change.
+- No evidence-store capture was recorded; Queuetie note a7daf30a75b44d03b77a5284c9bd03c5 holds the outcomes.
+<!-- /task-completion: 24.02 cycle=26a1116f887f422e92af0844a4a3fb8b fdda1b96f3bfba231652e81d4f5a7f66c3c223b4e2760aaef9afa6f58da55e1c -->
+

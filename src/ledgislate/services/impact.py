@@ -31,11 +31,15 @@ class Explanation:
     unknown_paths: tuple[str, ...]
     dependencies: tuple[str, ...]      # consumed prerequisites whose results changed
     excluded: tuple[tuple[str, str, str], ...] = ()  # (path, rule, reason), 24.01
+    ignored: tuple[tuple[str, str], ...] = ()  # (path, normalizer), 24.02
 
     def text(self) -> str:
+        notes = [f"{path} changed only in content ignored by {name}"
+                 for path, name in self.ignored] + [
+            f"{path} excluded by {rule} ({reason})" for path, rule, reason in self.excluded]
         if self.decision == "retained":
-            return "; ".join([f"{self.gate}: retained; none of its declared inputs changed"] + [
-                f"{path} excluded by {rule} ({reason})" for path, rule, reason in self.excluded])
+            return "; ".join([f"{self.gate}: retained; none of its declared inputs changed"]
+                             + notes)
         if self.decision == "missing":
             return f"{self.gate}: no selected result"
         parts = [f"{self.gate}: {self.decision}"]
@@ -45,8 +49,7 @@ class Explanation:
             parts.append("unclassified changes " + ", ".join(self.unknown_paths))
         if self.dependencies:
             parts.append("consumed results changed: " + ", ".join(self.dependencies))
-        return "; ".join(parts + [f"{path} excluded by {rule} ({reason})"
-                                  for path, rule, reason in self.excluded])
+        return "; ".join(parts + notes)
 
 
 def _label(key: str) -> str:
@@ -60,15 +63,19 @@ def _label(key: str) -> str:
 
 
 def explain(book: CaseBook, case_id: TypedID, observed: CapturedCandidate,
-            policy: InputPolicy) -> tuple[Explanation, ...]:
-    """Explain each gate against an observed candidate; nothing is recorded."""
+            policy: InputPolicy, *, content=None) -> tuple[Explanation, ...]:
+    """Explain each gate against an observed candidate; nothing is recorded.
+
+    `content(identity)` supplies file bytes for gate normalizers (24.02).
+    """
     case = book.get(case_id)
     if not case.candidates:
         raise InvalidRequest("explanation compares against the case's captured candidates")
     q = case.qualification
     # Context values (destination tip, merge bases, message, ...) are inputs too:
     # without them every context-bound gate would be explained as unknown.
-    projections = dict(gate_projections(case, observed, policy, context=observed.context))
+    projections = dict(gate_projections(case, observed, policy, context=observed.context,
+                                        content=content))
     contracts = {g.instance_id: g for g in q.policy.gates}
     changes = diff(case.candidates[-1].inventory, observed.inventory)
     exposure = classify(changes, policy, {g.id: (contracts[g.id].inputs, g.required)
@@ -107,14 +114,23 @@ def explain(book: CaseBook, case_id: TypedID, observed: CapturedCandidate,
             decision = "stale"
         else:
             decision = "retained"
-        rows.append(Explanation(gate.id, decision, changed, matched, unknown, deps, skipped))
+        # A changed input whose normalized identity did not change (24.02).
+        normalized = contracts[gate.id].inputs
+        ignored = tuple((p.decode("utf-8", "backslashreplace"), normalized.normalizer(p))
+                        for p in changes.paths
+                        if normalized.normalize and normalized.normalizer(p)
+                        and f"path:{p.hex()}" in new
+                        and old.get(f"path:{p.hex()}") == new[f"path:{p.hex()}"])
+        rows.append(Explanation(gate.id, decision, changed, matched, unknown, deps, skipped,
+                                ignored))
     return tuple(rows)
 
 
 def preview(book: CaseBook, case_id: TypedID, observed: CapturedCandidate,
-            policy: InputPolicy) -> dict[str, str]:
+            policy: InputPolicy, *, content=None) -> dict[str, str]:
     """Each gate's decision for the observed candidate, without a refresh event."""
-    return {row.gate: row.decision for row in explain(book, case_id, observed, policy)}
+    return {row.gate: row.decision
+            for row in explain(book, case_id, observed, policy, content=content)}
 
 
 @dataclass(frozen=True, slots=True)

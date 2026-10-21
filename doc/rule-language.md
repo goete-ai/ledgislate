@@ -150,16 +150,47 @@ recursive), or a `literal`, `prefix`, `glob` or `literal_base64` object.
   the same `exclude` rules, and its result lists every exclusion and overlap
   each case exercised.
 
-## Planned content normalizers
+## Content normalizers (24.02)
 
-- **Content normalizers ([24.02](../TASKS.md#todo-24-02)).** A gate may opt
-  in, per pattern, to versioned normalizers so that whitespace-only or
-  comment-only edits do not stale it. The first normalizers will be line
-  endings and trailing whitespace, and Python comments through the standard
-  tokenizer.
-  - **Conservative.** Parse failures, docstrings, pragmas such as
-    `# type: ignore` and `# noqa`, shebangs, encoding lines and doctests all
-    count as changes.
-  - **Policy.** A normalizer's identity is part of the policy, so changing it
-    is a policy revision.
-  - **Explanations.** `impact` names the normalizer that ignored a change.
+A declared-input gate may opt in, per path pattern, to a versioned normalizer.
+The gate's projection then uses the file's normalized identity instead of its
+raw content identity, so a change the gate cannot observe does not stale it.
+Normalization is never global, and each path takes the first matching rule.
+
+```json
+"inputs": {"mode": "declared", "sets": ["source", "unit"],
+           "normalize": [{"include": ["src/**"], "normalizer": "python-comments@1"},
+                         {"include": ["test/unit/**"], "normalizer": "whitespace@1"}]}
+```
+
+- **`whitespace@1`** turns CRLF and CR line endings into LF and removes
+  trailing spaces and tabs from every line. Any other byte, an added or
+  removed line, or a binary file (one containing NUL) counts as changed.
+- **`python-comments@1`** removes ordinary comments found by the standard
+  `tokenize` module, with the whitespace before them, keeping every line.
+  Line numbers therefore never move. Editing, adding or removing a trailing
+  comment, or the text of a comment line, is ignored. Adding or removing a
+  whole line is a change. Strings, including docstrings and doctests, are
+  never touched. A shebang, an encoding declaration on line 1 or 2, pragmas
+  (`type:`, `noqa`, `pragma`, `pylint:`, `fmt:`, `isort:`, `mypy:`,
+  `pyright:`, `ruff:`, `nosec`, `pyre-`) and any comment containing `>>>` are
+  kept as significant. The detected encoding and any byte-order mark are part
+  of the identity.
+- **Conservative.** A file that does not tokenize, does not decode, or
+  exceeds 8 MiB keeps its raw identity, so any change counts. So does a file
+  whose bytes cannot be read from the candidate (retained bytes or the
+  repository's stored object).
+- **Policy.** The rules, with their normalizer identities, are part of the
+  gate's frozen contract. Adding, removing or upgrading one (a new
+  `name@version`) is a policy revision that recertifies the gate's `inputs`
+  aspect. Gates without rules keep their earlier contract identity, and an
+  unknown normalizer is refused.
+- **Raw identities stay recorded.** The candidate inventory keeps every raw
+  identity; only the gate's projection entry uses the normalized one.
+- **Explanations.** `impact` lists each gate's `ignored` paths with the
+  normalizer, and its text says
+  "PATH changed only in content ignored by NORMALIZER".
+
+Normalizers are reviewed product code in `services.normalizers` (the domain
+registers their names); no project-supplied normalizer is ever loaded.
+Other languages need new, explicitly registered normalizers.

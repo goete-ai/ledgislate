@@ -22,9 +22,34 @@ from ledgislate.domain.identity import TypedID
 Facts = tuple[tuple[str, str], ...]
 
 
+def normalized_identities(case, candidate: CapturedCandidate, content
+                          ) -> dict[tuple[str, str], str]:
+    """(normalizer, raw identity) -> normalized identity for paths gates normalize (24.02).
+
+    `content(identity)` returns a file's bytes or None. A file whose bytes are
+    unavailable, or that its normalizer cannot handle with certainty, has no
+    entry and keeps its raw identity.
+    """
+    from .normalizers import normalize
+    policy = case.qualification.policy
+    rules = [rev.inputs for rev in policy.gates if rev.inputs.normalize] if policy else []
+    if not rules or content is None:
+        return {}
+    wanted = {(name, e.identity) for e in candidate.inventory.entries if e.type == "file"
+              for name in {inputs.normalizer(e.path) for inputs in rules} if name}
+    found, data = {}, {}
+    for name, identity in sorted(wanted):
+        if identity not in data:
+            data[identity] = content(identity)
+        value = normalize(name, data[identity])
+        if value is not None:
+            found[(name, identity)] = value
+    return found
+
+
 def gate_projections(case, candidate: CapturedCandidate, policy: InputPolicy,
-                     context: Facts = (), *, environment: EnvironmentSnapshot | None = None
-                     ) -> tuple[tuple[str, Projection], ...]:
+                     context: Facts = (), *, environment: EnvironmentSnapshot | None = None,
+                     content=None) -> tuple[tuple[str, Projection], ...]:
     """Every runtime gate's projection of `candidate` under its frozen contract.
 
     Paths the policy classifies nowhere are inputs of every required
@@ -37,6 +62,7 @@ def gate_projections(case, candidate: CapturedCandidate, policy: InputPolicy,
     gates = {g.id: g for g in q.gates}
     unknown = tuple(sorted(e.path for e in candidate.inventory.entries
                            if e.type != "absent" and unclassified(e.path, policy)))
+    normalized = normalized_identities(case, candidate, content)
     rows = []
     for gate in q.gates:
         revision = contracts[gate.id]
@@ -48,13 +74,15 @@ def gate_projections(case, candidate: CapturedCandidate, policy: InputPolicy,
             candidate_content=str(candidate.content_id), environment=environment,
             # A gate's own exclusions (24.01) take their paths out of its fallback.
             unclassified=tuple(p for p in unknown if revision.inputs.exclusion(p) is None)
-            if gate.required or policy.unknown_changes == "invalidate-all" else ())))
+            if gate.required or policy.unknown_changes == "invalidate-all" else (),
+            normalized=normalized)))
     return tuple(rows)
 
 
 def refresh_with_policy(book: CaseBook, case_id: TypedID, candidate: CapturedCandidate,
                         policy: InputPolicy, *, expected_revision: int,
-                        context: Facts = (), environment: EnvironmentSnapshot | None = None) -> CaseBook:
+                        context: Facts = (), environment: EnvironmentSnapshot | None = None,
+                        content=None) -> CaseBook:
     """Advance a case to `candidate` with computed projections and coverage."""
     if not isinstance(policy, InputPolicy):
         raise InvalidRequest("refresh needs the input policy")
@@ -68,5 +96,6 @@ def refresh_with_policy(book: CaseBook, case_id: TypedID, candidate: CapturedCan
                         {g.id: (contracts[g.id].inputs, g.required) for g in q.gates})
     unknown = tuple(path.decode("utf-8", "backslashreplace") for path in exposure.unknown)
     return refresh_candidate(book, case_id, candidate,
-                             gate_projections(case, candidate, policy, context, environment=environment),
+                             gate_projections(case, candidate, policy, context,
+                                              environment=environment, content=content),
                              expected_revision=expected_revision, unknown_inputs=unknown)

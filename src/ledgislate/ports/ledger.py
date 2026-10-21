@@ -254,6 +254,13 @@ class Ledger(Protocol):
         A damaged record reports `corrupt` and an unknown one `missing`; neither raises.
         """
 
+    def candidate_blob(self, root: object, context: str, candidate, identity: str,
+                       max_bytes: int) -> tuple[bytes | None, str]:
+        """One file's bytes in a captured candidate by blob identity, and a detail (24.02).
+
+        None when unavailable; no repository program runs.
+        """
+
     def tracked_catalogue(self, root: object, context: str, candidate, path: str,
                           max_bytes: int) -> dict:
         """The bytes of a repository-relative catalogue in a captured candidate (23.03).
