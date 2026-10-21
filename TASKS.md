@@ -2467,7 +2467,7 @@ Give gates a weight, measured where possible from executions Ledgislate runs, an
 
 <a id="todo-25-01"></a>
 
-- [ ] **25.01 — Keep stored evidence within an aggregate size budget**
+- [x] **25.01 — Keep stored evidence within an aggregate size budget**
 
 <!-- task: {"requires": ["16.01", "16.02", "16.03", "16.04", "16.05", "16.06"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-budget"]} -->
 

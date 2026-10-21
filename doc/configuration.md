@@ -97,7 +97,9 @@ that same selected population. Unknown, disabled, outside-profile or ambiguous
 targets reject; configuration and display order never supply implicit edges.
 
 `[retention]` and named classes specify ordered stage thresholds and operations
-([policy classes, stages and clocks](retention.md#policy-classes-stages-and-clocks-1601)).
+([policy classes, stages and clocks](retention.md#policy-classes-stages-and-clocks-1601)),
+and an optional aggregate `max_bytes` budget
+([size budget](retention.md#aggregate-size-budget-2501)).
 
 `[workspace]`, `[execution]`, `[hooks]` and `[output]` are **reserved**. The
 parser accepts these table names, and nothing reads their contents yet, so a

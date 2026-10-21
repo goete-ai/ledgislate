@@ -904,6 +904,27 @@ and the architecture checks. It covers:
 - a normalizer upgrade (`whitespace@1` to a test-registered `whitespace@2`) as
   a policy revision.
 
+## Evidence budget checks (25.01)
+
+Run `test_evidence_budget.py` with the retention modules
+(`test_retention_*.py`, `test_domain_retention.py`,
+`test_execution_retention.py`). The planner tests cover:
+
+- stores below, at and above budget;
+- packing before deletion, oldest first, stopping once met;
+- operations limited to configured classes;
+- held, pinned, unknown-age and clock-uncertain evidence;
+- shared objects freed only with their last capture;
+- age-driven steps counted first;
+- the budget as part of the policy snapshot.
+
+On a real store through `maintenance plan|apply` they also cover:
+
+- applied deletions with the ordinary tombstones and receipt;
+- an open case holding evidence and named in the shortfall;
+- a pin taken after planning that drops its step;
+- a changed budget refused at apply.
+
 ## Hook installation checks (14.01)
 
 Run `test_hooks_install.py` with real Git. Repository and state paths contain

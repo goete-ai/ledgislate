@@ -7925,3 +7925,59 @@ Limitations
 - No evidence-store capture was recorded; Queuetie note a7daf30a75b44d03b77a5284c9bd03c5 holds the outcomes.
 <!-- /task-completion: 24.02 cycle=26a1116f887f422e92af0844a4a3fb8b fdda1b96f3bfba231652e81d4f5a7f66c3c223b4e2760aaef9afa6f58da55e1c -->
 
+<a id="todo-25-01"></a>
+## 25.01 — Keep stored evidence within an aggregate size budget
+
+### Completion recorded 2026-10-21T08:03:37+00:00
+
+Canonical task: [25.01](TASKS.md#todo-25-01). Recorded at HEAD `cab2f0ba06a005a01151b309d53f74edfd274c7a`.
+
+<!-- task-completion: 25.01 cycle=c9b7a31f44044b9184872c5c1f04e6ca edc24cf4a567627dae1952a164c0ab85aedbd56d3eb8c625a4c093397c3425ad -->
+An aggregate evidence size budget (`[retention] max_bytes`) drives the existing retention stages without touching held evidence.
+
+Implementation
+- Policy: `RetentionPolicy.max_bytes` is a positive integer, part of the snapshot and its digest only when set, so earlier policy identities are unchanged. A budget change is therefore a captured retention policy revision, and `maintenance apply` refuses a plan made under another budget. `RetentionPolicy.operations(classes)` gives the operations every class configures.
+- Planner: `domain.holds.budget_steps` is pure.
+  - It counts the stored bytes of every captured object (a loose file or a pack member) after the age-driven steps.
+  - Then, oldest evidence first and only with operations every referencing class configures, it proposes:
+    1. lossless packing, using the exact zlib-9 member size computed without writing; held evidence may be packed because it stays exactly recoverable;
+    2. explicit derivatives listed for captures about to be deleted (never made implicitly, as with age-driven stages);
+    3. payload deletion of whole captures; a shared object is freed only with its last capture.
+  - Held evidence is never degraded or deleted: open cases (including current required and adopted selections), prepared or unresolved actions, staging leases and explicit pins. Neither is evidence of unknown age, clock-uncertain evidence, or evidence with an unreferenced attachment.
+  - The plan's `budget` reports `max_bytes`, `stored_bytes`, `before` (below/at/over), `after_age_stages_bytes`, `after_plan_bytes`, `status` (met/shortfall) and `shortfall_bytes`. When short, `remaining` lists each object with its bytes and what keeps it.
+- Storage: `storage.representations.storage_facts`, exposed as the Ledger port's `object_storage`. Proposal rows now carry their retention classes.
+- Maintenance:
+  - `maintenance plan|apply` share one computation of age-driven plus budget steps.
+  - Apply judges packing before any deletion, including packs already finished by recovery.
+  - It revalidates every deletion with fresh steps under the writer lock, writes the same tombstones (`retention-policy:DIGEST`), and its receipt also carries `budget`.
+- Docs: `doc/retention.md` (Aggregate size budget), `doc/configuration.md`, `doc/operations.md`, `doc/testing.md`, `README.md`.
+
+Checks run (macOS host, Python 3.14.5, 2026-10-20/21; inputs unchanged since)
+- `tests/test_evidence_budget.py`: 9 tests OK.
+  - Planner:
+    - stores below, at and above budget, and no budget;
+    - packing before deletion, oldest first, stopping once met;
+    - derivatives listed;
+    - class-limited operations reported as a shortfall;
+    - held, pinned, unknown-age and clock-uncertain evidence never deleted, with the shortfall naming the holds;
+    - a shared object freed only with its last capture, and kept by a pin on one attachment;
+    - age-driven steps counted first;
+    - the budget as part of the policy digest, with invalid values refused.
+  - Real store through `maintenance plan|apply`:
+    - below/at/over, with apply producing the ordinary tombstone and receipt;
+    - an open case holding evidence and named in the shortfall;
+    - a pin taken after planning dropping its deletion with the reason;
+    - a budget change after planning refused at apply.
+- The 21 affected modules (216 tests, including every retention module and `test_retention_gate`) pass. `test_retention_gate` caught, and now covers, the resumed-apply pack regression found during development. `tools/check_architecture.py` ok; `tools/validate_bundle.py` passes; `git diff --check` clean.
+- Full suite, 184 modules:
+  - Run with the repo root on PYTHONPATH and `LEDGISLATE_INSTALLED_PYTHON` set to a venv holding a wheel built from this working tree. Three background shards ran 776 + 722 + 642 tests plus the installed worker runs (OK).
+  - The only failures were the 5 SIGINT-dependent tests (background launches ignore SIGINT) and `test_platform_matrix.PatchIdTimeout`, where `git rev-parse` itself timed out after 10 s. All 6 pass rerun in the foreground.
+  - `test_fault_matrix` ran as a nohup shard: 17 OK.
+
+Limitations
+- The budget counts objects stored for captures; retained candidate blobs that no capture stores are not counted.
+- Budget-listed derivatives must be made explicitly with `retention derive`, as with age-driven stages.
+- Automatic budget maintenance is 25.02.
+- No evidence-store capture was recorded; Queuetie note 1e1977c6a6cc4c7aab844b69ec5e50e9 holds the outcomes.
+<!-- /task-completion: 25.01 cycle=c9b7a31f44044b9184872c5c1f04e6ca edc24cf4a567627dae1952a164c0ab85aedbd56d3eb8c625a4c093397c3425ad -->
+

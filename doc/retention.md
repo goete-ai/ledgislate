@@ -70,15 +70,11 @@ Task 16.06 implements this; see
 Read-only commands and Git hooks never compact or delete data. An opt-in explicit
 maintenance invocation policy can run due stages; no resident scheduler is needed.
 
-**Planned: a size budget (sequence evidence-budget).** Retention will
-accept an aggregate budget (for example `max_bytes`) that
-`maintenance plan` meets through the existing stages: packing first, then
-derivatives, then deletion, oldest eligible evidence first
-([25.01](../TASKS.md#todo-25-01)). Held evidence is never degraded. When the
-budget cannot be met, the plan reports the shortfall and what holds it. An
-opt-in setting will run that maintenance automatically as a separate request
-after new evidence takes the store over budget, without holding locks across
-the triggering capture ([25.02](../TASKS.md#todo-25-02)).
+A size budget (`max_bytes`, below) is met through the same stages
+([25.01](#aggregate-size-budget-2501)). **Planned:** an opt-in setting will
+run that maintenance automatically as a separate request after new evidence
+takes the store over budget, without holding locks across the triggering
+capture ([25.02](../TASKS.md#todo-25-02)).
 
 ## Policy classes, stages and clocks (16.01)
 
@@ -333,6 +329,47 @@ with `retention derive`. A plan is named by the digest of its content
   object. Any other unreachable object is still reported.
 
 Hooks, `status`, `holds` and `plan` never run maintenance.
+
+## Aggregate size budget (25.01)
+
+`[retention] max_bytes = N` sets an aggregate budget for stored evidence: the
+bytes on disk of every object a capture stores, counting a loose object's file
+and a packed object's pack member. Because it is part of the retention policy
+snapshot (and of its digest only when set), changing the budget is a captured
+policy revision. A plan made under another budget is refused at apply.
+
+`maintenance plan` first counts the age-driven steps. If the store is still
+over budget, it adds steps, oldest evidence first, limited to the operations
+that every class referencing an object configures:
+
+1. lossless packing of loose objects. The saving is exact: the plan computes
+   the zlib member a pack would store, writing nothing. Held evidence may be
+   packed, because it stays exactly recoverable;
+2. explicit derivatives, listed for `retention derive` for the captures about
+   to be deleted whose class declares `retain-declared-derivatives` (never
+   made implicitly);
+3. payload deletion of whole captures. A shared object is freed only with its
+   last capture.
+
+Evidence that is held is never deleted or degraded. Holds are open cases,
+which include current and adopted selections, unsettled (prepared or
+unresolved) actions, unexpired staging leases and explicit pins. So is
+evidence of unknown age, clock-uncertain evidence and evidence with an
+attachment no case references. The plan's `budget` reports:
+
+- `max_bytes`, `stored_bytes`, `before` (`below`, `at` or `over`) and
+  `after_age_stages_bytes`;
+- `after_plan_bytes` and `status` (`met` or `shortfall`, with
+  `shortfall_bytes`);
+- when short, `remaining`: each object still counted, with its bytes and what
+  keeps it (`held: ...`, an unconfigured operation, or a shared capture).
+
+Budget steps are applied exactly like age-driven ones. `maintenance apply`
+recomputes both under the collection guard, judges packing before any
+deletion, and revalidates every deletion under the writer lock. It writes the
+same tombstones (`retention-policy:DIGEST`) and receipt, which also carries
+the plan's `budget` report. A pin, reference or lease taken after planning
+drops the step with its reason.
 
 ## Required acceptance cases
 

@@ -84,6 +84,30 @@ def read_object(root: StateRoot, digest: ObjectID, *, ops: FileOps = _OS) -> byt
     return _read_member(root, digest, _locator(root, digest, ops), ops)
 
 
+def storage_facts(root: StateRoot, digests, *, ops: FileOps = _OS) -> dict[str, dict]:
+    """Each object's representation, bytes on disk and exact packed size (25.01).
+
+    A loose object's packed size is computed exactly as a pack would store it
+    (zlib level 9 of its verified bytes); nothing is written. A packed object
+    stores its member's length. An absent object has no representation.
+    """
+    facts = {}
+    for digest in digests:
+        digest = digest if isinstance(digest, ObjectID) else parse_digest(digest)
+        kind = representation(root, digest, ops=ops)
+        if kind == "loose":
+            data = read_object(root, digest, ops=ops)
+            facts[str(digest)] = {"representation": "loose", "stored": len(data),
+                                  "packed": len(zlib.compress(data, 9))}
+        elif kind == "packed":
+            length = _locator(root, digest, ops)["length"]
+            facts[str(digest)] = {"representation": "packed", "stored": length,
+                                  "packed": length}
+        else:
+            facts[str(digest)] = {"representation": None, "stored": 0, "packed": 0}
+    return facts
+
+
 def _locator(root, digest, ops) -> dict:
     try:
         value = parse_canonical(read_regular(_locator_path(root, digest), ops=ops))

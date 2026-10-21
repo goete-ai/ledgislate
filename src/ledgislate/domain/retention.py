@@ -73,6 +73,7 @@ class RetentionPolicy:
     clock: str = "utc"
     age_origin: str = "closed-use"
     skew_seconds: int = 0
+    max_bytes: int | None = None  # Aggregate stored-evidence budget (25.01).
 
     def __post_init__(self) -> None:
         if self.clock != "utc":
@@ -82,6 +83,9 @@ class RetentionPolicy:
                                  "use of every reference)")
         if type(self.skew_seconds) is not int or not 0 <= self.skew_seconds <= DAY:
             raise InvalidRequest("retention skew_seconds is 0 to 86400")
+        if self.max_bytes is not None and (type(self.max_bytes) is not int
+                                           or self.max_bytes <= 0):
+            raise InvalidRequest("retention max_bytes is a positive number of bytes")
         names = [name for name, _ in self.classes]
         if len(set(names)) != len(names) or any(not _NAME.fullmatch(n) for n in names):
             raise InvalidRequest("retention classes have distinct lowercase names")
@@ -91,6 +95,11 @@ class RetentionPolicy:
 
     def stages(self, name: str) -> tuple[Stage, ...] | None:
         return dict(self.classes).get(name)
+
+    def operations(self, names) -> frozenset[str]:
+        """Operations every one of these classes configures; an undefined class has none."""
+        sets = [{s.operation for s in (self.stages(n) or ())} for n in names]
+        return frozenset(set.intersection(*sets)) if sets else frozenset()
 
     @property
     def digest(self) -> str:
@@ -213,7 +222,7 @@ def evaluate(policy: RetentionPolicy, references: tuple[Reference, ...], *, now:
 
 # --- configuration --------------------------------------------------------------
 
-_KEYS = {"clock", "age_origin", "skew_seconds", "stages", "classes"}
+_KEYS = {"clock", "age_origin", "skew_seconds", "stages", "classes", "max_bytes"}
 
 
 def _stages(raw, label) -> tuple[Stage, ...]:
@@ -241,8 +250,8 @@ def parse_retention(config: dict) -> RetentionPolicy | None:
     if raw is None:
         return None
     if type(raw) is not dict or set(raw) - _KEYS:
-        raise InvalidRequest("[retention] accepts clock, age_origin, skew_seconds, stages "
-                             "and classes")
+        raise InvalidRequest("[retention] accepts clock, age_origin, skew_seconds, stages, "
+                             "classes and max_bytes")
     classes = []
     if "stages" in raw:
         classes.append((DEFAULT_CLASS, _stages(raw["stages"], "retention.stages")))
@@ -256,7 +265,8 @@ def parse_retention(config: dict) -> RetentionPolicy | None:
             raise InvalidRequest(f"retention class {name} has exactly stages")
         classes.append((name, _stages(body["stages"], f"retention.classes.{name}.stages")))
     return RetentionPolicy(tuple(classes), raw.get("clock", "utc"),
-                           raw.get("age_origin", "closed-use"), raw.get("skew_seconds", 0))
+                           raw.get("age_origin", "closed-use"), raw.get("skew_seconds", 0),
+                           raw.get("max_bytes"))
 
 
 def encode_policy(policy: RetentionPolicy) -> dict:
@@ -264,7 +274,9 @@ def encode_policy(policy: RetentionPolicy) -> dict:
             "skew_seconds": policy.skew_seconds,
             "classes": {name: [{"after_days": s.after_days, "operation": s.operation,
                                 "kind": s.kind} for s in stages]
-                        for name, stages in policy.classes}}
+                        for name, stages in policy.classes},
+            # 25.01; absent when unset, so earlier snapshot identities are unchanged.
+            **({"max_bytes": policy.max_bytes} if policy.max_bytes is not None else {})}
 
 
 __all__ = ["DEFAULT_CLASS", "KINDS", "OPERATIONS", "Reference", "RetentionPolicy", "Stage",

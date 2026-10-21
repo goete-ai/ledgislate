@@ -502,6 +502,10 @@ class FileLedger:
         from ledgislate.storage.maintenance import clear_intent
         return clear_intent(root, plan)
 
+    def object_storage(self, root, digests):
+        from ledgislate.storage.representations import storage_facts
+        return storage_facts(root, digests)
+
     def object_representations(self, root, digests):
         from ledgislate.domain.identity import parse_digest
         from ledgislate.storage.representations import representation

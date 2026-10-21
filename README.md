@@ -36,6 +36,8 @@ already support local qualification workflows:
   without ever removing a declared or global input.
 - Let a gate ignore whitespace- or comment-only edits through versioned, conservative
   normalizers (`inputs.normalize`), with `impact` naming the normalizer.
+- Keep stored evidence within a size budget (`[retention] max_bytes`): maintenance
+  packs, then deletes the oldest unheld evidence, and reports any shortfall.
 - Refresh candidates, preview targeted resets, and reuse results through declared
   input contracts and distinct readiness/order/certification dependencies.
 - Run commands explicitly with captured inputs, output, environment and structured

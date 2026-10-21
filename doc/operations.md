@@ -11,7 +11,10 @@ when source inputs changed. Do not edit machine state or generated LEDGER views.
 Back up policy and reachable state/evidence generations. Evidence retention is not
 a backup strategy. A source Git clone does not contain the local qualification
 record unless it was explicitly exported. Treat state-root loss as lost accounting,
-not permission to reconstruct passing claims from branch names.
+not permission to reconstruct passing claims from branch names. To bound the
+space evidence uses, set a retention
+[size budget](retention.md#aggregate-size-budget-2501) and run
+`maintenance plan` and `apply`; held evidence is never removed to meet it.
 
 ## Pending action
 

@@ -155,6 +155,7 @@ def propose(book, generation: str, attachments: tuple[Attachment, ...],
         holds = sorted({h for c in captures for h in held_captures.get(c, ())})
         row = {"object": item, "attachments": captures,
                "cases": sorted({r.case for r in refs}), "holds": holds,
+               "classes": sorted({r.retention_class for r in refs}),
                "derivatives": sorted(a.capture for a in attachments
                                      if a.derived_from in captures)}
         unreferenced = [c for c in captures if c not in references]
@@ -206,6 +207,110 @@ def maintenance_steps(proposal: dict, attachments: tuple[Attachment, ...]) -> di
             "derive": sorted(r["object"] for r in rows if r.get("due") == "lossy-derivative")}
 
 
+def budget_steps(proposal: dict, attachments: tuple[Attachment, ...], storage: dict,
+                 policy: RetentionPolicy | None, planned: dict) -> dict | None:
+    """Extra steps that bring stored evidence within `policy.max_bytes` (25.01).
+
+    `storage` maps each object to its `representation` (loose, packed or
+    None), `stored` bytes on disk and the exact `packed` size it would take
+    (zlib level 9, as packs store it). `planned` holds the age-driven steps,
+    which are counted first. Then, oldest evidence first, the budget escalates
+    through the operations every class referencing an object configures:
+    lossless packing (allowed for held evidence: it stays exactly recoverable),
+    then explicit derivatives for captures about to be deleted (listed, never
+    made implicitly), then payload deletion of whole captures. Held, uncertain
+    or unreferenced evidence is never degraded or deleted; when the budget
+    still cannot be met, the shortfall and what holds the rest are reported.
+    Returns None without a budget.
+    """
+    if policy is None or policy.max_bytes is None:
+        return None
+    limit = policy.max_bytes
+    rows = {r["object"]: r for r in proposal["objects"]}
+    present = {o: s for o, s in storage.items() if o in rows and s["representation"]}
+    size = {o: s["stored"] for o, s in present.items()}
+    holders: dict[str, set[str]] = {}
+    for attachment in attachments:
+        for item in attachment.objects:
+            holders.setdefault(item, set()).add(attachment.capture)
+    deleted = set(planned["delete"])
+    packed = set(planned["pack"])
+    for item in packed & set(present):
+        if present[item]["representation"] == "loose":
+            size[item] = present[item]["packed"]
+
+    def freed(item):
+        return bool(holders.get(item)) and holders[item] <= deleted
+
+    def total():
+        return sum(n for item, n in size.items() if not freed(item))
+
+    stored = sum(s["stored"] for s in present.values())
+    report = {"max_bytes": limit, "stored_bytes": stored, "after_age_stages_bytes": total(),
+              "before": "below" if stored < limit else "at" if stored == limit else "over"}
+    steps = {"pack": [], "derive": [], "delete": []}
+
+    def operations(row):
+        return policy.operations(row.get("classes", ()))
+
+    def degradable(row):
+        # Never held, of unknown age, or with an attachment no case references.
+        return (row["cases"] and not row["holds"] and not row.get("uncertain")
+                and row.get("age_seconds") is not None
+                and row["reason"] != "an attachment of this object is not referenced by any case")
+
+    order = sorted(rows.values(), key=lambda r: (r.get("age_seconds") is None,
+                                                 -(r.get("age_seconds") or 0), r["object"]))
+    for row in order:  # 1. Lossless packing, oldest first.
+        item = row["object"]
+        if total() <= limit:
+            break
+        if (item in present and present[item]["representation"] == "loose"
+                and item not in packed and "lossless-pack" in operations(row)):
+            steps["pack"].append(item)
+            packed.add(item)
+            size[item] = present[item]["packed"]
+
+    def capture_age(attachment):
+        ages = [rows[o].get("age_seconds") for o in attachment.objects if o in rows]
+        return min(ages) if ages and None not in ages else None
+
+    candidates = sorted((a for a in attachments if a.objects and a.capture not in deleted),
+                        key=lambda a: (capture_age(a) is None, -(capture_age(a) or 0),
+                                       a.capture))
+    for attachment in candidates:  # 2-3. Derivatives listed, then whole-capture deletion.
+        if total() <= limit:
+            break
+        objects = [rows.get(o) for o in attachment.objects]
+        if any(r is None or not degradable(r) or "delete-payloads" not in operations(r)
+               for r in objects):
+            continue
+        deleted.add(attachment.capture)
+        steps["delete"].append(attachment.capture)
+        steps["derive"] += [r["object"] for r in objects
+                            if "retain-declared-derivatives" in operations(r)
+                            and not r["derivatives"] and r["object"] not in steps["derive"]]
+    after = total()
+    report.update(after_plan_bytes=after, status="met" if after <= limit else "shortfall",
+                  shortfall_bytes=max(0, after - limit))
+    if after > limit:
+        blocked = []
+        for item in sorted((o for o in size if not freed(o)), key=lambda o: (-size[o], o)):
+            row = rows[item]
+            if row["holds"]:
+                why = "held: " + ", ".join(row["holds"])
+            elif not degradable(row):
+                why = row["reason"]
+            elif "delete-payloads" not in operations(row):
+                why = ("no class referencing it configures delete-payloads: "
+                       + ", ".join(row.get("classes", ())))
+            else:
+                why = "shares a capture with evidence that cannot be deleted"
+            blocked.append({"object": item, "bytes": size[item], "reason": why})
+        report["remaining"] = blocked
+    return {"budget": report, **steps}
+
+
 def blocking(proposal: dict, attachment: Attachment | None) -> str:
     """Why a capture is no longer deletable under a fresh proposal."""
     if attachment is None:
@@ -219,4 +324,5 @@ def blocking(proposal: dict, attachment: Attachment | None) -> str:
     return "; ".join(found) or "no longer collectible"
 
 
-__all__ = ["Attachment", "Lease", "blocking", "case_references", "maintenance_steps", "propose"]
+__all__ = ["Attachment", "Lease", "blocking", "budget_steps", "case_references",
+           "maintenance_steps", "propose"]

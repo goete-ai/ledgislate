@@ -17,6 +17,10 @@ Only steps both the plan and the fresh proposal allow are applied; the rest
 are reported as dropped with a reason. A receipt is published, and only then
 is the intent removed, so an interrupted apply is resumed by repeating it
 exactly. Hooks and status never run maintenance.
+
+With `[retention] max_bytes` (25.01) the plan also carries a `budget` report
+and the extra steps that bring stored evidence within it (`domain.holds.
+budget_steps`); apply revalidates them exactly like age-driven steps.
 """
 
 from __future__ import annotations
@@ -24,14 +28,15 @@ from __future__ import annotations
 import json
 
 from ledgislate.domain.errors import Conflict, InvalidRequest
-from ledgislate.domain.holds import blocking, maintenance_steps, propose
+from ledgislate.domain.holds import blocking, budget_steps, maintenance_steps, propose
 from ledgislate.domain.identity import canonical_json, digest_bytes
 
 from .commands import _parser, state_root
 from .retention import _clock, _policy
 
 SUBCOMMANDS = ("plan", "apply")
-_FIELDS = {"schema", "plan_id", "generation", "policy", "now", "delete", "pack", "derive"}
+_FIELDS = {"schema", "plan_id", "generation", "policy", "now", "delete", "pack", "derive",
+           "budget"}
 
 
 def run_maintenance(argv: list[str], ledger) -> tuple[dict, int]:
@@ -57,16 +62,31 @@ def _fresh(ledger, root, policy, now):
     return proposal, {a.capture: a for a in attachments}
 
 
-def _plan(ledger, root, now) -> dict:
-    policy = _policy(ledger, root)
+def _steps(ledger, root, policy, now):
+    """The age-driven steps, plus the budget's (25.01), for one instant."""
     proposal, attachments = _fresh(ledger, root, policy, now)
     steps = maintenance_steps(proposal, tuple(attachments.values()))
     dead = ledger.tombstoned(root)
     where = ledger.object_representations(root, steps["pack"])
+    steps = {"delete": [c for c in steps["delete"] if c not in dead],
+             "pack": [o for o in steps["pack"] if where[o] == "loose"],
+             "derive": steps["derive"], "budget": None}
+    if policy is not None and policy.max_bytes is not None:
+        live = tuple(a for c, a in sorted(attachments.items()) if c not in dead)
+        storage = ledger.object_storage(root, [r["object"] for r in proposal["objects"]])
+        extra = budget_steps(proposal, live, storage, policy, steps)
+        steps = {"delete": sorted(set(steps["delete"]) | set(extra["delete"])),
+                 "pack": sorted(set(steps["pack"]) | set(extra["pack"])),
+                 "derive": sorted(set(steps["derive"]) | set(extra["derive"])),
+                 "budget": extra["budget"]}
+    return proposal, attachments, steps
+
+
+def _plan(ledger, root, now) -> dict:
+    policy = _policy(ledger, root)
+    proposal, _, steps = _steps(ledger, root, policy, now)
     plan = {"schema": 1, "generation": proposal["generation"], "policy": proposal["policy"],
-            "now": now, "delete": [c for c in steps["delete"] if c not in dead],
-            "pack": [o for o in steps["pack"] if where[o] == "loose"],
-            "derive": steps["derive"]}
+            "now": now, **steps}
     return {**plan, "plan_id": _identify(plan)}
 
 
@@ -84,7 +104,8 @@ def _load(raw: bytes) -> dict:
     if (type(value) is not dict or set(value) != _FIELDS or value["schema"] != 1
             or type(value["now"]) is not int
             or any(type(value[k]) is not list or any(type(i) is not str for i in value[k])
-                   for k in ("delete", "pack", "derive"))):
+                   for k in ("delete", "pack", "derive"))
+            or not (value["budget"] is None or type(value["budget"]) is dict)):
         raise InvalidRequest("--plan is not a maintenance plan")
     if _identify(value) != value["plan_id"]:
         raise InvalidRequest("the maintenance plan was altered: its plan_id does not match")
@@ -109,9 +130,13 @@ def _apply(ledger, root, plan, request_id) -> dict:
         ledger.write_maintenance_intent(root, plan_id, {"request_id": request, "plan": plan})
         dropped = []
 
+        # Packing is judged against what is due now, before anything is deleted.
+        proposal, _, before = _steps(ledger, root, policy, plan["now"])
+
         def revalidate(captures):
-            proposal, attachments = _fresh(ledger, root, policy, plan["now"])
-            allowed = set(maintenance_steps(proposal, tuple(attachments.values()))["delete"])
+            # Under the writer lock: age- and budget-driven deletion recomputed.
+            proposal, attachments, fresh = _steps(ledger, root, policy, plan["now"])
+            allowed = set(fresh["delete"])
             return {c: blocking(proposal, attachments.get(c)) for c in captures
                     if c not in allowed}
 
@@ -121,10 +146,13 @@ def _apply(ledger, root, plan, request_id) -> dict:
                                              f"retention-policy:{plan['policy']}", revalidate)
         dropped += [{"step": "delete", "subject": c, "reason": r}
                     for c, r in deleted["dropped"].items()]
-        proposal, _ = _fresh(ledger, root, policy, plan["now"])
-        due = set(maintenance_steps(proposal, ())["pack"])
+        # Recovery may already have packed some: those stay due, as before 25.01.
+        already = ledger.object_representations(root, plan["pack"])
+        due = (set(maintenance_steps(proposal, ())["pack"]) | set(before["pack"])
+               | {o for o in plan["pack"] if already[o] == "packed"})
         pack = [o for o in plan["pack"] if o in due]
-        dropped += [{"step": "pack", "subject": o, "reason": "no longer due a lossless stage"}
+        dropped += [{"step": "pack", "subject": o,
+                     "reason": "no longer due a lossless stage or needed by the budget"}
                     for o in plan["pack"] if o not in due]
         if pack:
             from ledgislate.domain.identity import parse_digest
@@ -137,7 +165,7 @@ def _apply(ledger, root, plan, request_id) -> dict:
             "reclaimed": deleted["reclaimed"], "kept_shared": deleted["kept_shared"],
             "packed": [o for o in pack if where[o] == "packed"],
             "derive_explicitly": plan["derive"], "dropped": dropped,
-            "recovered_packs": recovered})
+            "recovered_packs": recovered, "budget": plan["budget"]})
         ledger.clear_maintenance_intent(root, plan_id)
     return result
 

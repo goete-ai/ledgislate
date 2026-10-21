@@ -677,6 +677,11 @@
       "task": "24.02",
       "reason": "Begin implementation",
       "at_commit": "a82853f8c2aa9f81e73673f9515fdcc850087d4f"
+    },
+    {
+      "task": "25.01",
+      "reason": "Begin implementation",
+      "at_commit": "cab2f0ba06a005a01151b309d53f74edfd274c7a"
     }
   ],
   "removed": {},
@@ -1834,6 +1839,14 @@
         "digest": "fdda1b96f3bfba231652e81d4f5a7f66c3c223b4e2760aaef9afa6f58da55e1c",
         "recorded_at": "2026-10-21T06:18:56+00:00",
         "head": "a82853f8c2aa9f81e73673f9515fdcc850087d4f"
+      }
+    ],
+    "25.01": [
+      {
+        "cycle": "c9b7a31f44044b9184872c5c1f04e6ca",
+        "digest": "edc24cf4a567627dae1952a164c0ab85aedbd56d3eb8c625a4c093397c3425ad",
+        "recorded_at": "2026-10-21T08:03:37+00:00",
+        "head": "cab2f0ba06a005a01151b309d53f74edfd274c7a"
       }
     ]
   },
@@ -3337,6 +3350,18 @@
       "request_id": null,
       "recorded_at": "2026-10-21T06:18:02+00:00",
       "head": "a82853f8c2aa9f81e73673f9515fdcc850087d4f",
+      "completion_count": 0,
+      "lifecycle_count": 0,
+      "complete": false
+    },
+    {
+      "operation_id": "1e1977c6a6cc4c7aab844b69ec5e50e9",
+      "task": "25.01",
+      "message": "25.01 implementation (macOS host, Python 3.14.5, 2026-10-20/21).\n\nImplemented:\n- `[retention] max_bytes` (positive int) in RetentionPolicy; part of the snapshot and its digest\n  only when set (earlier digests unchanged), so a budget change is a captured policy revision and\n  apply refuses a plan made under another budget. RetentionPolicy.operations(classes) gives the\n  operations every class configures.\n- domain.holds.budget_steps (pure): counts stored bytes of every captured object (loose file or\n  pack member) after the age-driven steps; then, oldest evidence first, within the operations every\n  referencing class configures: lossless packing (exact zlib-9 member size; held evidence may be\n  packed), derivatives listed (never made implicitly) for captures about to be deleted, then\n  whole-capture payload deletion (shared objects freed only with their last capture). Held\n  (open cases incl. current/adopted selections, unsettled actions, staging leases, pins),\n  unknown-age, clock-uncertain and unreferenced evidence is never degraded or deleted. Report:\n  max_bytes, stored_bytes, before (below/at/over), after_age_stages_bytes, after_plan_bytes,\n  status (met/shortfall), shortfall_bytes and `remaining` with bytes and what keeps each object.\n  Proposal rows now carry their retention `classes`.\n- storage.representations.storage_facts + Ledger port/FileLedger `object_storage`.\n- cli/maintenance: plan and apply share `_steps` (age + budget). Apply judges packing before any\n  deletion (including packs already finished by recovery) and revalidates deletions with fresh\n  age+budget steps under the writer lock; same tombstones/receipt (receipt adds `budget`).\n- Fixed during verification: resuming an apply whose pack recovery already finished must keep\n  those members due (test_retention_gate caught the regression).\n- Docs: retention.md (Aggregate size budget), configuration.md, operations.md, testing.md, README.\n\nVerification so far:\n- tests/test_evidence_budget.py (9 tests: 6 planner, 3 real-store) OK.\n- Affected set (21 modules, 216 tests) OK; tools/check_architecture.py ok; tools/validate_bundle.py\n  passes; git diff --check clean.\n- Full suite (184 modules; repo root on PYTHONPATH; LEDGISLATE_INSTALLED_PYTHON = venv with a wheel\n  built from this working tree): three background shards 776 + 722 + 642 tests plus installed\n  worker runs (OK). Failures only in the 5 SIGINT-dependent tests (background launch ignores\n  SIGINT) and test_platform_matrix.PatchIdTimeout (git rev-parse itself timed out after 10 s); all 6 pass rerun in the foreground. test_fault_matrix as a nohup shard: 17 OK (5177 s).\n",
+      "digest": "751f80c28cf145ba1f4db5110d4684272257c68b5aa2798d5b2050aa61728a18",
+      "request_id": null,
+      "recorded_at": "2026-10-21T08:02:41+00:00",
+      "head": "cab2f0ba06a005a01151b309d53f74edfd274c7a",
       "completion_count": 0,
       "lifecycle_count": 0,
       "complete": false

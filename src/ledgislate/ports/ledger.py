@@ -168,6 +168,9 @@ class Ledger(Protocol):
     def clear_maintenance_intent(self, root: object, plan: str) -> None:
         """Remove a maintenance intent once its receipt is published."""
 
+    def object_storage(self, root: object, digests: list) -> dict:
+        """Representation, stored bytes and exact packed size of each object (25.01)."""
+
     def object_representations(self, root: object, digests: list) -> dict:
         """Each object's representation: loose, packed or None (16.03)."""
 
