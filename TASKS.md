@@ -2515,3 +2515,27 @@ Let each gate say what cannot affect it: per-gate path exclusions with reasons f
 
 Bound the space evidence uses: a configured aggregate budget drives the existing retention stages without touching held evidence, optionally applied automatically as new evidence arrives.
 
+## 26 — Tasks
+
+<a id="todo-26-01"></a>
+
+- [ ] **26.01 — Follow repository-tracked input rules through explicit policy refresh**
+
+<!-- task: {"requires": ["06.04", "06.05", "24.01", "23.03"], "after": [], "priority": 100, "unit": null, "labels": ["tracked-policy"]} -->
+
+**Implementation scope:** Let the input rules that decide invalidation (`[inputs]`, `[input_sets.*]`, `[[coverage.irrelevant]]` and the unknown-change fallback) be tracked in the repository beside the catalogue, so the team reviews and versions them with the code they classify. The state root's `ledgislate.toml` may name a repository-relative rules file to follow, read like the tracked catalogue (23.03): from each case's captured candidate by recorded blob identity, frozen into the case's policy, reported by `status` and `check` when it differs, and applied only through `policy refresh`. Machine-local settings stay in the state root: retention and evidence budgets, size and resource ceilings, execution environment whitelists and presentation preferences. A tracked rules file that contains any of them is refused, not partly read.
+
+**Acceptance criteria:** Tracked rules take effect the way a tracked catalogue does: each case keeps the rules frozen into it, so every comparison between its candidates is classified under one rule set, and a rules change in the repository applies at an explicit `policy refresh` that records it. A rules change that removes inputs, adds irrelevant paths or relaxes the unknown-change fallback is a narrowing and needs the existing named scope decision; broadening rules stale exactly the affected gates. This keeps narrowing visible in history, including rules arriving through a merge or rebase; it is a record for good-faith actors, not an enforcement boundary. Rules in the state root and in the repository are not silently merged: configuration names one source, and which source and blob each case uses stays recorded and visible. Reading the file executes no project code, and a repository still cannot raise any limit.
+
+**Verification and completion evidence:** Test a rules change committed on a branch (reported as pending until refresh, then recorded with its source blob), a rules change arriving through a merge, broadening and narrowing rule edits with and without scope decisions, a rules file missing or invalid at the checked-out revision, a tracked file containing a machine-local setting (refused), a commit alone resetting nothing, successor adoption under unchanged rules, and status output naming the rules source.
+
+**Dependencies and boundaries:** Builds on coverage and global inputs (06.04), selective invalidation (06.05), per-gate exclusions (24.01) and the tracked catalogue (23.03), whose reading, freezing and refresh path it reuses. Completes the 23.03 scope, which named tracked rules but delivered only the catalogue. Applying rule changes automatically at `refresh`, for rules and catalogue alike, is a possible later option and outside this task. Update the configuration and security documents, which currently say a repository `ledgislate.toml` is never read.
+
+**Design references:** [configuration](doc/configuration.md); [rule-language](doc/rule-language.md); [invalidation](doc/invalidation.md); [policy-revisions](doc/policy-revisions.md); [security](doc/security.md).
+
+## Sequence tracked-policy — Repository-tracked qualification policy
+
+<!-- sequence: {"items": ["26.01"]} -->
+
+Track the policy that judges a change beside the code, without letting a change judge itself: repository input rules are frozen per case and applied only through explicit policy refresh, while machine-local limits stay in the state root.
+
