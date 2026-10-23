@@ -32,6 +32,8 @@ already support local qualification workflows:
   (`begin --successor-of`), adopting only gates whose exact inputs still match.
 - Follow a `GATES.md` tracked in the repository: changes are reported per case and
   applied only through explicit `policy refresh`; a commit alone resets nothing.
+- Track the input rules in the repository too: each case keeps the rules it froze,
+  and rule changes, including named narrowings, are recorded at `policy refresh`.
 - Let a gate exclude paths that cannot affect it (`inputs.exclude`, with reasons),
   without ever removing a declared or global input.
 - Let a gate ignore whitespace- or comment-only edits through versioned, conservative

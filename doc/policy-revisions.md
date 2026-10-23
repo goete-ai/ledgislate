@@ -74,6 +74,10 @@ A state root may follow a repository-tracked catalogue (23.03). `status` and
 `check` then report its pending difference from each open case's frozen
 policy, and `policy refresh` applies it from the case's candidate; see
 [repository-tracked catalogue](configuration.md#repository-tracked-catalogue-2303).
+Tracked input rules (26.01) are frozen per case the same way. A refresh that
+changes them reprojects every gate and records the rules revision beside any
+catalogue change; see
+[repository-tracked input rules](configuration.md#repository-tracked-input-rules-2601).
 
 ## Scope decisions
 

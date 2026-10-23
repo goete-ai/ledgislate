@@ -940,6 +940,32 @@ retention modules and `test_cli_input.py`. On a real store it covers:
 - a budget unreachable because of pins and an open case;
 - a concurrent writer started during the run that completes after it.
 
+## Tracked rules checks (26.01)
+
+Run `test_tracked_rules.py` with `test_tracked_catalogue.py`,
+`test_cli_analysis.py`, `test_invalidation_coverage.py` and
+`test_successor_adoption.py`. It covers:
+
+- every rules narrowing kind, broadening without narrowings, and strict
+  revision records;
+- `begin` freezing the candidate's rules and `status`/`check`/`history` naming
+  their source and blob;
+- a broadening edit reported as pending and changing nothing until refresh,
+  then staling only the affected gate;
+- a narrowing edit on a branch refused without, with part of, and with extra
+  named decisions, then applied and recorded;
+- rules arriving through a real `git merge`;
+- rules missing, unparsable, not classifying themselves, or leaving a gate's
+  input set undefined at the candidate;
+- each machine-local table refused in the tracked file, and state root rules
+  refused while following;
+- a commit that resets nothing, successor adoption under unchanged rules and
+  `--predecessor-policy`;
+- configured filters and textconv that never run, the state root's limit and
+  the built-in ceiling;
+- `rules test --rules FILE`, and a case that keeps its rules after the state
+  root stops following them.
+
 ## Hook installation checks (14.01)
 
 Run `test_hooks_install.py` with real Git. Repository and state paths contain

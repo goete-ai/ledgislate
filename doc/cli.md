@@ -268,6 +268,13 @@ candidate, and `status` and `check` report `tracked_catalogue` (`current`,
 refresh` without `--catalogue` applies it. See
 [repository-tracked catalogue](configuration.md#repository-tracked-catalogue-2303).
 
+Task 26.01 does the same for input rules (`[rules] tracked = "..."`). `begin`
+reports the frozen `rules`, and `status` and `check` report `tracked_rules`.
+`policy refresh` applies a rules change, reports it under `rules` in its dry
+run, and needs `--accept-narrowing` for each rule narrowing.
+`rules test --rules FILE` tests a rules file. See
+[repository-tracked input rules](configuration.md#repository-tracked-input-rules-2601).
+
 Task 25.02 adds `maintenance runs`, which lists automatic budget maintenance
 runs and interrupted applies; see
 [automatic maintenance](retention.md#automatic-budget-maintenance-2502).

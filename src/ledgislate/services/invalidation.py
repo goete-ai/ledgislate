@@ -79,6 +79,26 @@ def gate_projections(case, candidate: CapturedCandidate, policy: InputPolicy,
     return tuple(rows)
 
 
+def reproject(case, policy: InputPolicy, *, content=None
+              ) -> tuple[tuple[tuple[str, Projection], ...], tuple[str, ...]]:
+    """The latest candidate's projections under `policy`, and its last change's unknowns.
+
+    Putting new input rules in force (26.01) reclassifies the case's latest
+    candidate exactly as a refresh to it would have under those rules.
+    """
+    if not case.candidates:
+        raise InvalidRequest("a case without a captured candidate cannot be reprojected")
+    latest = case.candidates[-1]
+    unknown: tuple[str, ...] = ()
+    if len(case.candidates) > 1:
+        contracts = {g.instance_id: g for g in case.qualification.policy.gates}
+        exposure = classify(diff(case.candidates[-2].inventory, latest.inventory), policy,
+                            {g.id: (contracts[g.id].inputs, g.required)
+                             for g in case.qualification.gates})
+        unknown = tuple(path.decode("utf-8", "backslashreplace") for path in exposure.unknown)
+    return gate_projections(case, latest, policy, latest.context, content=content), unknown
+
+
 def refresh_with_policy(book: CaseBook, case_id: TypedID, candidate: CapturedCandidate,
                         policy: InputPolicy, *, expected_revision: int,
                         context: Facts = (), environment: EnvironmentSnapshot | None = None,

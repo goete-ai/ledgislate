@@ -81,6 +81,7 @@ class Case:
     links: tuple = ()  # domain.links.ResultLink values: explicitly linked source results
     handoffs: tuple = ()  # domain.handoffs.MergeHandoff values: merges stopped before commit
     adoptions: tuple = ()  # domain.adoption.Adoption values: selections carried from the origin
+    rules: tuple = ()  # domain.tracked_rules.RulesRevision values; the last is in force
     # A derived observation, never persisted as a reusable admission/pass bit.
     weight_limit: WeightLimitReport | None = field(default=None, init=False,
                                                   repr=False, compare=False)
@@ -186,6 +187,10 @@ class Case:
                                                                    item.source_candidate)):
                 raise InvalidRequest("an adoption names its exact adopted result and the "
                                      "case's predecessor")
+        from .tracked_rules import RulesRevision
+        if (not isinstance(self.rules, tuple)
+                or any(not isinstance(item, RulesRevision) for item in self.rules)):
+            raise InvalidRequest("a case holds tracked rules revisions")
         from .results import ResultEvidence
         from .satisfaction import Decision, PredicateFact
         for items, kind in ((self.decisions, Decision), (self.predicates, PredicateFact)):

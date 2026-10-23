@@ -113,7 +113,10 @@ model implements a documented UTF-8 fixture subset, not byte-path production
 admission or complete Git semantics.
 
 See [configuration](configuration.md), [invalidation](invalidation.md) and
-[example policy](../examples/ledgislate.toml).
+[example policy](../examples/ledgislate.toml). These rules may also live in a
+repository-tracked file that each case freezes and that changes only through
+`policy refresh`
+([tracked input rules](configuration.md#repository-tracked-input-rules-2601)).
 
 ## Per-gate exclusions (24.01)
 

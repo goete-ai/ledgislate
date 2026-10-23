@@ -2519,7 +2519,7 @@ Bound the space evidence uses: a configured aggregate budget drives the existing
 
 <a id="todo-26-01"></a>
 
-- [ ] **26.01 — Follow repository-tracked input rules through explicit policy refresh**
+- [x] **26.01 — Follow repository-tracked input rules through explicit policy refresh**
 
 <!-- task: {"requires": ["06.04", "06.05", "24.01", "23.03"], "after": [], "priority": 100, "unit": null, "labels": ["tracked-policy"]} -->
 

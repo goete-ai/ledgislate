@@ -79,7 +79,7 @@ OPTIONS: dict[str, tuple[str, ...]] = {
     "backup": ("--output",),
     "restore": ("--backup",),
     "rebind": ("--repository", "--relocate"),
-    "rules.test": ("--cases",),
+    "rules.test": ("--cases", "--rules"),
     "status": _CASE + ("--gate", "--not-ready", "--weight-environment"),
     "history": _CASE + ("--gate",) + _PAGE + ("--kind",),
     "evidence": _CASE + ("--gate",) + _PAGE + ("--availability", "--capture"),
@@ -120,7 +120,8 @@ FLAGS = frozenset({"--json", "--allow-inside-source", "--no-select", "--no-adopt
                    "--all", "--dry-run", "--resolution", "--no-commit", "--continue", "--abort", "--not-ready", "--preview", "--granular", "--auto-select", "--allow-workspace"})
 PATHS = frozenset({"--state-root", "--source-root", "--repository", "--index", "--catalogue",
                    "--path", "--file", "--directory", "--cases", "--destination",
-                   "--request", "--workspace", "--report-plan", "--environment-file"})
+                   "--request", "--workspace", "--report-plan", "--environment-file",
+                   "--rules"})
 CHOICES = {"--outcome": ("passed", "failed", "interrupted", "not_run"),
            "--mode": ("merge", "squash", "fast-forward"),
            "--scope": ("common", "hooks-path"),

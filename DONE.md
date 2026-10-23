@@ -8029,3 +8029,30 @@ Limitations
 - No evidence-store capture was recorded; Queuetie note 26803cc8317a45b38e416511309d2fbc holds the outcomes.
 <!-- /task-completion: 25.02 cycle=0de20a35f15e4f508f5ded687e0abded b67a96d1dee8c6a635d940f532163d06798cb76a4f610b45c803dcebdb9673de -->
 
+<a id="todo-26-01"></a>
+## 26.01 — Follow repository-tracked input rules through explicit policy refresh
+
+### Completion recorded 2026-10-23T18:19:02+00:00
+
+Canonical task: [26.01](TASKS.md#todo-26-01). Recorded at HEAD `3e3dc7463d0ab0618802653f52b659d2abffe1b9`.
+
+<!-- task-completion: 26.01 cycle=e6203ca100f44c4eaec7ab54d6b129eb 49465dd30adf817e01125187a9f78d0cf638d95614ac258257cd7c050fe6d905 -->
+26.01 completion: repository-tracked input rules followed through explicit policy refresh (macOS host, Python 3, 2026-10-23).
+
+Implementation:
+- State root `[rules] tracked = "<path>"` (optional max_bytes, built-in 1 MiB ceiling). While following, the state root declares no rules of its own; the two sources are never merged.
+- The tracked file may hold only schema, [inputs], [input_sets.*] and [[coverage.irrelevant]]; any machine-local table (retention, execution, workspace, hooks, output, catalogue, rules) refuses the whole file. It must classify itself and any followed catalogue. It is read from the case's captured candidate by blob identity; no filter, textconv or other project code runs.
+- domain/tracked_rules.py: RulesRevision (path, blob, candidate, text, request, reason, narrowings) kept on Case.rules (persisted only when nonempty, so earlier projections keep their bytes); rules_changes names narrowings input_set_removed, input_set_narrowed, global_set_removed, irrelevant_added, fallback_relaxed; apply_rules reprojects every gate.
+- services/tracked_rules.py: setting, strict parsing, loading, status comparison (also reports a gate's input set left undefined).
+- CLI: begin freezes the candidate's rules (--predecessor-policy keeps the predecessor's) and reports `rules`; refresh, impact, prepare and per-gate exclusions use the case's frozen rules; status/check report `tracked_rules` (frozen source/blob and current, pending with exact changes and narrowings, missing, unreadable, invalid, unsupported, closed, not_followed); policy refresh applies a rules change with any catalogue change, needs each rules narrowing named exactly with --accept-narrowing, reprojects so only gates whose inputs changed go stale, and records the revision; history --kind rules lists revisions; rules test --rules FILE. Completion metadata updated.
+- Narrowing decisions are documented as a record for good-faith actors, not an enforcement boundary.
+- Docs: configuration.md (Repository-tracked input rules (26.01)), security.md, cli.md, policy-revisions.md, rule-language.md, testing.md, README.md.
+
+Checks run (from tests/ with PYTHONPATH=..):
+- tests/test_tracked_rules.py, 13 tests: rules narrowing kinds and broadening; strict revisions; begin freezing and status/check/history naming source and blob; a branch rules change pending until refresh, then recorded with its blob and staling only the affected gate; narrowing refused without, with partial and with extra decisions, then applied and recorded; rules arriving through a real git merge; missing, unparsable, self-unclassified and set-undefining rules; machine-local tables refused and state-root rules refused while following; a commit resetting nothing with successor adoption under unchanged rules and --predecessor-policy; filters/textconv never running, state-root limit and built-in ceiling; rules test --rules; a case keeping its rules after unfollowing. All pass.
+- 23 affected modules (tracked rules/catalogue, CLI analysis/recording/input, documentation audit, architecture cli/imports/links/reports/requirements, invalidation changes/coverage/gate/impact/projections/refresh/selectors, policy revisions, successor adoption, hostile inputs, pure reads, actions gate): 249 tests, 1 failure (completion metadata lacked `rules test --rules`); fixed, test_cli_input then 15/15 OK.
+- test_api_v1, test_batch_requests, test_batch_validation, test_domain_contracts, test_domain_replay, test_storage_{gate,integrity,versions,identity,publication}, test_documentation_audit, test_architecture_links, test_architecture_requirements, test_cli_analysis: 196 tests OK.
+- tools/check_architecture.py ok; tools/validate_bundle.py passes; git diff --check clean.
+
+Limitations: the full suite and the Linux platform rows were not run; no evidence-store record was made.
+<!-- /task-completion: 26.01 cycle=e6203ca100f44c4eaec7ab54d6b129eb 49465dd30adf817e01125187a9f78d0cf638d95614ac258257cd7c050fe6d905 -->

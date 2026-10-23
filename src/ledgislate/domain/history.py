@@ -76,6 +76,10 @@ def history(case: Case) -> tuple[Event, ...]:
         ("source_result", item.source_result), ("source_candidate", item.source_candidate),
         ("source_epoch", str(item.source_epoch)), ("request", item.request)))
                for item in case.adoptions]
+    events += [Event("rules", item.request, (
+        ("path", item.path), ("blob", item.blob), ("candidate", item.candidate),
+        ("reason", item.reason), ("narrowings", ",".join(item.narrowings))))
+               for item in case.rules]  # 26.01: each tracked rule set put in force
     events += [Event("merge_handoff", h.action, (("state", h.state), ("source_tip", h.source_tip),
                      ("destination_ref", h.destination_ref),
                      ("destination_tip", h.destination_tip),

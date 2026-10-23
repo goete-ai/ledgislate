@@ -11,9 +11,9 @@ blob identity recorded in its inventory, so it is the catalogue at the revision
 being qualified. Reading it runs no project code and changes nothing: `status`
 and `check` only report how it differs from the case's frozen policy, and the
 ordinary `policy refresh` applies it under the existing scope-decision rules.
-Only the catalogue comes from the repository; rules, settings and limits stay
-in the state root, so a repository cannot raise a ceiling. Evidence never
-moves into the repository.
+Only the catalogue and, when followed, input rules (26.01) come from the
+repository; settings and limits stay in the state root, so a repository cannot
+raise a ceiling. Evidence never moves into the repository.
 """
 
 from __future__ import annotations
@@ -37,22 +37,26 @@ class Tracked:
     max_bytes: int
 
 
-def tracked_setting(config: dict | None) -> Tracked | None:
-    """The state root's tracked catalogue, or None when it follows none."""
-    if not config or "catalogue" not in config:
+def tracked_setting(config: dict | None, *, table: str = "catalogue", defaults=None,
+                    ceilings=None) -> Tracked | None:
+    """The state root's tracked catalogue, or None when it follows none.
+
+    Tracked rules (26.01) share this admission under their own `table`.
+    """
+    if not config or table not in config:
         return None
-    table = config["catalogue"]
-    if type(table) is not dict:
-        raise InvalidRequest("[catalogue] is a table")
+    body = config[table]
+    if type(body) is not dict:
+        raise InvalidRequest(f"[{table}] is a table")
     values = {item.name: item.value for item in resolve_settings(
-        DEFAULTS, workspace=table, ceilings=CEILINGS)}
+        defaults or DEFAULTS, workspace=body, ceilings=ceilings or CEILINGS)}
     path = values["tracked"]
     parts = PurePosixPath(path).parts
     if (not path or path.startswith("/") or "\\" in path or not parts
             or any(part in (".", "..") for part in path.split("/"))):
-        raise InvalidRequest("[catalogue] tracked is a repository-relative file path")
+        raise InvalidRequest(f"[{table}] tracked is a repository-relative file path")
     if values["max_bytes"] <= 0:
-        raise InvalidRequest("[catalogue] max_bytes is a positive integer")
+        raise InvalidRequest(f"[{table}] max_bytes is a positive integer")
     return Tracked(path, values["max_bytes"])
 
 

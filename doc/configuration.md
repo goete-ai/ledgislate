@@ -65,14 +65,78 @@ reported rather than read.
   `--accept-narrowing` decision. Semantic changes stale exactly the
   recertified contracts.
 
-Only the catalogue comes from the repository. Input rules, retention and every
-setting stay in the state root, and a `ledgislate.toml` in the repository is
-never read. A repository therefore cannot raise a limit, and the state root's
-own `max_bytes` cannot exceed the built-in ceiling. A commit alone resets
-nothing. A successor case of a commit that left the catalogue's semantics
-unchanged is under the same policy, so its passes carry forward
-([adoption](cases.md#carrying-results-forward-2302)). Evidence never moves into
-the repository.
+Only the catalogue and, when followed, the input rules
+([below](#repository-tracked-input-rules-2601)) come from the repository.
+Retention and every other setting stay in the state root, and a
+`ledgislate.toml` in the repository is never read. A repository therefore
+cannot raise a limit, and the state root's own `max_bytes` cannot exceed the
+built-in ceiling. A commit alone resets nothing. A successor case of a commit
+that left the catalogue's semantics unchanged is under the same policy, so its
+passes carry forward ([adoption](cases.md#carrying-results-forward-2302)).
+Evidence never moves into the repository.
+
+### Repository-tracked input rules (26.01)
+
+The input rules decide what invalidates a result, so a team usually wants to
+review and version them with the code they classify. The state root may name a
+repository-relative rules file instead of declaring rules itself:
+
+```toml
+schema = 1
+
+[rules]
+tracked = "ledgislate-rules.toml"
+max_bytes = 262144   # optional; at most the built-in ceiling of 1 MiB
+```
+
+The tracked file holds only `schema`, `[inputs]`, `[input_sets.*]` and
+`[[coverage.irrelevant]]`, in the same form as above. It must classify itself
+(and a followed catalogue), normally as irrelevant, so editing it reaches
+gates only through policy refresh. Rules come from one source: a state root
+that follows tracked rules declares none of its own, and the two are never
+merged. A tracked file holding a machine-local setting (`[retention]`,
+`[execution]`, `[workspace]`, `[hooks]`, `[output]`, `[catalogue]` or
+`[rules]`) is refused as a whole rather than partly read; those stay in the
+state root.
+
+The rules are read like a tracked catalogue: from the case's captured
+candidate, by blob identity, running no project code. Each case keeps the
+rules it froze, so every comparison between its candidates is classified under
+one rule set:
+
+- `begin` freezes the rules of the candidate it captures and reports `rules`
+  (`source`, `path`, `blob`, `candidate`). `--predecessor-policy` keeps the
+  predecessor's frozen rules instead. Missing or invalid rules refuse `begin`.
+- `status` and `check` report `tracked_rules`: the `frozen` source and blob
+  and a `state` of `current`, `pending` (with the changed sets, global sets,
+  irrelevant classifications, fallback and exact `narrowings`), `missing`,
+  `unreadable`, `invalid`, `unsupported` or `closed`. A case begun before the
+  state root followed tracked rules reports a `frozen` source of `state_root`.
+  Reporting changes nothing.
+- `policy refresh` reads the rules at the case's latest candidate, together
+  with any catalogue change. It reprojects every gate under them: a gate
+  whose inputs changed goes stale, and every other result stays current. It
+  appends the new revision to the case, and `history --kind rules` lists each
+  revision with its blob, candidate, reason and accepted narrowings.
+
+A rules change that demands less is a narrowing and needs its named
+`--accept-narrowing` decision, like a weakened gate:
+
+| Narrowing | When |
+| --- | --- |
+| `input_set_removed:<set>` | a set is removed |
+| `input_set_narrowed:<set>` | an include selector is dropped or an exclude added |
+| `global_set_removed:<set>` | a set stops being global |
+| `irrelevant_added:<selector>` | a selector is newly classified irrelevant |
+| `fallback_relaxed:unknown_changes` | `invalidate-all` becomes `invalidate-required` |
+
+This keeps loosening visible in history, including rules that arrive through
+a merge or rebase. It is a record for good-faith actors, not an enforcement
+boundary: a commit that changes the rules followed by a refresh is the
+intended way to change them. `rules test --rules FILE` checks a rules file,
+such as the working copy being edited, against rule fixtures. If the state
+root stops following tracked rules, an open case keeps the rules it froze and
+reports `not_followed`.
 
 ## Core tables
 

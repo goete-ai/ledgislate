@@ -23,8 +23,8 @@ from .identity import digest_value
 from .selectors import InputSet, Selector, parse_selector
 
 FALLBACKS = ("invalidate-required", "invalidate-all")
-_TOP = frozenset({"schema", "inputs", "input_sets", "coverage", "retention", "execution", "catalogue",
-                  "hooks", "output", "workspace"})
+_TOP = frozenset({"schema", "inputs", "input_sets", "coverage", "retention", "execution",
+                  "catalogue", "rules", "hooks", "output", "workspace"})
 
 
 @dataclass(frozen=True, slots=True)

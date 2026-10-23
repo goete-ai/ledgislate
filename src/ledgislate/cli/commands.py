@@ -21,7 +21,7 @@ from ledgislate.domain.adoption import adopt, decision_json as adoption_json
 from ledgislate.domain.cases import CaseBook, open_case, select_case
 from ledgislate.domain.contracts import Gate, Projection, Qualification
 from ledgislate.domain.coverage import InputPolicy, parse_input_policy
-from ledgislate.domain.errors import (IntegrityFailure, InvalidRequest, LedgislateError,
+from ledgislate.domain.errors import (Conflict, IntegrityFailure, InvalidRequest, LedgislateError,
                                       NotReady, StorageFailure)
 from ledgislate.domain.identity import TypedID, canonical_json, parse_id
 from ledgislate.services.invalidation import gate_projections
@@ -133,8 +133,9 @@ def tracked_of(ledger, root):
     from ledgislate.domain.coverage import unclassified
     config = _config(ledger, root)
     tracked = tracked_setting(config)
-    if tracked is not None and unclassified(tracked.path.encode("utf-8"),
-                                            parse_input_policy(config)):
+    # With tracked rules (26.01) the rules a case freezes classify the catalogue.
+    if tracked is not None and rules_of(ledger, root) is None and unclassified(
+            tracked.path.encode("utf-8"), parse_input_policy(config)):
         # Otherwise every catalogue edit would be an unknown input change that
         # invalidates required gates; its effect belongs to `policy refresh`.
         raise InvalidRequest(f"the tracked catalogue {tracked.path} must be classified, "
@@ -143,16 +144,46 @@ def tracked_of(ledger, root):
     return tracked
 
 
+def rules_of(ledger, root):
+    """The repository-relative input rules this state root follows (26.01), or None."""
+    from ledgislate.services.tracked_rules import rules_setting
+    return rules_setting(_config(ledger, root))
+
+
+def case_policy(ledger, root, case) -> InputPolicy:
+    """The input rules in force for a case: those it froze (26.01), else the state root's."""
+    from ledgislate.services.tracked_rules import frozen
+    rules = None if case is None else frozen(case)
+    return input_policy(ledger, root) if rules is None else rules
+
+
+def rules_json(revision, source: str = "tracked") -> dict:
+    return {"source": source, "path": revision.path, "blob": revision.blob,
+            "candidate": revision.candidate}
+
+
 def tracked_fields(ledger, root, case) -> dict:
-    """How a followed tracked catalogue differs from the case's frozen policy; read-only."""
+    """How followed tracked files differ from what the case froze; read-only."""
     from ledgislate.services.tracked_catalogue import compare
+    fields = {}
     tracked = tracked_of(ledger, root)
-    if tracked is None:
-        return {}
-    row = compare(ledger, root, case, tracked)
-    change = row.pop("change")
-    return {"tracked_catalogue": {**row, "change": None if change is None
-                                  else _change_json(change)}}
+    if tracked is not None:
+        row = compare(ledger, root, case, tracked)
+        change = row.pop("change")
+        fields["tracked_catalogue"] = {**row, "change": None if change is None
+                                       else _change_json(change)}
+    rules = rules_of(ledger, root)
+    if rules is not None:
+        from ledgislate.services.tracked_rules import compare as compare_rules
+        fields["tracked_rules"] = compare_rules(
+            ledger, root, case, rules, input_policy(ledger, root),
+            catalogue=None if tracked is None else tracked.path)
+    elif case.rules:
+        # The case keeps the rules it froze although the state root stopped following them.
+        fields["tracked_rules"] = {"state": "not_followed", "frozen": rules_json(case.rules[-1]),
+                                   "detail": "the state root no longer follows tracked rules; "
+                                             "this case keeps the rules it froze"}
+    return fields
 
 
 SUBJECTS = ("git.branch", "git.integration")
@@ -410,7 +441,7 @@ def _run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         snapshot = predecessor.qualification.policy
         if snapshot is None or predecessor.qualification.population.profile_id != args.profile:
             raise InvalidRequest("the predecessor has no frozen policy for this profile")
-        source = None
+        source, tracked = None, None
     else:
         tracked = None if args.catalogue else tracked_of(ledger, root)
         source = (ledger.read_path(args.catalogue) if args.catalogue
@@ -444,6 +475,23 @@ def _run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         source, found = tracked_source(ledger, root, context, candidate, tracked)
         snapshot = capture_policy(source, args.profile)
         catalogue = {"source": "tracked", "path": tracked.path, "blob": found["identity"]}
+    frozen_rules, rules_row = (), None
+    followed = rules_of(ledger, root)
+    if followed is not None:
+        # 26.01: the input rules tracked in the repository, frozen into the case.
+        from ledgislate.domain.tracked_rules import RulesRevision
+        from ledgislate.services.tracked_rules import frozen, load
+        prior = (ledger.load_cases(root).get(parse_id(args.successor_of, "qualification"))
+                 if args.predecessor_policy else None)
+        if prior is not None and prior.rules:
+            frozen_rules, policy = (prior.rules[-1],), frozen(prior)
+            rules_row = rules_json(prior.rules[-1], "predecessor")
+        else:
+            text, policy, blob = load(ledger, root, context, candidate, followed,
+                                      catalogue=None if tracked is None else tracked.path)
+            frozen_rules = (RulesRevision(followed.path, blob, str(candidate.id), text,
+                                          request, "begin"),)
+            rules_row = rules_json(frozen_rules[0])
     # A branch or integration case is addressed by its qualification ID; it never
     # becomes the worktree's current commit case.
     select = not args.no_select and subject is None
@@ -464,7 +512,7 @@ def _run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
                 raise InvalidRequest("a successor case belongs to its predecessor's context")
         opened = open_case(book, qualification, context, case_id=case_id,
                            select=select, origin=origin)
-        case = replace(opened.get(case_id), candidates=(candidate,))
+        case = replace(opened.get(case_id), candidates=(candidate,), rules=frozen_rules)
         rows = dict(gate_projections(case, candidate, policy, context=candidate.context,
                                      content=blob_reader(ledger, root, context, candidate),
                                      environment=environment))
@@ -486,6 +534,7 @@ def _run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
          "candidate": str(candidate.content_id), "successor_of": args.successor_of,
          **({"no_adopt": True} if args.no_adopt else {}),
          **({"predecessor_policy": True} if args.predecessor_policy else {}),
+         **({"rules": rules_row["blob"]} if rules_row else {}),
          **commit_capture.request_fields(candidate), **subject_fields(candidate),
          **_environment_fields(environment)})
     adopting = args.successor_of is not None and not args.no_adopt
@@ -502,6 +551,7 @@ def _run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
             "gates": [g.id for g in case.qualification.gates], "kind": candidate.kind,
             "subject": dict(candidate.context) if candidate.kind in SUBJECTS else None,
             "selected": select, "request_id": request, "catalogue": catalogue,
+            **({"rules": rules_row} if rules_row else {}),
             **({"adoption": adoption["rows"]} if adopting else {}),
             **_environment_fields(environment)}, 0
 
@@ -720,7 +770,7 @@ def run_recording(command: str, argv: list[str], ledger) -> tuple[dict, int]:
                 if args.commit_args is not None:
                     raise InvalidRequest("--commit-args applies only to Git commit cases")
                 candidate = ledger.capture(root, kind, candidate_id, args.repository, index=args.index)
-        policy = input_policy(ledger, root)
+        policy = case_policy(ledger, root, case)
         book = ledger.transact(root, operation, canonical_json(
             {"refresh": str(case_id), "candidate": str(candidate.content_id),
              **commit_capture.request_fields(candidate), **subject_fields(candidate),
@@ -869,9 +919,18 @@ def run_analysis(command: str, argv: list[str], ledger) -> tuple[dict, int]:
             raise InvalidRequest("use 'rules test --cases FILE'")
         parser = _parser("rules test")
         parser.add_argument("--cases", required=True)
+        parser.add_argument("--rules")
         args = parser.parse_args(argv[1:])
         root = ledger.admit_root(state_root(args.state_root))
-        policy = input_policy(ledger, root)
+        if args.rules is not None:
+            # 26.01: a tracked rules file, such as the working copy being edited.
+            from ledgislate.services.tracked_rules import parse_rules
+            policy = parse_rules(ledger.read_path(args.rules), args.rules)
+        elif rules_of(ledger, root) is not None:
+            raise InvalidRequest("the state root follows tracked rules; pass --rules FILE "
+                                 "to test a rules file")
+        else:
+            policy = input_policy(ledger, root)
         import json
         raw = _read_stdin() if args.cases == "-" else ledger.read_path(args.cases)
         try:
@@ -917,7 +976,7 @@ def run_analysis(command: str, argv: list[str], ledger) -> tuple[dict, int]:
             else:
                 observed = ledger.capture(root, kind, observed_id, args.repository,
                                           index=args.index, retain=False)
-        rows = explain(book, case_id, observed, input_policy(ledger, root),
+        rows = explain(book, case_id, observed, case_policy(ledger, root, case),
                        content=blob_reader(ledger, root, case.context, observed))
         return {"qualification": str(case_id), "recorded": False,
                 "gates": [{"gate": r.gate, "decision": r.decision, "explanation": r.text(),
@@ -1072,7 +1131,7 @@ def gate_exclusions(ledger, root, case) -> dict[str, list]:
     from ledgislate.domain.coverage import excluded_for, unclassified
     if not case.candidates or case.qualification.policy is None:
         return {}
-    policy = input_policy(ledger, root)
+    policy = case_policy(ledger, root, case)
     unknown = [e.path for e in case.candidates[-1].inventory.entries
                if e.type != "absent" and unclassified(e.path, policy)]
     found = {}
@@ -1414,7 +1473,7 @@ def run_preparation(sub: str, argv: list[str], ledger) -> tuple[dict, int]:
     observed = _capture_current(args, ledger, root, case, request)
     # The adapter is selected explicitly by kind and runs here, outside any lock.
     external = ledger.action_adapter(kind).expected_state(observed, _options(args))
-    policy = input_policy(ledger, root)
+    policy = case_policy(ledger, root, case)
     captures = tuple(sorted({e.capture for row in case.evidence for e in row.evidence}))
     statuses = ledger.evidence_status(root, captures)
     now = ledger.now()
@@ -1875,18 +1934,53 @@ def run_policy(argv: list[str], ledger) -> tuple[dict, int]:
         raise InvalidRequest("no catalogue: pass --catalogue or add GATES.md to the state root")
     q = case.qualification
     change = preview_refresh(q, source, case=case)
+    followed = rules_of(ledger, root)
+    rules_row, new_rules = None, None
+    if followed is not None:
+        # 26.01: the tracked input rules at the case's latest captured candidate.
+        from ledgislate.services.tracked_rules import frozen, load
+        from ledgislate.domain.tracked_rules import rules_changes
+        if not case.candidates:
+            raise InvalidRequest("the case has no captured candidate to read the tracked "
+                                 "rules from")
+        latest = case.candidates[-1]
+        text, new_rules, blob = load(ledger, root, case.context, latest, followed,
+                                     catalogue=None if tracked is None else tracked.path)
+        latest_text = text
+        current_rules = case.rules[-1] if case.rules else None
+        unchanged = (current_rules is not None
+                     and (current_rules.path, current_rules.text) == (followed.path, text))
+        rules_row = {"source": "tracked", "path": followed.path, "blob": blob,
+                     "candidate": str(latest.id),
+                     "from": ({"source": "state_root"} if current_rules is None
+                              else rules_json(current_rules)),
+                     "change": None if unchanged else rules_changes(
+                         frozen(case) or input_policy(ledger, root), new_rules)}
     result = {"qualification": str(case_id), "change": _change_json(change),
-              "catalogue": catalogue,
+              "catalogue": catalogue, **({"rules": rules_row} if rules_row else {}),
               "expected_revision": q.revision, "expected_policy": q.policy_id}
     if args.dry_run:
         return {**result, "applied": False}, 0
     if args.expect_revision is None or args.expect_policy is None:
         raise InvalidRequest("applying a policy refresh needs --expect-revision and "
                              "--expect-policy from its dry run")
-    narrowings = []
+    from ledgislate.domain.tracked_rules import NARROWINGS as RULE_NARROWINGS
+    narrowings, rule_narrowings = [], []
     for item in args.accept_narrowing:
         kind, _, subject = item.partition(":")
-        narrowings.append(Narrowing(kind, subject))
+        if kind in RULE_NARROWINGS:
+            rule_narrowings.append(item)
+        else:
+            narrowings.append(Narrowing(kind, subject))
+    rule_change = None if rules_row is None else rules_row["change"]
+    if rule_change is not None or rule_narrowings:
+        # Narrowed rules are accepted only by naming each one exactly, like obligations.
+        expected = set(rule_change["narrowings"] if rule_change else ())
+        if set(rule_narrowings) != expected or len(set(rule_narrowings)) != len(rule_narrowings):
+            detail = "; ".join(f"{label}: " + ", ".join(sorted(rows)) for label, rows in (
+                ("undecided", expected - set(rule_narrowings)),
+                ("not narrowed", set(rule_narrowings) - expected)) if rows)
+            raise Conflict(f"scope decision must name exactly the narrowed rules ({detail})")
     # Narrowed obligations are accepted only by naming each one exactly.
     decision = ScopeDecision(args.reason, tuple(narrowings)) if narrowings else None
     request = _request(args, ledger)
@@ -1899,6 +1993,22 @@ def run_policy(argv: list[str], ledger) -> tuple[dict, int]:
                                     expected_policy_id=args.expect_policy,
                                     scope_decision=decision, case=c)
         updated = replace(c, qualification=refreshed)
+        if rule_change is not None:
+            # 26.01: every gate is reprojected under the new rules and the revision recorded.
+            from ledgislate.domain.tracked_rules import RulesRevision, apply_rules
+            from ledgislate.services.invalidation import reproject
+            if c.rules != case.rules:
+                raise Conflict("the case's rules changed since the dry run")
+            latest = updated.candidates[-1]
+            rows, unknown = reproject(updated, new_rules, content=blob_reader(
+                ledger, root, updated.context, latest))
+            revision = RulesRevision(followed.path, rules_row["blob"], rules_row["candidate"],
+                                     latest_text, request, args.reason,
+                                     tuple(sorted(rule_narrowings)))
+            book = CaseBook(tuple(updated if x.id == case_id else x for x in current.cases),
+                            current.selected)
+            return apply_rules(book, case_id, revision, rows,
+                               expected_revision=refreshed.revision, unknown_inputs=unknown)
         # A changed or added gate is projected under its new contract (19.01):
         # otherwise a result recorded after the refresh carries the old
         # projection and goes stale at the next refresh with nothing changed.
@@ -1915,10 +2025,11 @@ def run_policy(argv: list[str], ledger) -> tuple[dict, int]:
         return CaseBook(tuple(updated if x.id == case_id else x for x in current.cases),
                         current.selected)
 
-    policy = input_policy(ledger, root)
+    policy = case_policy(ledger, root, case)
     book = ledger.transact(root, operation_for(request), canonical_json(
         {"policy_refresh": str(case_id), "source": hashlib.sha256(source).hexdigest(),
          "reason": args.reason, "expected": [args.expect_revision, args.expect_policy],
+         **({"rules": rules_row["blob"]} if rules_row else {}),
          "narrowings": sorted(args.accept_narrowing)}), change_book)
     q = book.get(case_id).qualification
     return {**result, "applied": True, "policy": q.policy_id, "revision": q.revision,

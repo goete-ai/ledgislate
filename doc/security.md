@@ -161,6 +161,12 @@ runs, nothing is fetched, the size is checked before reading and the bytes are
 hashed again. The repository supplies only the catalogue, never settings, so it
 cannot raise a limit; narrowing obligations still needs a named scope decision.
 
+Tracked input rules (26.01) are read the same way and have their own built-in
+1 MiB ceiling. A tracked rules file that holds any machine-local setting is
+refused whole. Narrowed rules need a named decision. This records how coverage
+was loosened; it does not defend against a contributor who changes the rules
+on purpose and then refreshes.
+
 ## Content normalizers (24.02)
 
 Gate normalizers are reviewed product code (`services.normalizers`) that run
