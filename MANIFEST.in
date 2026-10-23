@@ -2,7 +2,7 @@
 # source, tests and fixtures, documentation, schemas, examples, development
 # tools and the top-level Queuetie records. tools/build_release.py checks that
 # its members equal the frozen tracked inputs, byte for byte and mode for mode.
-include README.md pyproject.toml MANIFEST.in MANIFEST.json .gitignore
+include README.md AGENTS.md pyproject.toml MANIFEST.in MANIFEST.json .gitignore
 include TASKS.md TODO.md DONE.md task-state.json task-policy.json queuetie.toml
 graft src
 graft tests
