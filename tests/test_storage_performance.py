@@ -20,6 +20,7 @@ and environment details for chosen shapes.
 from collections import Counter
 import json
 import os
+import stat
 from pathlib import Path
 import sys
 import unittest
@@ -316,16 +317,20 @@ class CachesCapsAndBudgets(PerformanceFixture):
         import subprocess
         from test_git_commit_wrapper import RUNTIME
         before = listing(self.state)
-        oversized = b"x" * ((64 << 20) + 1)
+        oversized = b"x" * ((1 << 20) + 1)
         done = subprocess.run(
             [sys.executable, "-B", "-m", "ledgislate", "done", *self.here(), "--gate",
-             "review/diff", "--message", "-", "--request-id", "budget", "--state-root",
-             str(self.state), "--json"], input=oversized, capture_output=True, timeout=120,
+             "review/diff", "--message", "-", "--max-bytes", str(1 << 20), "--request-id",
+             "budget", "--state-root", str(self.state), "--json"], input=oversized,
+            capture_output=True, timeout=120,
             env={**self.env, "PYTHONPATH": RUNTIME})
         self.assertEqual(done.returncode, 2, done.stderr[-300:])
         self.assertEqual(json.loads(done.stdout or done.stderr)["error"]["code"],
                          "invalid_request")
-        self.assertEqual(listing(self.state), before)  # Nothing published or staged.
+        # Nothing published or staged: a streamed capture may create the empty
+        # staging directory, but no file appears (27.01).
+        files = lambda rows: [row for row in rows if row[1] != stat.S_IFDIR]
+        self.assertEqual(files(listing(self.state)), files(before))
         retried = subprocess.run(
             [sys.executable, "-B", "-m", "ledgislate", "done", *self.here(), "--gate",
              "review/diff", "--message", "-", "--request-id", "budget", "--state-root",

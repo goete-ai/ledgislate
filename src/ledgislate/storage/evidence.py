@@ -34,6 +34,15 @@ KINDS = ("message", "stdin", "file", "directory")
 Reader = Callable[[int], bytes]
 
 
+class LimitExceeded(InvalidRequest):
+    """Evidence exceeded the size limit in force; nothing was captured (27.01)."""
+
+    def __init__(self, kind: str, limit: int, *, aggregate: bool = False) -> None:
+        super().__init__(f"{kind} evidence exceeds the {limit}-byte "
+                         f"{'aggregate ' if aggregate else ''}limit; nothing was captured")
+        self.kind, self.limit = kind, limit
+
+
 @dataclass(frozen=True, slots=True)
 class Captured:
     """One capture: its own identity, the stored bytes' identity and facts.
@@ -123,8 +132,7 @@ def _store(root: StateRoot, token: str, kind: str, read: Reader, *, limit: int,
                     break
                 size += len(chunk)
                 if size > limit:
-                    raise InvalidRequest(
-                        f"{kind} evidence exceeds the {limit}-byte limit; nothing was captured")
+                    raise LimitExceeded(kind, limit)
                 if decoder is not None:
                     _decode(decoder, chunk, kind)
                 digest.update(chunk)
@@ -230,8 +238,7 @@ def capture_file(root: StateRoot, capture: TypedID, path: object, *,
         if (opened.st_dev, opened.st_ino) != (before.st_dev, before.st_ino):
             raise Conflict(f"{path} was replaced while it was being opened")
         if opened.st_size > limit:
-            raise InvalidRequest(f"file evidence exceeds the {limit}-byte limit; "
-                                 "nothing was captured")
+            raise LimitExceeded("file", limit)
 
         def read(size: int) -> bytes:
             return ops.read(descriptor, size)
@@ -382,6 +389,9 @@ def capture_directory(root: StateRoot, capture: TypedID, path: object, *,
                                         lambda n: ops.read(descriptor, n), limit=limit - total,
                                         allow_empty=True, text=False, ops=ops)
                 after = os.fstat(descriptor)
+            except LimitExceeded:
+                # The limit covers the whole directory, not the file that crossed it.
+                raise LimitExceeded("directory", limit, aggregate=True) from None
             finally:
                 ops.close(descriptor)
             if (after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns) != (

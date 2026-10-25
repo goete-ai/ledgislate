@@ -97,8 +97,8 @@ class WorkflowPublication(ExecutionFixture):
         barrier = threading.Barrier(2)
         class RacingLedger(FileLedger):
             met_barrier = False
-            def capture_report(self, root, path):
-                ref = super().capture_report(root, path)
+            def capture_report(self, root, path, max_bytes=None):
+                ref = super().capture_report(root, path, max_bytes)
                 if not self.met_barrier:
                     self.met_barrier = True
                     barrier.wait(timeout=15)

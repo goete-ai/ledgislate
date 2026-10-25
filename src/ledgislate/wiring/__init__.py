@@ -136,12 +136,34 @@ class FileLedger:
                        capture_policy=capture_policy, cancel=cancel,
                        duration_clock=duration_clock, environment=environment)
 
-    def capture_report(self, root, path):
+    def capture_limit(self, root, max_bytes=None):
+        """(bytes, source) of the capture size limit in force (27.01)."""
+        import tomllib
+        from ledgislate.domain.errors import InvalidRequest
+        from ledgislate.services.capture_limits import capture_limit
+        data = self.read_file(root, "ledgislate.toml")
+        try:
+            config = None if data is None else tomllib.loads(data.decode("utf-8"))
+        except (UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
+            raise InvalidRequest(f"ledgislate.toml is invalid: {error}") from None
+        return capture_limit(config, max_bytes)
+
+    def _limited(self, root, max_bytes, capture):
+        from ledgislate.services.capture_limits import refusal
+        from ledgislate.storage.evidence import LimitExceeded
+        limit, source = self.capture_limit(root, max_bytes)
+        try:
+            return capture(limit)
+        except LimitExceeded as error:
+            raise refusal(error, limit, source) from None
+
+    def capture_report(self, root, path, max_bytes=None):
         """Capture exact report bytes, including an empty malformed report."""
         from ledgislate.storage.evidence import capture_file
         from ledgislate.storage.inspection import evidence_ref
         capture = self.new_id("capture")
-        capture_file(root, capture, path, allow_empty=True)
+        self._limited(root, max_bytes, lambda limit: capture_file(
+            root, capture, path, allow_empty=True, limit=limit))
         return evidence_ref(root, capture)
 
     def validate_report(self, root, case_id, ticket_id, capture_id, *, operation, origin):
@@ -165,17 +187,16 @@ class FileLedger:
             save_registrations(root, updated, digest, wait=_writer_wait())
         return context_name(found.key(repository, worktree))
 
-    def capture_evidence(self, root, kind, value):
-        from ledgislate.domain.identity import TypedID
+    def capture_evidence(self, root, kind, value, max_bytes=None):
         from ledgislate.storage import evidence
         from ledgislate.storage.inspection import evidence_ref
         capture = self.new_id("capture")
-        if kind == "message":
-            evidence.capture_message(root, capture, value)
-        elif kind == "file":
-            evidence.capture_file(root, capture, value)
-        else:
-            evidence.capture_directory(root, capture, value)
+        store = {"message": evidence.capture_message, "file": evidence.capture_file,
+                 "directory": evidence.capture_directory,
+                 # 27.01: standard input streams as UTF-8 text, never read whole.
+                 "stdin": lambda r, c, v, limit: evidence.capture_stream(r, c, v, text=True,
+                                                                          limit=limit)}[kind]
+        self._limited(root, max_bytes, lambda limit: store(root, capture, value, limit=limit))
         return evidence_ref(root, capture)
 
 
@@ -467,7 +488,8 @@ class FileLedger:
             done = reclaim(root, now=self.now(), grace=grace, wait=_writer_wait())
             result["staging"] = {"abandoned_captures": list(done.abandoned_captures),
                                  "deleted_objects": [str(o) for o in done.deleted_objects],
-                                 "expired_holds": list(done.expired_holds)}
+                                 "expired_holds": list(done.expired_holds),
+                                 "stale_temporaries": list(done.stale_temporaries)}
         return result
 
     def rebuild_preview(self, root, restore, accept_loss):

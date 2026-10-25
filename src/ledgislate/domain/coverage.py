@@ -24,7 +24,7 @@ from .selectors import InputSet, Selector, parse_selector
 
 FALLBACKS = ("invalidate-required", "invalidate-all")
 _TOP = frozenset({"schema", "inputs", "input_sets", "coverage", "retention", "execution",
-                  "catalogue", "rules", "hooks", "output", "workspace"})
+                  "evidence", "catalogue", "rules", "hooks", "output", "workspace"})
 
 
 @dataclass(frozen=True, slots=True)

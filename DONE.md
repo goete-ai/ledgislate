@@ -8056,3 +8056,28 @@ Checks run (from tests/ with PYTHONPATH=..):
 
 Limitations: the full suite and the Linux platform rows were not run; no evidence-store record was made.
 <!-- /task-completion: 26.01 cycle=e6203ca100f44c4eaec7ab54d6b129eb 49465dd30adf817e01125187a9f78d0cf638d95614ac258257cd7c050fe6d905 -->
+
+<a id="todo-27-01"></a>
+## 27.01 — Expose configurable capture size limits through the CLI
+
+### Completion recorded 2026-10-25T05:45:03+00:00
+
+Canonical task: [27.01](TASKS.md#todo-27-01). Recorded at HEAD `a11c32f4f649cf2adf96d73fd5a55ebf8cee73c1`.
+
+<!-- task-completion: 27.01 cycle=cd0880b05a1742dd965f5b06f00510af 33dde5ca84fc92b86a51f1dbf396505a86e9c06a4f287a2da81fd20d15602f4d -->
+27.01 completion: configurable capture size limits through the CLI and API (macOS host, Python 3, 2026-10-24).
+
+Implementation:
+- services/capture_limits.py resolves the limit in force: --max-bytes (or API max_bytes), else the state root's [evidence] max_capture_bytes, else 1 GiB. Every limit stays at or below [evidence] capture_ceiling, itself at or below a built-in 1 TiB; exceeding a ceiling is refused before anything is read. FileLedger resolves it for message, stdin, file, directory (aggregate of its files) and imported-report captures, so CLI, API and batch requests share one rule. Storage raises a typed LimitExceeded; the refusal names the limit and its source and how to change it.
+- CLI: --max-bytes on record, done, attempt finish, stage and import-report; `--message -` streams standard input as UTF-8 (kind stdin) instead of a 64 MiB in-memory read; status reports capture_limit when [evidence] is configured. API capture_message, capture_file, stage and import_report take max_bytes. Completion metadata updated.
+- Captures stay streamed and hashed while written. A refusal or interruption publishes no capture record and removes its temporary file; reclaim (recover --reclaim-staging) now removes objects/sha256/.tmp-cap_* left by a killed capture once untouched for the grace period and reports stale_temporaries.
+- Docs: evidence-capture.md (Configurable limits (27.01)), configuration.md, cli.md, testing.md, README.md.
+
+Checks run (from tests/ with PYTHONPATH=..):
+- tests/test_capture_limits.py, 7 tests, all pass: precedence, operator and built-in ceilings and strict settings; file limits at and above the limit from the option and the configuration; directory aggregate limit; streamed stdin at and above a limit and above the old 64 MiB buffer; the API limit; a capture killed mid-stream (SIGKILL) that never becomes evidence, whose temporary file reclaim keeps within the grace period and removes after it, followed by a normal retry; and a real sparse file of 1 GiB + 1 byte refused by the default limit and captured completely with --max-bytes 2 GiB (4 GiB were free).
+- 22 affected modules (capture limits, evidence capture and lifetimes, CLI input/recording/analysis, storage performance/recovery/repair, API, batch validation/requests, execution workflow domain, documentation audit, architecture cli/imports/links/reports/requirements, tracked rules, hostile inputs, pure reads): 262 tests, 3 skipped, 1 failure in test_storage_performance (it compared directory entries; a streamed refusal now creates the empty staging directory). The assertion now compares files only and the test passes.
+- Existing tests updated for intended behavior: the invalid-UTF-8 stdin message text, and the stdin budget test now passing an explicit --max-bytes.
+- tools/check_architecture.py ok; tools/validate_bundle.py passes; git diff --check clean.
+
+Limitations: a directory refused part-way may leave unreferenced objects of files already stored, removed by reclamation after its grace period (documented). The killed-capture cleanup was exercised through storage reclaim, which `recover --reclaim-staging` calls. The full suite and Linux rows were not run; no evidence-store record was made.
+<!-- /task-completion: 27.01 cycle=cd0880b05a1742dd965f5b06f00510af 33dde5ca84fc92b86a51f1dbf396505a86e9c06a4f287a2da81fd20d15602f4d -->

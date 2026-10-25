@@ -25,9 +25,44 @@ facts. Reusing a capture ID conflicts.
   `text=True` is checked the same way across chunk boundaries.
 - Streams and files are stored as bytes with no interpretation.
 - Empty evidence is refused unless `allow_empty=True` is passed.
-- `limit` (default 1 GiB) bounds the size. Exceeding it, a read error, an
-  interruption or a disk failure removes the temporary file and raises; nothing
-  is captured and no truncated object exists.
+- `limit` (default 1 GiB) bounds the size; for a directory it bounds the total
+  of its files. Exceeding it, a read error, an interruption or a disk failure
+  removes the temporary file and raises; nothing is captured and no truncated
+  object exists.
+
+## Configurable limits (27.01)
+
+The CLI and the Python API resolve the limit in force for each message,
+standard-input, file, directory and imported-report capture:
+
+1. `--max-bytes N` on `record`, `done`, `attempt finish`, `stage` and
+   `import-report`, or `max_bytes=` on the API's `capture_message`,
+   `capture_file`, `stage` and `import_report`;
+2. otherwise the state root's `[evidence] max_capture_bytes`;
+3. otherwise the built-in 1 GiB.
+
+Each stays at or below the operator's `[evidence] capture_ceiling`, which itself
+stays at or below the built-in 1 TiB; exceeding a ceiling is refused before
+anything is read. `status` reports `capture_limit` (`bytes` and `source`) when
+`[evidence]` is configured. A refusal names the limit and where it came from:
+
+```text
+file evidence exceeds the 1073741824-byte limit; nothing was captured (limit
+1073741824 bytes from the built-in default; pass --max-bytes or set [evidence]
+max_capture_bytes, up to [evidence] capture_ceiling)
+```
+
+Captures stream: `--message -` reads standard input in chunks as UTF-8 text
+(recorded with kind `stdin`) rather than buffering it whole, so it is no
+longer held to the 64 MiB standard-input buffer. Execution output keeps its own
+`--max-output-bytes`.
+
+A refused or interrupted capture publishes no capture record. A directory
+refused part-way may leave the objects of files it had already stored; nothing
+references them, and reclamation removes them after its grace period. A capture
+killed mid-stream leaves `objects/sha256/.tmp-cap_<id>`, which never counts as
+evidence; `recover --reclaim-staging` removes such a file once it has been
+untouched for the grace period and reports it under `stale_temporaries`.
 
 ## Files
 

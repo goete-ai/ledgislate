@@ -251,8 +251,16 @@ class Ledger(Protocol):
         passes `persist=False` and resolves it without writing (18.04).
         """
 
-    def capture_evidence(self, root: object, kind: str, value: str) -> object:
-        """Capture message, file or directory evidence and return an EvidenceRef."""
+    def capture_limit(self, root: object, max_bytes: int | None = None) -> tuple[int, str]:
+        """(bytes, source) of the capture size limit in force (27.01)."""
+
+    def capture_evidence(self, root: object, kind: str, value: object,
+                         max_bytes: int | None = None) -> object:
+        """Capture message, file, directory or stdin evidence and return an EvidenceRef.
+
+        `max_bytes` overrides the configured capture limit under the operator's
+        ceiling (27.01); `stdin` takes a reader of byte chunks.
+        """
 
     def evidence_status(self, root: object, captures: tuple[str, ...]) -> dict[str, str]:
         """Current availability of each named capture or reference."""
@@ -331,8 +339,11 @@ class Ledger(Protocol):
                       environment=None):
         """Explicitly capture a command once for the original ticket; never select."""
 
-    def capture_report(self, root, path):
-        """Capture an owned file, retaining even empty/malformed report bytes."""
+    def capture_report(self, root, path, max_bytes=None):
+        """Capture an owned file, retaining even empty/malformed report bytes.
+
+        `max_bytes` overrides the configured capture limit (27.01).
+        """
 
     def validate_report(self, root, case_id, ticket_id, capture_id, *, operation, origin):
         """Validate owned bytes against the frozen ticket without executing code."""

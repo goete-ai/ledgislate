@@ -44,7 +44,7 @@ STALE = ("not delivered yet", "proposed ledger operations", "Proposed core comma
 OVERCLAIMS = ("on all platforms", "on every platform", "on any platform", "cross-platform",
               "Windows is supported", "works on Windows")
 INTERPRETED = {"schema", "inputs", "input_sets", "coverage", "retention", "catalogue",
-               "rules"}
+               "rules", "evidence"}
 
 
 def documents():

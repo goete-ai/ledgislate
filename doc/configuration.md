@@ -167,6 +167,11 @@ and an optional aggregate `max_bytes` budget
 `automatic = true` applies after writes
 ([automatic maintenance](retention.md#automatic-budget-maintenance-2502)).
 
+`[evidence]` sets the size limit for ordinary captures: `max_capture_bytes`
+(default 1 GiB) and the operator's `capture_ceiling`, at most the built-in
+1 TiB, which bounds both it and any `--max-bytes` a command passes
+([configurable limits](evidence-capture.md#configurable-limits-2701)).
+
 `[workspace]`, `[execution]`, `[hooks]` and `[output]` are **reserved**. The
 parser accepts these table names, and nothing reads their contents yet, so a
 setting in them has no effect. Runner options, hook installation and output

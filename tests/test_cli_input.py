@@ -82,7 +82,7 @@ class StandardInput(Processes):
         status, envelope = self.run_cli("done", *self.here(), "--gate", "review/diff",
                                         "--message", "-", data=b"bad \xff bytes")
         self.assertEqual((status, envelope["error"]["message"]),
-                         (2, "standard input is not valid UTF-8"))
+                         (2, "stdin evidence is not valid UTF-8; nothing was captured"))
         closed = subprocess.run(
             ["/bin/sh", "-c", 'exec "$@" 0<&-', "sh", sys.executable, "-B", "-m", "ledgislate",
              "done", *self.here(), "--gate", "review/diff", "--message", "-", "--state-root",

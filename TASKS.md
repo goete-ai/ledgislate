@@ -2543,7 +2543,7 @@ Track the policy that judges a change beside the code, without letting a change 
 
 <a id="todo-27-01"></a>
 
-- [ ] **27.01 — Expose configurable capture size limits through the CLI**
+- [x] **27.01 — Expose configurable capture size limits through the CLI**
 
 <!-- task: {"requires": ["04.01", "04.02", "04.03"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-scale"]} -->
 

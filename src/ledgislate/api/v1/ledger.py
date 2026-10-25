@@ -232,19 +232,27 @@ class Ledger:
         self._book().get(case_id)  # Exists now; each query reads afresh.
         return Qualification(self, case_id)
 
-    def capture_message(self, text: str) -> EvidenceHandle:
-        """Stage message evidence now (a visible write) and return its handle."""
-        return _handle(self._engine.capture_evidence(self._root, "message", text))
+    def capture_message(self, text: str, *, max_bytes: int | None = None) -> EvidenceHandle:
+        """Stage message evidence now (a visible write) and return its handle.
 
-    def capture_file(self, path: str) -> EvidenceHandle:
+        `max_bytes` overrides the configured capture limit under the
+        operator's ceiling (27.01), as `--max-bytes` does.
+        """
+        return _handle(self._engine.capture_evidence(self._root, "message", text,
+                                                     max_bytes=max_bytes))
+
+    def capture_file(self, path: str, *, max_bytes: int | None = None) -> EvidenceHandle:
         if not isinstance(path, str) or not os.path.isabs(path):
             raise InvalidRequest("capture_file takes an absolute path")
-        return _handle(self._engine.capture_evidence(self._root, "file", path))
+        return _handle(self._engine.capture_evidence(self._root, "file", path,
+                                                     max_bytes=max_bytes))
 
-    def stage(self, *, files=(), messages=(), ttl: int = 3600) -> tuple[EvidenceHandle, ...]:
+    def stage(self, *, files=(), messages=(), ttl: int = 3600,
+              max_bytes: int | None = None) -> tuple[EvidenceHandle, ...]:
         """Capture evidence now and pin it for `ttl` seconds (a visible write)."""
-        handles = tuple(self.capture_file(os.fspath(f)) for f in files) + tuple(
-            self.capture_message(m) for m in messages)
+        handles = tuple(self.capture_file(os.fspath(f), max_bytes=max_bytes)
+                        for f in files) + tuple(
+            self.capture_message(m, max_bytes=max_bytes) for m in messages)
         if type(ttl) is not int or ttl <= 0:
             raise InvalidRequest("ttl is a positive number of seconds")
         token = "stage:" + ",".join(h.capture for h in handles)
@@ -310,12 +318,14 @@ class Qualification:
             environment=environment, auto_select=auto_select)
 
     def import_report(self, ticket: str, path: str, *, request_id: str,
-                      actor="script", auto_select=False) -> WorkflowReceipt:
+                      actor="script", auto_select=False,
+                      max_bytes: int | None = None) -> WorkflowReceipt:
         """Capture and validate the original report; imported provenance stays imported."""
         if not isinstance(path, (str, os.PathLike)) or not os.path.isabs(path):
             raise InvalidRequest("import_report takes an absolute report path")
         return self._workflow(execution_workflows.import_report, parse_id(ticket, "ticket"),
-            os.fspath(path), request_id=request_id, actor=actor, auto_select=auto_select)
+            os.fspath(path), request_id=request_id, actor=actor, auto_select=auto_select,
+            max_bytes=max_bytes)
 
     def evaluate_result(self, ticket: str, *, source: str, source_id: str,
                         request_id: str, auto_select=False) -> WorkflowReceipt:

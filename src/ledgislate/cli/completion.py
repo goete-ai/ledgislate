@@ -13,7 +13,7 @@ from ledgislate.domain.errors import InvalidRequest
 
 _COMMON = ("--json", "--state-root")
 _CASE = ("--qualification", "--repository", "--index", "--context")
-_EVIDENCE = ("--message", "--edit", "--editor", "--file", "--directory", "--actor",
+_EVIDENCE = ("--message", "--edit", "--editor", "--file", "--directory", "--max-bytes", "--actor",
              "--import-run", "--import-candidate", "--import-epoch", "--result-id")
 _PAGE = ("--offset", "--limit")
 
@@ -32,7 +32,8 @@ OPTIONS: dict[str, tuple[str, ...]] = {
     "run": _CASE + ("--ticket", "--request-id", "--auto-select", "--destination", "--workspace",
                     "--allow-workspace", "--cwd", "--env", "--environment-file", "--timeout-ms",
                     "--max-output-bytes", "--terminate-grace-ms", "--drain-timeout-ms"),
-    "import-report": _CASE + ("--ticket", "--request-id", "--auto-select", "--file", "--actor"),
+    "import-report": _CASE + ("--ticket", "--request-id", "--auto-select", "--file",
+                              "--max-bytes", "--actor"),
     "result.evaluate": _CASE + ("--ticket", "--request-id", "--auto-select", "--source", "--source-id"),
     "result.select": _CASE + ("--request-id", "--result", "--expect-revision"),
     "attempt.finish": _CASE + ("--ticket", "--outcome") + _EVIDENCE + ("--request-id",),
@@ -97,7 +98,7 @@ OPTIONS: dict[str, tuple[str, ...]] = {
     "action.uses": ("--action",),
     "apply": ("--request", "--preview", "--expected-preview"),
     "request.resolve": _CASE + ("--select", "--reason", "--request-id", "--granular"),
-    "stage": ("--file", "--directory", "--message", "--ttl"),
+    "stage": ("--file", "--directory", "--message", "--max-bytes", "--ttl"),
     "policy.refresh": _CASE + ("--catalogue", "--reason", "--dry-run", "--expect-revision",
                                "--expect-policy", "--accept-narrowing", "--request-id"),
     "completion": (),

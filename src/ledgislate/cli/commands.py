@@ -611,6 +611,7 @@ def _evidence_options(parser) -> None:
     parser.add_argument("--editor")
     parser.add_argument("--file", action="append", default=[])
     parser.add_argument("--directory", action="append", default=[])
+    parser.add_argument("--max-bytes", type=int)
     parser.add_argument("--actor", default="cli")
     parser.add_argument("--import-run")
     parser.add_argument("--import-candidate")
@@ -618,6 +619,30 @@ def _evidence_options(parser) -> None:
 
 
 STDIN_LIMIT = 64 << 20
+
+
+def _stdin_reader():
+    """A chunk reader over standard input for streamed evidence (27.01); never a terminal."""
+    stream = getattr(sys.stdin, "buffer", None)
+    if stream is None:
+        raise InvalidRequest("standard input is not available")
+    try:
+        if stream.isatty():
+            raise InvalidRequest("standard input is a terminal; pipe the text in or use --edit")
+    except (OSError, ValueError) as error:
+        raise InvalidRequest(f"cannot read standard input: {error}") from None
+    return stream.read
+
+
+def _captured(ledger, root, max_bytes, messages, files=(), directories=()) -> list:
+    """Capture evidence under the limit in force; '-' streams standard input (27.01)."""
+    return ([ledger.capture_evidence(root, "stdin", _stdin_reader(), max_bytes=max_bytes)
+             if value == "-" else
+             ledger.capture_evidence(root, "message", value, max_bytes=max_bytes)
+             for value in messages]
+            + [ledger.capture_evidence(root, kind, value, max_bytes=max_bytes)
+               for kind, values in (("file", files), ("directory", directories))
+               for value in values])
 
 
 def _read_stdin() -> bytes:
@@ -652,14 +677,7 @@ def _evidence(args, ledger, root, request: str, header: str) -> tuple[tuple, obj
             if not os.path.isabs(value):
                 raise InvalidRequest(f"--{kind} takes an absolute path; '-' is not read "
                                      "here (use --message - for text)")
-    messages = []
-    for value in args.message:
-        if value == "-":
-            try:
-                value = _read_stdin().decode("utf-8")
-            except UnicodeDecodeError:
-                raise InvalidRequest("standard input is not valid UTF-8") from None
-        messages.append(value)
+    messages = list(args.message)
     draft = None
     if args.edit:
         editor = args.editor or os.environ.get("VISUAL") or os.environ.get("EDITOR")
@@ -667,10 +685,7 @@ def _evidence(args, ledger, root, request: str, header: str) -> tuple[tuple, obj
             raise InvalidRequest("--edit needs --editor CMD, VISUAL or EDITOR")
         text, draft = ledger.edit_message(root, editor, request, header)
         messages.append(text)
-    refs = [ledger.capture_evidence(root, "message", value) for value in messages]
-    refs += [ledger.capture_evidence(root, kind, value)
-             for kind, values in (("file", args.file), ("directory", args.directory))
-             for value in values]
+    refs = _captured(ledger, root, args.max_bytes, messages, args.file, args.directory)
     return tuple(refs), draft
 
 
@@ -1126,6 +1141,15 @@ def maintenance_fields(ledger, root) -> dict:
         "interrupted": sorted(ledger.maintenance_intents(root))}}
 
 
+def capture_limit_fields(ledger, root) -> dict:
+    """The capture size limit in force (27.01), shown when [evidence] configures it."""
+    config = _config(ledger, root)
+    if not config or "evidence" not in config:
+        return {}
+    limit, source = ledger.capture_limit(root)
+    return {"capture_limit": {"bytes": limit, "source": source}}
+
+
 def gate_exclusions(ledger, root, case) -> dict[str, list]:
     """Per gate, the candidate's unclassified paths its own rules exclude (24.01)."""
     from ledgislate.domain.coverage import excluded_for, unclassified
@@ -1248,6 +1272,7 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         return {**header, **case_fields(case),
                 **weight_fields(case), **imported_fields(ledger, root, case_id),
                 **tracked_fields(ledger, root, case), **maintenance_fields(ledger, root),
+                **capture_limit_fields(ledger, root),
                 "missing_runtime": list(assessment.missing_runtime),
                 "total": len(rows), "matched": len(matched), "displayed": len(matched),
                 "gates": matched}, 0
@@ -1834,6 +1859,7 @@ def run_request(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         parser.add_argument("--file", action="append", default=[])
         parser.add_argument("--directory", action="append", default=[])
         parser.add_argument("--message", action="append", default=[])
+        parser.add_argument("--max-bytes", type=int)
         parser.add_argument("--ttl", type=int, default=3600)
         args = parser.parse_args(argv)
         _one_stdin(args.message)
@@ -1845,10 +1871,8 @@ def run_request(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         if not (args.file or args.directory or args.message):
             raise InvalidRequest("stage at least one --file, --directory or --message")
         root = ledger.admit_root(state_root(args.state_root))
-        messages = [_read_stdin().decode("utf-8") if m == "-" else m for m in args.message]
-        refs = [ledger.capture_evidence(root, kind, value)
-                for kind, values in (("file", args.file), ("directory", args.directory),
-                                     ("message", messages)) for value in values]
+        refs = _captured(ledger, root, args.max_bytes, (), args.file, args.directory)
+        refs += _captured(ledger, root, args.max_bytes, args.message)
         captures = tuple(r.capture for r in refs)
         expires = ledger.now() + args.ttl
         token = ledger.pin(root, "stage:" + ",".join(captures), captures, expires)

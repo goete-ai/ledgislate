@@ -39,6 +39,7 @@ def dispatch(command, argv, ledger):
         parser.add_argument("argv", nargs=argparse.REMAINDER)
     elif command == "import-report":
         parser.add_argument("--file", required=True)
+        parser.add_argument("--max-bytes", type=int)
         parser.add_argument("--actor", default="cli")
     elif command == "result evaluate":
         parser.add_argument("--source", choices=("execution", "report"), required=True)
@@ -76,7 +77,8 @@ def dispatch(command, argv, ledger):
         if not os.path.isabs(args.file):
             raise InvalidRequest("--file needs an absolute report path")
         receipt = execution.import_report(ledger, root, case_id, ticket_id, args.file,
-            request_id=_request(args, ledger), actor=args.actor, auto_select=args.auto_select)
+            request_id=_request(args, ledger), actor=args.actor, auto_select=args.auto_select,
+            max_bytes=args.max_bytes)
     else:
         receipt = execution.evaluate(ledger, root, case_id, ticket_id,
             source=args.source, source_id=args.source_id, request_id=_request(args, ledger),

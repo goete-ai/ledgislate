@@ -128,6 +128,8 @@ class Reclamation:
     expired_holds: tuple[str, ...]
     abandoned_captures: tuple[str, ...]
     kept: int
+    # 27.01: capture temporaries a terminated capture left in the object store.
+    stale_temporaries: tuple[str, ...] = ()
 
 
 def _listing(directory) -> list[str]:
@@ -213,7 +215,24 @@ def reclaim(root: StateRoot, *, now: float | None = None, grace: float = DEFAULT
             if digest in live or now - os.lstat(folder / name).st_mtime < grace:
                 continue
             deleted.append(digest)
+        # A capture streams into objects/sha256/.tmp-cap_<id> without the writer
+        # lock, touching it with every chunk; one untouched for `grace` belongs to
+        # a capture that was killed or interrupted, and its bytes never became
+        # evidence (27.01).
+        stale = []
+        try:
+            names = sorted(os.listdir(folder))
+        except FileNotFoundError:
+            names = []
+        for name in names:
+            if name.startswith(".tmp-cap_") and now - os.lstat(folder / name).st_mtime >= grace:
+                stale.append(name)
         if not dry_run:
+            for name in stale:
+                try:
+                    ops.unlink(folder / name)
+                except FileNotFoundError:
+                    pass
             for name in expired:
                 release(root, parse_id(name, "capture"), ops=ops)
             for capture in abandoned:
@@ -224,7 +243,8 @@ def reclaim(root: StateRoot, *, now: float | None = None, grace: float = DEFAULT
                 if directory.exists():
                     sync_directory(directory, ops=ops)
         remaining = len(_listing(folder)) - (len(deleted) if dry_run else 0)
-        return Reclamation(tuple(deleted), tuple(expired), tuple(abandoned), remaining)
+        return Reclamation(tuple(deleted), tuple(expired), tuple(abandoned), remaining,
+                           tuple(stale))
 
 
 def _expand(root: StateRoot, digest: ObjectID, live: set, ops: FileOps) -> None:

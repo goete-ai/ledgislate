@@ -115,10 +115,10 @@ class Validation(RecordingFixture):
         statuses = []
 
         class Slow(FileLedger):
-            def capture_evidence(self, root, kind, value):
+            def capture_evidence(self, root, kind, value, max_bytes=None):
                 # Another writer publishes while this request is still acquiring input.
                 statuses.append(competing(self.target))
-                return super().capture_evidence(root, kind, value)
+                return super().capture_evidence(root, kind, value, max_bytes)
 
         for target, expect in ((other, "published"), (case, "conflict")):
             with self.subTest(competing_on=target == case):

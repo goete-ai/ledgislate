@@ -341,7 +341,7 @@ def run(ledger, root, case_id, ticket_id, command, *, request_id, destination=No
 
 
 def import_report(ledger, root, case_id, ticket_id, path, *, request_id,
-                  actor="importer", auto_select=False):
+                  actor="importer", auto_select=False, max_bytes=None):
     if type(auto_select) is not bool:
         raise InvalidRequest("auto_select must be a boolean")
     origin = Origin("imported_report", actor=actor)
@@ -353,7 +353,8 @@ def import_report(ledger, root, case_id, ticket_id, path, *, request_id,
     _reserve(ledger, root, request)
     captured = _found(ledger, root, request, "capture")
     if captured is None:
-        ref = ledger.capture_report(root, path)
+        # The size limit (27.01) governs only this capture, not the import's identity.
+        ref = ledger.capture_report(root, path, max_bytes=max_bytes)
         hold = ledger.pin(root, "import:" + request_id + ":" + ref.capture,
                           (ref.capture,), ledger.now() + 3600)
         captured = _publish(ledger, root, request, "capture", lambda b: b,

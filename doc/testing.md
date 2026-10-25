@@ -940,6 +940,18 @@ retention modules and `test_cli_input.py`. On a real store it covers:
 - a budget unreachable because of pins and an open case;
 - a concurrent writer started during the run that completes after it.
 
+## Capture limit checks (27.01)
+
+Run `test_capture_limits.py` with `test_evidence_capture.py`,
+`test_cli_input.py`, `test_storage_performance.py` and `test_api_v1.py`. It
+covers limit precedence and the operator and built-in ceilings; file, directory
+(aggregate) and streamed standard-input limits at and above the limit, each
+refusal leaving no capture record or temporary file; the same limit through the
+API; a capture killed mid-stream that never becomes evidence and whose
+temporary file `reclaim` removes after the grace period; and, where 4 GiB are
+free, a sparse file larger than 1 GiB refused by default and captured with
+`--max-bytes`.
+
 ## Tracked rules checks (26.01)
 
 Run `test_tracked_rules.py` with `test_tracked_catalogue.py`,

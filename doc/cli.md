@@ -275,6 +275,12 @@ run, and needs `--accept-narrowing` for each rule narrowing.
 `rules test --rules FILE` tests a rules file. See
 [repository-tracked input rules](configuration.md#repository-tracked-input-rules-2601).
 
+Task 27.01 adds `--max-bytes N` to `record`, `done`, `attempt finish`, `stage`
+and `import-report`, overriding `[evidence] max_capture_bytes` under the
+operator's `capture_ceiling`. `--message -` streams standard input instead of
+buffering it, and `status` reports `capture_limit` when `[evidence]` is set. See
+[configurable limits](evidence-capture.md#configurable-limits-2701).
+
 Task 25.02 adds `maintenance runs`, which lists automatic budget maintenance
 runs and interrupted applies; see
 [automatic maintenance](retention.md#automatic-budget-maintenance-2502).
