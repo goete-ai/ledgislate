@@ -786,7 +786,8 @@
     "sequences": {
       "tracked-policy": 1,
       "evidence-scale": 1,
-      "evidence-scale-fixes": 1
+      "evidence-scale-fixes": 1,
+      "evidence-retry-fixes": 1
     },
     "tasks": {
       "26.01": 1,
@@ -800,7 +801,9 @@
       "28.04": 1,
       "28.02": 1,
       "28.01": 1,
-      "28.03": 1
+      "28.03": 1,
+      "29.01": 1,
+      "29.02": 1
     }
   },
   "claims": {},
@@ -1057,7 +1060,13 @@
       {"position": 45, "recorded_at": "2026-10-25T17:34:23+00:00", "head": "d50ce9f08c8ae6f09b0ac9dfc170bf981ad9709a", "change": "record", "record": {"ledger": "completions", "task": "28.02", "cycle": "6e48d20b1a914cbe92b3eacd20feaa4f"}, "cause": {"operation": "done", "operation_id": null}},
       {"position": 46, "recorded_at": "2026-10-25T17:41:26+00:00", "head": "4a7dcb59491993026ea10d10dd626400f99aec51", "change": "record", "record": {"ledger": "completions", "task": "28.03", "cycle": "4f4b333a9f654deeacc2254180186b98"}, "cause": {"operation": "done", "operation_id": null}},
       {"position": 47, "recorded_at": "2026-10-25T18:03:16+00:00", "head": "bad7fdf423b36caa4d142dc2a7c59990ca1e36a0", "change": "record", "record": {"ledger": "completions", "task": "28.04", "cycle": "e7072ea29fd248b1a8ec796df0110a46"}, "cause": {"operation": "done", "operation_id": null}},
-      {"position": 48, "recorded_at": "2026-10-25T18:08:38+00:00", "head": "7c99327077703fd703150bcf3ab9d1030848f22d", "change": "record", "record": {"ledger": "completions", "task": "28.05", "cycle": "dd1df8988ab34c5b882f291c60ec4dab"}, "cause": {"operation": "done", "operation_id": null}}
+      {"position": 48, "recorded_at": "2026-10-25T18:08:38+00:00", "head": "7c99327077703fd703150bcf3ab9d1030848f22d", "change": "record", "record": {"ledger": "completions", "task": "28.05", "cycle": "dd1df8988ab34c5b882f291c60ec4dab"}, "cause": {"operation": "done", "operation_id": null}},
+      {"position": 49, "recorded_at": "2026-10-25T19:51:31+00:00", "head": "46ae9d993dffaa33b0ca9d81ebf525c9863f50f8", "scope": {"kind": "project", "name": null}, "change": "added", "task": "29.01", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 50, "recorded_at": "2026-10-25T19:51:31+00:00", "head": "46ae9d993dffaa33b0ca9d81ebf525c9863f50f8", "scope": {"kind": "label", "name": "evidence-retry-fixes"}, "change": "added", "task": "29.01", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 51, "recorded_at": "2026-10-25T19:51:31+00:00", "head": "46ae9d993dffaa33b0ca9d81ebf525c9863f50f8", "scope": {"kind": "project", "name": null}, "change": "added", "task": "29.02", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 52, "recorded_at": "2026-10-25T19:51:31+00:00", "head": "46ae9d993dffaa33b0ca9d81ebf525c9863f50f8", "scope": {"kind": "label", "name": "evidence-retry-fixes"}, "change": "added", "task": "29.02", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 53, "recorded_at": "2026-10-25T19:51:32+00:00", "head": "46ae9d993dffaa33b0ca9d81ebf525c9863f50f8", "scope": {"kind": "sequence", "name": "evidence-retry-fixes"}, "change": "added", "task": "29.01", "cause": {"operation": "sequence-add", "operation_id": null}},
+      {"position": 54, "recorded_at": "2026-10-25T19:51:32+00:00", "head": "46ae9d993dffaa33b0ca9d81ebf525c9863f50f8", "scope": {"kind": "sequence", "name": "evidence-retry-fixes"}, "change": "added", "task": "29.02", "cause": {"operation": "sequence-add", "operation_id": null}}
     ]
   }
 }

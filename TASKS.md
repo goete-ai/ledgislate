@@ -2731,3 +2731,43 @@ Make a budgeted store practical for large evidence: configurable capture limits,
 
 Correct defects a pre-adoption review found in the evidence-scale work before real evidence is migrated or automatic retention is enabled: a pack-sweep race that can lose evidence, failure holds released by an earlier pass, retention classes collapsed to weaker protection, budget plans that ignore compression expansion, and a legacy adoption that cannot resume after publishing.
 
+## 29 — Tasks
+
+<a id="todo-29-01"></a>
+
+- [ ] **29.01 — Retry an interrupted capture without a leftover temporary blocking it**
+
+<!-- task: {"requires": ["27.06", "27.01", "04.01", "10.02"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-retry-fixes"]} -->
+
+**Implementation scope:** Correct 27.06's deterministic capture IDs so an interrupted capture never blocks its exact retry. `_store` in `storage/evidence.py` streams into `objects/sha256/.tmp-<capture>` with `O_EXCL`, and since capture IDs derive from request IDs, a retry reuses that name: a process killed mid-stream leaves the file, and the retry fails with "cannot create staging file: File exists" until `reclaim` removes it after its one-hour grace. `storage/execution.py` has the same pattern (`.tmp-execution-<capture>-<stream>` and its metadata file), and the stale-temporary sweep in `storage/lifetimes.py` matches only `.tmp-cap_`, so an abandoned execution temporary is never removed. Give each attempt its own temporary name (the capture ID plus a per-attempt nonce): the capture record stays the commit point, identical bytes still link to the shared object, and different bytes under the same request ID still conflict at the record. Extend the sweep to every capture temporary prefix, keeping its grace period for live writers.
+
+**Acceptance criteria:** A file, directory, message or execution-output capture killed mid-stream can be retried immediately with the same request ID and succeeds with exactly one capture record and the original result; a retry with different bytes still conflicts; abandoned temporaries of either kind are swept after the grace period and a live one never is.
+
+**Verification and completion evidence:** Kill a real CLI capture (`record`/`done --file`, and `run` output) in a subprocess while its temporary exists, retry at once, and assert one record, no conflict and a replayed result; show the retry fails on the previous code. Test the sweep for both prefixes, inside and beyond the grace period.
+
+**Dependencies and boundaries:** Corrects 27.06 (deterministic capture IDs) and 27.01 (stale-temporary sweep); builds on streamed capture (04.01) and execution output capture (10.02). No store format change.
+
+**Design references:** [run-evidence](doc/run-evidence.md#retries-and-interruptions); [retention](doc/retention.md).
+
+<a id="todo-29-02"></a>
+
+- [ ] **29.02 — Never replay a self-hosted run recorded with a different outcome**
+
+<!-- task: {"requires": ["27.06", "21.01"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-retry-fixes"]} -->
+
+**Implementation scope:** Correct 27.06's self-hosting helper so `tools/evidence_store.py record` never silently reuses an earlier outcome. `record_run` derives the run (and so its case and request IDs) from the task, origin, source and content digest only; recording identical content again with a different `--outcome` or note finds the earlier closed case and returns it as a replay, dropping the new assertion. Derive the run from everything it asserts (outcome and note included) so a different assertion is a different run, and accept an explicit `--run ID` for callers that manage their own run identities. A case found under the pre-change derivation replays only when its recorded outcome and summary match the request, and is refused otherwise; it is never returned for a different assertion.
+
+**Acceptance criteria:** Recording identical content with a changed outcome or note records a new run whose result carries the new outcome; repeating an identical record replays, including one recorded before this change; an explicit `--run` reuses or conflicts by that identity alone; no path reports a replay whose outcome differs from the request.
+
+**Verification and completion evidence:** Reproduce the reviewed defect (passed, then failed, same file) and show it fails on the previous code; test replay of an identical record, a pre-change record, explicit `--run` reuse and conflict, and interruption before close with a changed outcome.
+
+**Dependencies and boundaries:** Corrects 27.06; builds on self-hosted evidence (21.01). Helper only; `tools/README.md` and run-evidence document the identity rule, and recommend explicit run identities to other adopters rather than content-derived ones.
+
+**Design references:** [run-evidence](doc/run-evidence.md#the-self-hosting-helper); [tools/README](tools/README.md).
+
+## Sequence evidence-retry-fixes — Evidence retries: review corrections
+
+<!-- sequence: {"items": ["29.01", "29.02"]} -->
+
+Correct two retry defects a Plymux adoption review found after the evidence-scale fixes: an interrupted capture whose leftover temporary blocks its exact retry, and a self-hosting helper that replays an earlier outcome for identical content recorded with a different one.
+
