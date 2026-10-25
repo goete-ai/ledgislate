@@ -940,6 +940,28 @@ retention modules and `test_cli_input.py`. On a real store it covers:
 - a budget unreachable because of pins and an open case;
 - a concurrent writer started during the run that completes after it.
 
+## Capture retry checks (29.01)
+
+Run `test_capture_retry.py` with `test_capture_limits.py`,
+`test_evidence_capture.py`, `test_evidence_lifetimes.py` and the execution
+output tests. It covers:
+
+- message, file and directory captures killed (`os._exit` in a CLI
+  subprocess) after streaming but before publishing, and a standard-input
+  capture killed with SIGKILL mid-stream, each retried at once with the same
+  request ID: one capture record, a replay on the next retry, and only the
+  dead attempt's temporary left for reclamation (all fail on the previous
+  code with "cannot create staging file: File exists");
+- different bytes under an already captured request still conflicting;
+- reclamation sweeping unlocked capture and execution-output leftovers past
+  the grace period, keeping young ones, and never sweeping a live capture or
+  process output that has been silent longer than the grace period;
+- a concurrent attempt of the same request that records the capture first,
+  compared like any other retry.
+
+Execution output is exercised through `ExecutionOutput` directly, since
+process capture runs only on Linux.
+
 ## Budget expansion checks (28.04)
 
 Run `test_budget_expansion.py` with `test_budget_incremental.py`,

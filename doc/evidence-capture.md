@@ -60,9 +60,15 @@ longer held to the 64 MiB standard-input buffer. Execution output keeps its own
 A refused or interrupted capture publishes no capture record. A directory
 refused part-way may leave the objects of files it had already stored; nothing
 references them, and reclamation removes them after its grace period. A capture
-killed mid-stream leaves `objects/sha256/.tmp-cap_<id>`, which never counts as
-evidence; `recover --reclaim-staging` removes such a file once it has been
-untouched for the grace period and reports it under `stale_temporaries`.
+killed mid-stream leaves `objects/sha256/.tmp-cap_<id>-<suffix>`, and a killed
+run's output leaves `.tmp-execution-<id>-<stream>-<suffix>`; neither counts as
+evidence. Each attempt has its own suffix, so the leftover never blocks an
+exact retry: a request retried at once with the same request ID captures again
+and records one capture (29.01). `recover --reclaim-staging` removes a leftover
+once it has been untouched for the grace period and is no longer locked, and
+reports it under `stale_temporaries`. A live attempt holds an exclusive lock on
+its temporary until its bytes are published, so a capture or process whose
+input stays silent longer than the grace period is never swept.
 
 ## Files
 

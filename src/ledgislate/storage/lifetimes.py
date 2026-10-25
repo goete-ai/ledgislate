@@ -10,6 +10,7 @@ hold, recent staging record or recently written file can still need it.
 """
 
 from dataclasses import dataclass
+import fcntl
 import os
 import time
 
@@ -17,7 +18,8 @@ from ledgislate.domain.errors import Conflict, IntegrityFailure, InvalidRequest,
 from ledgislate.domain.identity import (ObjectID, TypedID, canonical_json, digest_bytes,
                                         parse_canonical, parse_digest, parse_id)
 
-from .evidence import Captured, directory_manifest, read_capture  # noqa: F401
+from .evidence import (Captured, TEMPORARY_PREFIXES, directory_manifest,  # noqa: F401
+                       read_capture)
 from .files import (FileOps, StateRoot, _OS, acquire_writer_lock, collection_guard,
                     read_regular, sync_directory, write_durable)
 from .publication import _exists, _object_path, pending_intents, sweep_temporaries
@@ -215,17 +217,20 @@ def reclaim(root: StateRoot, *, now: float | None = None, grace: float = DEFAULT
             if digest in live or now - os.lstat(folder / name).st_mtime < grace:
                 continue
             deleted.append(digest)
-        # A capture streams into objects/sha256/.tmp-cap_<id> without the writer
-        # lock, touching it with every chunk; one untouched for `grace` belongs to
-        # a capture that was killed or interrupted, and its bytes never became
-        # evidence (27.01).
+        # A capture or process output streams into objects/sha256/.tmp-cap_<id>-*
+        # or .tmp-execution-<id>-* without the writer lock, holding a lock on
+        # the file while it runs (29.01). One untouched for `grace` and unlocked
+        # belongs to an attempt that was killed or interrupted, and its bytes
+        # never became evidence (27.01).
         stale = []
         try:
             names = sorted(os.listdir(folder))
         except FileNotFoundError:
             names = []
         for name in names:
-            if name.startswith(".tmp-cap_") and now - os.lstat(folder / name).st_mtime >= grace:
+            if (name.startswith(TEMPORARY_PREFIXES)
+                    and now - os.lstat(folder / name).st_mtime >= grace
+                    and not _in_use(folder / name, ops)):
                 stale.append(name)
         if not dry_run:
             for name in stale:
@@ -245,6 +250,23 @@ def reclaim(root: StateRoot, *, now: float | None = None, grace: float = DEFAULT
         remaining = len(_listing(folder)) - (len(deleted) if dry_run else 0)
         return Reclamation(tuple(deleted), tuple(expired), tuple(abandoned), remaining,
                            tuple(stale))
+
+
+def _in_use(path, ops: FileOps) -> bool:
+    """Whether a live attempt still holds its temporary's lock (29.01)."""
+    try:
+        descriptor = ops.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    except OSError:
+        return False  # Gone already, or not an ordinary file: nothing holds it.
+    try:
+        ops.flock(descriptor, fcntl.LOCK_SH | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return True
+    except OSError:
+        return False  # No locks here; the grace period alone decides.
+    finally:
+        ops.close(descriptor)
+    return False
 
 
 def _expand(root: StateRoot, digest: ObjectID, live: set, ops: FileOps) -> None:

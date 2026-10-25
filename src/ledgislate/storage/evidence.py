@@ -12,8 +12,10 @@ leaves nothing behind and raises: there is no truncated success.
 from collections.abc import Callable
 import codecs
 from dataclasses import dataclass
+import fcntl
 import hashlib
 import os
+import secrets
 from pathlib import Path
 import stat
 import unicodedata
@@ -109,19 +111,42 @@ def _record(root: StateRoot, record: Captured, ops: FileOps) -> Captured:
     return record
 
 
+# Capture temporaries in objects/sha256: ordinary captures, then process output.
+TEMPORARY_PREFIXES = (".tmp-cap_", ".tmp-execution-")
+
+
+def open_temporary(folder: Path, stem: str, ops: FileOps) -> tuple[Path, int]:
+    """Create and lock one attempt's private temporary; return its path and descriptor.
+
+    Capture IDs derive from request IDs (27.06), so a retry reuses its stem; a
+    per-attempt suffix keeps a temporary left by a killed attempt from blocking
+    the retry (29.01). The descriptor holds an exclusive lock for the attempt's
+    life, so reclamation never removes a live temporary, however long its input
+    stays silent; the lock is advisory and released when the process dies.
+    """
+    temporary = folder / f".tmp-{stem}-{secrets.token_hex(8)}"
+    descriptor = ops.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+                          | os.O_CLOEXEC, 0o600)
+    try:
+        ops.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        pass  # A filesystem without locks still has the grace period.
+    return temporary, descriptor
+
+
 def _store(root: StateRoot, token: str, kind: str, read: Reader, *, limit: int,
            allow_empty: bool, text: bool, ops: FileOps) -> tuple[ObjectID, int]:
     """Stream one input into the object store; return its identity and size."""
-    temporary = root.path / "objects" / "sha256" / f".tmp-{token}"
     try:
-        descriptor = ops.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
-                              | os.O_CLOEXEC, 0o600)
+        temporary, descriptor = open_temporary(root.path / "objects" / "sha256", token, ops)
     except OSError as error:
         raise StorageFailure(f"cannot create staging file: {error.strerror}") from None
     digest, size, kept = hashlib.sha256(), 0, False
     # Strict decoding rejects invalid bytes and encoded surrogates; nothing is
     # normalized, so differently composed text stays different evidence.
     decoder = codecs.getincrementaldecoder("utf-8")("strict") if text else None
+    # The descriptor, and with it the lock, stays open until the bytes are
+    # published, so reclamation cannot remove them in between (29.01).
     try:
         try:
             while True:
@@ -145,8 +170,6 @@ def _store(root: StateRoot, token: str, kind: str, read: Reader, *, limit: int,
         except OSError as error:
             raise StorageFailure(f"{kind} evidence could not be read completely: "
                                  f"{error.strerror or error}; nothing was captured") from None
-        finally:
-            ops.close(descriptor)
         if size == 0 and not allow_empty:
             raise InvalidRequest(f"empty {kind} evidence is refused unless allowed explicitly")
         identity = ObjectID("sha256", digest.hexdigest())
@@ -167,6 +190,8 @@ def _store(root: StateRoot, token: str, kind: str, read: Reader, *, limit: int,
         except OSError as error:
             if kept:
                 raise StorageFailure(f"cannot remove staging file: {error.strerror}") from None
+        finally:
+            ops.close(descriptor)
     return identity, size
 
 

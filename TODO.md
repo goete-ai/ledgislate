@@ -9,19 +9,18 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 3.
+**Remaining required tasks:** 2.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 159 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 3.
+**Planned pending tasks:** 2.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [29.01](TASKS.md#todo-29-01) — Retry an interrupted capture without a leftover temporary blocking it (ready now).
-2. [29.02](TASKS.md#todo-29-02) — Never replay a self-hosted run recorded with a different outcome (after earlier forecast work).
-3. [29.03](TASKS.md#todo-29-03) — Report an over-budget store after writes and in status (after earlier forecast work).
+1. [29.02](TASKS.md#todo-29-02) — Never replay a self-hosted run recorded with a different outcome (ready now).
+2. [29.03](TASKS.md#todo-29-03) — Report an over-budget store after writes and in status (after earlier forecast work).
 
 ## Deferrals
 
@@ -207,9 +206,8 @@ No remaining items.
 
 ### evidence-retry-fixes — Evidence retries and budget feedback: review corrections
 
-0/3 complete.
+1/3 complete.
 
-- [29.01](TASKS.md#todo-29-01) — Retry an interrupted capture without a leftover temporary blocking it
 - [29.02](TASKS.md#todo-29-02) — Never replay a self-hosted run recorded with a different outcome
 - [29.03](TASKS.md#todo-29-03) — Report an over-budget store after writes and in status
 

@@ -8327,3 +8327,31 @@ Verification (run during implementation; recorded in progress note 9d1d81ee88864
 Limitations
 - Full suite not rerun for this task; only the affected modules above. No Ledgislate store records were created for this completion.
 <!-- /task-completion: 28.05 cycle=dd1df8988ab34c5b882f291c60ec4dab 09d647e31646b7f5d83b2add0bec568454060dbe167c5530931eabc092647275 -->
+
+<a id="todo-29-01"></a>
+## 29.01 — Retry an interrupted capture without a leftover temporary blocking it
+
+### Completion recorded 2026-10-25T20:27:40+00:00
+
+Canonical task: [29.01](TASKS.md#todo-29-01). Recorded at HEAD `db2e2c23d20a62fb55197cd7bbe2e29f1861ce6c`.
+
+<!-- task-completion: 29.01 cycle=8b4844fd8a14478d964323503861e711 162bca3f658e843849b8ea0f9160e87ef99f5d59e720a7056ce38b37a07bcec4 -->
+29.01 — Retry an interrupted capture without a leftover temporary blocking it (macOS host, Darwin 25.6.0, 2026-10-25).
+
+Implementation
+- storage/evidence.py: open_temporary() gives each capture attempt its own temporary `.tmp-<stem>-<16 hex>` (O_EXCL) and holds a non-blocking exclusive flock on it for the attempt's life (best effort; without locks the grace period still applies). _store links the object and removes the temporary before closing the descriptor, so the lock covers the temporary until its bytes are published.
+- storage/execution.py: ExecutionOutput uses the same per-attempt, locked temporaries and links its output before closing.
+- storage/lifetimes.py: the stale-temporary sweep covers `.tmp-cap_` and `.tmp-execution-` leftovers and skips any temporary a live attempt still locks, so a silent capture or process is never swept.
+- wiring capture_evidence: a concurrent attempt of the same request that recorded the capture first is compared like any retry.
+- Task definition corrected via native edit (progress note 4ac7c5dfce11428d8b7d34bb01899570): a killed `run` is never repeated (its claim precedes the process), so for execution output the defect was only that leftovers were never swept.
+- Docs: doc/evidence-capture.md, doc/run-evidence.md, doc/testing.md ("Capture retry checks (29.01)").
+
+Verification (run during implementation)
+- tests/test_capture_retry.py (6 tests): message, file and directory `done` captures killed by os._exit at the publishing link in a CLI subprocess, and a stdin capture SIGKILLed mid-stream, each retried at once with the same request ID -> one capture record, replay on a further retry, only the dead attempt's temporary left; different bytes under a captured request -> conflict; the sweep removes unlocked capture and execution-output leftovers past the grace period, keeps young ones and live silent attempts (capture temporary and ExecutionOutput, which then publishes complete); per-attempt names; concurrent same-request attempt.
+- Negative control on an unfixed `git archive HEAD` copy: all four retry cases fail with "cannot create staging file: File exists".
+- Affected modules (test_capture_retry, test_capture_limits, test_evidence_capture, test_evidence_lifetimes, test_execution_capture, test_execution_output, test_lock_ordering, test_storage_recovery, test_streaming_memory, test_streaming_representations, test_documentation_audit, test_architecture_links): 164 tests, 25 skipped, one docs-audit failure (new module undocumented) fixed by the testing.md section; rerun of test_documentation_audit, test_architecture_links, test_capture_retry: 44 OK.
+- check_architecture ok; validate_bundle passes; git diff --check clean.
+
+Limitations
+- Process capture (`run`) is Linux-only; its 25 tests were skipped on this host. Execution-output temporaries were exercised through ExecutionOutput directly, which is platform-independent. Full suite not rerun; no Ledgislate store records were created.
+<!-- /task-completion: 29.01 cycle=8b4844fd8a14478d964323503861e711 162bca3f658e843849b8ea0f9160e87ef99f5d59e720a7056ce38b37a07bcec4 -->

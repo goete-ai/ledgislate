@@ -210,8 +210,16 @@ class FileLedger:
         except Exception:
             prior = None
         if prior is None:
-            self._limited(root, max_bytes, lambda limit: store(root, wanted, value, limit=limit))
-            return evidence_ref(root, wanted)
+            try:
+                self._limited(root, max_bytes, lambda limit: store(root, wanted, value,
+                                                                   limit=limit))
+                return evidence_ref(root, wanted)
+            except Conflict:
+                # A concurrent attempt of the same request recorded it first
+                # (29.01): compare with its record like any other retry.
+                if capture is None:
+                    raise
+                prior = evidence.read_capture_metadata(root, wanted)
         probe = self.new_id("capture")
         again = self._limited(root, max_bytes, lambda limit: store(root, probe, value,
                                                                    limit=limit))

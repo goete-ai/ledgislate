@@ -15,7 +15,7 @@ from ledgislate.domain.errors import (Conflict, IntegrityFailure, InvalidRequest
 from ledgislate.domain.executions import OutputCapture
 from ledgislate.domain.identity import ObjectID, TypedID, canonical_json
 
-from .evidence import Captured, _check, _record_path
+from .evidence import Captured, _check, _record_path, open_temporary
 from .files import FileOps, StateRoot, _OS, _open_same, sync_directory
 from .publication import _object_path
 
@@ -76,17 +76,18 @@ class ExecutionOutput:
         self._failure_reason: str | None = None
         self._digest = hashlib.sha256()
         self._descriptor: int | None = None
-        self._temporary = root.path / "objects" / "sha256" / (
-            f".tmp-execution-{capture.value}-{stream}")
-        self._metadata_temporary = self._temporary.with_name(self._temporary.name + "-metadata")
+        # Assigned when opened: each attempt has its own temporaries (29.01).
+        self._temporary = self._metadata_temporary = None
         self._owns_temporary = False
         self._owns_metadata_temporary = False
         self._result: OutputCapture | None = None
         self._abandoned = False
         try:
             _check(root, capture, limit, True, ops)
-            self._descriptor = ops.open(self._temporary,
-                os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
+            self._temporary, self._descriptor = open_temporary(
+                root.path / "objects" / "sha256", f"execution-{capture.value}-{stream}", ops)
+            self._metadata_temporary = self._temporary.with_name(
+                self._temporary.name + "-metadata")
             self._owns_temporary = True
         except (OSError, LedgislateError) as error:
             self._fail(f"cannot open {stream} output evidence: {_diagnostic(error)}")
@@ -219,13 +220,15 @@ class ExecutionOutput:
         if self._descriptor is not None and not self._abandoned:
             try:
                 self.ops.sync_file(self._descriptor)
-                descriptor, self._descriptor = self._descriptor, None
-                self.ops.close(descriptor)
                 identity = ObjectID("sha256", self._digest.hexdigest())
+                # Linked while the locked descriptor is open, so reclamation
+                # cannot remove the temporary first (29.01).
                 try:
                     self.ops.link(self._temporary, _object_path(self.root, identity))
                 except FileExistsError:
                     self._verify_existing(identity)
+                descriptor, self._descriptor = self._descriptor, None
+                self.ops.close(descriptor)
                 sync_directory(_object_path(self.root, identity).parent, ops=self.ops)
                 complete = eof and not interrupted and not self.truncated and self.error is None
                 observations = (("stream", self.stream), ("encoding", "binary"),

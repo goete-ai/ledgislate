@@ -121,7 +121,9 @@ capture's ID from the request ID. A retry captures its input again only to
 compare it: the same bytes reuse the earlier capture record, so a request that
 died after capturing but before publishing leaves no second record, and
 different bytes under the same request ID conflict. The replayed result and
-its evidence are the original ones.
+its evidence are the original ones. A request killed while still streaming its
+input can be retried at once: each attempt streams into its own temporary, so
+the leftover never blocks the retry (29.01).
 
 ### Availability
 
