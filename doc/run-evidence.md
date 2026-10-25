@@ -156,7 +156,16 @@ that file into the store to enable them.
 - `record TASK PATH [--outcome ...]` opens a run case in `none:task-TASK` over
   a one-file identity candidate. It records the path under `run/captures` and
   a summary under `run/summary`, then closes the case. Its request IDs are
-  derived from the task, path and content, so repeating it replays.
+  derived from everything the run asserts (task, source, content, outcome and
+  note), so repeating it replays, and the same content with another outcome or
+  note is a new run, never a replay of the earlier one (29.02). A run recorded
+  before 29.02, whose identity omitted the outcome and note, replays only when
+  its recorded summary asserts the same; otherwise it is left alone.
+  `--run ID` identifies the run by the caller's own ID instead: the same ID
+  with the same assertion replays, and with any other is refused. Explicit run
+  identities are the better model for other adopters; content-derived ones
+  are this helper's convenience. A run interrupted before closing and retried
+  with another assertion stays open until its own assertion is retried.
 - `import` records historical evidence as closed import cases in
   `none:import-TASK`, with `imported_report` provenance and outcome `not_run`
   (the original outcome is unknown).

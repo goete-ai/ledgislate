@@ -189,6 +189,115 @@ class EvidenceStore(GitFixture):
                 [row] = json.loads(self.tool("show", "05.01"))
                 self.assertEqual((row["capture"], row["state"]), (str(capture.id), "abandoned"))
 
+    def run_dir(self, name="run"):
+        path = self.base / name
+        path.mkdir(exist_ok=True)
+        (path / "report.json").write_text('{"tests": 4}')
+        return path
+
+    def record(self, *argv, expect=0):
+        out = self.tool("record", "29.02", *argv, expect=expect)
+        return json.loads(out) if expect == 0 else out
+
+    def outcomes(self):
+        return sorted((r["qualification"], r["outcome"])
+                      for r in json.loads(self.tool("show", "29.02")))
+
+    def test_a_changed_outcome_or_note_is_a_new_run(self):
+        """The reviewed defect: identical content recorded passed, then failed (29.02)."""
+        path = str(self.run_dir())
+        passed = self.record(path)
+        failed = self.record(path, "--outcome", "failed")
+        self.assertFalse(failed["replayed"])
+        self.assertNotEqual(failed["qualification"], passed["qualification"])
+        self.assertEqual(failed["outcome"], "failed")
+        self.assertEqual(self.outcomes(), sorted([(passed["qualification"], "passed"),
+                                                  (failed["qualification"], "failed")]))
+        # The same capture object: identical content, stored once.
+        self.assertEqual(failed["object"], passed["object"])
+        noted = self.record(path, "--outcome", "failed", "--note", "flaky on retry")
+        self.assertNotIn(noted["qualification"],
+                         (passed["qualification"], failed["qualification"]))
+        # Every identical assertion replays its own run.
+        for argv, earlier in (((), passed), (("--outcome", "failed"), failed),
+                              (("--outcome", "failed", "--note", "flaky on retry"), noted)):
+            again = self.record(path, *argv)
+            self.assertTrue(again["replayed"])
+            self.assertEqual(again["qualification"], earlier["qualification"])
+        self.assertEqual(len(self.outcomes()), 3)
+
+    def test_a_run_recorded_before_29_02_replays_only_the_same_assertion(self):
+        import shutil
+        import tarfile
+        import io
+        old = self.base / "before 29.02"
+        old.mkdir()
+        archive = subprocess.run(["git", "-C", str(ROOT), "archive", "591c0e2", "src",
+                                  "tools"], capture_output=True, check=True).stdout
+        with tarfile.open(fileobj=io.BytesIO(archive)) as bundle:
+            bundle.extractall(old, filter="data")
+        path = str(self.run_dir())
+        before = subprocess.run(
+            [sys.executable, "-B", str(old / "tools" / "evidence_store.py"), "record", "29.02",
+             path], capture_output=True, text=True, timeout=120,
+            env={**self.env, "LEDGISLATE_EVIDENCE_ROOT": str(self.store)})
+        self.assertEqual(before.returncode, 0, before.stderr)
+        earlier = json.loads(before.stdout)
+        shutil.rmtree(old)
+        same = self.record(path)
+        self.assertTrue(same["replayed"])
+        self.assertEqual(same["qualification"], earlier["qualification"])
+        changed = self.record(path, "--outcome", "failed")
+        self.assertFalse(changed["replayed"])
+        self.assertNotEqual(changed["qualification"], earlier["qualification"])
+        self.assertEqual(self.outcomes(), sorted([(earlier["qualification"], "passed"),
+                                                  (changed["qualification"], "failed")]))
+
+    def test_an_explicit_run_id_is_the_identity(self):
+        path = self.run_dir()
+        first = self.record(str(path), "--run", "ci-41")
+        self.assertEqual(first["run"], "ci-41")
+        self.assertTrue(self.record(str(path), "--run", "ci-41")["replayed"])
+        # The same run ID with any other assertion is refused, never replayed.
+        refused = self.tool("record", "29.02", str(path), "--run", "ci-41", "--outcome",
+                            "failed", expect=1)
+        self.assertEqual(refused, "")
+        (path / "report.json").write_text('{"tests": 5}')
+        self.tool("record", "29.02", str(path), "--run", "ci-41", expect=1)
+        other = self.record(str(path), "--run", "ci-42", "--outcome", "failed")
+        self.assertNotEqual(other["qualification"], first["qualification"])
+        self.assertEqual(self.outcomes(), sorted([(first["qualification"], "passed"),
+                                                  (other["qualification"], "failed")]))
+
+    def test_an_interrupted_record_retried_with_another_outcome(self):
+        path = str(self.run_dir())
+        script = (
+            "import os, sys\n"
+            f"sys.path.insert(0, {str(ROOT / 'tools')!r})\n"
+            f"sys.argv = ['evidence_store.py', 'record', '29.02', {path!r}]\n"
+            "import evidence_store as tool\n"
+            "real = tool.cli\n"
+            "def cli(*argv):\n"
+            "    if argv[0] == 'close':\n"
+            "        os._exit(9)\n"
+            "    return real(*argv)\n"
+            "tool.cli = cli\n"
+            "raise SystemExit(tool.main())\n")
+        died = subprocess.run([sys.executable, "-B", "-c", script], capture_output=True,
+                              text=True, timeout=120,
+                              env={**self.env, "LEDGISLATE_EVIDENCE_ROOT": str(self.store)})
+        self.assertEqual(died.returncode, 9, died.stderr)
+        # The retry asserts a failure: a new run, never the interrupted pass.
+        failed = self.record(path, "--outcome", "failed")
+        self.assertEqual((failed["outcome"], failed["replayed"]), ("failed", False))
+        # Retrying the original assertion resumes and closes its own run.
+        passed = self.record(path)
+        self.assertFalse(passed["replayed"])
+        self.assertTrue(self.record(path)["replayed"])
+        states = sorted((r["outcome"], r["state"]) for r in json.loads(self.tool("show",
+                                                                                 "29.02")))
+        self.assertEqual(states, [("failed", "abandoned"), ("passed", "abandoned")])
+
     def test_verify_detects_changed_and_missing_tracked_evidence(self):
         self.tool("import", "--source", str(self.source))
         (self.source / "01.01" / "completion.md").write_text("rewritten\n")

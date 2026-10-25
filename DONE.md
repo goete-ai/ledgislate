@@ -8355,3 +8355,31 @@ Verification (run during implementation)
 Limitations
 - Process capture (`run`) is Linux-only; its 25 tests were skipped on this host. Execution-output temporaries were exercised through ExecutionOutput directly, which is platform-independent. Full suite not rerun; no Ledgislate store records were created.
 <!-- /task-completion: 29.01 cycle=8b4844fd8a14478d964323503861e711 162bca3f658e843849b8ea0f9160e87ef99f5d59e720a7056ce38b37a07bcec4 -->
+
+<a id="todo-29-02"></a>
+## 29.02 — Never replay a self-hosted run recorded with a different outcome
+
+### Completion recorded 2026-10-25T20:34:09+00:00
+
+Canonical task: [29.02](TASKS.md#todo-29-02). Recorded at HEAD `591c0e241b943a6d1a6cfedf871d9db0ef7b9308`.
+
+<!-- task-completion: 29.02 cycle=783cf08c933e49609822048b0de0a341 cc14deddcfdbdd9b2297c4728bc5ab2a769a32dfbe919f89b8436fdaa319c676 -->
+29.02 — Never replay a self-hosted run recorded with a different outcome (macOS host, Darwin 25.6.0, 2026-10-25).
+
+Implementation
+- tools/evidence_store.py: a run's identity (and so its case and request IDs) derives from everything it asserts: task, origin, source, content digest, outcome and note. Recording identical content with a different outcome or note is a new run; an identical assertion replays its own run. The summary also records the content digest (and run name).
+- `record --run ID` identifies a run by (task, ID) alone: the same ID and assertion replays; a different outcome or content is refused ("already recorded a different assertion; use a new run ID").
+- A run recorded under the pre-29.02 derivation replays only when its recorded run/summary asserts exactly the request; otherwise it is left alone and a new run is recorded. Results now report the outcome.
+- Task definition aligned via native edit (progress note bd45981344cb48e98f2940a25a283a00): a mismatched pre-change case is left alone rather than refused, since refusing would contradict the first acceptance criterion.
+- Docs: tools/README.md (identity rule, --run, explicit identities recommended to other adopters), doc/run-evidence.md, doc/testing.md.
+
+Verification (run during implementation)
+- tests/test_self_hosting.py, 4 new tests: the reviewed defect (same file passed then failed -> two runs, outcomes passed and failed, same stored object); a changed note is a new run; identical assertions replay their own runs; a run recorded by the helper at commit 591c0e2 (extracted with git archive and run as a subprocess) replays for the same assertion and not for a changed outcome; --run reuse, refusal of a changed outcome and of changed content, and a distinct --run; a record killed (os._exit) before close and retried with --outcome failed records a new failed run, and retrying the original assertion resumes and closes its run.
+- Negative control on an unfixed `git archive HEAD` copy: the changed-outcome test fails with a silent replay, --run is unrecognized, and the interrupted retry fails with "request ID is already bound to a different request body".
+- test_self_hosting, test_run_evidence, test_documentation_audit, test_architecture_links: 55 OK. check_architecture ok; validate_bundle passes; git diff --check clean.
+
+Limitations
+- A run interrupted before closing and retried with a different assertion stays open, holding its evidence, until its own assertion is retried (documented).
+- The pre-change test extracts the helper from commit 591c0e2 by hash; a history rewrite would require updating it.
+- Full suite not rerun; no Ledgislate store records were created.
+<!-- /task-completion: 29.02 cycle=783cf08c933e49609822048b0de0a341 cc14deddcfdbdd9b2297c4728bc5ab2a769a32dfbe919f89b8436fdaa319c676 -->

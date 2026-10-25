@@ -6,7 +6,8 @@ piece of evidence is held by a case, so retention can age and reclaim it
 (doc/run-evidence.md):
 
   record   one development run of a task: a case in context none:task-TASK with
-           its captures (run/captures) and a summary (run/summary), then closed
+           its captures (run/captures) and a summary (run/summary), then closed;
+           the run is identified by everything it asserts, or by --run ID
   import   historical evidence (the in-tree verification/ directory, once):
            closed cases whose results keep imported_report provenance
   adopt    reclassify records published before 27.06, which no case held, into
@@ -116,34 +117,75 @@ def _object(capture: str) -> str:
 
 
 def record_run(task: str, path: Path, *, outcome: str, note: str, origin: str,
-               source: str | None = None, import_run: str | None = None) -> dict:
-    """One run as one closed case; repeating it (or resuming it) replays every step."""
+               source: str | None = None, import_run: str | None = None,
+               name: str | None = None) -> dict:
+    """One run as one closed case; repeating it (or resuming it) replays every step.
+
+    A run is identified by everything it asserts (29.02): the task, origin,
+    source, content, outcome and note, so recording the same content with a
+    different outcome or note is a new run, never a replay of the earlier one.
+    `name` identifies the run by the caller's own run ID instead: repeating it
+    with the same assertion replays, and with a different one is refused.
+    """
     digest = tree_digest(path)
-    run = _ident("operation", "run", task, origin, source or str(path), digest).value
-    case = str(_ident("qualification", "run", run))
+    source = source or str(path)
     context = f"none:{'import' if import_run else 'task'}-{task}"
+    asserted = {"task": task, "origin": origin, "source": source, "outcome": outcome,
+                "note": note}
+    summary = json.dumps({**asserted, "content": digest,
+                          **({"run": name} if name is not None else {})}, sort_keys=True)
+    if name is not None:
+        run = _ident("operation", "named-run", task, name).value
+    else:
+        run = _ident("operation", "run", task, origin, source, digest, outcome, note).value
+        # Before 29.02 a run omitted its outcome and note; such a run replays
+        # only when it asserted exactly this, and is otherwise left alone.
+        legacy = _ident("operation", "run", task, origin, source, digest).value
+        prior = _case(context, str(_ident("qualification", "run", legacy)))
+        if (prior is not None and prior["state"] != "open"
+                and _summary(prior["id"]) == json.dumps(asserted, sort_keys=True)):
+            run = legacy
+    case = str(_ident("qualification", "run", run))
     known = _case(context, case)
     if known is None or known["state"] == "open":
         _open(run, case, context, {"task": task, "origin": origin, "content": digest,
-                                   "source": source or str(path)})
+                                   "source": source, "outcome": outcome, "note": note,
+                                   **({"run": name} if name is not None else {})})
         imported = ("--import-run", import_run, "--actor", "importer") if import_run else ()
         kind = "--directory" if path.is_dir() else "--file"
         captured = cli("record", "--qualification", case, "--gate", "run/captures",
                        "--outcome", outcome, kind, str(path.resolve()), *imported,
                        "--request-id", f"{run}:captures")
-        summary = json.dumps({"task": task, "origin": origin, "source": source or str(path),
-                              "outcome": outcome, "note": note}, sort_keys=True)
         cli("record", "--qualification", case, "--gate", "run/summary", "--outcome", outcome,
             "--message", summary, *imported, "--request-id", f"{run}:summary")
         cli("close", "--qualification", case, "--reason", f"{origin} recorded",
             "--request-id", f"{run}:close")
         capture = captured["evidence"][0]
     else:
+        # A derived run's identity is its assertion; a named run's is only its name.
+        if name is not None and _summary(case) != summary:
+            raise SystemExit(f"run {name} of task {task} already recorded a different "
+                             "assertion; use a new run ID")
         capture = _captures(case)[0]
     return {"task": task, "qualification": case, "capture": capture, "object": _object(capture),
             "kind": "directory" if path.is_dir() else "file", "origin": origin,
-            "source": source or str(path), "replayed": known is not None
-            and known["state"] != "open"}
+            "source": source, "outcome": outcome, "replayed": known is not None
+            and known["state"] != "open", **({"run": name} if name is not None else {})}
+
+
+def _summary(case: str) -> str | None:
+    """The run/summary message a run's case recorded, as text."""
+    from ledgislate.storage.representations import read_object
+    root = open_store()
+    found = _book().get(parse_id(case, "qualification"))
+    results = {r.id: r.gate_id for r in found.qualification.results}
+    for row in found.evidence:
+        if results.get(row.result_id) == "run/summary":
+            for item in row.evidence:
+                data = read_object(root, read_capture(root, parse_id(item.capture,
+                                                                     "capture")).object)
+                return None if data is None else data.decode()
+    return None
 
 
 def _captures(case: str) -> list[str]:
@@ -220,10 +262,10 @@ def do_record(args) -> int:
     path = Path(args.path)
     if not path.is_absolute() or not path.exists():
         raise SystemExit("record takes an existing absolute path")
-    # New work captures what is there now; identical content replays its run.
+    # New work captures what is there now; an identical assertion replays its run.
     print(json.dumps(record_run(args.task, path, outcome=args.outcome,
                                 note=args.note or "development verification for this task",
-                                origin="development_evidence")))
+                                origin="development_evidence", name=args.run)))
     return 0
 
 
@@ -379,6 +421,8 @@ def main() -> int:
     record.add_argument("path")
     record.add_argument("--note")
     record.add_argument("--outcome", choices=OUTCOMES, default="passed")
+    record.add_argument("--run", help="identify the run by this ID instead of by what it "
+                        "asserts; repeating it with a different assertion is refused")
     commands.add_parser("adopt")
     show = commands.add_parser("show")
     show.add_argument("task")

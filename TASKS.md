@@ -2751,11 +2751,11 @@ Correct defects a pre-adoption review found in the evidence-scale work before re
 
 <a id="todo-29-02"></a>
 
-- [ ] **29.02 — Never replay a self-hosted run recorded with a different outcome**
+- [x] **29.02 — Never replay a self-hosted run recorded with a different outcome**
 
 <!-- task: {"requires": ["27.06", "21.01"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-retry-fixes"]} -->
 
-**Implementation scope:** Correct 27.06's self-hosting helper so `tools/evidence_store.py record` never silently reuses an earlier outcome. `record_run` derives the run (and so its case and request IDs) from the task, origin, source and content digest only; recording identical content again with a different `--outcome` or note finds the earlier closed case and returns it as a replay, dropping the new assertion. Derive the run from everything it asserts (outcome and note included) so a different assertion is a different run, and accept an explicit `--run ID` for callers that manage their own run identities. A case found under the pre-change derivation replays only when its recorded outcome and summary match the request, and is refused otherwise; it is never returned for a different assertion.
+**Implementation scope:** Correct 27.06's self-hosting helper so `tools/evidence_store.py record` never silently reuses an earlier outcome. `record_run` derives the run (and so its case and request IDs) from the task, origin, source and content digest only; recording identical content again with a different `--outcome` or note finds the earlier closed case and returns it as a replay, dropping the new assertion. Derive the run from everything it asserts (outcome and note included) so a different assertion is a different run, and accept an explicit `--run ID` for callers that manage their own run identities. A case found under the pre-change derivation replays only when its recorded summary asserts exactly the request (outcome and note included); otherwise it is left alone and the request records a new run, so it is never returned for a different assertion.
 
 **Acceptance criteria:** Recording identical content with a changed outcome or note records a new run whose result carries the new outcome; repeating an identical record replays, including one recorded before this change; an explicit `--run` reuses or conflicts by that identity alone; no path reports a replay whose outcome differs from the request.
 

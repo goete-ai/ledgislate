@@ -1050,7 +1050,13 @@ self-hosting retention policy while `verify --payloads` stays clean. It
 stops the helper before the batch applies, after the batch publishes but
 before closing (28.05), and after closing. Each retry ends with one closed
 case holding one result per gate, no extra capture once the batch has
-published, and a replay on the next run.
+published, and a replay on the next run. For run identity (29.02) it records
+identical content passed and then failed (a silent replay of the pass on the
+previous code), with a changed note, and repeated identical assertions that
+each replay their own run; a run recorded by the helper as of 591c0e2, which
+replays only for the same assertion; `--run` reuse and refusal of a changed
+outcome or content; and a record stopped before closing and retried with
+another outcome.
 
 ## Bounded-memory streaming checks (27.04)
 

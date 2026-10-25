@@ -57,7 +57,12 @@ failed`), and put the completion summary in the Queuetie `done` message. Since
 27.06 every record is a closed case of the `run` profile in
 `tools/self/GATES.md`, so retention can age and reclaim it; copy
 `tools/self/ledgislate.toml` into the store to enable its `summary`, `bulky` and
-`failing` classes and its budget. Repeating a command replays its original run.
+`failing` classes and its budget. A run is identified by everything it asserts
+(task, source, content, outcome and note), so repeating a command replays its
+original run, and recording the same content with another outcome or note is a
+new run (29.02). `record --run ID` identifies a run by the caller's own ID
+instead; repeating it with a different assertion is refused. Other adopters
+should prefer such explicit run identities to content-derived ones.
 Records published before 27.06 were case-less and never reclaimed; run `adopt`
 once to hold them in closed cases, which references the same captures and
 rewrites nothing. See [run evidence](../doc/run-evidence.md). Task 21.02 removed
