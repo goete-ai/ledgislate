@@ -725,10 +725,17 @@
   "pending_transfer": null,
   "sequence_epochs": {
     "sequences": {
-      "tracked-policy": 1
+      "tracked-policy": 1,
+      "evidence-scale": 1
     },
     "tasks": {
-      "26.01": 1
+      "26.01": 1,
+      "27.02": 1,
+      "27.06": 1,
+      "27.03": 1,
+      "27.01": 1,
+      "27.05": 1,
+      "27.04": 1
     }
   },
   "claims": {},
@@ -941,7 +948,25 @@
       {"position": 1, "recorded_at": "2026-10-23T16:48:03+00:00", "head": "7887f991d9c0a2ee86064bcad42e0d57c8316750", "scope": {"kind": "project", "name": null}, "change": "added", "task": "26.01", "cause": {"operation": "add", "operation_id": null}},
       {"position": 2, "recorded_at": "2026-10-23T16:48:03+00:00", "head": "7887f991d9c0a2ee86064bcad42e0d57c8316750", "scope": {"kind": "label", "name": "tracked-policy"}, "change": "added", "task": "26.01", "cause": {"operation": "add", "operation_id": null}},
       {"position": 3, "recorded_at": "2026-10-23T16:48:03+00:00", "head": "7887f991d9c0a2ee86064bcad42e0d57c8316750", "scope": {"kind": "sequence", "name": "tracked-policy"}, "change": "added", "task": "26.01", "cause": {"operation": "sequence-add", "operation_id": null}},
-      {"position": 4, "recorded_at": "2026-10-23T18:19:03+00:00", "head": "3e3dc7463d0ab0618802653f52b659d2abffe1b9", "change": "record", "record": {"ledger": "completions", "task": "26.01", "cycle": "e6203ca100f44c4eaec7ab54d6b129eb"}, "cause": {"operation": "done", "operation_id": null}}
+      {"position": 4, "recorded_at": "2026-10-23T18:19:03+00:00", "head": "3e3dc7463d0ab0618802653f52b659d2abffe1b9", "change": "record", "record": {"ledger": "completions", "task": "26.01", "cycle": "e6203ca100f44c4eaec7ab54d6b129eb"}, "cause": {"operation": "done", "operation_id": null}},
+      {"position": 5, "recorded_at": "2026-10-25T05:25:45+00:00", "head": "0298b96ef645189b63de48fd5e039b0cfa2675e6", "scope": {"kind": "project", "name": null}, "change": "added", "task": "27.01", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 6, "recorded_at": "2026-10-25T05:25:45+00:00", "head": "0298b96ef645189b63de48fd5e039b0cfa2675e6", "scope": {"kind": "label", "name": "evidence-scale"}, "change": "added", "task": "27.01", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 7, "recorded_at": "2026-10-25T05:25:45+00:00", "head": "0298b96ef645189b63de48fd5e039b0cfa2675e6", "scope": {"kind": "project", "name": null}, "change": "added", "task": "27.02", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 8, "recorded_at": "2026-10-25T05:25:45+00:00", "head": "0298b96ef645189b63de48fd5e039b0cfa2675e6", "scope": {"kind": "label", "name": "evidence-scale"}, "change": "added", "task": "27.02", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 9, "recorded_at": "2026-10-25T05:25:45+00:00", "head": "0298b96ef645189b63de48fd5e039b0cfa2675e6", "scope": {"kind": "project", "name": null}, "change": "added", "task": "27.03", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 10, "recorded_at": "2026-10-25T05:25:45+00:00", "head": "0298b96ef645189b63de48fd5e039b0cfa2675e6", "scope": {"kind": "label", "name": "evidence-scale"}, "change": "added", "task": "27.03", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 11, "recorded_at": "2026-10-25T05:25:46+00:00", "head": "0298b96ef645189b63de48fd5e039b0cfa2675e6", "scope": {"kind": "project", "name": null}, "change": "added", "task": "27.04", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 12, "recorded_at": "2026-10-25T05:25:46+00:00", "head": "0298b96ef645189b63de48fd5e039b0cfa2675e6", "scope": {"kind": "label", "name": "evidence-scale"}, "change": "added", "task": "27.04", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 13, "recorded_at": "2026-10-25T05:25:46+00:00", "head": "0298b96ef645189b63de48fd5e039b0cfa2675e6", "scope": {"kind": "project", "name": null}, "change": "added", "task": "27.05", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 14, "recorded_at": "2026-10-25T05:25:46+00:00", "head": "0298b96ef645189b63de48fd5e039b0cfa2675e6", "scope": {"kind": "label", "name": "evidence-scale"}, "change": "added", "task": "27.05", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 15, "recorded_at": "2026-10-25T05:25:46+00:00", "head": "0298b96ef645189b63de48fd5e039b0cfa2675e6", "scope": {"kind": "project", "name": null}, "change": "added", "task": "27.06", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 16, "recorded_at": "2026-10-25T05:25:46+00:00", "head": "0298b96ef645189b63de48fd5e039b0cfa2675e6", "scope": {"kind": "label", "name": "evidence-scale"}, "change": "added", "task": "27.06", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 17, "recorded_at": "2026-10-25T05:25:47+00:00", "head": "0298b96ef645189b63de48fd5e039b0cfa2675e6", "scope": {"kind": "sequence", "name": "evidence-scale"}, "change": "added", "task": "27.01", "cause": {"operation": "sequence-add", "operation_id": null}},
+      {"position": 18, "recorded_at": "2026-10-25T05:25:47+00:00", "head": "0298b96ef645189b63de48fd5e039b0cfa2675e6", "scope": {"kind": "sequence", "name": "evidence-scale"}, "change": "added", "task": "27.02", "cause": {"operation": "sequence-add", "operation_id": null}},
+      {"position": 19, "recorded_at": "2026-10-25T05:25:47+00:00", "head": "0298b96ef645189b63de48fd5e039b0cfa2675e6", "scope": {"kind": "sequence", "name": "evidence-scale"}, "change": "added", "task": "27.03", "cause": {"operation": "sequence-add", "operation_id": null}},
+      {"position": 20, "recorded_at": "2026-10-25T05:25:47+00:00", "head": "0298b96ef645189b63de48fd5e039b0cfa2675e6", "scope": {"kind": "sequence", "name": "evidence-scale"}, "change": "added", "task": "27.04", "cause": {"operation": "sequence-add", "operation_id": null}},
+      {"position": 21, "recorded_at": "2026-10-25T05:25:47+00:00", "head": "0298b96ef645189b63de48fd5e039b0cfa2675e6", "scope": {"kind": "sequence", "name": "evidence-scale"}, "change": "added", "task": "27.05", "cause": {"operation": "sequence-add", "operation_id": null}},
+      {"position": 22, "recorded_at": "2026-10-25T05:25:47+00:00", "head": "0298b96ef645189b63de48fd5e039b0cfa2675e6", "scope": {"kind": "sequence", "name": "evidence-scale"}, "change": "added", "task": "27.06", "cause": {"operation": "sequence-add", "operation_id": null}}
     ]
   }
 }

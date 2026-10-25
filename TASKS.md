@@ -2539,3 +2539,107 @@ Bound the space evidence uses: a configured aggregate budget drives the existing
 
 Track the policy that judges a change beside the code, without letting a change judge itself: repository input rules are frozen per case and applied only through explicit policy refresh, while machine-local limits stay in the state root.
 
+## 27 — Tasks
+
+<a id="todo-27-01"></a>
+
+- [ ] **27.01 — Expose configurable capture size limits through the CLI**
+
+<!-- task: {"requires": ["04.01", "04.02", "04.03"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-scale"]} -->
+
+**Implementation scope:** Let operators raise or lower the size limit for ordinary file, directory and standard-input capture through the CLI and configuration. Capture currently applies a fixed 1 GiB limit (`storage.evidence.DEFAULT_LIMIT`), also as the aggregate directory limit, and the CLI forwards no override even though the storage API accepts one. Add an explicit per-command option (for example `--max-bytes`) and a state-root setting, resolved under a built-in user ceiling that no repository or lower layer can exceed, and report the limit in force.
+
+**Acceptance criteria:** Large captures stay streamed and complete: the bytes are hashed while written, never buffered whole. Exceeding the limit in force refuses the capture with a clear message naming the limit and its source, removes temporary storage, and publishes no record; truncated material never becomes complete evidence. An interrupted capture leaves nothing that counts as evidence and is cleaned up or reported by recovery. A permitted capture larger than 1 GiB works through the ordinary CLI.
+
+**Verification and completion evidence:** Test the option and setting with small configured limits (at, just below and just above), the aggregate directory limit, a ceiling refusal, temporary storage removed after refusal, process death mid-capture followed by recovery, and one real capture larger than 1 GiB run where disk space allows (recorded as a limitation where it does not).
+
+**Dependencies and boundaries:** Builds on streamed file evidence (04.01), directory manifests (04.02) and staged-object lifetimes (04.03). Changes no retention policy.
+
+**Design references:** [evidence-capture](doc/evidence-capture.md); [configuration](doc/configuration.md); [security](doc/security.md).
+
+<a id="todo-27-02"></a>
+
+- [ ] **27.02 — Check the evidence budget without reading or compressing payloads**
+
+<!-- task: {"requires": ["25.01", "25.02", "16.03"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-scale"]} -->
+
+**Implementation scope:** Separate size accounting from compression planning. Today `storage.representations.storage_facts()` reads every loose object and compresses it at zlib level 9 to estimate packed size, and automatic maintenance builds that full plan after every publication, even when the store is far below budget. Decide whether the store is over its budget from representation sizes and metadata alone (loose object sizes from file metadata, packed sizes from locators), optionally kept in an index maintained at publication, and build a reclamation plan only when the store is over budget.
+
+**Acceptance criteria:** A below-budget check, explicit or automatic, performs no payload read and no compression. The accounted total equals the bytes the existing planner counts, including deduplicated objects shared by several captures counted once. An index, if used, is derived data: it is verified or rebuilt from the objects themselves, and a missing or stale index never makes the store look smaller than it is. Ordinary evidence writes never re-read or recompress the existing collection.
+
+**Verification and completion evidence:** Test below, at and above budget with read and compression sentinels proving no payload access below budget, shared objects, packed and loose mixtures, a damaged or missing index, and automatic maintenance after many small writes.
+
+**Dependencies and boundaries:** Builds on the aggregate budget (25.01), automatic maintenance (25.02) and packing (16.03). Planning when over budget is 27.03; streaming is 27.04.
+
+**Design references:** [retention](doc/retention.md); [storage-and-recovery](doc/storage-and-recovery.md); [operations](doc/operations.md).
+
+<a id="todo-27-03"></a>
+
+- [ ] **27.03 — Plan budget reclamation incrementally, stopping once the shortfall is covered**
+
+<!-- task: {"requires": ["27.02", "16.02", "16.06"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-scale"]} -->
+
+**Implementation scope:** When the store is over budget, evaluate eligible reclamation candidates incrementally, oldest eligible first within the existing classes, stages, holds and clocks, and stop as soon as the planned steps cover the shortfall. Estimate packing savings per candidate only as candidates are considered, rather than compressing the whole collection up front.
+
+**Acceptance criteria:** The plan reaches the budget with the same eligibility, order and holds as the full planner, and never degrades held evidence: open cases, current required selections, staged requests, prepared or unresolved actions, adopted selections and pins. When the budget cannot be met, the plan reports the shortfall and what holds it. Apply still revalidates under the writer lock, refuses a plan made under another budget, and an interrupted apply resumes without duplicate receipts or lost qualifying evidence.
+
+**Verification and completion evidence:** Test a large store with a small shortfall (only the needed candidates are examined, shown by counting reads), an unreachable budget because of holds, shared objects referenced by several captures, concurrent writers between plan and apply, and process death mid-apply followed by recovery.
+
+**Dependencies and boundaries:** Builds on cheap size accounting (27.02), the budget planner (25.01), holds (16.02) and race-safe maintenance (16.06).
+
+**Design references:** [retention](doc/retention.md); [operations](doc/operations.md).
+
+<a id="todo-27-04"></a>
+
+- [ ] **27.04 — Pack and verify large objects with bounded memory**
+
+<!-- task: {"requires": ["16.03", "16.06", "17.01"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-scale"]} -->
+
+**Implementation scope:** Make compression, packing, unpacking and verification stream with bounded working memory. Object reads currently return whole payloads, so packing or verifying a multi-gigabyte report needs that much memory. Add streaming read, hash, compress and verify paths, and use them in packing, integrity checks, export and maintenance.
+
+**Acceptance criteria:** Working memory for planning, packing and verifying an object is bounded by a fixed buffer size, independent of the object's size. Packed members keep their existing format and identities, so earlier packs stay readable. Verified publication is unchanged: a pack member is complete and its bytes rehashed before its locator is published, and a failure leaves the loose object intact.
+
+**Verification and completion evidence:** Measure peak memory (for example through `resource` in a subprocess) while packing and verifying objects much larger than the buffer, compare it against a small fixed bound, round-trip earlier packs, inject failures mid-pack and mid-verify, and run the existing packing, integrity and maintenance regressions.
+
+**Dependencies and boundaries:** Builds on packing (16.03), integrity checking (17.01) and race-safe maintenance (16.06). Independent of 27.02 and 27.03.
+
+**Design references:** [retention](doc/retention.md); [storage-and-recovery](doc/storage-and-recovery.md); [archive-verification](doc/archive-verification.md).
+
+<a id="todo-27-05"></a>
+
+- [ ] **27.05 — Design a retention-aware workflow for development evidence and imports**
+
+<!-- task: {"requires": ["04.05", "05.01", "10.04", "10.05", "16.01", "16.02", "17.03"], "after": [], "priority": 100, "unit": null, "test_guidance": {"run_tests": "not_needed", "new_tests": "not_needed", "rationale": "Design document and worked example; implementation and tests are 27.06."}, "labels": ["evidence-scale"]} -->
+
+**Implementation scope:** Design a supported, retention-aware workflow for development evidence and historical imports, built on existing cases rather than a parallel record system, and record the decisions. The current `tools/evidence_store.py` helper publishes records outside any case, so they are never reclaimed; a budgeted store cannot use that workflow. Work out how a run's evidence is held by a case in an explicit non-Git context, how a build or source identity becomes its candidate, how evidence is attached without an acceptance claim (for example an evidence-only profile whose gates are slots), and how imports keep `imported_report` provenance. Identify the gaps that need product changes, such as assigning a retention class per capture so compact summaries and bulky disposable captures age separately.
+
+**Acceptance criteria:** A design document names, for each need, the existing mechanism or the exact gap: task/run identity, source/build identity, commands, outcomes and original provenance; explicit active and closed lifetimes, protecting unresolved failures and required baselines; honest historical imports that invent no execution or qualification; separate retention for summaries and bulky captures; stable references and clear availability after compression or deletion; retryable imports without duplicate records. It requires no Git commit wrapper and no invented acceptance claim, and states which storage counts against the budget and which does not (source copies, metadata, backups, temporary storage).
+
+**Verification and completion evidence:** Documentation review; a worked example of the proposed commands against a real state root, recording what works today and what fails.
+
+**Dependencies and boundaries:** Builds on provenance classes (04.05), cases (05.01), structured report import (10.04, 10.05), retention classes and holds (16.01, 16.02) and portable import (17.03). Implementation is 27.06.
+
+**Design references:** [retention](doc/retention.md); [evidence](doc/evidence.md); [execution-reports](doc/execution-reports.md); [cases](doc/cases.md); [evidence-history](doc/evidence-history.md).
+
+<a id="todo-27-06"></a>
+
+- [ ] **27.06 — Record development evidence and imports in reclaimable cases**
+
+<!-- task: {"requires": ["27.05", "27.02", "27.03", "21.01"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-scale"]} -->
+
+**Implementation scope:** Implement the workflow designed in 27.05: close its product gaps, document the CLI and API steps, and provide a reusable helper built on those mechanisms. Move Ledgislate's own `tools/evidence_store.py` onto it so the project's development evidence becomes reclaimable, and reclassify existing helper records explicitly rather than rewriting them.
+
+**Acceptance criteria:** Every need in 27.05 is met by documented commands. Imported evidence keeps `imported_report` provenance and never becomes a fresh execution or qualification. Closed imported evidence is reclaimable under the configured classes and budget, while active cases, pinned baselines, unresolved failures and evidence shared with live cases stay protected. References stay stable, and status reports availability after compression or policy deletion. An import interrupted at any point resumes without duplicate records.
+
+**Verification and completion evidence:** Test a development run recorded and closed, a historical import, separate aging of summaries and bulky captures, reclamation of closed imports with active, pinned and shared evidence protected, budget shortfall reporting when protected evidence prevents reclamation, process death during an import followed by retry, and the migrated self-hosted store.
+
+**Dependencies and boundaries:** Builds on the design (27.05), cheap accounting and incremental planning (27.02, 27.03) and self-hosted evidence (21.01).
+
+**Design references:** [retention](doc/retention.md); [evidence-history](doc/evidence-history.md); [cases](doc/cases.md); [tools/README](tools/README.md).
+
+## Sequence evidence-scale — Evidence at budget scale
+
+<!-- sequence: {"items": ["27.01", "27.02", "27.03", "27.04", "27.05", "27.06"]} -->
+
+Make a budgeted store practical for large evidence: configurable capture limits, budget checks that read no payloads, incremental reclamation planning, bounded-memory packing, and a retention-aware workflow for development evidence and historical imports built on cases.
+
