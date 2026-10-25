@@ -8278,3 +8278,28 @@ Checks run (from tests/ with PYTHONPATH=..):
 
 Limitations: the full suite and Linux rows were not run; no evidence-store record was made.
 <!-- /task-completion: 28.03 cycle=4f4b333a9f654deeacc2254180186b98 6aed29218c9aeddc3de0362c097795d503430100eeb0fdabc66e4c3f318e4ad3 -->
+
+<a id="todo-28-04"></a>
+## 28.04 — Report budget plans as true upper bounds, including compression expansion
+
+### Completion recorded 2026-10-25T18:03:16+00:00
+
+Canonical task: [28.04](TASKS.md#todo-28-04). Recorded at HEAD `bad7fdf423b36caa4d142dc2a7c59990ca1e36a0`.
+
+<!-- task-completion: 28.04 cycle=e7072ea29fd248b1a8ec796df0110a46 82ca4357784bae23527292484bbbb0ada07c82a2b51d777a68bd2121bbbb1a4e -->
+28.04 completion: report budget plans as true upper bounds, including compression expansion (corrects 27.03; macOS host, Python 3.14, 2026-10-25).
+
+Implementation:
+- domain/holds.py: pack_bound(n) is zlib's compressBound (n + n/4096 + n/16384 + n/2^25 + 13). Age-due loose packs not yet estimated count at pack_bound(stored), never at their stored size; estimates replace bounds oldest first only while the bound total is over the budget; a budget pack is chosen only when its estimate is smaller than what the object stores now. Every after_* figure is therefore a true upper bound of what applying the plan stores, met is reported only when that bound is within the budget, and otherwise the shortfall is explicit. Planning stays incremental, metadata-driven and bounded in memory; nothing recompresses the whole store.
+- cli/maintenance.py: the apply receipt reports stored_bytes_after, the bytes the store holds once the plan is applied (metadata-only sizes).
+- Packing itself is unchanged. A first attempt that kept expanding members loose was reverted before completion: incompressible objects (for example compressed historical captures) would have been recompressed by every maintenance run.
+- Docs: retention.md (accounting, incremental planning), testing.md.
+
+Checks run (from tests/ with PYTHONPATH=..):
+- tests/test_budget_expansion.py, 5 tests OK: the reviewed example (two 100-byte objects packing to 12 and 108 bytes, a 112-byte budget) now reports 120 bytes and an 8-byte shortfall instead of 112/met; an incompressible object is never chosen as a budget pack; bounds are replaced by estimates oldest first only as far as the budget needs, and none for a generous budget; over 30 random stores where about 30% of objects expand, steps and status equal a planner knowing every saving, the lazy figure is never below the exact one and is within the budget whenever met; a real store with compressible and incompressible reports applies a plan whose receipt reports stored_bytes_after within the plan's bound and equal to a fresh plan's stored_bytes. Negative control: on an unfixed `git archive HEAD` copy three of the four planner tests fail (112/met, incompressible object packed, no estimates).
+- Existing tests updated for the honest behavior: test_budget_incremental (the age-due case now needs the bound-driven number of estimates, 74 of 5,000), test_evidence_budget (short messages that would not shrink are no longer budget packs), test_budget_accounting (an at-budget plan with packing due by age now estimates; with nothing due it still reads and compresses nothing).
+- 13 affected modules (budget expansion, incremental and accounting, evidence budget, retention maintenance, gate and classes, automatic maintenance, run evidence, streaming representations, pack ownership, documentation audit, architecture imports): 119 tests OK.
+- tools/check_architecture.py ok; tools/validate_bundle.py passes; git diff --check clean.
+
+Limitations: the 27.02 guarantee is narrowed: a plan at or below budget reads and compresses nothing unless age-due packing's worst case could exceed the budget, in which case it estimates those packs. The full suite, the fault matrix and Linux rows were not run for this planner-only change; no evidence-store record was made.
+<!-- /task-completion: 28.04 cycle=e7072ea29fd248b1a8ec796df0110a46 82ca4357784bae23527292484bbbb0ada07c82a2b51d777a68bd2121bbbb1a4e -->

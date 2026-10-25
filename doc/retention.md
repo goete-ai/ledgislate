@@ -419,12 +419,16 @@ Each object is counted once however many captures store it. The sizes are
 read afresh on each check rather than kept in an index, so nothing derived
 can be stale.
 
-A pack's saving is estimated only while the store is over budget, and only
-for objects being considered for packing. Below or at the budget,
-`after_age_stages_bytes` and `after_plan_bytes` count age-due packing at the
-stored size, an upper bound. So an ordinary write, and the automatic pass that
-follows it, never reads or recompresses the existing collection while the
-store is within budget. Payload integrity is checked by `verify`, not by
+A pack's saving is estimated only while the planned total is over budget, and
+only for objects being considered for packing. Compression can expand
+incompressible data, so age-due packing that has not been estimated counts at
+zlib's worst case for its size: n + n/4096 + n/16384 + n/2²⁵ + 13 bytes
+(`pack_bound`, 28.04). Every `after_*` figure is therefore a true upper bound
+of what applying the plan stores, and `met` means that bound is within the
+budget. So an ordinary write, and the automatic pass that follows it, never
+reads or recompresses the existing collection while the store and that bound
+are within budget. When age-due packing could push an at-budget store over, the
+plan estimates those packs rather than claim a bound it cannot show. Payload integrity is checked by `verify`, not by
 planning. A directory whose manifest is damaged counts only its record's own
 object until it is repaired, because its manifest is what names its files.
 
@@ -437,12 +441,16 @@ while still needed. Then budget packing proceeds oldest first, then
 whole-capture deletion, as above. Each step adjusts a running total rather
 than recounting the store, and each object's saving is estimated at most
 once. The steps are exactly those a plan knowing every saving in advance
-would choose, with the same eligibility, order and holds. Only the reported
-`after_age_stages_bytes` may then be an upper bound, because age-due packing
-that was not needed is counted at its stored size. Apply is unchanged: it
-recomputes the plan under the collection guard and revalidates deletions under
-the writer lock, refuses a plan made under another budget, and an interrupted
-apply resumes from its intent and publishes one receipt.
+would choose, with the same eligibility, order and holds. The reported
+figures may be higher than what applying the plan stores, because age-due
+packing that was not needed is counted at its bound, but never lower (28.04).
+A budget pack is chosen only when its estimate is smaller than the object
+stores now, so an object that would grow is never packed to meet a budget.
+Apply recomputes the plan under the collection guard and revalidates
+deletions under the writer lock, refuses a plan made under another budget,
+and an interrupted apply resumes from its intent and publishes one receipt.
+That receipt also reports `stored_bytes_after`, what the store holds once the
+plan is applied, read from metadata.
 
 ## Automatic budget maintenance (25.02)
 

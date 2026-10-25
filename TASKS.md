@@ -2695,7 +2695,7 @@ Make a budgeted store practical for large evidence: configurable capture limits,
 
 <a id="todo-28-04"></a>
 
-- [ ] **28.04 — Report budget plans as true upper bounds, including compression expansion**
+- [x] **28.04 — Report budget plans as true upper bounds, including compression expansion**
 
 <!-- task: {"requires": ["27.03", "27.02", "16.03"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-scale-fixes"]} -->
 

@@ -172,6 +172,10 @@ def _apply(ledger, root, plan, request_id) -> dict:
             from ledgislate.domain.identity import parse_digest
             ledger.pack_objects(root, [parse_digest(o) for o in pack], plan_id[:32])
         where = ledger.object_representations(root, pack)
+        # What the store actually holds now, from metadata (28.04).
+        after, _ = _fresh(ledger, root, policy, plan["now"])
+        sizes = ledger.object_storage(root, [r["object"] for r in after["objects"]])
+        stored_after = sum(s["stored"] for s in sizes.values() if s["representation"])
         result = _publish(ledger, root, body, "maintenance", lambda book: book, lambda book: {
             "request_id": request, "plan_id": plan_id, "planned_generation": plan["generation"],
             "policy": plan["policy"], "now": plan["now"],
@@ -179,7 +183,8 @@ def _apply(ledger, root, plan, request_id) -> dict:
             "reclaimed": deleted["reclaimed"], "kept_shared": deleted["kept_shared"],
             "packed": [o for o in pack if where[o] == "packed"],
             "derive_explicitly": plan["derive"], "dropped": dropped,
-            "recovered_packs": recovered, "budget": plan["budget"]})
+            "recovered_packs": recovered, "budget": plan["budget"],
+            "stored_bytes_after": stored_after})
         ledger.clear_maintenance_intent(root, plan_id)
     return result
 

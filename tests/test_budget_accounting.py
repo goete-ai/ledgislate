@@ -124,12 +124,21 @@ class Accounting(MaintenanceFixture):
             self.assertEqual(result["budget"]["before"], "below")
             self.assertEqual((self.payload_reads(seen), seen.compressed), ([], 0))
         self.assertTrue(result["pack"])  # Age-driven packing is still listed.
-        # Exactly at the budget is within it: still nothing read or compressed.
-        self.configure(result["budget"]["stored_bytes"])
+        stored = result["budget"]["stored_bytes"]
+        # Exactly at the budget, with nothing due by age: nothing read or compressed.
+        self.configure(stored)
         with Sentinels(self.state) as seen:
-            at, _ = self.plan(10)
+            at, _ = self.plan(1)
         self.assertEqual((at["budget"]["before"], at["budget"]["status"]), ("at", "met"))
         self.assertEqual((self.payload_reads(seen), seen.compressed), ([], 0))
+        # At the budget with packing due by age, compression could grow it (28.04):
+        # the plan estimates rather than claim a bound it cannot show.
+        with Sentinels(self.state) as seen:
+            at, _ = self.plan(10)
+        self.assertEqual(at["budget"]["before"], "at")
+        self.assertGreater(seen.compressed, 0)
+        self.assertEqual(at["budget"]["status"],
+                         "met" if at["budget"]["after_plan_bytes"] <= stored else "shortfall")
         # One byte less is over: only then are packing savings estimated.
         self.configure(result["budget"]["stored_bytes"] - 1)
         with Sentinels(self.state) as seen:

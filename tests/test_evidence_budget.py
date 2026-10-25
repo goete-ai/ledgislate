@@ -159,7 +159,9 @@ class Store(MaintenanceFixture):
         over, path = self.plan(1)
         self.assertEqual(over["budget"]["before"], "over")
         self.assertIn(self.message, over["delete"])
-        self.assertTrue(over["pack"])
+        # These short messages would not shrink packed, so no budget pack is
+        # proposed for them (28.04); deletion meets the budget instead.
+        self.assertEqual(over["pack"], [])
         applied = self.apply(path)["result"]
         self.assertEqual(applied["budget"], over["budget"])
         self.assertIn(self.message, applied["deleted"])

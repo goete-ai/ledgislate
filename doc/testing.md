@@ -940,6 +940,25 @@ retention modules and `test_cli_input.py`. On a real store it covers:
 - a budget unreachable because of pins and an open case;
 - a concurrent writer started during the run that completes after it.
 
+## Budget expansion checks (28.04)
+
+Run `test_budget_expansion.py` with `test_budget_incremental.py`,
+`test_budget_accounting.py`, `test_evidence_budget.py` and
+`test_retention_maintenance.py`. It covers:
+
+- the reviewed example (two 100-byte objects packing to 12 and 108 bytes
+  against 112), reported as 120 bytes and a shortfall rather than as met;
+- an incompressible object never chosen as a budget pack;
+- bounds replaced by estimates oldest first, only as far as the budget needs,
+  and none for a generous budget;
+- equivalence with a planner knowing every saving when some objects grow,
+  with the lazy figure never below the exact one;
+- a real store with compressible and incompressible reports whose apply
+  receipt reports `stored_bytes_after`, within the plan's bound.
+
+`test_budget_accounting.py` now expects an at-budget plan with packing due by
+age to estimate, and one with nothing due to read and compress nothing.
+
 ## Retention class checks (28.03)
 
 Run `test_retention_classes.py` with `test_run_evidence.py`,

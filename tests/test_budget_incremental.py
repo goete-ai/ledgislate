@@ -10,7 +10,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
 
-from ledgislate.domain.holds import Attachment, budget_steps
+from ledgislate.domain.holds import Attachment, budget_steps, pack_bound
 from ledgislate.domain.identity import parse_digest
 from ledgislate.domain.retention import DAY, RetentionPolicy, Stage
 from ledgislate.storage import representations
@@ -110,13 +110,19 @@ class Planner(unittest.TestCase):
         self.assertEqual((result["pack"], result["delete"], result["budget"]["status"]),
                          (["o00000", "o00001", "o00002"], [], "met"))
         self.assertEqual(calls, ["o00000", "o00001", "o00002"])
-        # When everything is due by age anyway, only as many savings are estimated.
+        # When everything is due by age anyway, unestimated packs count at zlib's
+        # worst case (28.04), so only as many are estimated as that bound needs.
         due = dict(nothing, pack=sorted(storage))
         result, calls = run(rows, attachments, storage, packed, due, count * 1000 - 2500,
                             eager=False)
         self.assertEqual((result["pack"], result["budget"]["status"]), ([], "met"))
-        self.assertEqual(len(calls), 3)
-        self.assertEqual(result["budget"]["after_age_stages_bytes"], count * 1000 - 2700)
+        bound = pack_bound(1000)  # 1013 bytes for each unestimated object.
+        needed = -(-(count * bound - (count * 1000 - 2500)) // (bound - 100))
+        self.assertEqual(len(calls), needed)
+        self.assertLess(needed, count // 50)
+        self.assertEqual(result["budget"]["after_age_stages_bytes"],
+                         needed * 100 + (count - needed) * bound)
+        self.assertLessEqual(result["budget"]["after_age_stages_bytes"], count * 1000 - 2500)
 
     def test_an_unreachable_budget_estimates_only_eligible_objects(self):
         rows, attachments, storage, packed, _ = store(7, 200)

@@ -268,6 +268,11 @@ def maintenance_steps(proposal: dict, attachments: tuple[Attachment, ...]) -> di
             "derive": sorted(r["object"] for r in rows if r.get("due") == "lossy-derivative")}
 
 
+def pack_bound(stored: int) -> int:
+    """The most bytes zlib can store for `stored` bytes (its `compressBound`, 28.04)."""
+    return stored + (stored >> 12) + (stored >> 14) + (stored >> 25) + 13
+
+
 def budget_steps(proposal: dict, attachments: tuple[Attachment, ...], storage: dict,
                  policy: RetentionPolicy | None, planned: dict, *,
                  estimate=None) -> dict | None:
@@ -280,10 +285,13 @@ def budget_steps(proposal: dict, attachments: tuple[Attachment, ...], storage: d
     the store is still over budget and only for the object being considered
     (27.02, 27.03): age-due packing first, oldest first, then budget packing;
     planning stops as soon as the shortfall is covered. Without either,
-    packing is assumed to save nothing. Age-due packing not yet estimated
-    counts at its stored size, so `after_age_stages_bytes` is then an upper
-    bound; the steps are the same as if every saving were known, because
-    age-due packing is applied anyway. `planned` holds the age-driven steps,
+    packing is assumed to save nothing. Compression can expand incompressible
+    data, so age-due packing not yet estimated counts at zlib's worst-case
+    size for its stored bytes (`pack_bound`, 28.04): every `after_*` figure is
+    a true upper bound of what applying the plan stores, and `met` means that
+    bound is within the budget. Estimates replace bounds, oldest first, only
+    while the bound total is over the budget. A budget pack is chosen only
+    when it saves space. `planned` holds the age-driven steps,
     which are counted first. Then, oldest evidence first, the budget escalates
     through the operations every class referencing an object configures:
     lossless packing (allowed for held evidence: it stays exactly recoverable),
@@ -320,14 +328,25 @@ def budget_steps(proposal: dict, attachments: tuple[Attachment, ...], storage: d
     def freed(item):
         return bool(holders.get(item)) and alive[item] == 0
 
+    # Age-due packing is applied anyway; until estimated, count each at the most
+    # zlib could store for it, never assuming compression helps (28.04).
+    estimated: set[str] = set()
+    for item in packed & set(present):
+        if present[item]["representation"] == "loose" and "packed" not in present[item]:
+            size[item] = pack_bound(size[item])
+        elif present[item]["representation"] == "loose":
+            size[item] = present[item]["packed"]
+            estimated.add(item)
     current = sum(n for item, n in size.items() if not freed(item))
 
     def shrink(item):
+        """Count a loose object at its estimated packed size instead of its bound."""
         nonlocal current
         if present[item]["representation"] == "loose" and not freed(item):
-            smaller = packed_of(item)
-            current -= size[item] - smaller
-            size[item] = smaller
+            exact = packed_of(item)
+            current -= size[item] - exact
+            size[item] = exact
+            estimated.add(item)
 
     def delete(capture, objects):
         nonlocal current
@@ -345,7 +364,7 @@ def budget_steps(proposal: dict, attachments: tuple[Attachment, ...], storage: d
     for row in order:
         if current <= limit:
             break
-        if row["object"] in packed and row["object"] in present:
+        if row["object"] in packed and row["object"] in present and row["object"] not in estimated:
             shrink(row["object"])
     stored = sum(s["stored"] for s in present.values())
     report = {"max_bytes": limit, "stored_bytes": stored, "after_age_stages_bytes": current,
@@ -366,7 +385,8 @@ def budget_steps(proposal: dict, attachments: tuple[Attachment, ...], storage: d
         if current <= limit:
             break
         if (item in present and present[item]["representation"] == "loose"
-                and item not in packed and "lossless-pack" in operations(row)):
+                and item not in packed and "lossless-pack" in operations(row)
+                and packed_of(item) < size[item]):  # Only a pack that saves space (28.04).
             steps["pack"].append(item)
             packed.add(item)
             shrink(item)
@@ -424,5 +444,5 @@ def blocking(proposal: dict, attachment: Attachment | None) -> str:
     return "; ".join(found) or "no longer collectible"
 
 
-__all__ = ["Attachment", "Lease", "blocking", "budget_steps", "case_references",
+__all__ = ["Attachment", "Lease", "blocking", "budget_steps", "case_references", "pack_bound",
            "maintenance_steps", "propose"]
