@@ -391,6 +391,22 @@ store is within budget. Payload integrity is checked by `verify`, not by
 planning. A directory whose manifest is damaged counts only its record's own
 object until it is repaired, because its manifest is what names its files.
 
+### Incremental planning (27.03)
+
+Over budget, the plan considers candidates one at a time and stops as soon
+as the planned steps cover the shortfall. Packing that is already due by age
+is applied anyway, so its savings are estimated first, oldest first, and only
+while still needed. Then budget packing proceeds oldest first, then
+whole-capture deletion, as above. Each step adjusts a running total rather
+than recounting the store, and each object's saving is estimated at most
+once. The steps are exactly those a plan knowing every saving in advance
+would choose, with the same eligibility, order and holds. Only the reported
+`after_age_stages_bytes` may then be an upper bound, because age-due packing
+that was not needed is counted at its stored size. Apply is unchanged: it
+recomputes the plan under the collection guard and revalidates deletions under
+the writer lock, refuses a plan made under another budget, and an interrupted
+apply resumes from its intent and publishes one receipt.
+
 ## Automatic budget maintenance (25.02)
 
 `[retention] automatic = true` (it needs `max_bytes`) culls old evidence as

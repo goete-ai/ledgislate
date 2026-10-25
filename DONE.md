@@ -8108,3 +8108,27 @@ Checks run (from tests/ with PYTHONPATH=..):
 
 Limitations: a directory whose manifest is damaged counts only its record's object until repaired (unchanged from before). Over-budget planning still estimates each considered object in memory; incremental planning and streaming are 27.03 and 27.04. The full suite was not run; no evidence-store record was made.
 <!-- /task-completion: 27.02 cycle=7362d2589d1f462dbf85ce81adf07f64 aa4c69c6f332c85e58a628f94bdc0bb9717debd1c206eb277e6376a23d2d963a -->
+
+<a id="todo-27-03"></a>
+## 27.03 — Plan budget reclamation incrementally, stopping once the shortfall is covered
+
+### Completion recorded 2026-10-25T06:14:25+00:00
+
+Canonical task: [27.03](TASKS.md#todo-27-03). Recorded at HEAD `47fa4e792e7123b43d69ce7baf16822f6da6f617`.
+
+<!-- task-completion: 27.03 cycle=916fa44d82e54b34ba82ab652335c210 4c67ef3292df4467136e6959d3307e9f1438b08c6ff3aec368c4f447058f367e -->
+27.03 completion: plan budget reclamation incrementally, stopping once the shortfall is covered (macOS host, Python 3, 2026-10-24).
+
+Implementation (domain/holds.budget_steps):
+- A running total: each pack or deletion adjusts the counted bytes, with per-object live-holder counts so a shared object stops counting only with its last capture, instead of recounting the store after every step (previously O(n^2)).
+- Over budget, age-due packing (applied anyway) is estimated oldest first only while still needed, then budget packing oldest first, then whole-capture deletion within the existing classes, stages, holds and clocks; planning stops as soon as the shortfall is covered. Each saving is estimated at most once and objects freed by deletion are never estimated. The steps are those of a planner knowing every saving; only after_age_stages_bytes may be an upper bound (documented).
+- Apply unchanged: it recomputes under the collection guard, revalidates deletions under the writer lock, refuses a plan made under another budget or policy, and resumes from its intent.
+- Docs: retention.md (Incremental planning (27.03)), testing.md.
+
+Checks run (from tests/ with PYTHONPATH=..):
+- tests/test_budget_incremental.py, 7 tests OK: identical pack/delete/derive steps, status, shortfall and remaining as eager estimates over 40 random 300-object stores (shared objects, holds, classes, unknown ages, uncertain clocks, age-driven steps) at 7 budgets each, with no estimate at or below budget and none repeated; a 5,000-object store 2,500 bytes over estimating exactly 3 objects for budget packing and 3 for age-due packing; an unreachable budget estimating only packable objects and naming the pins; shared objects counted once and freed with their last capture; a real store of 20 old captures where a small shortfall compresses one object (read/compress sentinels) and the applied plan meets the budget; a pin and a new write between plan and apply dropping the pinned capture with its reason; an apply killed after its tombstones and loose removals resumed with one receipt and then replayed.
+- 15 modules (budget incremental/accounting, evidence budget, automatic maintenance, retention maintenance/gate/holds/deletion/derivatives/reads, domain retention, storage integrity, documentation audit, architecture imports/links): 152 tests OK, including the existing refusal of a plan made under another budget and holds for open cases, staged leases, adopted selections and pins.
+- tools/check_architecture.py ok; tools/validate_bundle.py passes; git diff --check clean.
+
+Limitations: estimating a considered object still reads and compresses it whole in memory (streaming is 27.04). The full suite was not run; no evidence-store record was made.
+<!-- /task-completion: 27.03 cycle=916fa44d82e54b34ba82ab652335c210 4c67ef3292df4467136e6959d3307e9f1438b08c6ff3aec368c4f447058f367e -->

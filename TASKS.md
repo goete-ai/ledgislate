@@ -2575,7 +2575,7 @@ Track the policy that judges a change beside the code, without letting a change 
 
 <a id="todo-27-03"></a>
 
-- [ ] **27.03 — Plan budget reclamation incrementally, stopping once the shortfall is covered**
+- [x] **27.03 — Plan budget reclamation incrementally, stopping once the shortfall is covered**
 
 <!-- task: {"requires": ["27.02", "16.02", "16.06"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-scale"]} -->
 

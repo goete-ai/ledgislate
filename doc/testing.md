@@ -940,6 +940,26 @@ retention modules and `test_cli_input.py`. On a real store it covers:
 - a budget unreachable because of pins and an open case;
 - a concurrent writer started during the run that completes after it.
 
+## Incremental budget planning checks (27.03)
+
+Run `test_budget_incremental.py` with `test_budget_accounting.py`,
+`test_evidence_budget.py`, `test_retention_maintenance.py` and
+`test_automatic_maintenance.py`. It covers:
+
+- the same pack, delete and derive steps, status and shortfall as a planner
+  knowing every saving, over 40 random stores of 300 objects with shared
+  objects, holds, classes, unknown ages and age-driven steps, each at seven
+  budgets; no estimate below or at the budget and none made twice;
+- a 5,000-object store 2,500 bytes over budget estimating three objects,
+  whether packing is due by age or by the budget;
+- an unreachable budget estimating only packable objects and naming the holds;
+- shared objects counted once and freed with their last capture;
+- with a real store of 20 old captures, a small shortfall compressing one
+  object, then applied and met;
+- a pin and a new write between plan and apply, the pinned capture dropped;
+- an apply killed after its tombstones, resumed with one receipt, then
+  replayed.
+
 ## Budget accounting checks (27.02)
 
 Run `test_budget_accounting.py` with `test_evidence_budget.py`,

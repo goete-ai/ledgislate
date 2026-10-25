@@ -215,11 +215,14 @@ def budget_steps(proposal: dict, attachments: tuple[Attachment, ...], storage: d
     `storage` maps each object to its `representation` (loose, packed or
     None) and `stored` bytes on disk, known from metadata, and optionally the
     exact `packed` size it would take (zlib level 9, as packs store it).
-    Otherwise `estimate(object)` supplies that size, and is called only when
-    the store is over budget and only for objects being considered for
-    packing (27.02); without either, packing is assumed to save nothing.
-    Below or at the budget no estimate is made, so the `after_*` figures
-    count age-due packing at the stored size. `planned` holds the age-driven steps,
+    Otherwise `estimate(object)` supplies that size, and is called only while
+    the store is still over budget and only for the object being considered
+    (27.02, 27.03): age-due packing first, oldest first, then budget packing;
+    planning stops as soon as the shortfall is covered. Without either,
+    packing is assumed to save nothing. Age-due packing not yet estimated
+    counts at its stored size, so `after_age_stages_bytes` is then an upper
+    bound; the steps are the same as if every saving were known, because
+    age-due packing is applied anyway. `planned` holds the age-driven steps,
     which are counted first. Then, oldest evidence first, the budget escalates
     through the operations every class referencing an object configures:
     lossless packing (allowed for held evidence: it stays exactly recoverable),
@@ -250,19 +253,41 @@ def budget_steps(proposal: dict, attachments: tuple[Attachment, ...], storage: d
             known[item] = present[item]["stored"] if estimate is None else estimate(item)
         return known[item]
 
-    over = sum(s["stored"] for s in present.values()) > limit
-    for item in sorted(packed & set(present)) if over else ():
-        if present[item]["representation"] == "loose":
-            size[item] = packed_of(item)
+    # A running total (27.03): each step adjusts it instead of recounting the store.
+    alive = {item: len(holders.get(item, set()) - deleted) for item in size}
 
     def freed(item):
-        return bool(holders.get(item)) and holders[item] <= deleted
+        return bool(holders.get(item)) and alive[item] == 0
 
-    def total():
-        return sum(n for item, n in size.items() if not freed(item))
+    current = sum(n for item, n in size.items() if not freed(item))
 
+    def shrink(item):
+        nonlocal current
+        if present[item]["representation"] == "loose" and not freed(item):
+            smaller = packed_of(item)
+            current -= size[item] - smaller
+            size[item] = smaller
+
+    def delete(capture, objects):
+        nonlocal current
+        deleted.add(capture)
+        for item in set(objects):
+            if item in alive and capture in holders.get(item, ()):
+                alive[item] -= 1
+                if alive[item] == 0:
+                    current -= size[item]
+
+    order = sorted(rows.values(), key=lambda r: (r.get("age_seconds") is None,
+                                                 -(r.get("age_seconds") or 0), r["object"]))
+    # Age-due packing happens anyway; its savings are estimated, oldest first,
+    # only while they are still needed to reach the budget (27.03).
+    for row in order:
+        if current <= limit:
+            break
+        if row["object"] in packed and row["object"] in present:
+            shrink(row["object"])
     stored = sum(s["stored"] for s in present.values())
-    report = {"max_bytes": limit, "stored_bytes": stored, "after_age_stages_bytes": total(),
+    report = {"max_bytes": limit, "stored_bytes": stored, "after_age_stages_bytes": current,
               "before": "below" if stored < limit else "at" if stored == limit else "over"}
     steps = {"pack": [], "derive": [], "delete": []}
 
@@ -275,17 +300,15 @@ def budget_steps(proposal: dict, attachments: tuple[Attachment, ...], storage: d
                 and row.get("age_seconds") is not None
                 and row["reason"] != "an attachment of this object is not referenced by any case")
 
-    order = sorted(rows.values(), key=lambda r: (r.get("age_seconds") is None,
-                                                 -(r.get("age_seconds") or 0), r["object"]))
-    for row in order:  # 1. Lossless packing, oldest first.
+    for row in order:  # 1. Lossless packing, oldest first, until the budget is met.
         item = row["object"]
-        if total() <= limit:
+        if current <= limit:
             break
         if (item in present and present[item]["representation"] == "loose"
                 and item not in packed and "lossless-pack" in operations(row)):
             steps["pack"].append(item)
             packed.add(item)
-            size[item] = packed_of(item)
+            shrink(item)
 
     def capture_age(attachment):
         ages = [rows[o].get("age_seconds") for o in attachment.objects if o in rows]
@@ -295,18 +318,18 @@ def budget_steps(proposal: dict, attachments: tuple[Attachment, ...], storage: d
                         key=lambda a: (capture_age(a) is None, -(capture_age(a) or 0),
                                        a.capture))
     for attachment in candidates:  # 2-3. Derivatives listed, then whole-capture deletion.
-        if total() <= limit:
+        if current <= limit:
             break
         objects = [rows.get(o) for o in attachment.objects]
         if any(r is None or not degradable(r) or "delete-payloads" not in operations(r)
                for r in objects):
             continue
-        deleted.add(attachment.capture)
+        delete(attachment.capture, attachment.objects)
         steps["delete"].append(attachment.capture)
         steps["derive"] += [r["object"] for r in objects
                             if "retain-declared-derivatives" in operations(r)
                             and not r["derivatives"] and r["object"] not in steps["derive"]]
-    after = total()
+    after = current
     report.update(after_plan_bytes=after, status="met" if after <= limit else "shortfall",
                   shortfall_bytes=max(0, after - limit))
     if after > limit:
