@@ -43,22 +43,26 @@ Run the helper from the repository root:
 
 ```sh
 python3 -B tools/evidence_store.py record 08.02 /path/to/run-directory  # new work
-python3 -B tools/evidence_store.py show 08.02       # records for a task
+python3 -B tools/evidence_store.py show 08.02       # runs and records for a task
+python3 -B tools/evidence_store.py adopt            # hold pre-27.06 records in cases
 python3 -B tools/evidence_store.py verify --source CHECKOUT/verification  # pre-21.02 tree
-python3 -B tools/evidence_store.py check            # store structure and records
+python3 -B tools/evidence_store.py check            # store structure, records and runs
 python3 -B tools/evidence_store.py backup /path/to/new-copy
 ```
 
 When using a harness that produces retained output, use `--output-dir` in a fresh
 scratch directory outside the checkout and record that directory if useful or
-required. Preserve its actual outcomes, including failures, and put the completion
-summary in the Queuetie `done` message. Task 21.02 removed `verification/` from the
-tree and history; `verify` compares the store with a checkout of the pre-rewrite
-backup. `import` recorded
-the historical `verification/` tree once as
-`imported_report` evidence; new runs are `development_evidence`. Records are
-published transactions, so they are never reclaimed, and repeating a command
-replays its original record. The same store holds self-qualification cases
+required. Preserve its actual outcomes, including failures (`record --outcome
+failed`), and put the completion summary in the Queuetie `done` message. Since
+27.06 every record is a closed case of the `run` profile in
+`tools/self/GATES.md`, so retention can age and reclaim it; copy
+`tools/self/ledgislate.toml` into the store to enable its `summary`, `bulky` and
+`failing` classes and its budget. Repeating a command replays its original run.
+Records published before 27.06 were case-less and never reclaimed; run `adopt`
+once to hold them in closed cases, which references the same captures and
+rewrites nothing. See [run evidence](../doc/run-evidence.md). Task 21.02 removed
+`verification/` from the tree and history; `verify` compares the store with a
+checkout of the pre-rewrite backup. The same store holds self-qualification cases
 created with `ledgislate begin --profile task` from `tools/self/GATES.md` and
 `tools/self/ledgislate.toml` (copied to the store as `GATES.md` and
 `ledgislate.toml`; without an input policy every change is unclassified and

@@ -1,46 +1,54 @@
-"""Keep Ledgislate's own task evidence in a Ledgislate state root (task 21.01).
+"""Keep Ledgislate's own task evidence in a Ledgislate state root (tasks 21.01, 27.06).
 
 The store is a state root outside every checkout (default
-~/.local/state/ledgislate/self, or LEDGISLATE_EVIDENCE_ROOT). Each piece of task
-evidence is captured as owned directory or file evidence and a published
-`representation` record ties it to its Queuetie task ID with its provenance:
+~/.local/state/ledgislate/self, or LEDGISLATE_EVIDENCE_ROOT). Since 27.06 every
+piece of evidence is held by a case, so retention can age and reclaim it
+(doc/run-evidence.md):
 
-  import   capture everything under verification/ once, as imported_report
-  record   capture one task's evidence directory produced by new work
-  show     list what the store holds for a task
-  verify   compare the tracked verification/ tree with the imported manifests
+  record   one development run of a task: a case in context none:task-TASK with
+           its captures (run/captures) and a summary (run/summary), then closed
+  import   historical evidence (the in-tree verification/ directory, once):
+           closed cases whose results keep imported_report provenance
+  adopt    reclassify records published before 27.06, which no case held, into
+           closed import cases that reference the same captures; nothing is
+           rewritten or recaptured
+  show     list the runs and records the store holds for a task
+  verify   compare the tracked verification/ tree with the imported evidence
   check    verify every generation, record and evidence object in the store
   backup   copy one complete reachable generation into a new state root
 
-Records are published through the ordinary generation publisher with an
-operation ID derived from the task and capture, so a repeated command replays.
-Development tooling only: it imports the runtime's storage API, never the reverse.
+Each step has a request ID derived from the run, so a repeated or interrupted
+command replays instead of duplicating records. Cases use the `run` profile of
+tools/self/GATES.md; its gates declare the `summary` and `bulky` retention
+classes that tools/self/ledgislate.toml defines.
+Development tooling only: it drives the public CLI and storage API, never the reverse.
 """
 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from ledgislate.domain.identity import (TypedID, canonical_json, digest_bytes, parse_canonical,
-                                        parse_id)
-from ledgislate.domain.records import Envelope, Record, RecordRef
-from ledgislate.storage.evidence import (capture_directory, capture_file, directory_manifest,
-                                         read_capture)
+from ledgislate.domain.identity import TypedID, canonical_json, parse_id
+from ledgislate.storage.evidence import directory_manifest, read_capture
 from ledgislate.storage.files import admit_root, create_root
-from ledgislate.storage.publication import Batch, read_root
-from ledgislate.storage.recovery import submit
+from ledgislate.storage.publication import read_root
 from ledgislate.storage.snapshots import transactions
 
 DEFAULT = Path.home() / ".local" / "state" / "ledgislate" / "self"
+CATALOGUE = ROOT / "tools" / "self" / "GATES.md"
+OUTCOMES = ("passed", "failed", "interrupted", "not_run")
 
 
 def store_path() -> Path:
@@ -62,42 +70,127 @@ def _ident(kind: str, *parts: str) -> TypedID:
     return TypedID(kind, hashlib.sha256("\0".join(parts).encode()).hexdigest()[:32])
 
 
-def _publish(root, task: str, capture, origin: str, source: str, note: str) -> dict:
-    body = {"task": task, "capture": str(capture.id), "kind": capture.kind,
-            "object": str(capture.object), "size": capture.size, "origin": origin,
-            "source": source, "note": note}
-    operation = _ident("operation", "evidence", task, str(capture.object), origin)
-    request = canonical_json(body)
-
-    def build(head):
-        record = Record("representation", f"evidence:{task}:{capture.object}", body,
-                        (RecordRef("object", str(capture.object), capture.object),))
-        return Batch(Envelope(1 if head is None else head.sequence + 1, operation,
-                              digest_bytes(request), _ident("generation", str(operation)),
-                              None if head is None else head.generation,
-                              None if head is None else head.transaction, (record,)))
-
-    receipt = submit(root, operation, request, build)
-    return {**body, "generation": receipt.pointer.sequence, "replayed": receipt.replayed}
+def cli(*argv: str) -> dict:
+    """Run one public CLI command against the store; its result, or exit on refusal."""
+    from ledgislate.wiring import main
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        status = main([*argv, "--state-root", str(store_path()), "--json"])
+    text = out.getvalue() or err.getvalue()
+    value = json.loads(text) if text.strip() else {}
+    if status not in (0, 1):
+        raise SystemExit(f"ledgislate {' '.join(argv[:2])} failed: "
+                         f"{value.get('error', {}).get('message', text)}")
+    return value.get("result", value)
 
 
-def _capture(root, task: str, path: Path, origin: str):
-    capture = _ident("capture", task, str(path), origin)
-    try:
-        return read_capture(root, capture)
-    except Exception:  # Not captured yet (or damaged): capture it now.
-        pass
-    if path.is_dir():
-        return capture_directory(root, capture, path.resolve())
-    return capture_file(root, capture, path.resolve(), allow_empty=True)
+def tree_digest(path: Path) -> str:
+    """A digest of a file's bytes, or of a directory's names and bytes, in chunks."""
+    hasher = hashlib.sha256()
+    paths = [path] if path.is_file() else sorted(p for p in path.rglob("*") if p.is_file())
+    for item in paths:
+        hasher.update(str(item.relative_to(path) if item != path else "").encode() + b"\0")
+        with open(item, "rb") as handle:
+            for chunk in iter(lambda: handle.read(1 << 20), b""):
+                hasher.update(chunk)
+        hasher.update(b"\0")
+    return hasher.hexdigest()
+
+
+def _case(context: str, case: str):
+    return next((c for c in cli("cases", "--context", context, "--archived")["cases"]
+                 if c["id"] == case), None)
+
+
+def _open(run: str, case: str, context: str, identity: dict) -> None:
+    """Begin the run's case over a one-file identity candidate (27.05, gap E)."""
+    with tempfile.TemporaryDirectory(prefix="ledgislate-identity-") as folder:
+        Path(folder, "identity.json").write_bytes(canonical_json(identity))
+        cli("begin", "--profile", "run", "--catalogue", str(CATALOGUE), "--context", context,
+            "--path", folder, "--include", "identity.json", "--qualification", case,
+            "--request-id", f"{run}:begin")
+
+
+def _object(capture: str) -> str:
+    return str(read_capture(open_store(), parse_id(capture, "capture")).object)
+
+
+def record_run(task: str, path: Path, *, outcome: str, note: str, origin: str,
+               source: str | None = None, import_run: str | None = None) -> dict:
+    """One run as one closed case; repeating it (or resuming it) replays every step."""
+    digest = tree_digest(path)
+    run = _ident("operation", "run", task, origin, source or str(path), digest).value
+    case = str(_ident("qualification", "run", run))
+    context = f"none:{'import' if import_run else 'task'}-{task}"
+    known = _case(context, case)
+    if known is None or known["state"] == "open":
+        _open(run, case, context, {"task": task, "origin": origin, "content": digest,
+                                   "source": source or str(path)})
+        imported = ("--import-run", import_run, "--actor", "importer") if import_run else ()
+        kind = "--directory" if path.is_dir() else "--file"
+        captured = cli("record", "--qualification", case, "--gate", "run/captures",
+                       "--outcome", outcome, kind, str(path.resolve()), *imported,
+                       "--request-id", f"{run}:captures")
+        summary = json.dumps({"task": task, "origin": origin, "source": source or str(path),
+                              "outcome": outcome, "note": note}, sort_keys=True)
+        cli("record", "--qualification", case, "--gate", "run/summary", "--outcome", outcome,
+            "--message", summary, *imported, "--request-id", f"{run}:summary")
+        cli("close", "--qualification", case, "--reason", f"{origin} recorded",
+            "--request-id", f"{run}:close")
+        capture = captured["evidence"][0]
+    else:
+        capture = _captures(case)[0]
+    return {"task": task, "qualification": case, "capture": capture, "object": _object(capture),
+            "kind": "directory" if path.is_dir() else "file", "origin": origin,
+            "source": source or str(path), "replayed": known is not None
+            and known["state"] != "open"}
+
+
+def _captures(case: str) -> list[str]:
+    """The run/captures evidence of a run's case, in recorded order."""
+    book = _book()
+    found = book.get(parse_id(case, "qualification"))
+    results = {r.id: r.gate_id for r in found.qualification.results}
+    return [item.capture for row in found.evidence if results.get(row.result_id) == "run/captures"
+            for item in row.evidence]
+
+
+def _book():
+    from ledgislate.wiring import FileLedger
+    engine = FileLedger()
+    return engine.load_cases(engine.admit_root(str(store_path())))
 
 
 def records(root) -> list[dict]:
+    """Records published before 27.06: case-less, so never reclaimed until adopted."""
     rows = []
     for envelope in transactions(root):
         for record in envelope.records:
             if record.kind == "representation" and record.id.startswith("evidence:"):
                 rows.append(record.fields)
+    return rows
+
+
+def runs(task: str | None = None) -> list[dict]:
+    """Every run, import and adopted record held by a case, oldest first."""
+    rows = []
+    cases = sorted(_book().cases, key=lambda c: (int(dict(c.closing).get("closed_at", 0)),
+                                                 str(c.id)))
+    for case in cases:
+        if not case.context.startswith(("none:task-", "none:import-", "none:legacy-")):
+            continue
+        task_of = case.context.split("-", 1)[1]
+        if task is not None and task_of != task:
+            continue
+        results = {r.id: r for r in case.qualification.results}
+        captures = [item.capture for row in case.evidence
+                    if results[row.result_id].gate_id == "run/captures" for item in row.evidence]
+        outcome = next((r.outcome for r in case.qualification.results), None)
+        rows += [{"task": task_of, "qualification": str(case.id), "capture": capture,
+                  "state": case.state, "outcome": outcome,
+                  "origin": {"none:task": "development_evidence", "none:import": "imported_report",
+                             "none:legacy": "adopted"}[case.context.split("-", 1)[0]]}
+                 for capture in captures]
     return rows
 
 
@@ -108,43 +201,77 @@ def _repository(source: Path) -> Path:
 
 
 def do_import(args) -> int:
-    root = open_store(create=True)
+    open_store(create=True)
     source = Path(args.source).resolve()
     repository = _repository(source)
     for entry in sorted(source.iterdir()):
         task = entry.stem if entry.is_file() else entry.name
-        capture = _capture(root, task, entry, "imported_report")
-        row = _publish(root, task, capture, "imported_report",
-                       str(entry.relative_to(repository)),
-                       "imported from the in-tree verification/ directory; not observed by "
-                       "Ledgislate")
-        print(json.dumps(row))
+        # The original runs are unknown: the import is named, never a fresh execution.
+        print(json.dumps(record_run(
+            task, entry, outcome="not_run", origin="imported_report",
+            source=str(entry.relative_to(repository)), import_run="verification-tree",
+            note="imported from the in-tree verification/ directory; not observed by "
+                 "Ledgislate, and its original outcome was not recorded")))
     return 0
 
 
 def do_record(args) -> int:
-    root = open_store(create=True)
+    open_store(create=True)
     path = Path(args.path)
     if not path.is_absolute() or not path.exists():
         raise SystemExit("record takes an existing absolute path")
-    # New work captures what is there now; identical content replays one record.
-    from ledgislate.storage.ids import random_id
-    capture = (capture_directory(root, random_id("capture"), path.resolve()) if path.is_dir()
-               else capture_file(root, random_id("capture"), path.resolve(), allow_empty=True))
-    existing = next((r for r in records(root) if r["task"] == args.task
-                     and r["object"] == str(capture.object)), None)
-    if existing is not None:
-        # Identical content was already recorded; the new capture stays unreferenced.
-        print(json.dumps({**existing, "replayed": True}))
-        return 0
-    print(json.dumps(_publish(root, args.task, capture, "development_evidence", str(path),
-                              args.note or "development verification for this task")))
+    # New work captures what is there now; identical content replays its run.
+    print(json.dumps(record_run(args.task, path, outcome=args.outcome,
+                                note=args.note or "development verification for this task",
+                                origin="development_evidence")))
+    return 0
+
+
+def do_adopt(args) -> int:
+    """Hold every pre-27.06 record in a closed import case, referencing its capture."""
+    root = open_store()
+    adopted = []
+    for row in records(root):
+        run = _ident("operation", "adopt", row["task"], row["capture"]).value
+        case = str(_ident("qualification", "adopt", run))
+        context = f"none:legacy-{row['task']}"
+        known = _case(context, case)
+        if known is None or known["state"] == "open":
+            _open(run, case, context, {"task": row["task"], "adopted": row["capture"],
+                                       "origin": row["origin"], "source": row["source"]})
+            status = cli("status", "--qualification", case)
+            request = {"schema": 1, "request_id": f"{run}:adopt",
+                       "expected": {case: status["revision"]},
+                       "operations": [{
+                           "op": "record", "qualification": case, "gate": "run/captures",
+                           # The record kept no outcome: nothing was observed, never a pass.
+                           "outcome": "not_run", "actor": "adopt",
+                           "evidence": [{"capture": row["capture"], "kind": row["kind"]}],
+                           **({"import": {"run": f"legacy:{row['task']}", "epoch": 0}}
+                              if row["origin"] == "imported_report" else {})}, {
+                           "op": "record", "qualification": case, "gate": "run/summary",
+                           "outcome": "not_run", "actor": "adopt",
+                           "evidence": [{"message": json.dumps(
+                               {"adopted": row["capture"], "origin": row["origin"],
+                                "source": row["source"], "note": row["note"]},
+                               sort_keys=True)}]}]}
+            with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as handle:
+                json.dump(request, handle)
+            try:
+                cli("apply", "--request", handle.name)
+            finally:
+                os.unlink(handle.name)
+            cli("close", "--qualification", case, "--reason", "adopted pre-27.06 record",
+                "--request-id", f"{run}:close")
+        adopted.append({"task": row["task"], "capture": row["capture"], "qualification": case,
+                        "replayed": known is not None and known["state"] != "open"})
+    print(json.dumps(adopted, indent=2))
     return 0
 
 
 def do_show(args) -> int:
-    root = open_store()
-    rows = [r for r in records(root) if r["task"] == args.task]
+    open_store()
+    rows = runs(args.task)
     print(json.dumps(rows, indent=2))
     return 0 if rows else 1
 
@@ -166,9 +293,9 @@ def do_verify(args) -> int:
     source = Path(args.source).resolve()
     repository = _repository(source)
     imported = {}
-    for row in records(root):
-        if row["origin"] != "imported_report":
-            continue
+    rows = [row for row in records(root) if row["origin"] == "imported_report"]
+    rows += _imports()
+    for row in rows:
         # The record names its capture, so any checkout of the tree can be compared.
         capture = read_capture(root, parse_id(row["capture"], "capture"))
         base = row["source"]
@@ -190,6 +317,26 @@ def do_verify(args) -> int:
     return 0 if not missing and not different else 1
 
 
+def _imports() -> list[dict]:
+    """Imported evidence held by import cases, with the source its summary names."""
+    from ledgislate.storage.representations import read_object
+    root = open_store()
+    found = []
+    for case in _book().cases:
+        if not case.context.startswith("none:import-"):
+            continue
+        gates = {r.id: r.gate_id for r in case.qualification.results}
+        by_gate: dict[str, list] = {}
+        for row in case.evidence:
+            by_gate.setdefault(gates[row.result_id], []).extend(row.evidence)
+        summary = by_gate["run/summary"][0]
+        record = read_capture(root, parse_id(summary.capture, "capture"))
+        source = json.loads(read_object(root, record.object))["source"]
+        found += [{"capture": item.capture, "source": source}
+                  for item in by_gate.get("run/captures", [])]
+    return found
+
+
 def do_check(args) -> int:
     from ledgislate.storage.snapshots import snapshot
     root = open_store()
@@ -197,7 +344,7 @@ def do_check(args) -> int:
     report = {"generation": view.pointer.sequence if view.pointer else 0,
               "coherent": view.coherent, "pending": list(view.pending),
               "problems": [[p.kind, p.subject, p.name, p.detail] for p in view.problems],
-              "evidence_records": len(records(root))}
+              "legacy_records": len(records(root)), "runs": len(runs())}
     print(json.dumps(report, indent=2))
     return 0 if view.coherent and not view.pending else 1
 
@@ -221,6 +368,8 @@ def main() -> int:
     record.add_argument("task")
     record.add_argument("path")
     record.add_argument("--note")
+    record.add_argument("--outcome", choices=OUTCOMES, default="passed")
+    commands.add_parser("adopt")
     show = commands.add_parser("show")
     show.add_argument("task")
     verify = commands.add_parser("verify")
@@ -229,7 +378,7 @@ def main() -> int:
     copy = commands.add_parser("backup")
     copy.add_argument("destination")
     args = parser.parse_args()
-    return {"import": do_import, "record": do_record, "show": do_show,
+    return {"import": do_import, "record": do_record, "adopt": do_adopt, "show": do_show,
             "verify": do_verify, "check": do_check, "backup": do_backup}[args.command](args)
 
 

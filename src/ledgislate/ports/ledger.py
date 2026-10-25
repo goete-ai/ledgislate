@@ -262,7 +262,7 @@ class Ledger(Protocol):
         """(bytes, source) of the capture size limit in force (27.01)."""
 
     def capture_evidence(self, root: object, kind: str, value: object,
-                         max_bytes: int | None = None) -> object:
+                         max_bytes: int | None = None, capture: str | None = None) -> object:
         """Capture message, file, directory or stdin evidence and return an EvidenceRef.
 
         `max_bytes` overrides the configured capture limit under the operator's

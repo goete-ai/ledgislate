@@ -2623,7 +2623,7 @@ Track the policy that judges a change beside the code, without letting a change 
 
 <a id="todo-27-06"></a>
 
-- [ ] **27.06 — Record development evidence and imports in reclaimable cases**
+- [x] **27.06 — Record development evidence and imports in reclaimable cases**
 
 <!-- task: {"requires": ["27.05", "27.02", "27.03", "21.01"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-scale"]} -->
 

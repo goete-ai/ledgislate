@@ -302,11 +302,13 @@ def _closed(case: Case, state: str, facts: tuple[tuple[str, str], ...]) -> Case:
 
 def close_case(book: CaseBook, case_id: TypedID, *, action_id: str | None = None,
                reason: str | None = None, expected_revision: int,
-               used: tuple[str, ...] | None = None) -> CaseBook:
+               used: tuple[str, ...] | None = None,
+               facts: tuple[tuple[str, str], ...] = ()) -> CaseBook:
     """Close for a finalized action, or abandon with a reason; never both.
 
     Closing without an action is abandonment: it records no successful
-    qualification consumption.
+    qualification consumption. `facts` add closure facts to an abandonment,
+    such as its `closed_at` time and unresolved failures (27.06).
     """
     case = book.get(case_id)
     if case.state != "open":
@@ -318,8 +320,12 @@ def close_case(book: CaseBook, case_id: TypedID, *, action_id: str | None = None
     for value in (action_id, reason):
         if value is not None and (not isinstance(value, str) or not value.strip()):
             raise InvalidRequest("action IDs and reasons are nonblank strings")
+    if facts and (action_id or not isinstance(facts, tuple) or any(
+            not isinstance(pair, tuple) or len(pair) != 2
+            or not all(isinstance(item, str) for item in pair) for pair in facts)):
+        raise InvalidRequest("closure facts are name/value pairs of an abandonment")
     closed = (_closed(case, "closed_finalized", (("action", action_id),)) if action_id
-              else _closed(case, "abandoned", (("reason", reason),)))
+              else _closed(case, "abandoned", (("reason", reason),) + facts))
     if action_id:
         # The exact results the action relied on, linked permanently.
         if used is None:

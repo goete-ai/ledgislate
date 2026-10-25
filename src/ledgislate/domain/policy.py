@@ -65,7 +65,8 @@ class GateRevision:
     A declared input name without a supplied rule identity stays explicitly
     unbound; it is never treated as equal to a later bound rule.
     Authored weight is advisory policy data, excluded from the contract and
-    semantic revision so editing an estimate never invalidates a result.
+    semantic revision so editing an estimate never invalidates a result. So is
+    the retention class (27.06): it governs storage, not what a result certifies.
     """
 
     instance_id: str
@@ -80,6 +81,8 @@ class GateRevision:
     runner: str | None = None
     satisfaction: tuple[str, ...] = ()
     weight: AuthoredWeight | None = None
+    # 27.06: retention class of this gate's evidence; storage policy, not certification.
+    retention: str | None = None
 
     def __post_init__(self) -> None:
         _text(self.instance_id, "gate instance ID")
@@ -103,6 +106,9 @@ class GateRevision:
             raise InvalidRequest("satisfaction is a sorted tuple of waiver/not_applicable")
         if tuple(name for name, _ in self.input_rules) != _referenced(self.inputs):
             raise InvalidRequest("input rules must cover exactly the declared input names")
+        if self.retention is not None and (not isinstance(self.retention, str)
+                                           or not self.retention.strip()):
+            raise InvalidRequest("a gate's retention class is a nonblank name")
         if self.weight is not None:
             if not isinstance(self.weight, AuthoredWeight):
                 raise InvalidRequest("gate weight must be an AuthoredWeight or absent")
@@ -203,6 +209,11 @@ class PolicySnapshot:
                    for item in self.gates if item.weight is not None]
         if weights:
             display["weights"] = weights
+        # 27.06: likewise, a retention class changes presentation, never a contract.
+        retention = [[item.instance_id, item.retention] for item in self.gates
+                     if item.retention is not None]
+        if retention:
+            display["retention"] = retention
         presentation = _digest("ledgislate.policy-presentation.v1", display)
         for name, expected in (("id", semantic), ("presentation_id", presentation)):
             if getattr(self, name) not in ("", expected):
@@ -246,7 +257,7 @@ def _snapshot_policy(resolved: ResolvedProfile, *, input_rules: Facts = (),
             instance.id, definition.id, instance.dimensions, instance.requirement,
             definition.title, definition.description, definition.inputs, definition.evidence,
             tuple((name, rules.get(name)) for name in names), commands.get(definition.id),
-            definition.satisfaction, definition.weight))
+            definition.satisfaction, definition.weight, definition.retention))
     if rules.keys() - used:
         raise InvalidRequest("input rule is not declared by any active gate in the profile")
     return PolicySnapshot(resolved.population, resolved.graph, tuple(gates),

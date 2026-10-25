@@ -332,6 +332,8 @@ def _run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         return run_request(command, argv, ledger)
     if command == "policy":
         return run_policy(argv, ledger)
+    if command == "close":
+        return run_close(argv, ledger)
     if command == "git":
         from .git import run_git
         return run_git(argv, ledger)
@@ -634,15 +636,25 @@ def _stdin_reader():
     return stream.read
 
 
-def _captured(ledger, root, max_bytes, messages, files=(), directories=()) -> list:
-    """Capture evidence under the limit in force; '-' streams standard input (27.01)."""
-    return ([ledger.capture_evidence(root, "stdin", _stdin_reader(), max_bytes=max_bytes)
-             if value == "-" else
-             ledger.capture_evidence(root, "message", value, max_bytes=max_bytes)
-             for value in messages]
-            + [ledger.capture_evidence(root, kind, value, max_bytes=max_bytes)
-               for kind, values in (("file", files), ("directory", directories))
-               for value in values])
+def _captured(ledger, root, max_bytes, messages, files=(), directories=(), *,
+              request: str | None = None) -> list:
+    """Capture evidence under the limit in force; '-' streams standard input (27.01).
+
+    With a request ID each capture's ID is derived from it (27.06), so a retried
+    request reuses the records its earlier attempt captured instead of adding
+    new ones, and different evidence under the same request ID conflicts.
+    """
+    items = ([("stdin", None) if value == "-" else ("message", value) for value in messages]
+             + [(kind, value) for kind, values in (("file", files), ("directory", directories))
+                for value in values])
+
+    def capture_id(index):
+        return (None if request is None else
+                str(TypedID("capture", operation_for(f"capture:{request}:{index}").value)))
+
+    return [ledger.capture_evidence(root, kind, _stdin_reader() if kind == "stdin" else value,
+                                    max_bytes=max_bytes, capture=capture_id(index))
+            for index, (kind, value) in enumerate(items)]
 
 
 def _read_stdin() -> bytes:
@@ -685,7 +697,13 @@ def _evidence(args, ledger, root, request: str, header: str) -> tuple[tuple, obj
             raise InvalidRequest("--edit needs --editor CMD, VISUAL or EDITOR")
         text, draft = ledger.edit_message(root, editor, request, header)
         messages.append(text)
-    refs = _captured(ledger, root, args.max_bytes, messages, args.file, args.directory)
+    try:
+        refs = _captured(ledger, root, args.max_bytes, messages, args.file, args.directory,
+                         request=request)
+    except LedgislateError as error:
+        if draft is None:
+            raise
+        raise type(error)(f"{error.message}; draft kept at {draft}") from None
     return tuple(refs), draft
 
 
@@ -1861,6 +1879,7 @@ def run_request(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         parser.add_argument("--message", action="append", default=[])
         parser.add_argument("--max-bytes", type=int)
         parser.add_argument("--ttl", type=int, default=3600)
+        parser.add_argument("--request-id")
         args = parser.parse_args(argv)
         _one_stdin(args.message)
         if args.ttl <= 0:
@@ -1871,8 +1890,12 @@ def run_request(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         if not (args.file or args.directory or args.message):
             raise InvalidRequest("stage at least one --file, --directory or --message")
         root = ledger.admit_root(state_root(args.state_root))
-        refs = _captured(ledger, root, args.max_bytes, (), args.file, args.directory)
-        refs += _captured(ledger, root, args.max_bytes, args.message)
+        # 27.06: with --request-id a retried stage reuses its captures.
+        request = args.request_id
+        refs = _captured(ledger, root, args.max_bytes, (), args.file, args.directory,
+                         request=None if request is None else f"stage:{request}")
+        refs += _captured(ledger, root, args.max_bytes, args.message,
+                          request=None if request is None else f"stage-messages:{request}")
         captures = tuple(r.capture for r in refs)
         expires = ledger.now() + args.ttl
         token = ledger.pin(root, "stage:" + ",".join(captures), captures, expires)
@@ -1907,7 +1930,23 @@ def run_request(command: str, argv: list[str], ledger) -> tuple[dict, int]:
 from ledgislate.domain.policy import Narrowing, ScopeDecision  # noqa: E402
 from ledgislate.services.policy import preview_refresh, propose_refresh  # noqa: E402
 
-COMMANDS = COMMANDS + ("policy", "git")
+COMMANDS = COMMANDS + ("policy", "git", "close")
+
+
+def run_close(argv: list[str], ledger) -> tuple[dict, int]:
+    """Close an open case without an action, recording when (27.06)."""
+    from ledgislate.services.closing import close
+    parser = _parser("close")
+    _case_options(parser)
+    parser.add_argument("--reason", required=True)
+    parser.add_argument("--accept-failure", action="append", default=[])
+    parser.add_argument("--request-id")
+    args = parser.parse_args(argv)
+    root = ledger.admit_root(state_root(args.state_root))
+    case_id = _case_id(args, ledger, root, ledger.load_cases(root))
+    request = _request(args, ledger)
+    return close(ledger, root, case_id, reason=args.reason, accept_failure=args.accept_failure,
+                 operation_id=operation_for(request), request=request), 0
 
 
 def _change_json(change) -> dict:

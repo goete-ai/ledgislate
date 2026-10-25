@@ -107,6 +107,10 @@ stages = [{after_days = 30, operation = "lossless-pack"},
 - **Age.** Age is UTC seconds from the latest closure or use across every
   reference to an object, so a successor case's use keeps it young.
   Thresholds compare `age >= after_days × 86400` exactly.
+- **Classes.** A passed result's evidence takes its gate's declared
+  `retention` class, or `default`. Evidence of a result that did not pass
+  takes `failing`. A capture cited with different classes is `failing` if
+  either is, and otherwise `default` (27.06).
 - **Conservative cases.**
   - An open or reopened case, a pin, or any supplied hold (a current
     selection, a staged request, a prepared or unresolved action) blocks
@@ -148,7 +152,12 @@ snapshot. `retention holds` reports it read-only.
   - A finalized case is aged from its recorded `finalized_at` and its latest
     preparation (`prepared_at`).
   - An abandoned case records no closure time, which is a hold
-    (`closure_time_unknown`), not an age.
+    (`closure_time_unknown`), not an age. A case closed with `close` (27.06)
+    records `closed_at` and is aged from it.
+  - A closed case whose failed required gates `close` recorded as
+    unresolved is held (`unresolved_failure:CASE`). The hold lasts until
+    another case of the same context closes, no earlier, with each of those
+    gates passing.
 - **Holds.**
   - Unsettled actions (prepared, observed or unresolved) hold their case's
     selected evidence, so deletion cannot break action recovery or an active

@@ -88,6 +88,9 @@ expected_preview=, expected=)`, which needs the fingerprint or the expected
 revisions and returns a `WithdrawalReceipt`; see
 [explicit withdrawal](evidence.md#explicit-withdrawal-2301). `history()` also
 lists `evidence_withdrawal` events with their reason.
+Task 27.06 adds `Qualification.close(reason=, request_id=, accept_failure=())`.
+It closes a case without an action as `close` does, recording when, and returns a
+`WorkflowReceipt`; see [run evidence](run-evidence.md#closing-a-run).
 Readiness explanations (`check`, `impact`), action preparation, observation and
 finalization, and maintenance are CLI commands only; there is no Python facade
 for them.

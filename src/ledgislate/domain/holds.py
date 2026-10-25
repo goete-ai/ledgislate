@@ -66,6 +66,8 @@ def case_references(book) -> dict[str, list[Reference]]:
         if not captures:
             continue
         closed_at, holds = _closure(case)
+        if _unresolved(book, case, closed_at):
+            holds += ("unresolved_failure",)
         used = [p.prepared_at for p in case.preparations]
         used_at = max(used) if used else None
         selected = {g.selected for g in case.qualification.gates if g.selected is not None}
@@ -86,15 +88,21 @@ def case_references(book) -> dict[str, list[Reference]]:
 
 
 def _case_captures(case) -> dict[str, str]:
-    outcomes = {r.id: r.outcome for r in case.qualification.results}
+    results = {r.id: r for r in case.qualification.results}
+    policy = case.qualification.policy
+    # 27.06: a passed result's evidence takes its gate's declared retention class.
+    declared = {g.instance_id: g.retention for g in policy.gates} if policy else {}
     captures: dict[str, str] = {}
     for row in case.evidence:
-        cls = DEFAULT_CLASS if outcomes.get(row.result_id) == "passed" else "failing"
+        result = results.get(row.result_id)
+        cls = ((declared.get(result.gate_id) or DEFAULT_CLASS)
+               if result is not None and result.outcome == "passed" else "failing")
         for item in row.evidence:
             # A capture that is evidence of any failure keeps the failing schedule
             # too; evaluation takes the least lossy of the classes involved.
-            captures[item.capture] = (cls if captures.get(item.capture) in (None, cls)
-                                      else "failing")
+            prior = captures.get(item.capture)
+            captures[item.capture] = (cls if prior in (None, cls) else
+                                      "failing" if "failing" in (prior, cls) else DEFAULT_CLASS)
     for run in case.executions:
         for output in (run.stdout, run.stderr):
             if output is not None and output.capture_id is not None:
@@ -108,11 +116,35 @@ def _closure(case) -> tuple[int, tuple[str, ...]]:
     """A closed case's recorded closure time, or a hold when none is recorded."""
     if case.state == "open":
         return 0, ()
+    facts = dict(case.closing)
+    if case.state == "abandoned" and facts.get("closed_at", "").isdigit():
+        return int(facts["closed_at"]), ()  # Closed with `close` (27.06).
     times = [int(dict(r.receipt)["finalized_at"]) for r in case.actions
              if r.state == "finalized" and "finalized_at" in dict(r.receipt)]
     if times:
         return max(times), ()
     return 0, ("closure_time_unknown",)
+
+
+def _unresolved(book, case, closed_at: int) -> bool:
+    """Whether a closed case's failed required gates still await a passing successor.
+
+    `close` records them as `unresolved` (27.06). They are resolved once another
+    case of the same context closes, no earlier, with each of those gates passing.
+    """
+    gates = [g for g in dict(case.closing).get("unresolved", "").split(",") if g]
+    if not gates or case.state == "open":
+        return False
+    for other in book.cases:
+        if other.id == case.id or other.context != case.context or other.state == "open":
+            continue
+        later, _ = _closure(other)
+        results = {r.id: r.outcome for r in other.qualification.results}
+        selected = {g.id: g.selected for g in other.qualification.gates}
+        # Closure times are whole seconds: a successor may close within the same one.
+        if later >= closed_at and all(results.get(selected.get(g)) == "passed" for g in gates):
+            return False
+    return True
 
 
 def propose(book, generation: str, attachments: tuple[Attachment, ...],

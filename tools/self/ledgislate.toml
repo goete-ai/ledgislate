@@ -6,3 +6,18 @@ schema = 1
 unknown_changes = "invalidate-required"
 [input_sets.repository]
 include = ["**"]
+
+# Retention for development runs (27.06): summaries outlive bulky captures,
+# and failing evidence keeps the longest schedule.
+[retention]
+clock = "utc"
+age_origin = "closed-use"
+max_bytes = 21474836480
+[retention.classes.summary]
+stages = [{after_days = 30, operation = "lossless-pack"}]
+[retention.classes.bulky]
+stages = [{after_days = 7, operation = "lossless-pack"},
+          {after_days = 60, operation = "delete-payloads"}]
+[retention.classes.failing]
+stages = [{after_days = 30, operation = "lossless-pack"},
+          {after_days = 365, operation = "delete-payloads"}]

@@ -281,6 +281,16 @@ operator's `capture_ceiling`. `--message -` streams standard input instead of
 buffering it, and `status` reports `capture_limit` when `[evidence]` is set. See
 [configurable limits](evidence-capture.md#configurable-limits-2701).
 
+Task 27.06 adds `close (--qualification ID | --context ...) --reason TEXT
+[--accept-failure GATE]... [--request-id ID]`. It closes an open case without
+an action and records `closed_at`, from which retention ages its evidence.
+Failed required gates are reported as `unresolved` unless accepted by name.
+Captures made by `record`, `done`, `attempt finish` and `stage --request-id`
+now take IDs derived from the request ID. A retried request reuses the captures
+of its earlier attempt, even one that died before publishing, and evidence
+that differs under the same request ID conflicts. See
+[run evidence](run-evidence.md).
+
 Task 25.02 adds `maintenance runs`, which lists automatic budget maintenance
 runs and interrupted applies; see
 [automatic maintenance](retention.md#automatic-budget-maintenance-2502).

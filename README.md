@@ -34,6 +34,8 @@ already support local qualification workflows:
   applied only through explicit `policy refresh`; a commit alone resets nothing.
 - Capture large reports with an explicit `--max-bytes` or a configured
   `[evidence]` limit under an operator ceiling; refusals capture nothing.
+- Record development runs and historical imports as closable cases whose
+  summaries and bulky captures age under separate retention classes.
 - Track the input rules in the repository too: each case keeps the rules it froze,
   and rule changes, including named narrowings, are recorded at `policy refresh`.
 - Let a gate exclude paths that cannot affect it (`inputs.exclude`, with reasons),

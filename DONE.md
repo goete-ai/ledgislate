@@ -8179,3 +8179,31 @@ Checks run:
 
 Limitations: design only, as the task specifies; the gaps are implemented in 27.06. No evidence-store record was made.
 <!-- /task-completion: 27.05 cycle=29431cb9d1354f32bee66459bdcd84e7 b881ff398e2055627ec15f6c704de38098235c1c34a25c0742995c14fbfdbc61 -->
+
+<a id="todo-27-06"></a>
+## 27.06 — Record development evidence and imports in reclaimable cases
+
+### Completion recorded 2026-10-25T07:37:43+00:00
+
+Canonical task: [27.06](TASKS.md#todo-27-06). Recorded at HEAD `a1ed5d2f7ce242403cf304b848e49980cd13443f`.
+
+<!-- task-completion: 27.06 cycle=e3287d4712c049928ab99ef807f79f3b 34f244f1886cf329e84048e57b2235d800c257350223e603d70f78f55510467b -->
+27.06 completion: record development evidence and imports in reclaimable cases (macOS host, Python 3.14, 2026-10-25).
+
+Implementation (closing the 27.05 gaps):
+- Per-gate retention classes: a gate may declare "retention": "<class>" in GATES.md; it reaches GateRevision, is bound by the presentation identity only (excluded from the contract), and domain.holds classes a passed result's evidence by its gate's class and non-passed evidence as failing.
+- Closing without an action: `close --reason TEXT [--accept-failure GATE]... [--request-id ID]` (services/closing.py; CLI; Python API Qualification.close) closes an open case as abandoned with a recorded closed_at, from which retention ages its evidence. Failed or interrupted required gates are recorded as unresolved and held (unresolved_failure:CASE) until another case of the same context closes no earlier with them passing, unless accepted by name; a bad name is refused.
+- Retry safety: record, done, attempt finish and stage --request-id derive capture IDs from the request ID; FileLedger.capture_evidence reuses an existing record when the same bytes are supplied again, conflicts on different bytes, and binds the reused capture as freshly supplied so a published request replays even after retention deleted its payload. Capture conflicts keep the editor-draft note.
+- Identity for imports: a single identity.json file candidate (documented; used by the helper).
+- tools/evidence_store.py now uses cases: record (a run case in none:task-TASK with run/captures and run/summary, then closed; request IDs derived from task, path and content, so repeats replay), import (closed import cases with imported_report provenance and outcome not_run), adopt (pre-27.06 case-less records held in closed none:legacy-TASK cases through the batch protocol, referencing the same captures, outcome not_run, nothing rewritten), and show/verify/check/backup over cases and old records. tools/self/GATES.md gains the run profile with summary/bulky classes; tools/self/ledgislate.toml gains summary, bulky and failing classes and a 20 GiB budget.
+- Docs: doc/run-evidence.md (delivered workflow), retention.md, catalogue-parser.md, cli.md, api.md, testing.md, tools/README.md, README.md.
+
+Checks run (from tests/ with PYTHONPATH=..):
+- tests/test_run_evidence.py, 8 tests OK: a development run recorded and closed, aging by gate class (bulky captures deleted at 60 days, the summary packed); a historical import keeping imported_report provenance, classed failing and reclaimed after 365 days; closed import evidence reclaimed while active, pinned and shared evidence stays protected, with the budget shortfall naming open_case and pin; unresolved failures held until a passing successor, or accepted by name; retried record and stage reusing captures and conflicting on different bytes; a record killed before publication (at record_result) retried with no second capture record and one result; a retention class change that is presentation-only; Qualification.close through the API, replaying.
+- tests/test_self_hosting.py, 4 tests OK, including adoption of a pre-27.06 record that then ages out under tools/self/ledgislate.toml with verify --payloads clean.
+- Regression shards: 109 OK; 234 OK (16 skipped); 142 with failures in test_cli_envelopes (close missing from its table), the editor-draft note on capture conflicts and two editor timeouts; 180 with a test_retention_deletion retry conflict after policy deletion and a test_pure_reads sentinel timeout. After fixes, 9 affected modules: 82 tests OK, and the editor tests pass on rerun. test_pure_reads.ProcessSentinels times out on plain `git status` in this environment, also on a clean `git archive HEAD` copy; recorded as environmental.
+- Real store migration (~/.local/state/ledgislate/self, 3.1 GB): verified backup at ~/.local/state/ledgislate/backups/self-before-27.06-adopt (10,738 files); adopt held all 114 legacy records in closed cases and replayed all 114 on repetition; the new tools/self/ledgislate.toml was installed; maintenance plan is below budget with nothing to delete or pack; retention holds at +400 days shows 9,935 of 10,463 objects collectible (the rest belong to existing self-qualification cases whose default class is undefined, so kept); check after: coherent, no pending, no problems.
+- tools/check_architecture.py ok; tools/validate_bundle.py passes; git diff --check clean.
+
+Limitations: batch requests that capture files at apply still use fresh capture IDs (record, done, attempt finish and stage are covered). Self-qualification task-profile evidence stays unreclaimable until a default class is defined. The full suite and Linux rows were not run; no evidence-store record was made for this task.
+<!-- /task-completion: 27.06 cycle=e3287d4712c049928ab99ef807f79f3b 34f244f1886cf329e84048e57b2235d800c257350223e603d70f78f55510467b -->

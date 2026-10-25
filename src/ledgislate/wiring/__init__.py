@@ -187,17 +187,44 @@ class FileLedger:
             save_registrations(root, updated, digest, wait=_writer_wait())
         return context_name(found.key(repository, worktree))
 
-    def capture_evidence(self, root, kind, value, max_bytes=None):
+    def capture_evidence(self, root, kind, value, max_bytes=None, capture=None):
+        """Capture evidence; a given `capture` ID makes a retry reuse its record (27.06).
+
+        A request derives its capture IDs from its request ID. If the record
+        already exists (an earlier attempt captured it), the input is captured
+        again only to compare: the same bytes return the existing record and
+        nothing new is kept; different bytes conflict.
+        """
+        from ledgislate.domain.errors import Conflict
+        from ledgislate.domain.identity import parse_id
         from ledgislate.storage import evidence
         from ledgislate.storage.inspection import evidence_ref
-        capture = self.new_id("capture")
         store = {"message": evidence.capture_message, "file": evidence.capture_file,
                  "directory": evidence.capture_directory,
                  # 27.01: standard input streams as UTF-8 text, never read whole.
                  "stdin": lambda r, c, v, limit: evidence.capture_stream(r, c, v, text=True,
                                                                           limit=limit)}[kind]
-        self._limited(root, max_bytes, lambda limit: store(root, capture, value, limit=limit))
-        return evidence_ref(root, capture)
+        wanted = self.new_id("capture") if capture is None else parse_id(capture, "capture")
+        try:
+            prior = evidence.read_capture_metadata(root, wanted) if capture is not None else None
+        except Exception:
+            prior = None
+        if prior is None:
+            self._limited(root, max_bytes, lambda limit: store(root, wanted, value, limit=limit))
+            return evidence_ref(root, wanted)
+        probe = self.new_id("capture")
+        again = self._limited(root, max_bytes, lambda limit: store(root, probe, value,
+                                                                   limit=limit))
+        evidence.discard(root, probe)
+        if (again.object, again.kind) != (prior.object, prior.kind):
+            raise Conflict(f"capture {wanted} of this request holds other evidence; use a new "
+                           "request ID for different evidence")
+        # The same bytes were just supplied and stored again, as for a fresh
+        # capture, so the request body binds them the same way even when
+        # retention has since deleted the earlier payload; a published request
+        # then replays unchanged.
+        from ledgislate.domain.results import EvidenceRef
+        return EvidenceRef(str(wanted), evidence_ref(root, wanted).kind, "owned_original")
 
 
     def evidence_status(self, root, captures):

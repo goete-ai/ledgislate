@@ -940,6 +940,30 @@ retention modules and `test_cli_input.py`. On a real store it covers:
 - a budget unreachable because of pins and an open case;
 - a concurrent writer started during the run that completes after it.
 
+## Run evidence checks (27.06)
+
+Run `test_run_evidence.py` and `test_self_hosting.py` with
+`test_evidence_budget.py`, `test_retention_maintenance.py`, `test_cli_input.py`
+and `test_api_v1.py`. `test_run_evidence.py` covers:
+
+- a development run recorded and closed, aging by gate class (bulky captures
+  deleted at 60 days while the summary is only packed);
+- a historical import that keeps `imported_report` provenance, is classed
+  `failing` and is reclaimed after 365 days;
+- closed import evidence reclaimed while active, pinned and shared evidence
+  stays protected, with the budget shortfall naming them;
+- unresolved failures held until a passing successor, or accepted by name;
+- retried `record` and `stage` reusing their captures, and conflicting on
+  different evidence;
+- a record killed before publication, retried with no second capture;
+- a retention class change that is presentation-only;
+- `Qualification.close` through the Python API.
+
+`test_self_hosting.py` runs `tools/evidence_store.py` against small real
+repositories: imports, runs, replays, `show`, `check`, backup and restore. It
+also adopts a record published before 27.06, which then ages out under the
+self-hosting retention policy while `verify --payloads` stays clean.
+
 ## Bounded-memory streaming checks (27.04)
 
 Run `test_streaming_memory.py` and `test_streaming_representations.py` with

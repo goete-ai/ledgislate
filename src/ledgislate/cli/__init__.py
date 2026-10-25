@@ -34,6 +34,7 @@ ledger commands (state root: --state-root or LEDGISLATE_STATE_ROOT):
   commit-modes  list supported commit argv modes and precise refusals
   select        make a case current in its repository or context
   cases         list cases, or the cases of one context
+  close         close a case without an action, recording when, for retention
   attempt       start a ticketed attempt, or finish one with an outcome
   run           capture an explicit argv once against an original ticket
   import-report validate an owned report against its preissued ticket and plan

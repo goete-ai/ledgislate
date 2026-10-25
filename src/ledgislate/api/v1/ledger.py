@@ -297,6 +297,21 @@ class Qualification:
                          parse_id(self.id, "qualification"), *args, **kwargs)
         return WorkflowReceipt(json.dumps(data, sort_keys=True, ensure_ascii=True))
 
+    def close(self, *, reason: str, request_id: str, accept_failure=()) -> WorkflowReceipt:
+        """Close this case without an action, recording when, as `close` does (27.06).
+
+        Retention ages its evidence from the recorded time. Failed required
+        gates stay unresolved, holding their evidence, unless named in
+        `accept_failure`. The same request ID replays the original closure.
+        """
+        import hashlib
+        from ledgislate.services import closing
+        if not isinstance(request_id, str) or not request_id.strip():
+            raise InvalidRequest("request_id is a nonblank string")
+        operation = TypedID("operation", hashlib.sha256(request_id.encode()).hexdigest()[:32])
+        return self._workflow(closing.close, reason=reason, accept_failure=tuple(accept_failure),
+                              operation_id=operation, request=request_id)
+
     def start_attempt(self, gate: str, *, request_id: str, environment=(),
                       report_plan: dict | None = None) -> WorkflowReceipt:
         """Issue the original ticket, optionally freezing an independent case plan."""

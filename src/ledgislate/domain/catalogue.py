@@ -164,6 +164,8 @@ class GateDefinition:
     # Decisions other than a result that policy permits: waiver, not_applicable.
     satisfaction: tuple[str, ...] = ()
     weight: AuthoredWeight | None = None
+    # 27.06: the retention class for evidence recorded for this gate.
+    retention: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -216,7 +218,7 @@ _PARAGRAPH_BREAK = re.compile(
 _LIST_ITEM = re.compile(r" {0,3}(?:[-+*]|[0-9]{1,9}[.)])[ \t]+")
 _QUOTE = re.compile(r" {0,3}>[ \t]?(.*)\Z")
 _GATE_FIELDS = frozenset({"id", "required", "requires", "after", "consumes", "inputs", "evidence", "matrix",
-                          "satisfaction", "weight"})
+                          "satisfaction", "weight", "retention"})
 _SATISFACTION_KINDS = frozenset({"waiver", "not_applicable"})
 _PROFILE_FIELDS = frozenset({"id", "action", "gates", "requirements", "allow_empty",
                              "max_gate_weight_ms"})
@@ -542,6 +544,10 @@ def _definition(kind: str, identity: str, title: str, checked: bool, metadata: d
     inputs = _inputs(data["inputs"], source, comment.start) if "inputs" in data else InputContract()
     matrix = _matrix(data["matrix"], source, comment.start) if "matrix" in data else None
     weight = _weight(data["weight"], source, comment.start) if "weight" in data else None
+    retention = data.get("retention")
+    if retention is not None and (not isinstance(retention, str)
+                                  or not re.fullmatch(r"[a-z][a-z0-9_-]{0,63}", retention)):
+        raise _error("gate retention is a retention class name", source, comment.start)
     satisfaction = _string_list(data.get("satisfaction", []), "satisfaction", source,
                                 comment.start)
     if any(item not in _SATISFACTION_KINDS for item in satisfaction):
@@ -571,7 +577,8 @@ def _definition(kind: str, identity: str, title: str, checked: bool, metadata: d
             raise _error(str(error), source, comment.start) from None
     return GateDefinition(**common, template_checked=checked, required=required,
                           inputs=inputs, evidence=evidence, matrix=matrix,
-                          satisfaction=satisfaction, weight=weight, **edges)
+                          satisfaction=satisfaction, weight=weight, retention=retention,
+                          **edges)
 
 
 def _metadata(lines: tuple[_Line, ...], index: int, kind: str, source: bytes
@@ -928,6 +935,6 @@ def _meaning(value: GateDefinition | ProfileDefinition) -> tuple:
     if isinstance(value, GateDefinition):
         return common + (value.template_checked, value.required, value.requires, value.after,
                          value.consumes, value.inputs, value.evidence, value.matrix,
-                         value.satisfaction, value.weight)
+                         value.satisfaction, value.weight, value.retention)
     return common + (value.action, value.gates, value.requirements, value.allow_empty,
                      value.max_gate_weight_ms)

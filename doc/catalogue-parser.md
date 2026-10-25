@@ -102,7 +102,7 @@ Wrong types and explicit `null` never invoke defaults.
 
 | Object | Required fields | Optional fields and meaning |
 |---|---|---|
-| Gate | `id` matching its heading | `required`: boolean, defaults to `true`; `requires`, `after`, `consumes`: arrays of distinct gate IDs, default empty; `inputs`; `evidence`; `matrix`; `satisfaction`; `weight` |
+| Gate | `id` matching its heading | `required`: boolean, defaults to `true`; `requires`, `after`, `consumes`: arrays of distinct gate IDs, default empty; `inputs`; `evidence`; `matrix`; `satisfaction`; `weight`; `retention` |
 | Profile | `id`, nonblank whitespace-free `action`, `gates` array of distinct gate IDs | `requirements`: gate-ID to `required`/`optional`/`disabled` mapping; `allow_empty`: boolean, defaults to `false` |
 | Inputs | `mode`: `candidate`, `declared` or `artifact` | `sets`, `context`, `artifacts`: arrays of distinct nonblank whitespace-free strings, subject to the mode rules below |
 | Evidence | `accept`: array of distinct attachment kinds | `report`: completeness policy; kinds are `message`, `file`, `directory`, `execution` |
@@ -137,6 +137,12 @@ null, booleans, strings and fractional durations reject. An authored weight
 cannot claim measured provenance or attach run IDs; see the exact precedence
 and provenance rules in [gate weights](gate-weights.md). Weight is excluded from
 the semantic gate contract and captured in the presentation policy revision.
+A gate's `retention` (27.06) names the retention class for evidence its passed
+results record, a lowercase name such as `"summary"` or `"bulky"`. A result that
+did not pass keeps the `failing` class. Like weight, it is excluded from the
+gate contract and captured in the presentation revision, so changing it never
+stales a result; see
+[run evidence](run-evidence.md#retention-classes-for-summaries-and-captures).
 Action names and dependency references remain inert during parsing; task 01.03
 performs [graph mapping and validation](dependency-graphs.md) during profile
 resolution. Unsupported fields still reject.

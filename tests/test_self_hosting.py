@@ -60,7 +60,9 @@ class EvidenceStore(GitFixture):
         self.assertEqual(len(json.loads(self.tool("show", "02.01"))), 2)
         self.tool("show", "99.99", expect=1)
         check = json.loads(self.tool("check"))
-        self.assertEqual((check["coherent"], check["evidence_records"]), (True, 4))
+        # Two imports and two runs, each held by a closed case (27.06).
+        self.assertEqual((check["coherent"], check["legacy_records"], check["runs"]),
+                         (True, 0, 4))
         copy = json.loads(self.tool("backup", str(self.base / "backup")))
         self.assertTrue(Path(copy["backup"], "root.json").exists())
         self.assertTrue(Path(copy["backup"], "BACKUP.json").exists())
@@ -72,7 +74,7 @@ class EvidenceStore(GitFixture):
             timeout=120, env={**self.env, "PYTHONPATH": str(ROOT / "src")})
         self.assertEqual(result.returncode, 0, result.stderr)
         self.store = restored
-        self.assertEqual(json.loads(self.tool("check"))["evidence_records"], 4)
+        self.assertEqual(json.loads(self.tool("check"))["runs"], 4)
         self.assertEqual([r["capture"] for r in json.loads(self.tool("show", "02.01"))],
                          [r["capture"] for r in shown] + [grown["capture"]])
         verified = subprocess.run(
@@ -80,6 +82,61 @@ class EvidenceStore(GitFixture):
              str(restored), "--json"], capture_output=True, text=True, timeout=120,
             env={**self.env, "PYTHONPATH": str(ROOT / "src")})
         self.assertEqual(verified.returncode, 0, verified.stdout)
+
+    def test_records_from_before_27_06_are_adopted_and_become_reclaimable(self):
+        from ledgislate.domain.identity import canonical_json, digest_bytes
+        from ledgislate.domain.records import Envelope, Record, RecordRef
+        from ledgislate.storage.evidence import capture_directory
+        from ledgislate.storage.files import create_root
+        from ledgislate.storage.ids import random_id
+        from ledgislate.storage.publication import Batch
+        from ledgislate.storage.recovery import submit
+        from ledgislate.domain.identity import TypedID
+        import hashlib
+        # A store as the pre-27.06 helper left it: case-less published records.
+        root = create_root(self.store)
+        run = self.base / "old run"
+        run.mkdir()
+        (run / "report.json").write_text('{"passed": true}')
+        capture = capture_directory(root, random_id("capture"), run)
+        body = {"task": "05.01", "capture": str(capture.id), "kind": "directory",
+                "object": str(capture.object), "size": capture.size,
+                "origin": "development_evidence", "source": str(run), "note": "old"}
+        operation = TypedID("operation", hashlib.sha256(b"legacy").hexdigest()[:32])
+        request = canonical_json(body)
+        submit(root, operation, request, lambda head: Batch(Envelope(
+            1, operation, digest_bytes(request), TypedID("generation", "a" * 32), None, None,
+            (Record("representation", f"evidence:05.01:{capture.object}", body,
+                    (RecordRef("object", str(capture.object), capture.object),)),))))
+        self.assertEqual(json.loads(self.tool("check"))["legacy_records"], 1)
+        adopted = json.loads(self.tool("adopt"))
+        self.assertEqual([(a["capture"], a["replayed"]) for a in adopted],
+                         [(str(capture.id), False)])
+        self.assertTrue(json.loads(self.tool("adopt"))[0]["replayed"])  # Idempotent.
+        [row] = json.loads(self.tool("show", "05.01"))
+        self.assertEqual((row["capture"], row["state"], row["outcome"], row["origin"]),
+                         (str(capture.id), "abandoned", "not_run", "adopted"))
+        # With the self-hosting retention policy the adopted evidence ages out.
+        (self.store / "ledgislate.toml").write_text(
+            (ROOT / "tools" / "self" / "ledgislate.toml").read_text())
+        env = {**self.env, "PYTHONPATH": str(ROOT / "src")}
+
+        def ledgislate(*argv):
+            done = subprocess.run([sys.executable, "-B", "-m", "ledgislate", *argv,
+                                   "--state-root", str(self.store), "--json"],
+                                  capture_output=True, text=True, timeout=120, env=env)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            return json.loads(done.stdout)["result"]
+
+        import time
+        plan = ledgislate("maintenance", "plan", "--at", str(int(time.time()) + 400 * 86400))
+        # The adopted capture, and the adoption's own summary, both age out.
+        self.assertIn(str(capture.id), plan["delete"])
+        self.assertEqual(len(plan["delete"]), 2)
+        path = self.base / "plan.json"
+        path.write_text(json.dumps(plan))
+        ledgislate("maintenance", "apply", "--plan", str(path))
+        self.assertEqual(ledgislate("verify", "--payloads")["problems"], [])
 
     def test_verify_detects_changed_and_missing_tracked_evidence(self):
         self.tool("import", "--source", str(self.source))

@@ -34,11 +34,11 @@ COMMAND_IDS = ("init", "begin", "select", "cases", "attempt.start", "attempt.fin
                "request.resolve", "apply", "stage", "policy.refresh", "link", "hooks.status",
                "rewrite.import", "retention.holds", "maintenance.plan", "verify",
                "diagnose", "recover", "rebuild", "export", "import", "backup", "restore",
-               "rebind",
+               "rebind", "close",
                "git.commit")
 MUTATIONS = {"begin", "select", "attempt.start", "attempt.finish", "record", "done",
              "refresh", "reset", "apply", "run", "import-report", "result.evaluate", "result.select",
-             "link", "rewrite.import", "git.commit", "import", "restore"}
+             "link", "rewrite.import", "git.commit", "import", "restore", "close"}
 
 
 class FailingStream(io.StringIO):
@@ -127,7 +127,8 @@ class Envelopes(RecordingFixture):
             "apply": None,
             "stage": ("stage", "--message", "staged note"),
             "policy.refresh": ("policy", "refresh", *here, "--reason", "same", "--dry-run"),
-            "begin": ("begin", *here, "--profile", "commit", "--no-select", "--request-id", "b2"),
+            "begin": ("begin", *here, "--profile", "commit", "--no-select", "--qualification",
+                      "qual_" + "c" * 32, "--request-id", "b2"),
             "link": None,
             "hooks.status": ("hooks", "status", *here),
             "rewrite.import": ("rewrite", "import", *here, "--file", str(mapping),
@@ -144,6 +145,7 @@ class Envelopes(RecordingFixture):
             "backup": ("backup", "--output", str(self.base / "enveloped-backup")),
             "restore": ("restore", "--backup", str(self.base / "enveloped-backup")),
             "rebind": ("rebind", *here),
+            "close": ("close", "--qualification", "qual_" + "c" * 32, "--reason", "enveloped"),
             "git.commit": ("git", "commit", *here, "--request-id", "wrapped", "--",
                            "--quiet", "-m", "enveloped"),
         }
