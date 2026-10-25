@@ -2711,7 +2711,7 @@ Make a budgeted store practical for large evidence: configurable capture limits,
 
 <a id="todo-28-05"></a>
 
-- [ ] **28.05 — Resume an interrupted legacy adoption with its original request**
+- [x] **28.05 — Resume an interrupted legacy adoption with its original request**
 
 <!-- task: {"requires": ["27.06", "09.02", "09.04", "21.01"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-scale-fixes"]} -->
 

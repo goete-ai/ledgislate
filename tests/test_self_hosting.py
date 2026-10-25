@@ -83,19 +83,18 @@ class EvidenceStore(GitFixture):
             env={**self.env, "PYTHONPATH": str(ROOT / "src")})
         self.assertEqual(verified.returncode, 0, verified.stdout)
 
-    def test_records_from_before_27_06_are_adopted_and_become_reclaimable(self):
-        from ledgislate.domain.identity import canonical_json, digest_bytes
+    def legacy_store(self):
+        """A store as the pre-27.06 helper left it: one case-less published record."""
+        from ledgislate.domain.identity import TypedID, canonical_json, digest_bytes
         from ledgislate.domain.records import Envelope, Record, RecordRef
         from ledgislate.storage.evidence import capture_directory
         from ledgislate.storage.files import create_root
         from ledgislate.storage.ids import random_id
         from ledgislate.storage.publication import Batch
         from ledgislate.storage.recovery import submit
-        from ledgislate.domain.identity import TypedID
         import hashlib
-        # A store as the pre-27.06 helper left it: case-less published records.
         root = create_root(self.store)
-        run = self.base / "old run"
+        run = self.base / f"old run for {self.store.name}"
         run.mkdir()
         (run / "report.json").write_text('{"passed": true}')
         capture = capture_directory(root, random_id("capture"), run)
@@ -108,6 +107,10 @@ class EvidenceStore(GitFixture):
             1, operation, digest_bytes(request), TypedID("generation", "a" * 32), None, None,
             (Record("representation", f"evidence:05.01:{capture.object}", body,
                     (RecordRef("object", str(capture.object), capture.object),)),))))
+        return capture
+
+    def test_records_from_before_27_06_are_adopted_and_become_reclaimable(self):
+        capture = self.legacy_store()
         self.assertEqual(json.loads(self.tool("check"))["legacy_records"], 1)
         adopted = json.loads(self.tool("adopt"))
         self.assertEqual([(a["capture"], a["replayed"]) for a in adopted],
@@ -137,6 +140,54 @@ class EvidenceStore(GitFixture):
         path.write_text(json.dumps(plan))
         ledgislate("maintenance", "apply", "--plan", str(path))
         self.assertEqual(ledgislate("verify", "--payloads")["problems"], [])
+
+    def test_an_interrupted_adoption_resumes_without_duplicates(self):
+        """Stopped before the batch, after it publishes but before closing, and after closing."""
+        from ledgislate.domain.identity import parse_id
+        from ledgislate.wiring import FileLedger
+        for step, before in (("apply", True), ("close", True), ("close", False)):
+            with self.subTest(step=step, before=before):
+                self.store = self.base / f"store {step} {before}"
+                capture = self.legacy_store()
+                script = (
+                    "import os, sys\n"
+                    f"sys.path.insert(0, {str(ROOT / 'tools')!r})\n"
+                    "sys.argv = ['evidence_store.py', 'adopt']\n"
+                    "import evidence_store as tool\n"
+                    "real = tool.cli\n"
+                    "def cli(*argv):\n"
+                    f"    if argv[0] == {step!r} and {before}:\n"
+                    "        os._exit(9)\n"
+                    "    result = real(*argv)\n"
+                    f"    if argv[0] == {step!r} and not {before}:\n"
+                    "        os._exit(9)\n"
+                    "    return result\n"
+                    "tool.cli = cli\n"
+                    "raise SystemExit(tool.main())\n")
+                died = subprocess.run([sys.executable, "-B", "-c", script], capture_output=True,
+                                      text=True, timeout=120,
+                                      env={**self.env, "LEDGISLATE_EVIDENCE_ROOT": str(self.store)})
+                self.assertEqual(died.returncode, 9, died.stderr)
+                staged = sorted(p.name for p in (self.store / "staging").glob("*.json"))
+                resumed = json.loads(self.tool("adopt"))
+                self.assertEqual([a["capture"] for a in resumed], [str(capture.id)])
+                again = json.loads(self.tool("adopt"))
+                self.assertTrue(again[0]["replayed"])
+                engine = FileLedger()
+                book = engine.load_cases(engine.admit_root(str(self.store)))
+                cases = [c for c in book.cases if c.context == "none:legacy-05.01"]
+                self.assertEqual(len(cases), 1)
+                [case] = cases
+                self.assertEqual(case.state, "abandoned")
+                gates = sorted(r.gate_id for r in case.qualification.results)
+                self.assertEqual(gates, ["run/captures", "run/summary"])
+                self.assertEqual(case.qualification.id, resumed[0]["qualification"])
+                # Resuming after the batch published captures nothing new.
+                after = sorted(p.name for p in (self.store / "staging").glob("*.json"))
+                if step == "close":
+                    self.assertEqual(after, staged)
+                [row] = json.loads(self.tool("show", "05.01"))
+                self.assertEqual((row["capture"], row["state"]), (str(capture.id), "abandoned"))
 
     def test_verify_detects_changed_and_missing_tracked_evidence(self):
         self.tool("import", "--source", str(self.source))

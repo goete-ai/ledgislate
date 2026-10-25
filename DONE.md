@@ -8303,3 +8303,27 @@ Checks run (from tests/ with PYTHONPATH=..):
 
 Limitations: the 27.02 guarantee is narrowed: a plan at or below budget reads and compresses nothing unless age-due packing's worst case could exceed the budget, in which case it estimates those packs. The full suite, the fault matrix and Linux rows were not run for this planner-only change; no evidence-store record was made.
 <!-- /task-completion: 28.04 cycle=e7072ea29fd248b1a8ec796df0110a46 82ca4357784bae23527292484bbbb0ada07c82a2b51d777a68bd2121bbbb1a4e -->
+
+<a id="todo-28-05"></a>
+## 28.05 — Resume an interrupted legacy adoption with its original request
+
+### Completion recorded 2026-10-25T18:08:38+00:00
+
+Canonical task: [28.05](TASKS.md#todo-28-05). Recorded at HEAD `7c99327077703fd703150bcf3ab9d1030848f22d`.
+
+<!-- task-completion: 28.05 cycle=dd1df8988ab34c5b882f291c60ec4dab 09d647e31646b7f5d83b2add0bec568454060dbe167c5530931eabc092647275 -->
+28.05 — Resume an interrupted legacy adoption with its original request (macOS host, 2026-10-25).
+
+Implementation
+- tools/evidence_store.py: `adopt` checks whether the legacy case already holds the adopted capture before applying its batch. The batch publishes the capture and the summary atomically, so a held capture means the adoption already published; the helper then goes straight to `close` instead of rebuilding the request (whose `expected` revision would now differ and conflict under the same request ID). Batch construction moved into `_adopt()`. Completed adoptions still replay.
+- Docs: doc/run-evidence.md (helper `adopt` bullet describes resumption), doc/testing.md (self-hosting interruption checks).
+
+Verification (run during implementation; recorded in progress note 9d1d81ee888642adb4645fa2292e0bb3)
+- tests/test_self_hosting.py: new `test_an_interrupted_adoption_resumes_without_duplicates` stops the real helper (`os._exit` in a subprocess) at three points: before the batch applies (after begin), after the batch publishes but before close, and after close. Each retry ends with exactly one closed `none:legacy-05.01` case with one `run/captures` and one `run/summary` result, no new capture records after the batch published, and a replay on the next `adopt`.
+- Negative control: on an unfixed `git archive HEAD` copy the publish-then-stop case fails with "request ID is already bound to a different request body", matching the review finding.
+- test_self_hosting (5 tests), test_run_evidence, test_documentation_audit, test_architecture_links: 51 OK.
+- check_architecture ok; validate_bundle passes; `git diff --check` clean.
+
+Limitations
+- Full suite not rerun for this task; only the affected modules above. No Ledgislate store records were created for this completion.
+<!-- /task-completion: 28.05 cycle=dd1df8988ab34c5b882f291c60ec4dab 09d647e31646b7f5d83b2add0bec568454060dbe167c5530931eabc092647275 -->

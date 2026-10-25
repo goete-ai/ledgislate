@@ -1024,7 +1024,11 @@ and `test_api_v1.py`. `test_run_evidence.py` covers:
 `test_self_hosting.py` runs `tools/evidence_store.py` against small real
 repositories: imports, runs, replays, `show`, `check`, backup and restore. It
 also adopts a record published before 27.06, which then ages out under the
-self-hosting retention policy while `verify --payloads` stays clean.
+self-hosting retention policy while `verify --payloads` stays clean. It
+stops the helper before the batch applies, after the batch publishes but
+before closing (28.05), and after closing. Each retry ends with one closed
+case holding one result per gate, no extra capture once the batch has
+published, and a replay on the next run.
 
 ## Bounded-memory streaming checks (27.04)
 

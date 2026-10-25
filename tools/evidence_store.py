@@ -239,34 +239,44 @@ def do_adopt(args) -> int:
         if known is None or known["state"] == "open":
             _open(run, case, context, {"task": row["task"], "adopted": row["capture"],
                                        "origin": row["origin"], "source": row["source"]})
-            status = cli("status", "--qualification", case)
-            request = {"schema": 1, "request_id": f"{run}:adopt",
-                       "expected": {case: status["revision"]},
-                       "operations": [{
-                           "op": "record", "qualification": case, "gate": "run/captures",
-                           # The record kept no outcome: nothing was observed, never a pass.
-                           "outcome": "not_run", "actor": "adopt",
-                           "evidence": [{"capture": row["capture"], "kind": row["kind"]}],
-                           **({"import": {"run": f"legacy:{row['task']}", "epoch": 0}}
-                              if row["origin"] == "imported_report" else {})}, {
-                           "op": "record", "qualification": case, "gate": "run/summary",
-                           "outcome": "not_run", "actor": "adopt",
-                           "evidence": [{"message": json.dumps(
-                               {"adopted": row["capture"], "origin": row["origin"],
-                                "source": row["source"], "note": row["note"]},
-                               sort_keys=True)}]}]}
-            with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as handle:
-                json.dump(request, handle)
-            try:
-                cli("apply", "--request", handle.name)
-            finally:
-                os.unlink(handle.name)
+            # The batch publishes both records at once (28.05). If an earlier
+            # attempt published it and stopped before closing, the case already
+            # holds the capture: rebuilding the request from the advanced
+            # revision would change its body, so continue to closure instead.
+            if row["capture"] not in _captures(case):
+                _adopt(case, run, row)
             cli("close", "--qualification", case, "--reason", "adopted pre-27.06 record",
                 "--request-id", f"{run}:close")
         adopted.append({"task": row["task"], "capture": row["capture"], "qualification": case,
                         "replayed": known is not None and known["state"] != "open"})
     print(json.dumps(adopted, indent=2))
     return 0
+
+
+def _adopt(case: str, run: str, row: dict) -> None:
+    """Record one pre-27.06 record's capture and summary in its case, in one batch."""
+    status = cli("status", "--qualification", case)
+    request = {"schema": 1, "request_id": f"{run}:adopt",
+               "expected": {case: status["revision"]},
+               "operations": [{
+                   "op": "record", "qualification": case, "gate": "run/captures",
+                   # The record kept no outcome: nothing was observed, never a pass.
+                   "outcome": "not_run", "actor": "adopt",
+                   "evidence": [{"capture": row["capture"], "kind": row["kind"]}],
+                   **({"import": {"run": f"legacy:{row['task']}", "epoch": 0}}
+                      if row["origin"] == "imported_report" else {})}, {
+                   "op": "record", "qualification": case, "gate": "run/summary",
+                   "outcome": "not_run", "actor": "adopt",
+                   "evidence": [{"message": json.dumps(
+                       {"adopted": row["capture"], "origin": row["origin"],
+                        "source": row["source"], "note": row["note"]},
+                       sort_keys=True)}]}]}
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as handle:
+        json.dump(request, handle)
+    try:
+        cli("apply", "--request", handle.name)
+    finally:
+        os.unlink(handle.name)
 
 
 def do_show(args) -> int:

@@ -9,17 +9,17 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 1.
+**Remaining required tasks:** 0.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 156 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 1.
+**Planned pending tasks:** 0.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [28.05](TASKS.md#todo-28-05) — Resume an interrupted legacy adoption with its original request (ready now).
+No selectable recommendation: complete.
 
 ## Deferrals
 
@@ -199,9 +199,9 @@ No remaining items.
 
 ### evidence-scale-fixes — Evidence at budget scale: review corrections
 
-4/5 complete.
+5/5 complete.
 
-- [28.05](TASKS.md#todo-28-05) — Resume an interrupted legacy adoption with its original request
+No remaining items.
 
 
 ## All remaining unsequenced tasks by group

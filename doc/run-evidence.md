@@ -161,7 +161,10 @@ that file into the store to enable them.
 - `adopt` holds every record published before 27.06 in a closed case in
   `none:legacy-TASK` that references the same capture, through the batch
   protocol. The old record recorded no outcome, so adoption records `not_run`,
-  never a pass.
+  never a pass. An adoption interrupted at any point resumes when `adopt` runs
+  again (28.05). The batch publishes the capture and summary together, so a
+  case that already holds the capture goes straight to closing, and its
+  request is never rebuilt with a different body. Completed adoptions replay.
 - `show`, `verify`, `check` and `backup` read both cases and old records.
 
 ## Worked example (27.05, 2026-10-24)
