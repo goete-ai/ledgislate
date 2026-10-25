@@ -2643,3 +2643,91 @@ Track the policy that judges a change beside the code, without letting a change 
 
 Make a budgeted store practical for large evidence: configurable capture limits, budget checks that read no payloads, incremental reclamation planning, bounded-memory packing, and a retention-aware workflow for development evidence and historical imports built on cases.
 
+## 28 — Tasks
+
+<a id="todo-28-01"></a>
+
+- [ ] **28.01 — Never sweep a live pack as an orphan**
+
+<!-- task: {"requires": ["27.04", "16.03", "16.05", "16.06"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-scale-fixes"]} -->
+
+**Implementation scope:** Correct 27.04's packing so orphan cleanup can never delete a live pack. `sweep_orphan_packs()` reads locators and intents before taking the writer lock, and since 27.04 a pack is written before its intent, so a concurrent sweep can mistake an in-progress pack for an orphan and delete it after its locators were published and its loose originals removed (reproduced in review: packing succeeded, originals gone, cleanup deleted the pack, verification reported missing evidence). Record ownership before the pack's first byte (an intent in a `writing` phase), and have the sweeper re-read locators and intents under the writer lock immediately before each unlink.
+
+**Acceptance criteria:** A pack named by an intent in any phase, or by any current locator, is never swept. The sweeper's decision is made from state read under the writer lock. Recovery rolls back a `writing` intent while every loose original is present and keeps its existing finish/rollback rules for later phases. Compression and verification still stream outside the writer lock with bounded memory, and the pack format is unchanged.
+
+**Verification and completion evidence:** Test the reviewed interleaving with real storage operations (a sweep that snapshots before a concurrent pack publishes, then acquires the lock): no evidence is lost and verification stays clean. Test process death in the `writing` phase followed by recovery, an orphan pack (no intent, no locator) still swept, and rerun the packing, deletion and maintenance fault-matrix cases.
+
+**Dependencies and boundaries:** Corrects 27.04; builds on packing (16.03), deletion (16.05) and race-safe maintenance (16.06).
+
+**Design references:** [retention](doc/retention.md); [storage-and-recovery](doc/storage-and-recovery.md).
+
+<a id="todo-28-02"></a>
+
+- [ ] **28.02 — Resolve unresolved failures by recorded closure order**
+
+<!-- task: {"requires": ["27.06", "05.01", "16.02"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-scale-fixes"]} -->
+
+**Implementation scope:** Correct 27.06 so an earlier passing run can never release a later failure's hold. `_unresolved()` accepts another same-context case whose closure timestamp is greater than or equal to the failed case's, and closure times have whole-second precision, so a pass closed earlier within the same second releases the hold (reproduced in review through the CLI: the failure stayed recorded as unresolved but its captures became deletable). Record a strict closure order for `close` (for example a close sequence assigned inside the publishing transaction under the writer lock) and resolve a failure only by a case closed after it in that order.
+
+**Acceptance criteria:** Resolution depends on recorded ordering, not timestamps: a pass closed earlier never resolves a later failure, and a pass closed later resolves it even within the same second. Cases closed by action finalization follow a documented, conservative rule. Existing closures without the new ordering stay readable and are treated conservatively.
+
+**Verification and completion evidence:** Test a pass then a failure closed in the same second (the hold remains), a failure then a pass in the same second (the hold is released), different seconds in both orders, a finalized case, and the reviewed CLI probe.
+
+**Dependencies and boundaries:** Corrects 27.06; builds on cases (05.01) and live references and holds (16.02).
+
+**Design references:** [run-evidence](doc/run-evidence.md); [retention](doc/retention.md).
+
+<a id="todo-28-03"></a>
+
+- [ ] **28.03 — Keep every retention class a capture carries**
+
+<!-- task: {"requires": ["27.06", "16.01", "16.02"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-scale-fixes"]} -->
+
+**Implementation scope:** Correct 27.06 so combining retention classes never discards stronger protection. `_case_captures()` collapses different classes on one capture within one case to `default` or `failing`, so a capture referenced by both a non-deleting `summary` gate and a deleting `bulky` gate can become deletable. Keep every applicable class as its own reference and let the existing least-lossy rule decide across all of them.
+
+**Acceptance criteria:** Every class that applies to a capture, from every result citing it in every case, is evaluated; the least lossy due stage wins and the conflict is reported as before. No class is assumed to be the strongest protection.
+
+**Verification and completion evidence:** Test one capture shared between differently classified gates within one case, including a non-deleting `summary` and a deleting `default`; the same across two cases; a failing and a passing citation; and a maintenance plan and apply that keep the protected capture.
+
+**Dependencies and boundaries:** Corrects 27.06; builds on retention classes (16.01) and live references (16.02).
+
+**Design references:** [retention](doc/retention.md); [run-evidence](doc/run-evidence.md).
+
+<a id="todo-28-04"></a>
+
+- [ ] **28.04 — Report budget plans as true upper bounds, including compression expansion**
+
+<!-- task: {"requires": ["27.03", "27.02", "16.03"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-scale-fixes"]} -->
+
+**Implementation scope:** Correct 27.03 so incremental budget planning never reports "met" when applying the plan would exceed the budget. The planner stops estimating age-due packs once its running total reaches the budget and counts the rest at their stored size, but compression can expand incompressible objects (reproduced in review: two 100-byte objects compressing to 12 and 108 bytes, a 112-byte budget, the plan reporting 112/met and the applied packing storing 120 bytes). Count unestimated transformations at a conservative bound (zlib's worst-case expansion) and never choose a budget pack that does not save space.
+
+**Acceptance criteria:** Every reported post-plan figure is a true upper bound of what applying the plan stores, and `met` is reported only when that bound is within the budget; otherwise the shortfall is explicit. Planning stays incremental and bounded in memory, with no whole-store recompression. The apply receipt also reports the bytes actually stored afterwards.
+
+**Verification and completion evidence:** Test the reviewed expansion example, incompressible and compressible mixtures, a budget met only after estimating more age-due packs, equivalence of steps with a planner knowing every saving where packing saves space, and an apply whose receipt reports actual usage.
+
+**Dependencies and boundaries:** Corrects 27.03; builds on cheap accounting (27.02) and packing (16.03).
+
+**Design references:** [retention](doc/retention.md).
+
+<a id="todo-28-05"></a>
+
+- [ ] **28.05 — Resume an interrupted legacy adoption with its original request**
+
+<!-- task: {"requires": ["27.06", "09.02", "09.04", "21.01"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-scale-fixes"]} -->
+
+**Implementation scope:** Correct 27.06's legacy adoption in `tools/evidence_store.py` so an interrupted adoption retries with the exact original request. Adoption rebuilds the batch's `expected` revision from current state, so when the batch has published but the process stops before `close`, the retry sends a different body under the same request ID and conflicts. Recognize an adoption that already published (or rebuild its exact original request), replay it, and continue to closure.
+
+**Acceptance criteria:** An adoption interrupted at any point (after begin, after the batch publishes, after close) resumes to one closed case per record with no duplicate results, captures or cases, and repeating a completed adoption replays.
+
+**Verification and completion evidence:** Test an interruption specifically between successful batch publication and closure, plus interruptions after begin and after close, each followed by a retry.
+
+**Dependencies and boundaries:** Corrects 27.06; builds on batch requests and retry receipts (09.02, 09.04) and self-hosted evidence (21.01).
+
+**Design references:** [run-evidence](doc/run-evidence.md); [tools/README](tools/README.md).
+
+## Sequence evidence-scale-fixes — Evidence at budget scale: review corrections
+
+<!-- sequence: {"items": ["28.01", "28.02", "28.03", "28.04", "28.05"]} -->
+
+Correct defects a pre-adoption review found in the evidence-scale work before real evidence is migrated or automatic retention is enabled: a pack-sweep race that can lose evidence, failure holds released by an earlier pass, retention classes collapsed to weaker protection, budget plans that ignore compression expansion, and a legacy adoption that cannot resume after publishing.
+
