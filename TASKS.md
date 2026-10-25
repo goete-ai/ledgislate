@@ -2647,7 +2647,7 @@ Make a budgeted store practical for large evidence: configurable capture limits,
 
 <a id="todo-28-01"></a>
 
-- [ ] **28.01 — Never sweep a live pack as an orphan**
+- [x] **28.01 — Never sweep a live pack as an orphan**
 
 <!-- task: {"requires": ["27.04", "16.03", "16.05", "16.06"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-scale-fixes"]} -->
 

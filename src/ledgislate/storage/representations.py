@@ -33,7 +33,8 @@ import hashlib
 import os
 import zlib
 
-from ledgislate.domain.errors import Conflict, IntegrityFailure, InvalidRequest, StorageFailure
+from ledgislate.domain.errors import (Conflict, IntegrityFailure, InvalidRequest, LedgislateError,
+                                      StorageFailure)
 from ledgislate.domain.identity import (ObjectID, canonical_json, digest_bytes,
                                         parse_canonical, parse_digest)
 
@@ -42,7 +43,9 @@ from .files import (CHUNK, FileOps, StateRoot, _OS, acquire_writer_lock, read_re
 from .publication import _exists, _object_path, pending_intents
 
 CODEC = "zlib"
-PHASES = ("written", "located", "removing")
+# `writing` (28.01) records ownership before a pack's first byte, so an
+# in-progress pack is never mistaken for an orphan.
+PHASES = ("writing", "written", "located", "removing")
 
 
 def _locator_path(root: StateRoot, digest: ObjectID):
@@ -244,7 +247,12 @@ def pack_objects(root: StateRoot, digests, *, pack: str, ops: FileOps = _OS,
 
     Already packed objects and duplicates are skipped. Returns the members
     packed, with their original and stored sizes. `checkpoint(name)` is called
-    at `after:pack`, `after:locators` and `after:unlink` for failure injection.
+    at `after:intent`, `after:write`, `after:pack`, `after:locators` and
+    `after:unlink` for failure injection.
+
+    An intent in the `writing` phase is durable before the pack's first byte
+    (28.01): from then on the pack has an owner, so orphan cleanup skips it,
+    and recovery rolls it back while every loose original is still present.
     """
     if not isinstance(root, StateRoot):
         raise InvalidRequest("packing needs an admitted state root")
@@ -279,10 +287,17 @@ def pack_objects(root: StateRoot, digests, *, pack: str, ops: FileOps = _OS,
             offset += member["length"]
 
     _ensure(root.path / "packs", ops)
-    write_durable(root.path / "packs", f"{pack}.pack", body(), token="pack", ops=ops)
-    write_durable(root.path / "packs", f"{pack}.intent.json", canonical_json(
-        {"schema": 1, "pack": pack, "phase": "written", "members": members}),
-        replace=True, token="packintent", ops=ops)
+    _phase(root, pack, "writing", {}, ops)
+    hit("after:intent")
+    try:
+        write_durable(root.path / "packs", f"{pack}.pack", body(), token="pack", ops=ops)
+    except LedgislateError:
+        # Nothing was published (the temporary file is gone): release ownership.
+        # A process that dies here instead leaves the intent for recovery.
+        ops.unlink(_intent_path(root, pack))
+        raise
+    hit("after:write")
+    _phase(root, pack, "written", members, ops)
     for name, member in members.items():
         _verify_member(root, parse_digest(name), {"pack": pack, **member, "codec": CODEC}, ops)
     hit("after:pack")
@@ -344,9 +359,10 @@ def recover_packs(root: StateRoot, *, ops: FileOps = _OS, wait: float = 0.0) -> 
                     _remove_loose(root, digest, ops)
                 finished.append(pack)
             else:
-                # Not (soundly) published: keep loose originals, drop the pack.
-                missing = [m for m in members
-                           if not _exists(_object_path(root, parse_digest(m)), ops)]
+                # Not (soundly) published: keep loose originals, drop the pack. A
+                # rewritten pack's members are safe while their locators still
+                # name the pack they were copied from (28.01).
+                missing = [m for m in members if not _held_elsewhere(root, m, pack, ops)]
                 if missing:
                     # Rolling back would drop the only copy: refuse, in every phase (19.04).
                     raise IntegrityFailure(f"pack {pack} cannot be rolled back: loose copies "
@@ -362,6 +378,17 @@ def recover_packs(root: StateRoot, *, ops: FileOps = _OS, wait: float = 0.0) -> 
             ops.unlink(folder / name)
         sync_directory(folder, ops=ops)
     return {"finished": finished, "rolled_back": rolled_back}
+
+
+def _held_elsewhere(root, member: str, pack: str, ops) -> bool:
+    """Whether `member` survives dropping `pack`: a loose copy, or another live pack."""
+    digest = parse_digest(member)
+    if _exists(_object_path(root, digest), ops):
+        return True
+    if not _exists(_locator_path(root, digest), ops):
+        return False
+    other = _locator(root, digest, ops)["pack"]
+    return other != pack and _exists(_pack_path(root, other), ops)
 
 
 def _phase(root, pack, phase, members, ops) -> None:
@@ -433,6 +460,9 @@ def drop_packed(root: StateRoot, digests, *, ops: FileOps = _OS,
             replacement = hasher.hexdigest()[:32]
             if replacement == pack:
                 replacement = replacement[:31] + "r"
+            # Owned before its first byte (28.01): orphan cleanup skips it, and
+            # recovery drops it while the old pack still holds every member.
+            _phase(root, replacement, "writing", {}, ops)
             write_durable(root.path / "packs", f"{replacement}.pack",
                           (chunk for locator in keep.values()
                            for chunk in _member_bytes(root, locator, ops)),
@@ -440,8 +470,12 @@ def drop_packed(root: StateRoot, digests, *, ops: FileOps = _OS,
             for name, member in located.items():
                 _verify_member(root, parse_digest(name),
                                {"pack": replacement, **member, "codec": CODEC}, ops)
+            _phase(root, replacement, "written", located, ops)
         with acquire_writer_lock(root, ops=ops, wait=wait):
             if replacement is not None:
+                # Located before the first locator moves, so recovery finishes
+                # an interrupted switch instead of undoing half of it.
+                _phase(root, replacement, "located", located, ops)
                 for name, member in located.items():
                     write_durable(folder, f"{parse_digest(name).hex}.json", canonical_json(
                         {"schema": 1, "object": name, "pack": replacement, "codec": CODEC,
@@ -452,6 +486,8 @@ def drop_packed(root: StateRoot, digests, *, ops: FileOps = _OS,
             sync_directory(folder, ops=ops)
             if _exists(_pack_path(root, pack), ops):
                 ops.unlink(_pack_path(root, pack))
+            if replacement is not None:
+                ops.unlink(_intent_path(root, replacement))
             sync_directory(root.path / "packs", ops=ops)
     return dropped
 
@@ -469,19 +505,27 @@ def _member_bytes(root, locator, ops):
 
 def sweep_orphan_packs(root: StateRoot, *, ops: FileOps = _OS,
                        wait: float = 0.0) -> list[str]:
-    """Unlink packs no locator names (left by an interrupted rewrite); intents stay."""
+    """Unlink packs no locator and no intent names (left by an interrupted rewrite).
+
+    Locators and intents are read under the writer lock, immediately before
+    deciding (28.01): a pack whose intent or locators appeared after any
+    earlier look is never mistaken for an orphan. Every pack being written has
+    an intent from before its first byte, and its locators are published
+    under this same lock.
+    """
     folder = root.path / "packs"
     if not folder.is_dir():
         return []
-    named = set()
-    located = root.path / "objects" / "packed"
-    if located.is_dir():
-        for name in entries(located):
-            if name.endswith(".json"):
-                named.add(_locator(root, parse_digest("sha256:" + name[:-5]), ops)["pack"])
-    intents = {n[:-len(".intent.json")] for n in entries(folder) if n.endswith(".intent.json")}
     removed = []
     with acquire_writer_lock(root, ops=ops, wait=wait):
+        named = set()
+        located = root.path / "objects" / "packed"
+        if located.is_dir():
+            for name in entries(located):
+                if name.endswith(".json"):
+                    named.add(_locator(root, parse_digest("sha256:" + name[:-5]), ops)["pack"])
+        intents = {n[:-len(".intent.json")] for n in entries(folder)
+                   if n.endswith(".intent.json")}
         for name in entries(folder):
             if name.endswith(".pack") and name[:-5] not in named and name[:-5] not in intents:
                 ops.unlink(folder / name)

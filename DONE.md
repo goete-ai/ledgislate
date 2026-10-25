@@ -8207,3 +8207,29 @@ Checks run (from tests/ with PYTHONPATH=..):
 
 Limitations: batch requests that capture files at apply still use fresh capture IDs (record, done, attempt finish and stage are covered). Self-qualification task-profile evidence stays unreclaimable until a default class is defined. The full suite and Linux rows were not run; no evidence-store record was made for this task.
 <!-- /task-completion: 27.06 cycle=e3287d4712c049928ab99ef807f79f3b 34f244f1886cf329e84048e57b2235d800c257350223e603d70f78f55510467b -->
+
+<a id="todo-28-01"></a>
+## 28.01 — Never sweep a live pack as an orphan
+
+### Completion recorded 2026-10-25T17:29:23+00:00
+
+Canonical task: [28.01](TASKS.md#todo-28-01). Recorded at HEAD `8d7b36678ec8b8cd2ad6d143b131ce3b40cfe6f6`.
+
+<!-- task-completion: 28.01 cycle=1405a336a61249c292bf6102a7543963 07a7078e23e2ba6cb0e002117fc506efe797f24897a907d8d41514d68204e414 -->
+28.01 completion: never sweep a live pack as an orphan (corrects 27.04; macOS host, Python 3.14, 2026-10-25).
+
+Implementation (storage/representations.py):
+- pack_objects records an intent in a new `writing` phase before the pack's first byte, then writes the pack (streamed, outside the writer lock), then records the `written` intent with member offsets; checkpoints after:intent and after:write were added. A write failure inside the process removes the intent (nothing was published); a process that dies leaves it for recovery.
+- sweep_orphan_packs reads locators and intents under the writer lock immediately before each decision, so a pack named by any intent or current locator is never swept, including one that published while the sweeper waited.
+- drop_packed (rewriting a pack to drop members) records the replacement's intent from before its first byte (writing, then written), marks it located before any locator moves, and removes it after the old pack is unlinked.
+- recover_packs rolls back a writing or written intent when every member survives elsewhere (a loose copy, or a locator naming another live pack) and finishes a located one, as before. Compression and verification still stream with bounded memory; the pack format is unchanged.
+- Docs: retention.md (pack ownership, bounded-memory paragraph), testing.md.
+
+Checks run (from tests/ with PYTHONPATH=..):
+- tests/test_pack_ownership.py, 6 tests OK, with real storage operations: the reviewed race (a full pack publishes and removes its loose originals between the sweeper's start and its lock; the pack is kept, every object verifies, snapshot clean); a concurrent sweep at each pack phase keeps the pack or is refused while the writer lock is held; death after the writing intent and after the pack write, rolled back by recovery with originals intact; a failed write publishing nothing and releasing its intent; an orphan pack still swept; an interrupted rewrite dropped before its locators move and finished after. Negative control: on an unfixed `git archive HEAD` copy the race test fails with the live pack deleted, as the review reproduced.
+- 12 affected modules (pack ownership, streaming representations, storage representations, retention deletion/maintenance/gate, automatic maintenance, budget incremental, storage integrity/recovery/backups, documentation audit): 115 tests OK on the final code. An earlier run failed two streaming tests because a failed write left its writing intent; pack_objects now releases it and the rerun passed.
+- test_fault_matrix Representations and Retention (process killed at each system call during packing, payload deletion and maintenance apply): 5 OK on the final code.
+- tools/check_architecture.py ok; git diff --check clean.
+
+Limitations: `retention recover-packs` still treats every intent as interrupted, so it should not be run while another process is packing (unchanged; maintenance apply holds the collection guard). The full suite and Linux rows were not run; no evidence-store record was made.
+<!-- /task-completion: 28.01 cycle=1405a336a61249c292bf6102a7543963 07a7078e23e2ba6cb0e002117fc506efe797f24897a907d8d41514d68204e414 -->

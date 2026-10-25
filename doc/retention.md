@@ -212,7 +212,15 @@ changing what they are.
      are published.
   3. The loose copies are removed.
 
-  An intent file records each phase. `recover-packs` finishes a pack whose
+  An intent file records each phase, starting with `writing`, which is durable
+  before the pack's first byte (28.01). From then on the pack has an owner:
+  orphan cleanup never removes a pack that an intent or a locator names, and
+  it reads both under the writer lock immediately before each removal, so a
+  pack that published while cleanup waited is kept. Rewriting a pack to drop
+  members records the replacement's intent the same way. It marks it
+  `located` before any locator moves, so recovery finishes an interrupted
+  switch, and drops an unswitched replacement while the old pack still holds
+  every member. `recover-packs` finishes a pack whose
   locators all verify. It rolls back any other pack (removing its locators
   and pack file) while the loose originals are still present, so a failure
   before or after locator publication never loses an original. Packing never
@@ -221,9 +229,10 @@ changing what they are.
   hashed and compressed in 1 MiB chunks straight into the pack, so a pack of
   multi-gigabyte objects needs a fixed buffer, not the objects' size. An
   original whose bytes no longer match its digest aborts the write. The pack
-  is now written before its intent, which records the members' offsets; a
-  pack left without an intent has no locators and is swept as an orphan
-  before its name is reused. Verification decompresses each member from a
+  is written after a `writing` intent and before the intent that records the
+  members' offsets (28.01). A pack left without any intent, by an older
+  version, has no locators and is swept as an orphan before its name is
+  reused. Verification decompresses each member from a
   range of its pack, chunk by chunk, rather than reading the whole pack.
   Rewriting a pack to drop members (16.05) copies the kept members' compressed
   bytes after verifying them. The format is unchanged: streamed compression

@@ -940,6 +940,22 @@ retention modules and `test_cli_input.py`. On a real store it covers:
 - a budget unreachable because of pins and an open case;
 - a concurrent writer started during the run that completes after it.
 
+## Pack ownership checks (28.01)
+
+Run `test_pack_ownership.py` with `test_streaming_representations.py`,
+`test_storage_representations.py`, `test_retention_deletion.py` and the
+`Representations` and `Retention` classes of `test_fault_matrix.py`. It covers:
+
+- the reviewed race, where a whole pack publishes and removes its loose
+  originals between the sweeper's start and its lock, and the pack is kept;
+- a concurrent sweep at every phase of a live pack, which keeps it, or is
+  refused while the writer lock is held;
+- death after the `writing` intent and after the pack is written, rolled back
+  by recovery with every original intact;
+- a failed write publishing nothing and releasing its intent;
+- an orphan pack still swept;
+- an interrupted rewrite dropped before its locators move and finished after.
+
 ## Run evidence checks (27.06)
 
 Run `test_run_evidence.py` and `test_self_hosting.py` with
