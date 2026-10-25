@@ -54,6 +54,7 @@ class FileOps:
     close = staticmethod(os.close)
     write = staticmethod(os.write)
     read = staticmethod(os.read)
+    pread = staticmethod(os.pread)
     replace = staticmethod(os.replace)
     link = staticmethod(os.link)
     unlink = staticmethod(os.unlink)
@@ -278,6 +279,38 @@ def read_regular(path: object, *, limit: int | None = None, ops: FileOps = _OS) 
         _close(ops, descriptor)
 
 
+CHUNK = 1 << 20
+
+
+def stream_regular(path: object, *, offset: int = 0, length: int | None = None,
+                   chunk: int = CHUNK, ops: FileOps = _OS):
+    """Yield a stable regular file's bytes, or the range from `offset`, in chunks (27.04).
+
+    Working memory is one chunk whatever the file's size. The file must keep
+    its size and modification time while it is read; a range that runs past
+    its end yields only the bytes that exist, so the caller checks lengths.
+    """
+    path = Path(path)
+    descriptor, opened = _open_same(path, os.O_RDONLY, ops, "read")
+    try:
+        end = opened.st_size if length is None else min(opened.st_size, offset + length)
+        position = offset
+        while position < end:
+            try:
+                data = ops.pread(descriptor, min(chunk, end - position), position)
+            except OSError as error:
+                raise _failure("read", path, error) from None
+            if not data:
+                break
+            position += len(data)
+            yield data
+        after = ops.fstat(descriptor)
+        if after.st_size != opened.st_size or after.st_mtime_ns != opened.st_mtime_ns:
+            raise Conflict(f"{path} changed while it was being read")
+    finally:
+        _close(ops, descriptor)
+
+
 def _plain_name(name: object) -> str:
     if (not isinstance(name, str) or not name or name in (".", "..") or "/" in name
             or "\x00" in name or name.startswith(_TEMP_PREFIX)):
@@ -319,7 +352,9 @@ def write_durable(directory: object, name: str, data: bytes, *, replace: bool = 
     called at named points for failure injection.
     """
     directory, name = Path(directory), _plain_name(name)
-    if not isinstance(data, bytes):
+    # Exact bytes, or (27.04) an iterable of byte chunks streamed with bounded memory.
+    streamed = not isinstance(data, bytes)
+    if streamed and isinstance(data, (str, bytearray, memoryview)):
         raise InvalidRequest("state files are written from exact bytes")
     if not isinstance(token, str) or not token.isalnum():
         raise InvalidRequest("temporary file token must be alphanumeric")
@@ -336,12 +371,15 @@ def write_durable(directory: object, name: str, data: bytes, *, replace: bool = 
     published = False
     try:
         try:
-            view = memoryview(data)
-            while view:
-                written = ops.write(descriptor, view)
-                if written <= 0:
-                    raise OSError(errno.EIO, "write made no progress")
-                view = view[written:]
+            for piece in (data if streamed else (data,)):
+                if not isinstance(piece, bytes):
+                    raise InvalidRequest("state files are written from exact bytes")
+                view = memoryview(piece)
+                while view:
+                    written = ops.write(descriptor, view)
+                    if written <= 0:
+                        raise OSError(errno.EIO, "write made no progress")
+                    view = view[written:]
             hit("before:file-sync")
             ops.sync_file(descriptor)
             hit("after:file-sync")
@@ -356,7 +394,7 @@ def write_durable(directory: object, name: str, data: bytes, *, replace: bool = 
             else:
                 ops.link(temporary, final)
         except FileExistsError:
-            if not _holds_exactly(final, data, ops):
+            if streamed or not _holds_exactly(final, data, ops):
                 raise Conflict(f"state file already exists: {final}") from None
         except OSError as error:
             raise _failure("publish", final, error) from None

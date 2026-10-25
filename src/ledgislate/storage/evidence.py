@@ -26,7 +26,7 @@ from .files import (FileOps, StateRoot, _OS, collection_guard, read_regular, syn
                     write_durable)
 from .format import admit_version
 from .publication import _ensure_directories, _exists, _object_path
-from .representations import read_object
+from .representations import read_object, verify_object
 
 CHUNK = 1 << 20
 DEFAULT_LIMIT = 1 << 30
@@ -297,12 +297,11 @@ def read_capture(root: StateRoot, capture: TypedID, *, ops: FileOps = _OS) -> Ca
     """Load a capture record and confirm its object still has the recorded bytes."""
     record = read_capture_metadata(root, capture, ops=ops)
     try:
-        data = read_object(root, record.object, ops=ops)
+        size = verify_object(root, record.object, ops=ops)  # Streamed (27.04).
     except IntegrityFailure:
-        data = None
+        size = None
     # A directory record's size is its files' total; its object is the manifest.
-    if (data is None or digest_bytes(data) != record.object
-            or (record.kind != "directory" and len(data) != record.size)):
+    if size is None or (record.kind != "directory" and size != record.size):
         raise IntegrityFailure(f"evidence object {record.object} is missing or altered")
     return record
 
@@ -442,11 +441,10 @@ def directory_manifest(root: StateRoot, record: Captured, *, ops: FileOps = _OS)
     for path, kind, _, identity, size in manifest["entries"]:
         if kind == "file":
             try:
-                stored = read_object(root, parse_digest(identity), ops=ops)
+                verify_object(root, parse_digest(identity), ops=ops)  # Streamed (27.04).
             except IntegrityFailure:
-                stored = None
-            if stored is None:
-                raise IntegrityFailure(f"object for {bytes.fromhex(path)!r} is missing or altered")
+                raise IntegrityFailure(f"object for {bytes.fromhex(path)!r} is missing or "
+                                       "altered") from None
     return manifest
 
 

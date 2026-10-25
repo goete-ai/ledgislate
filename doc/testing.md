@@ -940,6 +940,29 @@ retention modules and `test_cli_input.py`. On a real store it covers:
 - a budget unreachable because of pins and an open case;
 - a concurrent writer started during the run that completes after it.
 
+## Bounded-memory streaming checks (27.04)
+
+Run `test_streaming_memory.py` and `test_streaming_representations.py` with
+`test_storage_representations.py`, `test_retention_maintenance.py`,
+`test_storage_backups.py`, `test_storage_versions.py`,
+`test_portable_records.py` and `test_storage_integrity.py`.
+`test_streaming_memory.py` captures a 160 MiB incompressible report through the
+CLI. Then, each in a fresh interpreter, it estimates, verifies, packs, verifies
+the packed member, reads the capture, runs `verify --payloads`, exports and
+backs up, asserting that peak resident memory stays within 48 MiB of an idle
+interpreter. Set `LEDGISLATE_SHOW_MEMORY=1` to print each figure. It is skipped
+without free space for several copies. `test_streaming_representations.py`
+covers:
+
+- streamed compression equal to one-shot `zlib.compress`, so packs keep their
+  bytes;
+- multi-chunk round trips and a pack in the earlier format;
+- estimates equal to stored members;
+- a write failure mid-pack and an altered original aborting the pack, leaving
+  loose originals;
+- a member corrupted when verified, rolled back by `recover_packs`;
+- a truncated pack never treated as original evidence.
+
 ## Incremental budget planning checks (27.03)
 
 Run `test_budget_incremental.py` with `test_budget_accounting.py`,

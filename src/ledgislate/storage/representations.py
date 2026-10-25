@@ -11,6 +11,13 @@ bytes or raises `IntegrityFailure`; a pack whose member does not decompress
 to bytes with the recorded digest and size is never reported as available
 original evidence. A loose copy, when present, is always preferred.
 
+Everything that may touch a large object streams (27.04): `iter_object`
+yields an object's original bytes in chunks and verifies its digest and size
+at the end, `verify_object` checks it, and packing, repacking, recovery and
+size estimates compress, copy and decompress chunk by chunk. Working memory
+is a fixed buffer, independent of the object's size. `read_object` still
+returns whole bytes, for small objects such as manifests.
+
 Packing is crash-safe and resumable. The pack is written and fully verified
 outside the writer lock; an intent file records each phase (`written`,
 `located`, `removing`). Locators are published, and loose copies removed, only
@@ -22,6 +29,7 @@ leaves original evidence intact.
 
 from __future__ import annotations
 
+import hashlib
 import os
 import zlib
 
@@ -29,8 +37,8 @@ from ledgislate.domain.errors import Conflict, IntegrityFailure, InvalidRequest,
 from ledgislate.domain.identity import (ObjectID, canonical_json, digest_bytes,
                                         parse_canonical, parse_digest)
 
-from .files import (FileOps, StateRoot, _OS, acquire_writer_lock, read_regular, sync_directory,
-                    write_durable, entries)
+from .files import (CHUNK, FileOps, StateRoot, _OS, acquire_writer_lock, read_regular,
+                    stream_regular, sync_directory, write_durable, entries)
 from .publication import _exists, _object_path, pending_intents
 
 CODEC = "zlib"
@@ -84,6 +92,87 @@ def read_object(root: StateRoot, digest: ObjectID, *, ops: FileOps = _OS) -> byt
     return _read_member(root, digest, _locator(root, digest, ops), ops)
 
 
+def iter_object(root: StateRoot, digest: ObjectID, *, ops: FileOps = _OS):
+    """Yield an object's original bytes in chunks of at most CHUNK (27.04).
+
+    The digest (and, for a packed member, the recorded size) is checked once
+    the last chunk has been produced; a mismatch raises `IntegrityFailure`
+    then, so a consumer must not treat what it received as verified until the
+    iteration completes. An absent object raises `IntegrityFailure` at once.
+    """
+    loose = _object_path(root, digest)
+    if _exists(loose, ops):
+        chunks, expected = stream_regular(loose, ops=ops), None
+    elif _exists(_locator_path(root, digest), ops):
+        locator = _locator(root, digest, ops)
+        chunks, expected = _member_chunks(root, digest, locator, ops), locator["size"]
+    else:
+        raise IntegrityFailure(f"object {digest} has no representation")
+    hasher, size = hashlib.new(digest.algorithm), 0
+    for chunk in chunks:
+        hasher.update(chunk)
+        size += len(chunk)
+        yield chunk
+    if hasher.hexdigest() != digest.hex or (expected is not None and size != expected):
+        raise IntegrityFailure(f"object {digest} is altered")
+
+
+def verify_object(root: StateRoot, digest: ObjectID, *, ops: FileOps = _OS) -> int:
+    """Check an object's bytes against its digest with bounded memory; its size."""
+    return sum(len(chunk) for chunk in iter_object(root, digest, ops=ops))
+
+
+def _member_chunks(root, digest, locator, ops):
+    """One pack member's decompressed bytes, read as a range of its pack, in chunks."""
+    pack = _pack_path(root, locator["pack"])
+    if not _exists(pack, ops):
+        raise IntegrityFailure(f"pack {locator['pack']} holding {digest} is missing")
+    inflater, consumed = zlib.decompressobj(), 0
+    try:
+        for compressed in stream_regular(pack, offset=locator["offset"],
+                                         length=locator["length"], ops=ops):
+            consumed += len(compressed)
+            data = inflater.decompress(compressed, CHUNK)
+            while True:
+                if data:
+                    yield data
+                if not inflater.unconsumed_tail:
+                    break
+                data = inflater.decompress(inflater.unconsumed_tail, CHUNK)
+        rest = inflater.flush()
+    except zlib.error:
+        raise IntegrityFailure(f"packed representation of {digest} is altered") from None
+    if rest:
+        yield rest
+    if consumed != locator["length"] or not inflater.eof or inflater.unused_data:
+        raise IntegrityFailure(f"packed representation of {digest} is altered")
+
+
+def _verify_member(root, digest, locator, ops) -> None:
+    """The pack member itself (even beside a loose copy) decompresses to the object."""
+    hasher, size = hashlib.new(digest.algorithm), 0
+    for chunk in _member_chunks(root, digest, locator, ops):
+        hasher.update(chunk)
+        size += len(chunk)
+    if size != locator["size"] or hasher.hexdigest() != digest.hex:
+        raise IntegrityFailure(f"packed representation of {digest} is altered")
+
+
+def _compressed(chunks, member: dict):
+    """Compress chunks as one zlib member (level 9), recording its length and size."""
+    compressor = zlib.compressobj(9)
+    member.update(length=0, size=0)
+    for chunk in chunks:
+        member["size"] += len(chunk)
+        out = compressor.compress(chunk)
+        if out:
+            member["length"] += len(out)
+            yield out
+    out = compressor.flush()
+    member["length"] += len(out)
+    yield out
+
+
 def storage_sizes(root: StateRoot, digests, *, ops: FileOps = _OS) -> dict[str, dict]:
     """Each object's representation and bytes on disk, from metadata alone (27.02).
 
@@ -120,10 +209,10 @@ def packed_size(root: StateRoot, digest, *, ops: FileOps = _OS) -> int:
     that needs the estimate; a budget check never calls it (27.02).
     """
     digest = digest if isinstance(digest, ObjectID) else parse_digest(digest)
-    data = read_object(root, digest, ops=ops)
-    if data is None:
-        raise IntegrityFailure(f"object {digest} has no representation")
-    return len(zlib.compress(data, 9))
+    member: dict = {}
+    for _ in _compressed(iter_object(root, digest, ops=ops), member):
+        pass  # Streamed (27.04): only the compressed length is kept.
+    return member["length"]
 
 
 def _locator(root, digest, ops) -> dict:
@@ -141,16 +230,9 @@ def _locator(root, digest, ops) -> dict:
 
 
 def _read_member(root, digest, locator, ops) -> bytes:
-    pack = _pack_path(root, locator["pack"])
-    if not _exists(pack, ops):
-        raise IntegrityFailure(f"pack {locator['pack']} holding {digest} is missing")
-    data = read_regular(pack, ops=ops)
-    member = data[locator["offset"]:locator["offset"] + locator["length"]]
-    try:
-        original = zlib.decompress(member) if len(member) == locator["length"] else None
-    except zlib.error:
-        original = None
-    if (original is None or len(original) != locator["size"]
+    """A pack member's whole original bytes, read as a range of its pack (27.04)."""
+    original = b"".join(_member_chunks(root, digest, locator, ops))
+    if (len(original) != locator["size"]
             or digest_bytes(original, digest.algorithm) != digest):
         raise IntegrityFailure(f"packed representation of {digest} is altered")
     return original
@@ -176,23 +258,33 @@ def pack_objects(root: StateRoot, digests, *, pack: str, ops: FileOps = _OS,
             wanted.append(digest)
     if not wanted:
         return {"pack": pack, "members": [], "skipped": [str(d) for d in digests]}
-    if _exists(_pack_path(root, pack), ops) or _exists(_intent_path(root, pack), ops):
+    if _exists(_intent_path(root, pack), ops):
         raise Conflict(f"pack {pack} already exists or is being recovered")
-    # Outside the writer lock: compress, write and verify the whole pack.
-    body, members = bytearray(), {}
-    for digest in wanted:
-        original = read_object(root, digest, ops=ops)
-        compressed = zlib.compress(original, 9)
-        members[str(digest)] = {"offset": len(body), "length": len(compressed),
-                                "size": len(original)}
-        body += compressed
+    if _exists(_pack_path(root, pack), ops):
+        # A pack written before its intent by an interrupted attempt: no locator
+        # can name it yet, so sweeping orphans removes it (27.04).
+        sweep_orphan_packs(root, ops=ops, wait=wait)
+        if _exists(_pack_path(root, pack), ops):
+            raise Conflict(f"pack {pack} already exists")
+    # Outside the writer lock: stream, compress and write the pack, then verify it.
+    # Each loose original is verified as it is read; a mismatch aborts the write.
+    members: dict[str, dict] = {}
+
+    def body():
+        offset = 0
+        for digest in wanted:
+            member = {"offset": offset}
+            yield from _compressed(iter_object(root, digest, ops=ops), member)
+            members[str(digest)] = member
+            offset += member["length"]
+
     _ensure(root.path / "packs", ops)
+    write_durable(root.path / "packs", f"{pack}.pack", body(), token="pack", ops=ops)
     write_durable(root.path / "packs", f"{pack}.intent.json", canonical_json(
         {"schema": 1, "pack": pack, "phase": "written", "members": members}),
         replace=True, token="packintent", ops=ops)
-    write_durable(root.path / "packs", f"{pack}.pack", bytes(body), token="pack", ops=ops)
     for name, member in members.items():
-        _read_member(root, parse_digest(name), {"pack": pack, **member, "codec": CODEC}, ops)
+        _verify_member(root, parse_digest(name), {"pack": pack, **member, "codec": CODEC}, ops)
     hit("after:pack")
     with acquire_writer_lock(root, ops=ops, wait=wait):
         if pending_intents(root):
@@ -200,7 +292,7 @@ def pack_objects(root: StateRoot, digests, *, pack: str, ops: FileOps = _OS,
         _ensure(root.path / "objects" / "packed", ops)
         for name, member in members.items():
             digest = parse_digest(name)
-            read_object(root, digest, ops=ops)  # The loose original is still intact.
+            verify_object(root, digest, ops=ops)  # The loose original is still intact.
             write_durable(root.path / "objects" / "packed", f"{digest.hex}.json", canonical_json(
                 {"schema": 1, "object": name, "pack": pack, "codec": CODEC, **member}),
                 replace=True, token="locator", ops=ops)
@@ -235,8 +327,8 @@ def recover_packs(root: StateRoot, *, ops: FileOps = _OS, wait: float = 0.0) -> 
                 if not sound:
                     break
                 try:
-                    _read_member(root, parse_digest(member_name),
-                                 {"pack": pack, **member, "codec": CODEC}, ops)
+                    _verify_member(root, parse_digest(member_name),
+                                   {"pack": pack, **member, "codec": CODEC}, ops)
                 except IntegrityFailure:
                     sound = False
             located = intent["phase"] in ("located", "removing")
@@ -296,8 +388,8 @@ def _ensure(directory, ops) -> None:
         raise StorageFailure(f"cannot create {directory}: {error.strerror}") from None
 
 
-__all__ = ["object_present", "pack_objects", "packed_size", "read_object", "recover_packs",
-           "representation", "storage_sizes"]
+__all__ = ["iter_object", "object_present", "pack_objects", "packed_size", "read_object",
+           "recover_packs", "representation", "storage_sizes", "verify_object"]
 
 
 def drop_packed(root: StateRoot, digests, *, ops: FileOps = _OS,
@@ -328,21 +420,26 @@ def drop_packed(root: StateRoot, digests, *, ops: FileOps = _OS,
         keep = {m: loc for m, loc in members.items() if m not in doomed}
         replacement = None
         if keep:
-            body, located = bytearray(), {}
+            # Kept members are verified, then copied compressed as they are, in
+            # chunks (27.04): same codec, length and size, at new offsets.
+            located, offset, hasher = {}, 0, hashlib.sha256()
             for name, locator in keep.items():
-                original = _read_member(root, parse_digest(name), locator, ops)
-                compressed = zlib.compress(original, 9)
-                located[name] = {"offset": len(body), "length": len(compressed),
-                                 "size": len(original)}
-                body += compressed
-            replacement = digest_bytes(bytes(body)).hex[:32]
+                _verify_member(root, parse_digest(name), locator, ops)
+                located[name] = {"offset": offset, "length": locator["length"],
+                                 "size": locator["size"]}
+                offset += locator["length"]
+                for chunk in _member_bytes(root, locator, ops):
+                    hasher.update(chunk)
+            replacement = hasher.hexdigest()[:32]
             if replacement == pack:
                 replacement = replacement[:31] + "r"
-            write_durable(root.path / "packs", f"{replacement}.pack", bytes(body),
+            write_durable(root.path / "packs", f"{replacement}.pack",
+                          (chunk for locator in keep.values()
+                           for chunk in _member_bytes(root, locator, ops)),
                           replace=True, token="repack", ops=ops)
             for name, member in located.items():
-                _read_member(root, parse_digest(name),
-                             {"pack": replacement, **member, "codec": CODEC}, ops)
+                _verify_member(root, parse_digest(name),
+                               {"pack": replacement, **member, "codec": CODEC}, ops)
         with acquire_writer_lock(root, ops=ops, wait=wait):
             if replacement is not None:
                 for name, member in located.items():
@@ -357,6 +454,17 @@ def drop_packed(root: StateRoot, digests, *, ops: FileOps = _OS,
                 ops.unlink(_pack_path(root, pack))
             sync_directory(root.path / "packs", ops=ops)
     return dropped
+
+
+def _member_bytes(root, locator, ops):
+    """A pack member's compressed bytes, exactly `length` of them, in chunks."""
+    total = 0
+    for chunk in stream_regular(_pack_path(root, locator["pack"]), offset=locator["offset"],
+                                length=locator["length"], ops=ops):
+        total += len(chunk)
+        yield chunk
+    if total != locator["length"]:
+        raise IntegrityFailure(f"pack {locator['pack']} is shorter than its locators")
 
 
 def sweep_orphan_packs(root: StateRoot, *, ops: FileOps = _OS,

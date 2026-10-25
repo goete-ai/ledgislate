@@ -152,17 +152,23 @@ def _verify_object(root: StateRoot, digest, ops: FileOps, problems: list,
     A missing object that retention deleted (every storing capture tombstoned)
     is a recorded deletion, not a reachability problem.
     """
-    from .representations import read_object, representation
+    from .representations import representation, verify_object
     where = representation(root, digest, ops=ops)
     if where is None and str(digest) in deleted:
         return
-    if where != "packed":
-        _content(_object_path(root, digest), digest, "object", str(digest), ops, problems)
+    if where is None:
+        problems.append(Problem("missing", "object", str(digest), "file does not exist"))
         return
-    try:
-        read_object(root, digest, ops=ops)
-    except IntegrityFailure as error:
+    try:  # Streamed with bounded memory (27.04).
+        verify_object(root, digest, ops=ops)
+    except StorageFailure as error:
+        problems.append(Problem("unreadable", "object", str(digest), error.message))
+    except InvalidRequest as error:
         problems.append(Problem("corrupt", "object", str(digest), error.message))
+    except IntegrityFailure as error:
+        problems.append(Problem("corrupt", "object", str(digest),
+                                "content differs from its digest" if where == "loose"
+                                else error.message))
 
 
 def snapshot(root: StateRoot, *, history: bool = True, verify_objects: bool = True,

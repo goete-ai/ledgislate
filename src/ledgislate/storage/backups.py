@@ -38,6 +38,7 @@ relocation) before any command may resolve them by path.
 
 from __future__ import annotations
 
+import hashlib
 import os
 from pathlib import Path
 
@@ -45,7 +46,8 @@ from ledgislate.domain.errors import Conflict, IntegrityFailure, InvalidRequest,
 from ledgislate.domain.identity import (canonical_json, digest_bytes, parse_canonical,
                                         parse_digest)
 
-from .files import FileOps, StateRoot, _OS, admit_root, create_root, read_regular, write_durable
+from .files import (FileOps, StateRoot, _OS, admit_root, create_root, read_regular,
+                    stream_regular, write_durable)
 from .publication import ROOT_NAME, _exists, _manifest, _object_path, pending_intents, read_root
 
 BACKUP = "BACKUP.json"
@@ -107,7 +109,8 @@ def create_backup(root: StateRoot, destination, *, now: int, ops: FileOps = _OS,
                            "generation": str(head.generation), "sequence": head.sequence,
                            "backed_up_at": now},
                 "pending_at_backup": pending, "excluded": EXCLUDED,
-                "inventory": {name: {"sha256": digest_bytes(data).hex, "size": len(data)}
+                "inventory": {name: (data.inventory() if isinstance(data, _Object) else
+                                     {"sha256": digest_bytes(data).hex, "size": len(data)})
                               for name, data in sorted(copied.items())},
                 "note": "a coherent backup of one generation; ordinary live file copies "
                         "are not backups"}
@@ -188,23 +191,50 @@ def _copy_objects(root, head, copied, ops) -> None:
             needed |= {r.digest for r in record.references if r.kind == "object"}
     from .portable import import_provenance
     absent = import_provenance(transactions(root, ops=ops))["absent_payloads"]
+    from .representations import representation, verify_object
     for digest in sorted(needed, key=str):
-        try:
-            data = read_object(root, digest, ops=ops)
-        except LedgislateError as error:
-            raise IntegrityFailure(f"backup refused: object {digest} is damaged: "
-                                   f"{error.message}") from None
-        if data is None:
+        if representation(root, digest, ops=ops) is None:
             if str(digest) in absent:
                 continue  # Declared absent by an import (17.03), and verified as such.
             raise IntegrityFailure(f"backup refused: object {digest} is missing (it may have "
                                    "been removed while copying; run the backup again)")
-        copied[f"objects/sha256/{digest.hex}"] = data
+        try:  # Verified now and streamed again when written, never held whole (27.04).
+            size = verify_object(root, digest, ops=ops)
+        except LedgislateError as error:
+            raise IntegrityFailure(f"backup refused: object {digest} is damaged: "
+                                   f"{error.message}") from None
+        copied[f"objects/sha256/{digest.hex}"] = _Object(root, digest, size)
 
 
-def _write(target: StateRoot, name: str, data: bytes, ops) -> None:
+class _Object:
+    """An object to copy: its exact original bytes, streamed from the source store."""
+
+    __slots__ = ("root", "digest", "size")
+
+    def __init__(self, root, digest, size: int):
+        self.root, self.digest, self.size = root, digest, size
+
+    def inventory(self) -> dict:
+        return {"sha256": self.digest.hex, "size": self.size}
+
+
+class _File:
+    """A verified backup file, streamed into the restored root."""
+
+    __slots__ = ("path", "size")
+
+    def __init__(self, path: Path, size: int):
+        self.path, self.size = path, size
+
+
+def _write(target: StateRoot, name: str, data, ops) -> None:
     folder = target.path.joinpath(*name.split("/")[:-1])
     os.makedirs(folder, 0o700, exist_ok=True)
+    if isinstance(data, _Object):
+        from .representations import iter_object
+        data = iter_object(data.root, data.digest, ops=ops)  # Verified again while copied.
+    elif isinstance(data, _File):
+        data = stream_regular(data.path, ops=ops)
     write_durable(folder, name.split("/")[-1], data, token="backup", ops=ops)
 
 
@@ -226,8 +256,12 @@ def _remove_tree(path: Path) -> None:
 
 # --- restore ----------------------------------------------------------------------
 
-def read_backup(source) -> tuple[dict, dict[str, bytes]]:
-    """A backup's manifest and files, only if every file matches its inventory."""
+def read_backup(source) -> tuple[dict, dict]:
+    """A backup's manifest and files, only if every file matches its inventory.
+
+    Each file is hashed in chunks and returned as a `_File` to stream from, so
+    restoring never holds a whole payload in memory (27.04).
+    """
     source = Path(source)
     path = source / BACKUP
     if not path.is_file() or path.is_symlink():
@@ -251,7 +285,7 @@ def read_backup(source) -> tuple[dict, dict[str, bytes]]:
             relative = (Path(folder) / name).relative_to(source).as_posix()
             if relative in _NEVER or name.startswith(".tmp"):
                 continue
-            files[relative] = (Path(folder) / name).read_bytes()
+            files[relative] = Path(folder) / name
     inventory = manifest["inventory"]
     missing = sorted(set(inventory) - set(files))
     extra = sorted(set(files) - set(inventory))
@@ -261,10 +295,14 @@ def read_backup(source) -> tuple[dict, dict[str, bytes]]:
                                    missing and f"missing {', '.join(missing[:3])}",
                                    extra and f"unlisted {', '.join(extra[:3])}"])))
     for name, entry in inventory.items():
-        data = files[name]
-        if (type(entry) is not dict or entry.get("size") != len(data)
-                or entry.get("sha256") != digest_bytes(data).hex):
+        hasher, size = hashlib.sha256(), 0
+        for chunk in stream_regular(files[name]):
+            hasher.update(chunk)
+            size += len(chunk)
+        if (type(entry) is not dict or entry.get("size") != size
+                or entry.get("sha256") != hasher.hexdigest()):
             raise IntegrityFailure(f"backup file {name} differs from its inventory")
+        files[name] = _File(files[name], size)
     if ROOT_NAME not in files:
         raise IntegrityFailure("the backup has no root.json")
     return manifest, files
@@ -279,7 +317,8 @@ def restore_backup(source, destination, *, ops: FileOps = _OS) -> tuple[StateRoo
         for name, data in sorted(files.items()):
             if name != ROOT_NAME:
                 _write(target, name, data, ops)
-        write_durable(target.path, ROOT_NAME, files[ROOT_NAME], token="restore", ops=ops)
+        write_durable(target.path, ROOT_NAME, stream_regular(files[ROOT_NAME].path),
+                      token="restore", ops=ops)
         root = admit_root(target.path, ops=ops)
         report = verify(root, payloads=True, ops=ops)
         if not report["ok"] or report["generation"] != manifest["source"]["generation"]:

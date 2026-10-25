@@ -61,14 +61,85 @@ _NAMES = re.compile(r"(?:cases/qual_[0-9a-f]{32}|captures/cap_[0-9a-f]{32}"
 
 # --- export ---------------------------------------------------------------------
 
+class _Streamed:
+    """An exported object, verified when planned and streamed into the archive (27.04)."""
+
+    __slots__ = ("digest", "size")
+
+    def __init__(self, digest, size: int):
+        self.digest, self.size = digest, size
+
+
+class _Reader:
+    """A file-like reader over verified object chunks, for `tarfile.addfile`."""
+
+    def __init__(self, chunks):
+        self.chunks, self.current, self.position = chunks, b"", 0
+
+    def read(self, size: int = -1) -> bytes:
+        parts = []
+        while size != 0:
+            if self.position >= len(self.current):
+                self.current, self.position = next(self.chunks, None), 0
+                if self.current is None:
+                    self.current = b""
+                    break
+            available = len(self.current) - self.position
+            take = available if size < 0 else min(size, available)
+            parts.append(self.current[self.position:self.position + take])
+            self.position += take
+            if size > 0:
+                size -= take
+        return b"".join(parts)
+
+    @property
+    def drained(self) -> bool:
+        return self.position >= len(self.current)
+
+
 def export_records(root: StateRoot, cases=None, *, metadata_only: bool = False,
                    ops: FileOps = _OS) -> tuple[bytes, dict]:
     """The archive bytes and its manifest for the named (or every) case."""
+    buffer = io.BytesIO()
+    manifest = _export(root, cases, metadata_only, buffer, ops)
+    return buffer.getvalue(), manifest
+
+
+def export_to(root: StateRoot, output, cases=None, *, metadata_only: bool = False,
+              ops: FileOps = _OS) -> tuple[int, dict]:
+    """Write the archive to a new file, streaming payloads (27.04); its size and manifest.
+
+    The file is created exclusively, never overwritten, and removed again if
+    the export fails, so a partial archive is never left behind.
+    """
+    try:
+        descriptor = os.open(output, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+                             | os.O_CLOEXEC, 0o600)
+    except FileExistsError:
+        raise InvalidRequest(f"{output} already exists; exports never overwrite") from None
+    except OSError as error:
+        from ledgislate.domain.errors import StorageFailure
+        raise StorageFailure(f"cannot create {output}: {error.strerror}") from None
+    try:
+        with os.fdopen(descriptor, "wb") as sink:
+            manifest = _export(root, cases, metadata_only, sink, ops)
+            sink.flush()
+            os.fsync(sink.fileno())
+            size = sink.tell()
+    except BaseException:
+        try:
+            os.unlink(output)
+        except OSError:
+            pass
+        raise
+    return size, manifest
+
+
+def _export(root: StateRoot, cases, metadata_only: bool, sink, ops: FileOps) -> dict:
     from ledgislate.domain.cases import CaseBook
     from ledgislate.domain.holds import case_references
     from .cases import load_cases
     from .evidence import directory_manifest, parse_capture_record
-    from .representations import read_object
     from .snapshots import snapshot, transactions
     if not isinstance(root, StateRoot):
         raise InvalidRequest("export needs an admitted state root")
@@ -114,7 +185,7 @@ def export_records(root: StateRoot, cases=None, *, metadata_only: bool = False,
     record_objects = sorted({r.digest for n in names
                              for r in _execution_references(known[n], None)}, key=str)
     for digest in record_objects:
-        _payload(root, digest, members, absent, metadata_only, False, read_object, ops)
+        _payload(root, digest, members, absent, metadata_only, False, ops)
     for capture in sorted(captures):
         path = root.path / "staging" / f"{capture}.json"
         if not _exists(path, ops):
@@ -132,7 +203,7 @@ def export_records(root: StateRoot, cases=None, *, metadata_only: bool = False,
             except LedgislateError:
                 pass  # The manifest itself is reported absent below.
         for digest in objects:
-            _payload(root, digest, members, absent, metadata_only, deleted, read_object, ops)
+            _payload(root, digest, members, absent, metadata_only, deleted, ops)
     for text in _manifest(root, head, ops)["policies"]:
         digest = parse_digest(text)
         path = root.path / "policy" / f"{digest.hex}.json"
@@ -147,14 +218,17 @@ def export_records(root: StateRoot, cases=None, *, metadata_only: bool = False,
         "cases": {n: {"projection": str(projections[n].digest), "context": known[n].context,
                       "state": known[n].state} for n in names},
         "captures": sorted(captures), "absent_payloads": dict(sorted(absent.items())),
-        "inventory": {name: {"sha256": digest_bytes(data).hex, "size": len(data)}
+        "inventory": {name: ({"sha256": data.digest.hex, "size": data.size}
+                             if isinstance(data, _Streamed)
+                             else {"sha256": digest_bytes(data).hex, "size": len(data)})
                       for name, data in sorted(members.items())},
         "note": "imported records stay imported: they never clear local gates or enforce "
                 "local actions, and missing payloads are not evidence"}
-    return _tar({MANIFEST: canonical_json(manifest), **members}), manifest
+    _tar(root, {MANIFEST: canonical_json(manifest), **members}, sink, ops)
+    return manifest
 
 
-def _payload(root, digest, members, absent, metadata_only, deleted, read_object, ops) -> None:
+def _payload(root, digest, members, absent, metadata_only, deleted, ops) -> None:
     key = f"objects/sha256/{digest.hex}"
     if key in members or str(digest) in absent:
         return
@@ -164,27 +238,42 @@ def _payload(root, digest, members, absent, metadata_only, deleted, read_object,
     if deleted:
         absent[str(digest)] = "deleted_by_policy"
         return
+    from .representations import verify_object
     try:
-        data = read_object(root, digest, ops=ops)
+        size = verify_object(root, digest, ops=ops)  # Streamed now, and again when written.
     except LedgislateError:
-        data = None
-    if data is None:
+        size = None
+    if size is None:
         absent[str(digest)] = "unavailable"
     else:
-        members[key] = data
+        members[key] = _Streamed(digest, size)
 
 
-def _tar(members: dict[str, bytes]) -> bytes:
-    """A deterministic tar of regular files: fixed order, owner, mode and time."""
-    buffer = io.BytesIO()
-    with tarfile.open(fileobj=buffer, mode="w", format=tarfile.PAX_FORMAT) as archive:
+def _tar(root: StateRoot, members: dict, sink, ops: FileOps) -> None:
+    """A deterministic tar of regular files: fixed order, owner, mode and time.
+
+    Object payloads stream from the store in chunks and are verified again as
+    they are written; a payload that changed meanwhile aborts the export.
+    """
+    from .representations import iter_object
+    with tarfile.open(fileobj=sink, mode="w", format=tarfile.PAX_FORMAT) as archive:
         for name in [MANIFEST] + sorted(n for n in members if n != MANIFEST):
+            data = members[name]
             info = tarfile.TarInfo(name)
-            info.size, info.mode, info.mtime = len(members[name]), 0o644, 0
+            info.mode, info.mtime = 0o644, 0
             info.uid = info.gid = 0
             info.uname = info.gname = ""
-            archive.addfile(info, io.BytesIO(members[name]))
-    return buffer.getvalue()
+            if isinstance(data, _Streamed):
+                info.size = data.size
+                chunks = iter_object(root, data.digest, ops=ops)
+                reader = _Reader(chunks)
+                archive.addfile(info, reader)
+                # Finish the iteration, so its digest check runs; nothing may be left.
+                if not reader.drained or next(chunks, None) is not None:
+                    raise IntegrityFailure(f"object {data.digest} grew while exporting")
+            else:
+                info.size = len(data)
+                archive.addfile(info, io.BytesIO(data))
 
 
 # --- import ---------------------------------------------------------------------

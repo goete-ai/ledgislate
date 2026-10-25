@@ -249,13 +249,22 @@ def reclaim(root: StateRoot, *, now: float | None = None, grace: float = DEFAULT
 
 def _expand(root: StateRoot, digest: ObjectID, live: set, ops: FileOps) -> None:
     """Add the files of a directory manifest object to the live set."""
+    from .representations import iter_object
+    # Only a manifest is read whole; any other object is recognized from its
+    # first chunk, so reclamation never loads large payloads (27.04).
+    try:
+        chunks = iter_object(root, digest, ops=ops)
+        first = next(chunks, b"")
+        chunks.close()
+    except IntegrityFailure:
+        return
+    if not first.startswith(b'{"empty_directories":'):
+        return
     try:
         data = read_object(root, digest, ops=ops)
     except IntegrityFailure:
         return
     if data is None:
-        return
-    if not data.startswith(b'{"empty_directories":'):
         return
     try:
         manifest = parse_canonical(data)

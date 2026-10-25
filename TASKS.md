@@ -2591,7 +2591,7 @@ Track the policy that judges a change beside the code, without letting a change 
 
 <a id="todo-27-04"></a>
 
-- [ ] **27.04 — Pack and verify large objects with bounded memory**
+- [x] **27.04 — Pack and verify large objects with bounded memory**
 
 <!-- task: {"requires": ["16.03", "16.06", "17.01"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-scale"]} -->
 

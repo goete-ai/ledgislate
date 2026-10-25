@@ -128,6 +128,10 @@ class Ledger(Protocol):
     def export_records(self, root: object, cases, metadata_only: bool) -> tuple[bytes, dict]:
         """A portable archive of cases and evidence with its manifest (17.03)."""
 
+    def export_to(self, root: object, output: str, cases, metadata_only: bool
+                  ) -> tuple[int, dict]:
+        """Stream the archive into a new file with bounded memory (27.04)."""
+
     def write_new_file(self, path: str, data: bytes) -> None:
         """Create a new file outside the state root; an existing path is refused."""
 

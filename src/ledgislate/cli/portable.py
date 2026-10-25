@@ -34,9 +34,8 @@ def run_export(argv: list[str], ledger) -> tuple[dict, int]:
         raise InvalidRequest("name cases with --qualification, or export --all")
     root = ledger.admit_root(state_root(args.state_root))
     cases = None if args.all else [str(parse_id(q, "qualification")) for q in args.qualification]
-    data, manifest = ledger.export_records(root, cases, args.metadata_only)
-    ledger.write_new_file(args.output, data)
-    return {"output": args.output, "bytes": len(data), "source": manifest["source"],
+    size, manifest = ledger.export_to(root, args.output, cases, args.metadata_only)
+    return {"output": args.output, "bytes": size, "source": manifest["source"],
             "scope": manifest["scope"], "captures": len(manifest["captures"]),
             "members": len(manifest["inventory"]),
             "absent_payloads": manifest["absent_payloads"], "note": manifest["note"]}, 0

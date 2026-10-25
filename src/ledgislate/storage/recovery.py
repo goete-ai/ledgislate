@@ -98,9 +98,19 @@ def _staged(root: StateRoot, intent: _Intent, ops: FileOps) -> tuple[str, str]:
         relative = path.relative_to(root.path).as_posix()
         if not _exists(path, ops):
             missing = missing or relative
-        elif digest_bytes(read_regular(path, ops=ops), digest.algorithm) != digest:
+        elif not _matches(path, digest, ops):
             return "altered", relative
     return ("incomplete", missing) if missing else ("complete", "")
+
+
+def _matches(path, digest, ops) -> bool:
+    """Whether a file's bytes have `digest`, hashed in chunks (27.04)."""
+    import hashlib
+    from .files import stream_regular
+    hasher = hashlib.new(digest.algorithm)
+    for chunk in stream_regular(path, ops=ops):
+        hasher.update(chunk)
+    return hasher.hexdigest() == digest.hex
 
 
 def _diagnose(root: StateRoot, ops: FileOps) -> tuple[Diagnosis, _Intent | None]:

@@ -23,26 +23,44 @@ AUTOMATIC = BUDGET.replace("max_bytes = {limit}", "max_bytes = {limit}\nautomati
 
 
 class Sentinels:
-    """Count payload reads (loose objects and packs) and compressions."""
+    """Count payload reads (loose objects and packs) and compressions.
+
+    Reads are counted whether whole (`read_regular`) or streamed
+    (`stream_regular`, 27.04), and compressions whether one-shot or streamed.
+    """
 
     def __init__(self, state: Path):
         self.state, self.reads, self.compressed = state, [], 0
 
     def __enter__(self):
-        real_read, real_compress = representations.read_regular, zlib.compress
+        real_read, real_stream = representations.read_regular, representations.stream_regular
+        real_compress, real_object = zlib.compress, zlib.compressobj
         objects, packs = str(self.state / "objects" / "sha256"), str(self.state / "packs")
 
-        def read(path, *args, **kwargs):
+        def note(path):
             if str(path).startswith((objects, packs)):
                 self.reads.append(os.path.basename(str(path)))
+
+        def read(path, *args, **kwargs):
+            note(path)
             return real_read(path, *args, **kwargs)
+
+        def stream(path, *args, **kwargs):
+            note(path)
+            return real_stream(path, *args, **kwargs)
 
         def compress(*args, **kwargs):
             self.compressed += 1
             return real_compress(*args, **kwargs)
 
+        def compressobj(*args, **kwargs):
+            self.compressed += 1
+            return real_object(*args, **kwargs)
+
         self.patches = [mock.patch.object(representations, "read_regular", read),
-                        mock.patch("zlib.compress", compress)]
+                        mock.patch.object(representations, "stream_regular", stream),
+                        mock.patch("zlib.compress", compress),
+                        mock.patch("zlib.compressobj", compressobj)]
         for patch in self.patches:
             patch.start()
         return self

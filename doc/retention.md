@@ -208,6 +208,18 @@ changing what they are.
   and pack file) while the loose originals are still present, so a failure
   before or after locator publication never loses an original. Packing never
   runs implicitly; deciding what to pack is maintenance (16.06).
+- **Bounded memory (27.04).** Packing streams: each loose original is read,
+  hashed and compressed in 1 MiB chunks straight into the pack, so a pack of
+  multi-gigabyte objects needs a fixed buffer, not the objects' size. An
+  original whose bytes no longer match its digest aborts the write. The pack
+  is now written before its intent, which records the members' offsets; a
+  pack left without an intent has no locators and is swept as an orphan
+  before its name is reused. Verification decompresses each member from a
+  range of its pack, chunk by chunk, rather than reading the whole pack.
+  Rewriting a pack to drop members (16.05) copies the kept members' compressed
+  bytes after verifying them. The format is unchanged: streamed compression
+  produces the same zlib member as one-shot compression, so earlier packs
+  read exactly as before.
 
 ## Explicit lossy derivatives (16.04)
 

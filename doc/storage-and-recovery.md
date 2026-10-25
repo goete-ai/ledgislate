@@ -334,6 +334,30 @@ location still matches by path and filesystem identity. With
 repository. Until a restored repository is rebound, every command that
 resolves it by path refuses.
 
+## Bounded memory for large objects (27.04)
+
+Every path that may touch a whole evidence object streams it in 1 MiB chunks:
+`representations.iter_object` yields its original bytes and checks the
+digest (and a packed member's recorded size) after the last chunk, and
+`verify_object` consumes it. That covers:
+
+- capture verification and directory members;
+- snapshot and `verify --payloads` integrity checks, and the loose-object
+  sweep;
+- recovery's check of a pending publication's objects;
+- pack writing, verification, recovery and rewriting;
+- budget estimates;
+- export, which verifies each payload when planning the archive and streams
+  it into the tar file, verifying it again;
+- backup and restore, which copy objects and backup files chunk by chunk;
+- format migration.
+
+Reclamation recognizes a directory manifest from an object's first chunk
+before reading it whole. Working memory is therefore independent of object
+size. `read_object` still returns whole bytes, for small objects such as
+manifests and derivation sources (at most 64 MiB). A portable import still
+reads its archive into memory.
+
 ## Locks, ordering and wait policy (18.03)
 
 A state root has two locks, both advisory `flock` locks on files that are

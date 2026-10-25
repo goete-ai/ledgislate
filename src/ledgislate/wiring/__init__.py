@@ -438,6 +438,11 @@ class FileLedger:
         from ledgislate.storage.portable import export_records
         return export_records(root, cases, metadata_only=metadata_only)
 
+    def export_to(self, root, output, cases, metadata_only):
+        """Stream the archive into a new file (27.04); its size and manifest."""
+        from ledgislate.storage.portable import export_to
+        return export_to(root, output, cases, metadata_only=metadata_only)
+
     def write_new_file(self, path, data):
         import os
         from ledgislate.domain.errors import InvalidRequest, StorageFailure

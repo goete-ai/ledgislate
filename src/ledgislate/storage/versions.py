@@ -15,6 +15,7 @@ capture records, evidence payloads and a verified inventory, is
 
 from collections.abc import Callable
 from dataclasses import dataclass
+import hashlib
 import os
 from pathlib import Path
 
@@ -24,7 +25,8 @@ from ledgislate.domain.identity import (ObjectID, TypedID, canonical_json, diges
                                         parse_canonical)
 
 from .files import (Checkpoint, FileOps, StateRoot, _OS, acquire_writer_lock,
-                    admit_root, create_root, read_regular, sync_directory, write_durable)
+                    admit_root, create_root, read_regular, stream_regular, sync_directory,
+                    write_durable)
 from .format import (CURRENT, FORMAT_NAME, UnsupportedVersion, admit_version,
                      storage_version)
 from .publication import (ROOT_NAME, _exists, _object_path, _token, _transaction_name,
@@ -215,17 +217,25 @@ def upgrade(root: StateRoot, operation: TypedID, *, target: int = CURRENT,
 def _copy(source: Path, target: Path, digest: ObjectID | None, ops: FileOps) -> None:
     if _exists(target, ops):
         return  # Two qualifications can share one content-addressed file.
+    if not _exists(source, ops):
+        raise IntegrityFailure(f"backup is incomplete: reachable file is missing: {source.name}")
+
+    def chunks():
+        # Streamed and checked as it is copied (27.04); a mismatch aborts the write.
+        hasher = hashlib.new(digest.algorithm) if digest is not None else None
+        for chunk in stream_regular(source, ops=ops):
+            if hasher is not None:
+                hasher.update(chunk)
+            yield chunk
+        if hasher is not None and hasher.hexdigest() != digest.hex:
+            raise IntegrityFailure(f"backup is incomplete: {source.name} differs from its "
+                                   "digest")
+
+    target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     try:
-        if not _exists(source, ops):
-            raise IntegrityFailure(
-                f"backup is incomplete: reachable file is missing: {source.name}")
-        data = read_regular(source, ops=ops)
+        write_durable(target.parent, target.name, chunks(), token="backup", ops=ops)
     except StorageFailure as error:
         raise IntegrityFailure(f"backup is incomplete: {error.message}") from None
-    if digest is not None and digest_bytes(data, digest.algorithm) != digest:
-        raise IntegrityFailure(f"backup is incomplete: {source.name} differs from its digest")
-    target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    write_durable(target.parent, target.name, data, token="backup", ops=ops)
 
 
 def backup(root: StateRoot, destination: object, *, ops: FileOps = _OS) -> StateRoot:
@@ -272,11 +282,11 @@ def backup(root: StateRoot, destination: object, *, ops: FileOps = _OS) -> State
                 if _exists(_object_path(root, digest), ops):
                     _copy(_object_path(root, digest), _object_path(target, digest), digest, ops)
                 else:  # A packed original is copied as its exact, verified bytes (16.03).
-                    from .representations import read_object
-                    data = read_object(root, digest, ops=ops)
-                    if data is not None:
-                        write_durable(_object_path(target, digest).parent, digest.hex, data,
-                                      token="migrate", ops=ops)
+                    from .representations import iter_object, representation
+                    if representation(root, digest, ops=ops) is not None:
+                        write_durable(_object_path(target, digest).parent, digest.hex,
+                                      iter_object(root, digest, ops=ops), token="migrate",
+                                      ops=ops)
             if _exists(root.path / FORMAT_NAME, ops):
                 _copy(root.path / FORMAT_NAME, target.path / FORMAT_NAME, None, ops)
             for folder in ("pending",):

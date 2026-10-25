@@ -496,7 +496,7 @@ def _evidence(root, envelopes, captures, tombstoned, payloads, report, ops,
     """
     declared_absent = declared_absent or {}
     from ledgislate.domain.errors import IntegrityFailure
-    from .representations import read_object, representation
+    from .representations import read_object, representation, verify_object
     holders: dict = {}
     for capture, record in captures.items():
         holders.setdefault(record.object, set()).add(capture)
@@ -513,7 +513,7 @@ def _evidence(root, envelopes, captures, tombstoned, payloads, report, ops,
         if not payloads:
             return where
         try:
-            read_object(root, digest, ops=ops)
+            verify_object(root, digest, ops=ops)  # Streamed (27.04).
         except IntegrityFailure as error:
             report.problem("corrupt", "object", str(digest), error.message)
             return None
@@ -531,7 +531,7 @@ def _evidence(root, envelopes, captures, tombstoned, payloads, report, ops,
         if where is None:
             continue
         if record.kind != "directory":
-            if payloads and len(read_object(root, record.object, ops=ops)) != record.size:
+            if payloads and verify_object(root, record.object, ops=ops) != record.size:
                 report.problem("corrupt", "capture", capture,
                                "recorded size differs from its object's bytes")
             continue
@@ -572,7 +572,7 @@ def _evidence(root, envelopes, captures, tombstoned, payloads, report, ops,
 def _all_payloads(root, report, ops) -> None:
     """Read every retained representation, referenced or not."""
     from ledgislate.domain.errors import IntegrityFailure
-    from .representations import _locator, _read_member
+    from .representations import _locator, _verify_member, verify_object
     loose = root.path / "objects" / "sha256"
     if loose.is_dir():
         for name in sorted(os.listdir(loose)):
@@ -584,11 +584,11 @@ def _all_payloads(root, report, ops) -> None:
             except LedgislateError:
                 report.problem("corrupt", "object", name, "not named by a SHA-256 digest")
                 continue
-            path = _object_path(root, digest)
-            try:
-                if digest_bytes(read_regular(path, ops=ops)) != digest:
-                    report.problem("corrupt", "object", str(digest),
-                                   "content differs from its digest")
+            try:  # The loose copy, hashed in chunks (27.04).
+                verify_object(root, digest, ops=ops)
+            except IntegrityFailure:
+                report.problem("corrupt", "object", str(digest),
+                               "content differs from its digest")
             except LedgislateError as error:
                 report.problem("unreadable", "object", str(digest), error.message)
     packed = root.path / "objects" / "packed"
@@ -599,7 +599,7 @@ def _all_payloads(root, report, ops) -> None:
             report.count("payloads_read")
             digest = parse_digest("sha256:" + name[:-5])
             try:  # The packed member itself, even when a loose copy also exists.
-                _read_member(root, digest, _locator(root, digest, ops), ops)
+                _verify_member(root, digest, _locator(root, digest, ops), ops)
             except (IntegrityFailure, LedgislateError) as error:
                 report.problem("corrupt", "object", str(digest), error.message)
 

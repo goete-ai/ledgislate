@@ -8132,3 +8132,28 @@ Checks run (from tests/ with PYTHONPATH=..):
 
 Limitations: estimating a considered object still reads and compresses it whole in memory (streaming is 27.04). The full suite was not run; no evidence-store record was made.
 <!-- /task-completion: 27.03 cycle=916fa44d82e54b34ba82ab652335c210 4c67ef3292df4467136e6959d3307e9f1438b08c6ff3aec368c4f447058f367e -->
+
+<a id="todo-27-04"></a>
+## 27.04 — Pack and verify large objects with bounded memory
+
+### Completion recorded 2026-10-25T06:47:43+00:00
+
+Canonical task: [27.04](TASKS.md#todo-27-04). Recorded at HEAD `eae92cf27f87b578f64620bf3f8a242aa0a565ea`.
+
+<!-- task-completion: 27.04 cycle=52fc6d2aafa441d3a13e74b7ce32fd98 fdf15354e59d8cc6584b7185a00743bc39bb18e48153ab500e63744aa2e93c19 -->
+27.04 completion: pack and verify large objects with bounded memory (macOS host, Python 3.14, 2026-10-24).
+
+Implementation:
+- storage/files: stream_regular reads a stable file, or a byte range of it, in 1 MiB pread chunks; write_durable also accepts an iterable of byte chunks, and an exception while iterating removes the temporary file, so nothing partial is published.
+- storage/representations: iter_object yields an object's original bytes in chunks and checks its digest (and a packed member's recorded size) after the last chunk; verify_object consumes it. Pack members are decompressed from a range of their pack with bounded output; streamed level-9 compression is used by packed_size and pack_objects; recovery verifies members by streaming; drop_packed copies kept members' compressed bytes after verifying them. The pack is now written before its intent (which records offsets); a pack without an intent has no locators and is swept as an orphan before its name is reused. Verified publication is unchanged: each member is complete and rehashed, and each loose original verified again under the writer lock, before locators are published; a failure leaves loose originals intact. The format is unchanged: streamed compression equals one-shot zlib.compress, so earlier packs read as before.
+- Streaming is used by capture verification and directory members, snapshot verification, verify --payloads (referenced objects, capture sizes, the loose sweep, packed members), recovery's pending-intent object check, reclamation's manifest detection (first chunk only), export (new export_to streams payloads into the tar file, verifying them again; the CLI uses it), backup create and restore, and format migration.
+- Docs: retention.md (16.03, bounded memory), storage-and-recovery.md (Bounded memory for large objects (27.04)), testing.md.
+
+Checks run (from tests/ with PYTHONPATH=..):
+- tests/test_streaming_memory.py OK: a 160 MiB incompressible report captured through the CLI, then each operation in a fresh interpreter, peak resident memory above an idle interpreter: capture 17.1, estimate 10.3, verify loose 3.9, pack 9.0, verify packed 8.9, read capture 11.8, verify --payloads 19.8, export 25.8, backup 26.0 MiB, all under the 48 MiB bound. Before the integrity loose sweep was streamed, backup measured 337 MiB.
+- tests/test_streaming_representations.py, 8 tests OK: streamed compression equal to one-shot; chunked round trips; a pack written in the earlier format read back; estimates equal stored members; a write failure mid-pack and an altered original abort the pack with loose originals intact; a member corrupted when verified leaves the intent and recover_packs rolls it back; a truncated pack is never original evidence.
+- Regression shards: 28, 77 and 186 tests OK; a fourth shard of 47 tests had 4 failures in the 27.02/27.03 read and compression sentinels, which counted only zlib.compress and read_regular; after the sentinels also counted compressobj and stream_regular, test_budget_accounting and test_budget_incremental passed (12 tests). test_fault_matrix Representations and Retention (kill at each syscall during packing, payload deletion and maintenance apply): 5 OK.
+- tools/check_architecture.py ok; tools/validate_bundle.py passes; git diff --check clean.
+
+Limitations: portable import still reads its archive into memory, and read_object still returns whole bytes for small objects such as manifests and derivation sources (at most 64 MiB). The full suite and Linux rows were not run; no evidence-store record was made.
+<!-- /task-completion: 27.04 cycle=52fc6d2aafa441d3a13e74b7ce32fd98 fdf15354e59d8cc6584b7185a00743bc39bb18e48153ab500e63744aa2e93c19 -->
