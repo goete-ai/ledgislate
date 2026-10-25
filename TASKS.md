@@ -2607,7 +2607,7 @@ Track the policy that judges a change beside the code, without letting a change 
 
 <a id="todo-27-05"></a>
 
-- [ ] **27.05 — Design a retention-aware workflow for development evidence and imports**
+- [x] **27.05 — Design a retention-aware workflow for development evidence and imports**
 
 <!-- task: {"requires": ["04.05", "05.01", "10.04", "10.05", "16.01", "16.02", "17.03"], "after": [], "priority": 100, "unit": null, "test_guidance": {"run_tests": "not_needed", "new_tests": "not_needed", "rationale": "Design document and worked example; implementation and tests are 27.06."}, "labels": ["evidence-scale"]} -->
 
@@ -2627,7 +2627,7 @@ Track the policy that judges a change beside the code, without letting a change 
 
 <!-- task: {"requires": ["27.05", "27.02", "27.03", "21.01"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-scale"]} -->
 
-**Implementation scope:** Implement the workflow designed in 27.05: close its product gaps, document the CLI and API steps, and provide a reusable helper built on those mechanisms. Move Ledgislate's own `tools/evidence_store.py` onto it so the project's development evidence becomes reclaimable, and reclassify existing helper records explicitly rather than rewriting them.
+**Implementation scope:** Implement the workflow designed in 27.05: close its product gaps (per-gate retention classes for summaries and bulky captures; a `close --reason` command with a recorded closure time that retention ages from, holding unresolved failures; request lookup before capture so a retried `record`, `done` or `stage` stores no second capture; a documented single-file identity candidate for historical imports), document the CLI and API steps, and provide a reusable helper built on those mechanisms. Move Ledgislate's own `tools/evidence_store.py` onto it so the project's development evidence becomes reclaimable, and reclassify existing helper records explicitly rather than rewriting them.
 
 **Acceptance criteria:** Every need in 27.05 is met by documented commands. Imported evidence keeps `imported_report` provenance and never becomes a fresh execution or qualification. Closed imported evidence is reclaimable under the configured classes and budget, while active cases, pinned baselines, unresolved failures and evidence shared with live cases stay protected. References stay stable, and status reports availability after compression or policy deletion. An import interrupted at any point resumes without duplicate records.
 
@@ -2635,7 +2635,7 @@ Track the policy that judges a change beside the code, without letting a change 
 
 **Dependencies and boundaries:** Builds on the design (27.05), cheap accounting and incremental planning (27.02, 27.03) and self-hosted evidence (21.01).
 
-**Design references:** [retention](doc/retention.md); [evidence-history](doc/evidence-history.md); [cases](doc/cases.md); [tools/README](tools/README.md).
+**Design references:** [run-evidence](doc/run-evidence.md); [retention](doc/retention.md); [evidence-history](doc/evidence-history.md); [cases](doc/cases.md); [tools/README](tools/README.md).
 
 ## Sequence evidence-scale — Evidence at budget scale
 

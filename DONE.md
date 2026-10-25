@@ -8157,3 +8157,25 @@ Checks run (from tests/ with PYTHONPATH=..):
 
 Limitations: portable import still reads its archive into memory, and read_object still returns whole bytes for small objects such as manifests and derivation sources (at most 64 MiB). The full suite and Linux rows were not run; no evidence-store record was made.
 <!-- /task-completion: 27.04 cycle=52fc6d2aafa441d3a13e74b7ce32fd98 fdf15354e59d8cc6584b7185a00743bc39bb18e48153ab500e63744aa2e93c19 -->
+
+<a id="todo-27-05"></a>
+## 27.05 — Design a retention-aware workflow for development evidence and imports
+
+### Completion recorded 2026-10-25T06:53:43+00:00
+
+Canonical task: [27.05](TASKS.md#todo-27-05). Recorded at HEAD `bec8d7fbf8bf49a2e44527421d11ae18b37a7d9e`.
+
+<!-- task-completion: 27.05 cycle=29431cb9d1354f32bee66459bdcd84e7 b881ff398e2055627ec15f6c704de38098235c1c34a25c0742995c14fbfdbc61 -->
+27.05 completion: design a retention-aware workflow for development evidence and imports (docs-only; macOS host, 2026-10-24).
+
+Delivered:
+- doc/run-evidence.md, linked from doc/index.md. It explains why tools/evidence_store.py records (transactions no case references) are never reclaimed, and designs a case-based workflow: one case per run or import in an explicit non-Git context; an evidence-only `run` profile whose gates are slots; a file-set candidate over build identity files; results recording the run's observed outcome with manual_assertion, execution or imported_report provenance; --import-run/--import-candidate for original provenance; pins for baselines; availability through status and evidence. For each need it names the existing mechanism or the exact gap: task/run identity, source/build identity, commands, outcomes and original provenance; active and closed lifetimes with unresolved failures and baselines protected; honest historical imports; separate retention for summaries and bulky captures; stable references and availability after compression or deletion; retryable imports. It needs no Git commit wrapper and no acceptance claim, and states the budget scope: objects that captures store and cases reference count; retained candidate source blobs, metadata, backups and exports, and temporary files do not.
+- Gaps for 27.06, found in code and confirmed by the worked example: (A) retention class chosen by result outcome only; (B) no command closes a case without an action, and an abandoned case records no closure time, so run evidence never ages; (C) unresolved failures, covered by B's proposed hold plus the failing class; (D) record/done/stage capture before the request lookup, so a retry stores and reports a second, unreferenced capture; (E) import cases need a candidate, today a file-set over identity files.
+- 27.06's definition was edited (queuetie edit) to name these gaps and reference the design.
+
+Checks run:
+- Worked example: a driver script run with PYTHONPATH=src against a fresh state root (run profile, 1 MB budget, default and failing classes). begin in none:run-123 with a file-set candidate, record of a summary and a trace, an import case with --import-run ci-777 (history: provenance imported_report; capture classed failing), retention holds (all open_case) and maintenance plan (below budget) worked; retrying the trace request replayed the result but stored and reported a new capture (gap D); close and abandon are unknown commands (exit 2, gap B). Outcomes are recorded in the design's Worked example section.
+- Documentation review; test_documentation_audit and test_architecture_links: 38 tests OK; tools/check_architecture.py ok; tools/validate_bundle.py passes; git diff --check clean; queuetie check --strict-evidence --generated ok.
+
+Limitations: design only, as the task specifies; the gaps are implemented in 27.06. No evidence-store record was made.
+<!-- /task-completion: 27.05 cycle=29431cb9d1354f32bee66459bdcd84e7 b881ff398e2055627ec15f6c704de38098235c1c34a25c0742995c14fbfdbc61 -->
