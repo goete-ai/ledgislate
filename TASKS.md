@@ -2767,7 +2767,7 @@ Correct defects a pre-adoption review found in the evidence-scale work before re
 
 <a id="todo-29-03"></a>
 
-- [ ] **29.03 — Report an over-budget store after writes and in status**
+- [x] **29.03 — Report an over-budget store after writes and in status**
 
 <!-- task: {"requires": ["25.01", "25.02", "27.02"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-retry-fixes"]} -->
 

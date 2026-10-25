@@ -485,6 +485,40 @@ and, like the budget, part of the retention policy snapshot.
   line after the command's output; `--json` leaves stderr empty and relies on
   `status` and `maintenance runs`.
 
+## Reporting an over-budget store (29.03)
+
+The budget is a retention target, never a write refusal, so an over-budget
+store has to be reported to stay noticed. After a command that published a
+request (or `stage`), under the same conditions that trigger automatic
+maintenance, Ledgislate compares the stored total with `max_bytes` from
+metadata alone, exactly as the plan counts `stored_bytes`, reading and
+compressing no payloads. Reporting never changes a command's result, outcome
+or exit status, and a check that cannot run reports nothing.
+
+- **`--json`.** When the write left the store over budget, the envelope gains a
+  `budget` member: `max_bytes`, `stored_bytes`, `status` (`over`),
+  `over_bytes`, `automatic` and `inspect` (`ledgislate maintenance plan`).
+  Within budget the envelope is unchanged. The member reflects the store
+  after the write and before any automatic run, which follows the output;
+  with `automatic: true` the run's outcome is in `status` and `maintenance
+  runs`. Successful stderr stays empty.
+- **Human mode.** Without automatic maintenance, one stderr line after the
+  output: `ledgislate: warning: stored evidence is N bytes, D over the
+  M-byte retention budget; see 'ledgislate maintenance plan'`. With it, the
+  run's outcome: its existing culled-and-packed line, followed by any
+  shortfall left, and a warning when it could reclaim nothing, each naming
+  what holds the rest, grouped by reason (`held: pin:baseline (2 object(s),
+  35 bytes)`). A failed run adds its failure warning and the plain
+  over-budget line.
+- **`status`.** Whenever `max_bytes` is set, `status` reports `budget`:
+  `max_bytes`, `stored_bytes`, `status` (`below`, `at` or `over`),
+  `over_bytes`, `automatic`, and with automatic maintenance `last_automatic`
+  (the latest run's state, start time, budget status, shortfall and what
+  holds it).
+
+Disk exhaustion is unrelated: a write that cannot store its bytes fails with a
+storage error and captures nothing.
+
 ## Required acceptance cases
 
 Advance an injected clock through at least two different compaction stages and

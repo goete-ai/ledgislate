@@ -188,7 +188,7 @@ def command_id(args: Sequence[str]) -> str | None:
 
 def _envelope(command: str | None, *, result: dict | None = None,
               error: LedgislateError | None = None, outcome: str | None = None,
-              publication: dict | None = None) -> str:
+              publication: dict | None = None, budget: dict | None = None) -> str:
     return json.dumps({
         "schema": 1,
         "command": command,
@@ -197,6 +197,8 @@ def _envelope(command: str | None, *, result: dict | None = None,
         "result": result,
         "error": None if error is None else {"code": error.code, "message": error.message},
         "publication": publication,
+        # Present only when the write left the store over its budget (29.03).
+        **({"budget": budget} if budget is not None else {}),
     }, ensure_ascii=True, sort_keys=True)
 
 
@@ -394,10 +396,11 @@ def _ledger_command(args: list[str], ledger, json_output: bool) -> int:
             _report(sys.stderr, f"ledgislate: {error.code}: {escape(error.message)}{note}")
         return _exit_for(error)
     outcome = _NEGATIVE.get(command, "succeeded") if status == EXIT_NEGATIVE else "succeeded"
+    budget = _over_budget(command, observed)
     try:
         if json_output:
-            _emit(_envelope(command, result=result, outcome=outcome, publication=publication),
-                  sys.stdout)
+            _emit(_envelope(command, result=result, outcome=outcome, publication=publication,
+                            budget=budget), sys.stdout)
         elif command == "completion":  # The script itself, ready to source.
             _emit(result["script"].rstrip("\n"), sys.stdout)
         else:
@@ -421,7 +424,7 @@ def _ledger_command(args: list[str], ledger, json_output: bool) -> int:
         warning = weight_warning(result)
         if warning is not None:  # Best effort: published work is never repeated for it.
             _report(sys.stderr, warning)
-    _automatic_maintenance(command, observed, json_output)
+    _automatic_maintenance(command, observed, json_output, budget)
     return status
 
 
@@ -431,36 +434,92 @@ _NO_AUTOMATIC = frozenset({"maintenance", "retention", "recover", "rebuild", "re
                            "completion", "rebind"})
 
 
-def _automatic_maintenance(command: str | None, observed, json_output: bool) -> None:
+def _writes(command: str | None, observed) -> bool:
+    """Whether a command published (or staged evidence) into a store it admitted."""
+    top = (command or "").split(".")[0]
+    published = any(p.get("state") == "published" for p in observed.published)
+    return (top not in _NO_AUTOMATIC and bool(observed.roots) and (published or top == "stage")
+            and hasattr(observed._ledger, "maintenance_runs"))
+
+
+def _over_budget(command: str | None, observed) -> dict | None:
+    """The budget check after a write, when it left the store over budget (29.03).
+
+    Metadata only: no payload is read or compressed. It never changes the
+    command's outcome; a check that cannot run reports nothing.
+    """
+    if not _writes(command, observed):
+        return None
+    try:
+        from .maintenance import budget_check
+        budget = budget_check(observed._ledger, observed.roots[-1])
+    except Exception:  # Reporting must not fail a finished command.
+        return None
+    if budget is None or budget["status"] != "over":
+        return None
+    return {**budget, "inspect": "ledgislate maintenance plan"}
+
+
+def _budget_line(budget: dict) -> str:
+    return (f"stored evidence is {budget['stored_bytes']} bytes, {budget['over_bytes']} over "
+            f"the {budget['max_bytes']}-byte retention budget")
+
+
+def _held_line(report: dict) -> str:
+    from .maintenance import holding
+    groups = holding(report)
+    held = "; ".join(f"{escape(g['reason'])} ({g['objects']} object(s), {g['bytes']} bytes)"
+                     for g in groups)
+    return (f"a {report.get('shortfall_bytes', 0)}-byte shortfall remains"
+            + (f", kept by {held}" if held else ""))
+
+
+def _automatic_maintenance(command: str | None, observed, json_output: bool,
+                           over: dict | None = None) -> None:
     """Opt-in budget maintenance after a write (25.02), once its output is written.
 
     It runs only when the command published (or staged evidence), never for
     reads or previews, and it cannot change the command's outcome: a failure
     is recorded under `maintenance-runs/` and, in human mode, reported on
     stderr; `--json` keeps successful stderr empty and leaves it to `status`.
+    In human mode a store left over budget is reported (29.03): after the
+    automatic run's outcome, including a shortfall it could not reclaim, or on
+    its own when automatic maintenance is off.
     """
-    top = (command or "").split(".")[0]
-    published = any(p.get("state") == "published" for p in observed.published)
-    if (top in _NO_AUTOMATIC or not observed.roots or not (published or top == "stage")
-            or not hasattr(observed._ledger, "maintenance_runs")):
+    if not _writes(command, observed):
+        return
+    record = None
+    if over is not None and not over["automatic"]:
+        pass  # Not configured: only the report below.
+    else:
+        try:
+            from .maintenance import run_automatic
+            record = run_automatic(observed._ledger, observed.roots[-1], command)
+        except Exception as exc:  # Never let maintenance fail the finished command.
+            record = {"state": "failed", "error": f"{type(exc).__name__}: {exc}"}
+    if json_output:
         return
     try:
-        from .maintenance import run_automatic
-        record = run_automatic(observed._ledger, observed.roots[-1], command)
-    except Exception as exc:  # Never let maintenance fail the finished command.
-        record = {"state": "failed", "error": f"{type(exc).__name__}: {exc}"}
-    if record is None or json_output:
-        return
-    try:
-        if record["state"] == "failed":
+        budget = (record or {}).get("budget") or {}
+        if record is not None and record["state"] == "failed":
             _report(sys.stderr, "ledgislate: warning: automatic maintenance failed: "
                     + escape(str(record.get("error"))) + "; it is recorded and resumable")
-        elif record.get("deleted") or record.get("packed"):
-            budget = record.get("budget") or {}
+        elif record is not None and (record.get("deleted") or record.get("packed")):
             _report(sys.stderr, "ledgislate: automatic maintenance culled "
                     f"{len(record.get('deleted', []))} capture(s) and packed "
                     f"{len(record.get('packed', []))} object(s); budget "
-                    f"{budget.get('status', 'unknown')}")
+                    f"{budget.get('status', 'unknown')}"
+                    + (f"; {_held_line(budget)}" if budget.get("status") == "shortfall"
+                       else ""))
+            return
+        elif record is not None and budget.get("status") == "shortfall":
+            _report(sys.stderr, "ledgislate: warning: automatic maintenance could reclaim "
+                    f"nothing: {_held_line(budget)}; see 'ledgislate retention holds'")
+            return
+        if over is not None and (record is None or record["state"] == "failed"
+                                 or budget.get("status") != "met"):
+            _report(sys.stderr, f"ledgislate: warning: {_budget_line(over)}; see "
+                    "'ledgislate maintenance plan'")
     except (OSError, ValueError):
         pass
 

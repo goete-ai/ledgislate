@@ -1159,6 +1159,30 @@ def maintenance_fields(ledger, root) -> dict:
         "interrupted": sorted(ledger.maintenance_intents(root))}}
 
 
+def budget_fields(ledger, root) -> dict:
+    """The retention budget (29.03), shown whenever `[retention] max_bytes` is set.
+
+    Stored bytes come from metadata alone; with automatic maintenance the
+    latest run's outcome is included, so a shortfall it left stays visible.
+    """
+    from .maintenance import budget_check, holding
+    try:
+        budget = budget_check(ledger, root)
+    except Exception:  # An unreadable policy is reported by the commands that need it.
+        return {}
+    if budget is None:
+        return {}
+    if budget["automatic"]:
+        runs = ledger.maintenance_runs(root)
+        last = runs[-1] if runs else None
+        report = (last or {}).get("budget") or {}
+        budget["last_automatic"] = None if last is None else {
+            "state": last.get("state"), "started_at": last.get("started_at"),
+            "status": report.get("status"), "shortfall_bytes": report.get("shortfall_bytes"),
+            "held_by": holding(report)}
+    return {"budget": budget}
+
+
 def capture_limit_fields(ledger, root) -> dict:
     """The capture size limit in force (27.01), shown when [evidence] configures it."""
     config = _config(ledger, root)
@@ -1290,7 +1314,7 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         return {**header, **case_fields(case),
                 **weight_fields(case), **imported_fields(ledger, root, case_id),
                 **tracked_fields(ledger, root, case), **maintenance_fields(ledger, root),
-                **capture_limit_fields(ledger, root),
+                **capture_limit_fields(ledger, root), **budget_fields(ledger, root),
                 "missing_runtime": list(assessment.missing_runtime),
                 "total": len(rows), "matched": len(matched), "displayed": len(matched),
                 "gates": matched}, 0

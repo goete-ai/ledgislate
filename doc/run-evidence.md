@@ -143,7 +143,9 @@ It does not count:
 - backups and exports, which live outside the state root;
 - temporary files.
 
-The budget is a retention target, not a filesystem ceiling. When held
+The budget is a retention target, not a filesystem ceiling. A write that
+leaves the store over budget says so, and `status` shows the budget
+([29.03](retention.md#reporting-an-over-budget-store-2903)). When held
 evidence prevents meeting it, `maintenance plan` reports the shortfall and
 what holds the rest.
 

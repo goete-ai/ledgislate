@@ -8383,3 +8383,32 @@ Limitations
 - The pre-change test extracts the helper from commit 591c0e2 by hash; a history rewrite would require updating it.
 - Full suite not rerun; no Ledgislate store records were created.
 <!-- /task-completion: 29.02 cycle=783cf08c933e49609822048b0de0a341 cc14deddcfdbdd9b2297c4728bc5ab2a769a32dfbe919f89b8436fdaa319c676 -->
+
+<a id="todo-29-03"></a>
+## 29.03 — Report an over-budget store after writes and in status
+
+### Completion recorded 2026-10-25T20:46:15+00:00
+
+Canonical task: [29.03](TASKS.md#todo-29-03). Recorded at HEAD `52ef4f981f7b1b3d4e08b52a75a64f3ab7ec5a12`.
+
+<!-- task-completion: 29.03 cycle=bec7902b680c40aea8948230fb3f8aa2 fbcb9a8471973f3b993a2eb99bd904bf7eb87ac7e85b215778c019bd7aaf6d1d -->
+29.03 — Report an over-budget store after writes and in status (macOS host, Darwin 25.6.0, 2026-10-25).
+
+Implementation
+- cli/maintenance.py: budget_check() compares the stored total (the plan's stored_bytes, from object metadata only) with [retention] max_bytes and returns max_bytes, stored_bytes, status (below/at/over), over_bytes and automatic; holding() groups a budget report's remaining evidence by reason.
+- cli/__init__.py: after a command that published (or `stage`), the check runs before output. When over budget, the --json envelope gains an additive `budget` member (with `inspect: ledgislate maintenance plan`); within budget it is unchanged. Human mode prints a stderr warning naming stored bytes, the overrun, the budget and `maintenance plan` when automatic maintenance is off; with it, the run's line now includes any remaining shortfall and its holds, a new warning reports a run that could reclaim nothing and what holds the rest, and a failed run adds the plain warning. Reporting never changes results, outcomes or exit codes, and a failed check reports nothing.
+- cli/commands.py: `status` reports `budget` whenever max_bytes is set, with `last_automatic` (state, start, status, shortfall, held_by) under automatic maintenance.
+- Docs: doc/retention.md "Reporting an over-budget store (29.03)", doc/run-evidence.md budget scope, doc/testing.md "Budget reporting checks (29.03)".
+
+Verification (run during implementation; progress note f14375b0c95e4656b4965258852422c5)
+- tests/test_budget_reporting.py (6 tests): no budget reports nothing; status below/at/over matching the plan's stored total; within budget nothing new in either mode; over budget without automatic maintenance: envelope member, outcome succeeded, empty stderr, human warning, and no report from status, maintenance plan or a replay; a pinned store that can never meet its budget with automatic maintenance: shortfall and pin:baseline holds after a packing run, a "could reclaim nothing" warning after the next, the envelope member with automatic=true, and status last_automatic completed/shortfall with holds; Sentinels show no reads of existing payloads and no compression during an over-budget write and status.
+- Negative control on an unfixed `git archive HEAD` copy: 4 of 6 fail (the two "nothing reported" tests pass there by construction).
+- test_budget_reporting, test_automatic_maintenance, test_cli_envelopes, test_budget_accounting, test_evidence_budget, test_budget_incremental, test_budget_expansion: 49 OK.
+- test_retention_maintenance, test_retention_classes, test_run_evidence, test_cli_recording, test_retention_holds, test_documentation_audit, test_architecture_links: 70 run; the only failure (docs audit: new module undocumented) was fixed by the testing.md section, and test_documentation_audit with test_architecture_links then passed.
+- check_architecture ok; validate_bundle passes; git diff --check clean.
+
+Limitations
+- In --json mode the envelope reflects the store after the write and before the automatic run, which follows the output by 25.02's design; that run's outcome is reported through status and maintenance runs.
+- With max_bytes set, each write and status loads the case book and object metadata for the check (no payload I/O).
+- Full suite not rerun; no Ledgislate store records were created.
+<!-- /task-completion: 29.03 cycle=bec7902b680c40aea8948230fb3f8aa2 fbcb9a8471973f3b993a2eb99bd904bf7eb87ac7e85b215778c019bd7aaf6d1d -->

@@ -27,6 +27,10 @@ write has published and its output is written: it resumes any interrupted
 apply, then plans, and applies the plan only when the store is over budget,
 as an ordinary `maintenance apply` with its own request. Each run is recorded
 under `maintenance-runs/`; `maintenance runs` lists them.
+
+`budget_check` (29.03) compares the stored total with `max_bytes` from
+metadata alone, reading and compressing no payloads, so a write can report an
+over-budget store and `status` can show the budget without planning.
 """
 
 from __future__ import annotations
@@ -246,4 +250,34 @@ def run_automatic(ledger, root, trigger: str) -> dict | None:
     return record
 
 
-__all__ = ["run_automatic", "run_maintenance"]
+def budget_check(ledger, root, now: int | None = None) -> dict | None:
+    """Stored bytes against `[retention] max_bytes`, from metadata alone (29.03).
+
+    The total is the plan's `stored_bytes`: the size on disk of every object a
+    case references (27.02). None without a budget.
+    """
+    policy = _policy(ledger, root)
+    if policy is None or policy.max_bytes is None:
+        return None
+    proposal, _ = _fresh(ledger, root, policy, ledger.now() if now is None else now)
+    objects = sorted({r["object"] for r in proposal["objects"]})
+    stored = sum(s["stored"] for s in ledger.object_storage(root, objects).values()
+                 if s["representation"])
+    limit = policy.max_bytes
+    return {"max_bytes": limit, "stored_bytes": stored,
+            "status": "below" if stored < limit else "at" if stored == limit else "over",
+            "over_bytes": max(0, stored - limit), "automatic": bool(policy.automatic)}
+
+
+def holding(budget: dict | None, most: int = 3) -> list[dict]:
+    """What keeps a shortfall, grouped by reason, largest first (29.03)."""
+    groups: dict[str, dict] = {}
+    for row in (budget or {}).get("remaining", []):
+        group = groups.setdefault(row["reason"], {"reason": row["reason"], "objects": 0,
+                                                  "bytes": 0})
+        group["objects"] += 1
+        group["bytes"] += row["bytes"]
+    return sorted(groups.values(), key=lambda g: (-g["bytes"], g["reason"]))[:most]
+
+
+__all__ = ["budget_check", "holding", "run_automatic", "run_maintenance"]

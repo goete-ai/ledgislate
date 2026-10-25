@@ -940,6 +940,26 @@ retention modules and `test_cli_input.py`. On a real store it covers:
 - a budget unreachable because of pins and an open case;
 - a concurrent writer started during the run that completes after it.
 
+## Budget reporting checks (29.03)
+
+Run `test_budget_reporting.py` with `test_automatic_maintenance.py`,
+`test_cli_envelopes.py`, `test_budget_accounting.py`,
+`test_evidence_budget.py`, `test_retention_maintenance.py` and
+`test_retention_holds.py`. It covers:
+
+- no report and no `status` budget without `max_bytes`;
+- `status` below, at and over the budget, with the plan's stored total;
+- a write within budget reporting nothing new in either mode;
+- a write over budget without automatic maintenance: the `--json` envelope's
+  `budget` member with an unchanged outcome and empty stderr, the human
+  stderr warning, and no report from reads, `maintenance plan` or a replay;
+- a pinned store that can never meet its budget with automatic maintenance:
+  the shortfall and its holds after a run that packed something and after
+  one that reclaimed nothing, the envelope member, and `last_automatic` in
+  `status`;
+- payload-read and compression sentinels showing the check and `status`
+  read and compress nothing.
+
 ## Capture retry checks (29.01)
 
 Run `test_capture_retry.py` with `test_capture_limits.py`,
