@@ -2663,7 +2663,7 @@ Make a budgeted store practical for large evidence: configurable capture limits,
 
 <a id="todo-28-02"></a>
 
-- [ ] **28.02 — Resolve unresolved failures by recorded closure order**
+- [x] **28.02 — Resolve unresolved failures by recorded closure order**
 
 <!-- task: {"requires": ["27.06", "05.01", "16.02"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-scale-fixes"]} -->
 

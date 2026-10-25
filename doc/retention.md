@@ -156,8 +156,10 @@ snapshot. `retention holds` reports it read-only.
     records `closed_at` and is aged from it.
   - A closed case whose failed required gates `close` recorded as
     unresolved is held (`unresolved_failure:CASE`). The hold lasts until
-    another case of the same context closes, no earlier, with each of those
-    gates passing.
+    another case of the same context, closed after it in recorded order,
+    has each of those gates passing. Each `close` records a strict
+    `close_sequence`; a finalized case, which has none, counts only with a
+    strictly later closure time (28.02).
 - **Holds.**
   - Unsettled actions (prepared, observed or unresolved) hold their case's
     selected evidence, so deletion cannot break action recovery or an active

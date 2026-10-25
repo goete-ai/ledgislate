@@ -940,6 +940,19 @@ retention modules and `test_cli_input.py`. On a real store it covers:
 - a budget unreachable because of pins and an open case;
 - a concurrent writer started during the run that completes after it.
 
+## Failure order checks (28.02)
+
+Run `test_failure_order.py` with `test_run_evidence.py`. With a fixed clock,
+so that every command runs in the same whole second, it covers:
+
+- the reviewed probe, a pass closed and then a failure closed at the same
+  time, which keeps the failure held and its captures out of a plan;
+- a failure and then a pass in the same second, which releases the hold;
+- different seconds in both orders;
+- strictly increasing close sequences within one second;
+- the conservative rule for finalized and pre-28.02 closes, without a
+  sequence.
+
 ## Pack ownership checks (28.01)
 
 Run `test_pack_ownership.py` with `test_streaming_representations.py`,

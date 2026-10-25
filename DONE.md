@@ -8233,3 +8233,26 @@ Checks run (from tests/ with PYTHONPATH=..):
 
 Limitations: `retention recover-packs` still treats every intent as interrupted, so it should not be run while another process is packing (unchanged; maintenance apply holds the collection guard). The full suite and Linux rows were not run; no evidence-store record was made.
 <!-- /task-completion: 28.01 cycle=1405a336a61249c292bf6102a7543963 07a7078e23e2ba6cb0e002117fc506efe797f24897a907d8d41514d68204e414 -->
+
+<a id="todo-28-02"></a>
+## 28.02 — Resolve unresolved failures by recorded closure order
+
+### Completion recorded 2026-10-25T17:34:23+00:00
+
+Canonical task: [28.02](TASKS.md#todo-28-02). Recorded at HEAD `d50ce9f08c8ae6f09b0ac9dfc170bf981ad9709a`.
+
+<!-- task-completion: 28.02 cycle=6e48d20b1a914cbe92b3eacd20feaa4f f75c626fde5b558ab4c743c0c176035b2188e9311e3b1e1d03c25abafe2d533f -->
+28.02 completion: resolve unresolved failures by recorded closure order (corrects 27.06; macOS host, Python 3.14, 2026-10-25).
+
+Implementation:
+- services/closing.py: each `close` records close_sequence, one more than the highest recorded, computed inside the publishing transaction under the writer lock, so closes are strictly ordered whatever the clock resolution.
+- domain/holds.py: _unresolved releases a failure's hold only for a same-context case closed after it (_closed_after): when both carry sequences the higher one is later; a sequenced close is later than an unsequenced one (sequences were introduced afterwards); otherwise (cases closed by action finalization, closes recorded before 28.02) only a strictly later closure time counts, so a same-second pair conservatively keeps the hold. Existing closures stay readable.
+- Docs: run-evidence.md, retention.md, testing.md.
+
+Checks run (from tests/ with PYTHONPATH=..):
+- tests/test_failure_order.py, 5 tests OK, with a fixed clock so every command runs in the same second: the reviewed probe (a pass closed, then a failure closed at the same timestamp: the failure stays held and its captures are absent from a plan under a 1-byte budget at +400 days); a failure then a pass in the same second, which releases the hold; different seconds in both orders; three closes in one second recording sequences 1, 2 and 3; unit rules for finalized cases and pre-28.02 closes. Negative control: on an unfixed `git archive HEAD` copy the reviewed probe fails with the hold gone.
+- test_run_evidence.py was split into RunFixture and RunEvidence (no behavior change). Affected modules (failure order, run evidence, self hosting, retention holds, qualification cases and history, domain retention, documentation audit): 62 tests OK.
+- tools/check_architecture.py ok; tools/validate_bundle.py passes; git diff --check clean.
+
+Limitations: a pass finalized by an action in the same second as a failure closed with `close` does not release it (conservative, documented). The full suite and Linux rows were not run; no evidence-store record was made.
+<!-- /task-completion: 28.02 cycle=6e48d20b1a914cbe92b3eacd20feaa4f f75c626fde5b558ab4c743c0c176035b2188e9311e3b1e1d03c25abafe2d533f -->

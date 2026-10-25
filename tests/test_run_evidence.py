@@ -54,7 +54,9 @@ stages = [{{after_days = 30, operation = "lossless-pack"}},
 """
 
 
-class RunEvidence(unittest.TestCase):
+class RunFixture(unittest.TestCase):
+    """A state root with the run profile, classes and budget; no tests of its own."""
+
     def setUp(self):
         self.base = Path(tempfile.mkdtemp(prefix="ledgislate runs "))
         self.addCleanup(shutil.rmtree, self.base, ignore_errors=True)
@@ -127,6 +129,8 @@ class RunEvidence(unittest.TestCase):
                             request=f"{context}:{run}:trace")["evidence"]
         return case, summary, trace
 
+
+class RunEvidence(RunFixture):
     def test_a_run_is_recorded_closed_and_ages_by_gate_class(self):
         case, summary, trace = self.run_case()
         closed = self.close(case)

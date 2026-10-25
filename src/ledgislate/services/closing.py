@@ -6,6 +6,10 @@ selected result failed or was interrupted is recorded as `unresolved`: that
 holds the case's evidence until a later case of the same context closes with
 the gate passing, unless the close names it in `accept_failure`. The case
 becomes `abandoned`, a closure that records no qualification consumption.
+
+Each close also records `close_sequence`, one more than any close before it,
+assigned inside the publishing transaction under the writer lock (28.02). It
+orders closes strictly where whole-second `closed_at` times cannot.
 """
 
 from __future__ import annotations
@@ -33,7 +37,9 @@ def close(ledger, root, case_id: TypedID, *, reason: str, accept_failure=(),
             raise InvalidRequest(f"--accept-failure names no failed required gate: "
                                  f"{', '.join(unknown)}")
         unresolved = [g for g in failed if g not in accepted]
-        facts = (("closed_at", str(now)),)
+        sequence = 1 + max((int(dict(c.closing).get("close_sequence", "0"))
+                            for c in current.cases), default=0)
+        facts = (("closed_at", str(now)), ("close_sequence", str(sequence)))
         facts += (("unresolved", ",".join(unresolved)),) if unresolved else ()
         facts += (("failure_accepted", ",".join(accepted)),) if accepted else ()
         return close_case(current, case_id, reason=reason, expected_revision=q.revision,

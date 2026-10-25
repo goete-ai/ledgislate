@@ -87,7 +87,14 @@ becomes `abandoned`, a closure that consumes no qualification.
 
 A required gate whose selected result failed or was interrupted is reported
 as `unresolved`. It holds the case's evidence (`unresolved_failure:CASE`) until
-another case of the same context closes, no earlier, with that gate passing.
+another case of the same context, closed after it, has that gate passing.
+"After" is recorded order, not time (28.02). Each `close` records a
+`close_sequence`, one more than every earlier close, assigned under the writer
+lock. A pass closed earlier, even within the same second, never releases a
+later failure, and a pass closed later releases it even within the same
+second. A finalized case, or a close recorded before 28.02, has no sequence.
+For those, only a strictly later closure time counts, and a closure in the
+same second keeps the hold.
 `--accept-failure GATE` records the failure as accepted instead, and naming a
 gate that did not fail is refused. Pinned baselines stay held either way.
 

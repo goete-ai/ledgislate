@@ -126,11 +126,36 @@ def _closure(case) -> tuple[int, tuple[str, ...]]:
     return 0, ("closure_time_unknown",)
 
 
+def _sequence(case) -> int | None:
+    value = dict(case.closing).get("close_sequence", "")
+    return int(value) if value.isdigit() else None
+
+
+def _closed_after(other, case, closed_at: int) -> bool:
+    """Whether `other` was closed strictly after `case` (28.02).
+
+    Closes recorded by `close` carry a strict `close_sequence`. Without one on
+    both sides (a finalized case, or a close recorded before 28.02), only a
+    strictly later closure time counts: whole-second times cannot order two
+    closures in the same second, so such a pair conservatively keeps the hold.
+    A close that has a sequence was published after every close that lacks
+    one, because sequences were introduced later.
+    """
+    mine, theirs = _sequence(case), _sequence(other)
+    if mine is not None and theirs is not None:
+        return theirs > mine
+    if theirs is not None:
+        return True
+    later, _ = _closure(other)
+    return later > closed_at
+
+
 def _unresolved(book, case, closed_at: int) -> bool:
     """Whether a closed case's failed required gates still await a passing successor.
 
     `close` records them as `unresolved` (27.06). They are resolved once another
-    case of the same context closes, no earlier, with each of those gates passing.
+    case of the same context, closed after this one in recorded order, has each
+    of those gates passing (28.02).
     """
     gates = [g for g in dict(case.closing).get("unresolved", "").split(",") if g]
     if not gates or case.state == "open":
@@ -138,11 +163,10 @@ def _unresolved(book, case, closed_at: int) -> bool:
     for other in book.cases:
         if other.id == case.id or other.context != case.context or other.state == "open":
             continue
-        later, _ = _closure(other)
         results = {r.id: r.outcome for r in other.qualification.results}
         selected = {g.id: g.selected for g in other.qualification.gates}
-        # Closure times are whole seconds: a successor may close within the same one.
-        if later >= closed_at and all(results.get(selected.get(g)) == "passed" for g in gates):
+        if (_closed_after(other, case, closed_at)
+                and all(results.get(selected.get(g)) == "passed" for g in gates)):
             return False
     return True
 
