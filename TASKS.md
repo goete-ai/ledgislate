@@ -2765,9 +2765,25 @@ Correct defects a pre-adoption review found in the evidence-scale work before re
 
 **Design references:** [run-evidence](doc/run-evidence.md#the-self-hosting-helper); [tools/README](tools/README.md).
 
-## Sequence evidence-retry-fixes — Evidence retries: review corrections
+<a id="todo-29-03"></a>
 
-<!-- sequence: {"items": ["29.01", "29.02"]} -->
+- [ ] **29.03 — Report an over-budget store after writes and in status**
 
-Correct two retry defects a Plymux adoption review found after the evidence-scale fixes: an interrupted capture whose leftover temporary blocks its exact retry, and a self-hosting helper that replays an earlier outcome for identical content recorded with a different one.
+<!-- task: {"requires": ["25.01", "25.02", "27.02"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-retry-fixes"]} -->
+
+**Implementation scope:** Tell the client when the store is over its `[retention] max_bytes` budget. Today a write that crosses the budget reports nothing unless automatic maintenance (25.02) is on, and even then human mode reports only when maintenance deleted or packed something, and `--json` reports nothing on success; `status` shows no budget at all. A store that is over budget, or that held evidence keeps permanently short, goes unnoticed until someone runs `maintenance plan`. After any write that published or staged evidence, compare the stored total against the budget using the metadata-only accounting of 27.02 (no payload reads, no compression estimates) and report when it is over: a one-line stderr warning in human mode naming the stored bytes, the budget and the command to inspect it, and an additive `budget` member in the `--json` envelope. With automatic maintenance, report its outcome instead, including a remaining shortfall and its holds even when nothing could be reclaimed. Add a `budget` field to `status` (stored bytes, limit, below/at/over, and the latest automatic run's status when configured). Reporting never changes a command's outcome or exit status, and the budget stays a retention target, never a write refusal.
+
+**Acceptance criteria:** A write that leaves the store over budget reports it in human and JSON modes with or without automatic maintenance; a write within budget reports nothing new; an automatic run that leaves a shortfall reports it, with what holds the rest, even when it reclaimed nothing; `status` shows the budget whenever `max_bytes` is configured; the check reads and compresses no payloads; outcomes and exit codes are unchanged.
+
+**Verification and completion evidence:** CLI tests across below/at/over, with and without automatic maintenance, in human and `--json` modes, including a pinned store that can never meet its budget; payload-read and compression sentinels (as in test_budget_accounting) show the check is metadata-only; existing output tests still pass apart from the additive fields.
+
+**Dependencies and boundaries:** Builds on the aggregate budget (25.01), automatic maintenance (25.02) and metadata-only accounting (27.02). Disk exhaustion remains a separate storage failure; no new refusal is added.
+
+**Design references:** [retention](doc/retention.md); [run-evidence](doc/run-evidence.md#budget-scope).
+
+## Sequence evidence-retry-fixes — Evidence retries and budget feedback: review corrections
+
+<!-- sequence: {"items": ["29.01", "29.02", "29.03"]} -->
+
+Correct retry defects a Plymux adoption review found after the evidence-scale fixes, an interrupted capture whose leftover temporary blocks its exact retry and a self-hosting helper that replays an earlier outcome for identical content recorded with a different one, and report an over-budget store to the client, which currently learns of it only from maintenance plan.
 

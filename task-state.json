@@ -787,7 +787,7 @@
       "tracked-policy": 1,
       "evidence-scale": 1,
       "evidence-scale-fixes": 1,
-      "evidence-retry-fixes": 1
+      "evidence-retry-fixes": 2
     },
     "tasks": {
       "26.01": 1,
@@ -802,8 +802,9 @@
       "28.02": 1,
       "28.01": 1,
       "28.03": 1,
-      "29.01": 1,
-      "29.02": 1
+      "29.01": 2,
+      "29.02": 2,
+      "29.03": 1
     }
   },
   "claims": {},
@@ -1066,7 +1067,10 @@
       {"position": 51, "recorded_at": "2026-10-25T19:51:31+00:00", "head": "46ae9d993dffaa33b0ca9d81ebf525c9863f50f8", "scope": {"kind": "project", "name": null}, "change": "added", "task": "29.02", "cause": {"operation": "add", "operation_id": null}},
       {"position": 52, "recorded_at": "2026-10-25T19:51:31+00:00", "head": "46ae9d993dffaa33b0ca9d81ebf525c9863f50f8", "scope": {"kind": "label", "name": "evidence-retry-fixes"}, "change": "added", "task": "29.02", "cause": {"operation": "add", "operation_id": null}},
       {"position": 53, "recorded_at": "2026-10-25T19:51:32+00:00", "head": "46ae9d993dffaa33b0ca9d81ebf525c9863f50f8", "scope": {"kind": "sequence", "name": "evidence-retry-fixes"}, "change": "added", "task": "29.01", "cause": {"operation": "sequence-add", "operation_id": null}},
-      {"position": 54, "recorded_at": "2026-10-25T19:51:32+00:00", "head": "46ae9d993dffaa33b0ca9d81ebf525c9863f50f8", "scope": {"kind": "sequence", "name": "evidence-retry-fixes"}, "change": "added", "task": "29.02", "cause": {"operation": "sequence-add", "operation_id": null}}
+      {"position": 54, "recorded_at": "2026-10-25T19:51:32+00:00", "head": "46ae9d993dffaa33b0ca9d81ebf525c9863f50f8", "scope": {"kind": "sequence", "name": "evidence-retry-fixes"}, "change": "added", "task": "29.02", "cause": {"operation": "sequence-add", "operation_id": null}},
+      {"position": 55, "recorded_at": "2026-10-25T20:01:29+00:00", "head": "62d2fc4722b721c91a337c72289b09ae349fc0cd", "scope": {"kind": "project", "name": null}, "change": "added", "task": "29.03", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 56, "recorded_at": "2026-10-25T20:01:29+00:00", "head": "62d2fc4722b721c91a337c72289b09ae349fc0cd", "scope": {"kind": "label", "name": "evidence-retry-fixes"}, "change": "added", "task": "29.03", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 57, "recorded_at": "2026-10-25T20:01:37+00:00", "head": "62d2fc4722b721c91a337c72289b09ae349fc0cd", "scope": {"kind": "sequence", "name": "evidence-retry-fixes"}, "change": "added", "task": "29.03", "cause": {"operation": "sequence-edit", "operation_id": null}}
     ]
   }
 }
