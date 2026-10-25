@@ -8256,3 +8256,25 @@ Checks run (from tests/ with PYTHONPATH=..):
 
 Limitations: a pass finalized by an action in the same second as a failure closed with `close` does not release it (conservative, documented). The full suite and Linux rows were not run; no evidence-store record was made.
 <!-- /task-completion: 28.02 cycle=6e48d20b1a914cbe92b3eacd20feaa4f f75c626fde5b558ab4c743c0c176035b2188e9311e3b1e1d03c25abafe2d533f -->
+
+<a id="todo-28-03"></a>
+## 28.03 — Keep every retention class a capture carries
+
+### Completion recorded 2026-10-25T17:41:26+00:00
+
+Canonical task: [28.03](TASKS.md#todo-28-03). Recorded at HEAD `4a7dcb59491993026ea10d10dd626400f99aec51`.
+
+<!-- task-completion: 28.03 cycle=4f4b333a9f654deeacc2254180186b98 6aed29218c9aeddc3de0362c097795d503430100eeb0fdabc66e4c3f318e4ad3 -->
+28.03 completion: keep every retention class a capture carries (corrects 27.06; macOS host, Python 3.14, 2026-10-25).
+
+Implementation:
+- domain/holds.py: _case_captures collects every retention class each capture carries in a case (a passed result's declared gate class or default; failing for a result that did not pass) instead of collapsing them to default or failing. case_references emits one Reference per class, so retention.evaluate applies the least lossy due stage across all of them (reporting the class conflict as before) and the budget planner only uses operations every referencing class configures. No class is assumed to provide the strongest protection.
+- Docs: retention.md (Classes), testing.md.
+
+Checks run (from tests/ with PYTHONPATH=..):
+- tests/test_retention_classes.py, 4 tests OK, citing one staged capture from several results through the batch protocol: a capture cited by a non-deleting summary gate and a deleting default gate in one case keeps both classes and survives plan and apply (control: a capture cited by the deleting gate alone is deleted); the same capture cited in two cases; a failing and a bulky citation, kept at 100 days and deleted at 366 under the failing schedule; a 1-byte budget that cannot delete the protected capture and reports a shortfall. Negative control: on an unfixed `git archive HEAD` copy three of the four fail (classes collapsed to default or failing, and the budget plan deletes the protected capture).
+- Affected modules (retention classes, run evidence, failure order, self hosting, retention holds, evidence budget, budget incremental and accounting, domain retention, retention maintenance, documentation audit): 81 tests OK.
+- tools/check_architecture.py ok; tools/validate_bundle.py passes; git diff --check clean.
+
+Limitations: the full suite and Linux rows were not run; no evidence-store record was made.
+<!-- /task-completion: 28.03 cycle=4f4b333a9f654deeacc2254180186b98 6aed29218c9aeddc3de0362c097795d503430100eeb0fdabc66e4c3f318e4ad3 -->

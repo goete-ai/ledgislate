@@ -940,6 +940,20 @@ retention modules and `test_cli_input.py`. On a real store it covers:
 - a budget unreachable because of pins and an open case;
 - a concurrent writer started during the run that completes after it.
 
+## Retention class checks (28.03)
+
+Run `test_retention_classes.py` with `test_run_evidence.py`,
+`test_retention_holds.py` and `test_evidence_budget.py`. Through the batch
+protocol, one staged capture is cited by several results. It covers:
+
+- a capture cited by a non-deleting `summary` gate and a deleting `default`
+  gate in one case, kept through plan and apply (the same capture cited by
+  the deleting gate alone is deleted);
+- the same across two cases;
+- a failing and a passing citation, where the `failing` schedule outlasts
+  `bulky`;
+- a budget that cannot delete a capture its least lossy class keeps.
+
 ## Failure order checks (28.02)
 
 Run `test_failure_order.py` with `test_run_evidence.py`. With a fixed clock,

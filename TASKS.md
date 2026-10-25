@@ -2679,7 +2679,7 @@ Make a budgeted store practical for large evidence: configurable capture limits,
 
 <a id="todo-28-03"></a>
 
-- [ ] **28.03 — Keep every retention class a capture carries**
+- [x] **28.03 — Keep every retention class a capture carries**
 
 <!-- task: {"requires": ["27.06", "16.01", "16.02"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-scale-fixes"]} -->
 

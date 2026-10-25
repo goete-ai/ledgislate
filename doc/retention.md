@@ -109,8 +109,13 @@ stages = [{after_days = 30, operation = "lossless-pack"},
   Thresholds compare `age >= after_days × 86400` exactly.
 - **Classes.** A passed result's evidence takes its gate's declared
   `retention` class, or `default`. Evidence of a result that did not pass
-  takes `failing`. A capture cited with different classes is `failing` if
-  either is, and otherwise `default` (27.06).
+  takes `failing` (27.06). A capture cited by several results, in one case
+  or many, keeps every class they give it as a separate reference (28.03),
+  and the least lossy due stage among them applies. No class is assumed to
+  protect more than another: a capture cited by a non-deleting `summary`
+  gate and a deleting gate is never deleted, and a budget plan cannot
+  delete it either, because not every class referencing it configures
+  `delete-payloads`.
 - **Conservative cases.**
   - An open or reopened case, a pin, or any supplied hold (a current
     selection, a staged request, a prepared or unresolved action) blocks
