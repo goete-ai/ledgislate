@@ -342,8 +342,9 @@ over budget, it adds steps, oldest evidence first, limited to the operations
 that every class referencing an object configures:
 
 1. lossless packing of loose objects. The saving is exact: the plan computes
-   the zlib member a pack would store, writing nothing. Held evidence may be
-   packed, because it stays exactly recoverable;
+   the zlib member a pack would store, writing nothing, but only for objects
+   it considers while over budget (see below). Held evidence may be packed,
+   because it stays exactly recoverable;
 2. explicit derivatives, listed for `retention derive` for the captures about
    to be deleted whose class declares `retain-declared-derivatives` (never
    made implicitly);
@@ -369,6 +370,26 @@ deletion, and revalidates every deletion under the writer lock. It writes the
 same tombstones (`retention-policy:DIGEST`) and receipt, which also carries
 the plan's `budget` report. A pin, reference or lease taken after planning
 drops the step with its reason.
+
+### Accounting without reading payloads (27.02)
+
+Whether the store is over budget is decided from metadata alone. A loose
+object counts its file's size and a packed object its member's length in the
+pack locator. Which objects a capture stores comes from its capture record,
+plus, for a directory, its manifest: a small object read and checked against
+its digest. No file payload is read or verified, and nothing is compressed.
+Each object is counted once however many captures store it. The sizes are
+read afresh on each check rather than kept in an index, so nothing derived
+can be stale.
+
+A pack's saving is estimated only while the store is over budget, and only
+for objects being considered for packing. Below or at the budget,
+`after_age_stages_bytes` and `after_plan_bytes` count age-due packing at the
+stored size, an upper bound. So an ordinary write, and the automatic pass that
+follows it, never reads or recompresses the existing collection while the
+store is within budget. Payload integrity is checked by `verify`, not by
+planning. A directory whose manifest is damaged counts only its record's own
+object until it is repaired, because its manifest is what names its files.
 
 ## Automatic budget maintenance (25.02)
 

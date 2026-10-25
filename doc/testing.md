@@ -940,6 +940,23 @@ retention modules and `test_cli_input.py`. On a real store it covers:
 - a budget unreachable because of pins and an open case;
 - a concurrent writer started during the run that completes after it.
 
+## Budget accounting checks (27.02)
+
+Run `test_budget_accounting.py` with `test_evidence_budget.py`,
+`test_automatic_maintenance.py`, `test_retention_maintenance.py` and
+`test_retention_gate.py`. With sentinels on loose-object and pack reads and on
+`zlib.compress`, it covers:
+
+- below- and at-budget plans reading no payload (only a directory manifest)
+  and compressing nothing, also once packing is due by age, and estimates
+  starting one byte over;
+- the accounted total equal to reading and verifying every unique object,
+  with a duplicated capture counted once and loose and packed objects mixed;
+- over-budget planning still estimating packing;
+- automatic maintenance after many small writes reading no pre-existing
+  payload and compressing nothing;
+- a damaged directory manifest and a missing object.
+
 ## Capture limit checks (27.01)
 
 Run `test_capture_limits.py` with `test_evidence_capture.py`,

@@ -8081,3 +8081,30 @@ Checks run (from tests/ with PYTHONPATH=..):
 
 Limitations: a directory refused part-way may leave unreferenced objects of files already stored, removed by reclamation after its grace period (documented). The killed-capture cleanup was exercised through storage reclaim, which `recover --reclaim-staging` calls. The full suite and Linux rows were not run; no evidence-store record was made.
 <!-- /task-completion: 27.01 cycle=cd0880b05a1742dd965f5b06f00510af 33dde5ca84fc92b86a51f1dbf396505a86e9c06a4f287a2da81fd20d15602f4d -->
+
+<a id="todo-27-02"></a>
+## 27.02 — Check the evidence budget without reading or compressing payloads
+
+### Completion recorded 2026-10-25T06:02:02+00:00
+
+Canonical task: [27.02](TASKS.md#todo-27-02). Recorded at HEAD `451f748f07f91851dbb78adb95ddbb7e612a86c1`.
+
+<!-- task-completion: 27.02 cycle=7362d2589d1f462dbf85ce81adf07f64 aa4c69c6f332c85e58a628f94bdc0bb9717debd1c206eb277e6376a23d2d963a -->
+27.02 completion: check the evidence budget without reading or compressing payloads (macOS host, Python 3, 2026-10-24).
+
+Finding: besides storage_facts() compressing every loose object at zlib level 9, retention_inputs built every attachment through lifetimes.handle(), which reads and verifies every capture's payload and every file of a directory capture, so every plan (explicit or automatic after each write) read the whole collection.
+
+Implementation:
+- storage/retention.load_attachments is metadata-only: the capture record's object, plus a directory's file objects from its manifest (one small object checked against its digest); no file payload is read. Planning, deletion and reachability use it; payload integrity stays with verify.
+- storage/representations.storage_sizes gives each object's representation and stored bytes from metadata (loose: file size; packed: locator length). packed_size estimates a pack member on demand. storage_facts is removed; ledger.object_storage returns sizes and ledger.object_packed_size is added (port updated).
+- domain/holds.budget_steps takes an estimate callable, used only when the store is over budget and only for objects considered for packing; below or at the budget the after_* figures count age-due packing at the stored size (an upper bound). Accounting counts each object once, as before.
+- No index: sizes are read afresh each check, so nothing derived can be stale or make the store look smaller.
+- Docs: retention.md (Accounting without reading payloads (27.02)), testing.md.
+
+Checks run (from tests/ with PYTHONPATH=..):
+- tests/test_budget_accounting.py, 5 tests OK, with sentinels on loose-object and pack reads and on zlib.compress: below- and at-budget plans (also with age-due packing) read no payload except the directory manifest and compress nothing, and one byte over the budget estimates packing; the accounted total equals reading and verifying every unique object, with a duplicated capture counted once and loose and packed objects mixed after a budget apply; over-budget planning estimates packing; automatic maintenance after 8 small writes reads no pre-existing payload and compresses nothing; a damaged directory manifest and a missing object.
+- 18 existing modules (evidence budget, automatic maintenance, retention maintenance/gate/holds/deletion/derivatives, evidence lifetimes, storage integrity/repair/recovery/backups, documentation audit, architecture imports/links/requirements, pure reads): 219 tests OK. The same command named two nonexistent modules, which failed to import and contain no tests. test_retention_reads, test_domain_retention, test_execution_retention: 13 OK, 4 skipped. test_documentation_audit rerun OK after the final test addition.
+- tools/check_architecture.py ok; tools/validate_bundle.py passes; git diff --check clean.
+
+Limitations: a directory whose manifest is damaged counts only its record's object until repaired (unchanged from before). Over-budget planning still estimates each considered object in memory; incremental planning and streaming are 27.03 and 27.04. The full suite was not run; no evidence-store record was made.
+<!-- /task-completion: 27.02 cycle=7362d2589d1f462dbf85ce81adf07f64 aa4c69c6f332c85e58a628f94bdc0bb9717debd1c206eb277e6376a23d2d963a -->

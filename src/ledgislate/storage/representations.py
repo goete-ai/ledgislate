@@ -84,28 +84,46 @@ def read_object(root: StateRoot, digest: ObjectID, *, ops: FileOps = _OS) -> byt
     return _read_member(root, digest, _locator(root, digest, ops), ops)
 
 
-def storage_facts(root: StateRoot, digests, *, ops: FileOps = _OS) -> dict[str, dict]:
-    """Each object's representation, bytes on disk and exact packed size (25.01).
+def storage_sizes(root: StateRoot, digests, *, ops: FileOps = _OS) -> dict[str, dict]:
+    """Each object's representation and bytes on disk, from metadata alone (27.02).
 
-    A loose object's packed size is computed exactly as a pack would store it
-    (zlib level 9 of its verified bytes); nothing is written. A packed object
-    stores its member's length. An absent object has no representation.
+    A loose object's size is its file's size and a packed object's is its
+    member's length in the locator; no payload is read or compressed. An
+    absent object has no representation. A packed object also reports its
+    `packed` size, which is what it stores.
     """
     facts = {}
     for digest in digests:
         digest = digest if isinstance(digest, ObjectID) else parse_digest(digest)
-        kind = representation(root, digest, ops=ops)
-        if kind == "loose":
-            data = read_object(root, digest, ops=ops)
-            facts[str(digest)] = {"representation": "loose", "stored": len(data),
-                                  "packed": len(zlib.compress(data, 9))}
-        elif kind == "packed":
+        loose = _object_path(root, digest)
+        try:
+            size = ops.lstat(loose).st_size
+        except FileNotFoundError:
+            size = None
+        except OSError as error:
+            raise StorageFailure(f"cannot inspect {digest}: {error.strerror}") from None
+        if size is not None:
+            facts[str(digest)] = {"representation": "loose", "stored": size}
+        elif _exists(_locator_path(root, digest), ops):
             length = _locator(root, digest, ops)["length"]
             facts[str(digest)] = {"representation": "packed", "stored": length,
                                   "packed": length}
         else:
             facts[str(digest)] = {"representation": None, "stored": 0, "packed": 0}
     return facts
+
+
+def packed_size(root: StateRoot, digest, *, ops: FileOps = _OS) -> int:
+    """The exact size a pack would store a loose object in (zlib level 9 of its bytes).
+
+    Reading and compressing the payload is reserved for a reclamation plan
+    that needs the estimate; a budget check never calls it (27.02).
+    """
+    digest = digest if isinstance(digest, ObjectID) else parse_digest(digest)
+    data = read_object(root, digest, ops=ops)
+    if data is None:
+        raise IntegrityFailure(f"object {digest} has no representation")
+    return len(zlib.compress(data, 9))
 
 
 def _locator(root, digest, ops) -> dict:
@@ -278,7 +296,8 @@ def _ensure(directory, ops) -> None:
         raise StorageFailure(f"cannot create {directory}: {error.strerror}") from None
 
 
-__all__ = ["object_present", "pack_objects", "read_object", "recover_packs", "representation"]
+__all__ = ["object_present", "pack_objects", "packed_size", "read_object", "recover_packs",
+           "representation", "storage_sizes"]
 
 
 def drop_packed(root: StateRoot, digests, *, ops: FileOps = _OS,

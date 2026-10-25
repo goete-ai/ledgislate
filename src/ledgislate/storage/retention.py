@@ -17,7 +17,6 @@ from ledgislate.domain.identity import (ObjectID, canonical_json, digest_bytes,
 from .evidence import read_capture_metadata
 from .files import FileOps, StateRoot, _OS, acquire_writer_lock, read_regular, write_durable
 from .format import admit_version
-from .lifetimes import handle
 from .publication import _exists, sweep_temporaries
 
 PINS = "retention-pins.json"
@@ -62,8 +61,34 @@ def save_pins(root: StateRoot, pins: dict[str, str], expected: ObjectID, *,
             pins.items()))}), replace=True, token="pins", ops=ops)
 
 
+def _objects(root: StateRoot, capture, ops: FileOps) -> tuple[str, ...]:
+    """The objects a capture stores, from its metadata alone (27.02).
+
+    A directory's file objects come from its manifest, a small object read
+    and checked against its digest; no file payload is read. A missing or
+    damaged manifest leaves the record's own object.
+    """
+    record = read_capture_metadata(root, capture, ops=ops)
+    objects = {str(record.object)}
+    if record.kind == "directory":
+        from .representations import read_object
+        try:
+            data = read_object(root, record.object, ops=ops)
+            manifest = parse_canonical(data) if data is not None else None
+            objects |= {identity for _, kind, _, identity, _ in manifest["entries"]
+                        if kind == "file"} if manifest is not None else set()
+        except (LedgislateError, KeyError, TypeError, ValueError):
+            pass
+    return tuple(sorted(objects))
+
+
 def load_attachments(root: StateRoot, *, ops: FileOps = _OS) -> tuple[Attachment, ...]:
-    """Every retained capture record as an attachment; payload-less ones keep their object."""
+    """Every retained capture record as an attachment, from metadata only.
+
+    Payloads are not read or verified here (27.02): retention planning,
+    deletion and reachability need which objects a capture stores, not their
+    bytes. Integrity checking verifies payloads separately.
+    """
     folder = root.path / "staging"
     if not folder.is_dir():
         return ()
@@ -73,10 +98,7 @@ def load_attachments(root: StateRoot, *, ops: FileOps = _OS) -> tuple[Attachment
         if name.startswith(".") or not name.endswith(".json"):
             continue
         capture = parse_id(name[:-5], "capture")
-        try:
-            objects = tuple(str(o) for o in handle(root, capture, ops=ops).objects)
-        except LedgislateError:  # Payload already gone or damaged: the record's object only.
-            objects = (str(read_capture_metadata(root, capture, ops=ops).object),)
+        objects = _objects(root, capture, ops)
         derived = None
         record = derivations / f"{capture}.json"
         if record.is_file():

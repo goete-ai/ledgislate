@@ -2559,7 +2559,7 @@ Track the policy that judges a change beside the code, without letting a change 
 
 <a id="todo-27-02"></a>
 
-- [ ] **27.02 — Check the evidence budget without reading or compressing payloads**
+- [x] **27.02 — Check the evidence budget without reading or compressing payloads**
 
 <!-- task: {"requires": ["25.01", "25.02", "16.03"], "after": [], "priority": 100, "unit": null, "labels": ["evidence-scale"]} -->
 

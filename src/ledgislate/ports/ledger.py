@@ -175,7 +175,10 @@ class Ledger(Protocol):
         """Remove a maintenance intent once its receipt is published."""
 
     def object_storage(self, root: object, digests: list) -> dict:
-        """Representation, stored bytes and exact packed size of each object (25.01)."""
+        """Representation and stored bytes of each object, from metadata alone (27.02)."""
+
+    def object_packed_size(self, root: object, digest: str) -> int:
+        """The exact size packing would store a loose object in; reads its payload."""
 
     def object_representations(self, root: object, digests: list) -> dict:
         """Each object's representation: loose, packed or None (16.03)."""

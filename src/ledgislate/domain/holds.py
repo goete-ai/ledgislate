@@ -208,12 +208,18 @@ def maintenance_steps(proposal: dict, attachments: tuple[Attachment, ...]) -> di
 
 
 def budget_steps(proposal: dict, attachments: tuple[Attachment, ...], storage: dict,
-                 policy: RetentionPolicy | None, planned: dict) -> dict | None:
+                 policy: RetentionPolicy | None, planned: dict, *,
+                 estimate=None) -> dict | None:
     """Extra steps that bring stored evidence within `policy.max_bytes` (25.01).
 
     `storage` maps each object to its `representation` (loose, packed or
-    None), `stored` bytes on disk and the exact `packed` size it would take
-    (zlib level 9, as packs store it). `planned` holds the age-driven steps,
+    None) and `stored` bytes on disk, known from metadata, and optionally the
+    exact `packed` size it would take (zlib level 9, as packs store it).
+    Otherwise `estimate(object)` supplies that size, and is called only when
+    the store is over budget and only for objects being considered for
+    packing (27.02); without either, packing is assumed to save nothing.
+    Below or at the budget no estimate is made, so the `after_*` figures
+    count age-due packing at the stored size. `planned` holds the age-driven steps,
     which are counted first. Then, oldest evidence first, the budget escalates
     through the operations every class referencing an object configures:
     lossless packing (allowed for held evidence: it stays exactly recoverable),
@@ -235,9 +241,19 @@ def budget_steps(proposal: dict, attachments: tuple[Attachment, ...], storage: d
             holders.setdefault(item, set()).add(attachment.capture)
     deleted = set(planned["delete"])
     packed = set(planned["pack"])
-    for item in packed & set(present):
+    known: dict[str, int] = {}
+
+    def packed_of(item):
+        if "packed" in present[item]:
+            return present[item]["packed"]
+        if item not in known:
+            known[item] = present[item]["stored"] if estimate is None else estimate(item)
+        return known[item]
+
+    over = sum(s["stored"] for s in present.values()) > limit
+    for item in sorted(packed & set(present)) if over else ():
         if present[item]["representation"] == "loose":
-            size[item] = present[item]["packed"]
+            size[item] = packed_of(item)
 
     def freed(item):
         return bool(holders.get(item)) and holders[item] <= deleted
@@ -269,7 +285,7 @@ def budget_steps(proposal: dict, attachments: tuple[Attachment, ...], storage: d
                 and item not in packed and "lossless-pack" in operations(row)):
             steps["pack"].append(item)
             packed.add(item)
-            size[item] = present[item]["packed"]
+            size[item] = packed_of(item)
 
     def capture_age(attachment):
         ages = [rows[o].get("age_seconds") for o in attachment.objects if o in rows]

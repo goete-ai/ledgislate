@@ -86,7 +86,9 @@ def _steps(ledger, root, policy, now):
     if policy is not None and policy.max_bytes is not None:
         live = tuple(a for c, a in sorted(attachments.items()) if c not in dead)
         storage = ledger.object_storage(root, [r["object"] for r in proposal["objects"]])
-        extra = budget_steps(proposal, live, storage, policy, steps)
+        # Payloads are read only to estimate packing once over budget (27.02).
+        extra = budget_steps(proposal, live, storage, policy, steps,
+                             estimate=lambda item: ledger.object_packed_size(root, item))
         steps = {"delete": sorted(set(steps["delete"]) | set(extra["delete"])),
                  "pack": sorted(set(steps["pack"]) | set(extra["pack"])),
                  "derive": sorted(set(steps["derive"]) | set(extra["derive"])),

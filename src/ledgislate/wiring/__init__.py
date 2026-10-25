@@ -533,8 +533,14 @@ class FileLedger:
         return clear_intent(root, plan)
 
     def object_storage(self, root, digests):
-        from ledgislate.storage.representations import storage_facts
-        return storage_facts(root, digests)
+        """Representation and stored bytes from metadata; no payload is read (27.02)."""
+        from ledgislate.storage.representations import storage_sizes
+        return storage_sizes(root, digests)
+
+    def object_packed_size(self, root, digest):
+        """The exact packed size of a loose object; reads and compresses it."""
+        from ledgislate.storage.representations import packed_size
+        return packed_size(root, digest)
 
     def object_representations(self, root, digests):
         from ledgislate.domain.identity import parse_digest

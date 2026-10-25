@@ -9,21 +9,20 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 5.
+**Remaining required tasks:** 4.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 151 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 5.
+**Planned pending tasks:** 4.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [27.02](TASKS.md#todo-27-02) — Check the evidence budget without reading or compressing payloads (ready now).
-2. [27.03](TASKS.md#todo-27-03) — Plan budget reclamation incrementally, stopping once the shortfall is covered (after earlier forecast work).
-3. [27.04](TASKS.md#todo-27-04) — Pack and verify large objects with bounded memory (after earlier forecast work).
-4. [27.05](TASKS.md#todo-27-05) — Design a retention-aware workflow for development evidence and imports (after earlier forecast work).
-5. [27.06](TASKS.md#todo-27-06) — Record development evidence and imports in reclaimable cases (after earlier forecast work).
+1. [27.03](TASKS.md#todo-27-03) — Plan budget reclamation incrementally, stopping once the shortfall is covered (ready now).
+2. [27.04](TASKS.md#todo-27-04) — Pack and verify large objects with bounded memory (after earlier forecast work).
+3. [27.05](TASKS.md#todo-27-05) — Design a retention-aware workflow for development evidence and imports (after earlier forecast work).
+4. [27.06](TASKS.md#todo-27-06) — Record development evidence and imports in reclaimable cases (after earlier forecast work).
 
 ## Deferrals
 
@@ -197,9 +196,8 @@ No remaining items.
 
 ### evidence-scale — Evidence at budget scale
 
-1/6 complete.
+2/6 complete.
 
-- [27.02](TASKS.md#todo-27-02) — Check the evidence budget without reading or compressing payloads
 - [27.03](TASKS.md#todo-27-03) — Plan budget reclamation incrementally, stopping once the shortfall is covered
 - [27.04](TASKS.md#todo-27-04) — Pack and verify large objects with bounded memory
 - [27.05](TASKS.md#todo-27-05) — Design a retention-aware workflow for development evidence and imports
