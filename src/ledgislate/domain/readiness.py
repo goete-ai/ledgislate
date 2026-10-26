@@ -19,7 +19,7 @@ from .errors import InvalidRequest
 from .graphs import Edge
 from .identity import TypedID
 from .results import USABLE
-from .satisfaction import satisfaction
+from .satisfaction import satisfied
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,8 +61,11 @@ def _with_evidence(case, statuses: dict[str, str]):
         elif any(state not in USABLE for state in current):
             unavailable.add(row.result_id)
     known = {r.id for r in qualification.results}
-    return replace(qualification, unavailable=tuple(sorted((unavailable - withdrawn) & known)),
-                   withdrawn=tuple(sorted(withdrawn & known)))
+    unavailable = tuple(sorted((unavailable - withdrawn) & known))
+    withdrawn = tuple(sorted(withdrawn & known))
+    if (unavailable, withdrawn) == (qualification.unavailable, qualification.withdrawn):
+        return qualification  # Nothing changed: no new value to validate (30.06).
+    return replace(qualification, unavailable=unavailable, withdrawn=withdrawn)
 
 
 def clearing_captures(case) -> tuple[str, ...]:
@@ -91,14 +94,19 @@ def assess(book: CaseBook, case_id: TypedID, *, now: int,
     if evidence is not None and not isinstance(evidence, dict):
         raise InvalidRequest("evidence statuses map capture IDs to availability")
     qualification = _with_evidence(case, evidence or {})
+    # One evaluation, which satisfaction reuses (30.06): no second evaluation
+    # and no rebuilt case book.
     evaluation = evaluate(qualification)
-    adjusted = book.__class__(tuple(replace(c, qualification=qualification) if c.id == case_id
-                                    else c for c in book.cases), book.selected)
-    kinds = {row.gate: row for row in satisfaction(adjusted, case_id, now=now)}
+    kinds = {row.gate: row for row in satisfied(case, qualification, evaluation, now=now)}
     rows = {item.gate_id: item for item in evaluation.gates}
     graph_edges = qualification.graph.edges if qualification.graph is not None else tuple(
         Edge(g.id, parent, kind) for g in qualification.gates
         for kind in ("requires", "consumes") for parent in getattr(g, kind))
+    # Each gate's incoming requires/consumes edges, in graph order, found once.
+    incoming: dict[str, list[Edge]] = {}
+    for edge in graph_edges:
+        if edge.kind in ("requires", "consumes"):
+            incoming.setdefault(edge.dependent, []).append(edge)
     order = evaluation.analysis.readiness_order if evaluation.analysis else tuple(rows)
     ready: dict[str, bool] = {}
     by_result: dict[str, bool] = {}
@@ -112,9 +120,7 @@ def assess(book: CaseBook, case_id: TypedID, *, now: int,
         reasons = [reason for reason in item.reasons
                    if not reason.startswith(("requires:", "consumes:"))]
         blockers = []
-        for edge in graph_edges:
-            if edge.dependent != name or edge.kind not in ("requires", "consumes"):
-                continue
+        for edge in incoming.get(name, ()):
             upstream_ok = by_result[edge.prerequisite] if edge.kind == "consumes" \
                 else ready[edge.prerequisite]
             if not upstream_ok:

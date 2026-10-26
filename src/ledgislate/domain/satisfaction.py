@@ -119,12 +119,29 @@ class Satisfaction:
 def satisfaction(book: CaseBook, case_id: TypedID, *, now: int) -> tuple[Satisfaction, ...]:
     """How each gate of a case is satisfied right now, each kind reported as itself."""
     case = book.get(case_id)
-    qualification = case.qualification
     if type(now) is not int:
         raise InvalidRequest("now is an integer time")
-    decisions = evaluate(qualification)
+    return satisfied(case, case.qualification, evaluate(case.qualification), now=now)
+
+
+def satisfied(case, qualification, decisions, *, now: int) -> tuple[Satisfaction, ...]:
+    """`satisfaction` from an evaluation the caller already made (30.06).
+
+    `qualification` is the case's, possibly with current evidence availability
+    applied, and `decisions` its evaluation; readiness passes its own instead
+    of evaluating again or rebuilding the case book.
+    """
+    if type(now) is not int:
+        raise InvalidRequest("now is an integer time")
     revoked = {decision_id for decision_id, _ in case.revocations}
     gates = {g.id: g for g in qualification.gates}
+    # Decisions and predicates by gate, in recorded order, found once.
+    by_gate: dict[str, list] = {}
+    for d in case.decisions:
+        by_gate.setdefault(d.gate, []).append(d)
+    predicated: dict[str, list] = {}
+    for p in case.predicates:
+        predicated.setdefault(p.gate, []).append(p)
     rows = []
     for item in decisions.gates:
         gate = gates.get(item.gate_id)
@@ -134,10 +151,10 @@ def satisfaction(book: CaseBook, case_id: TypedID, *, now: int) -> tuple[Satisfa
             continue
         epoch = gate.epoch if gate is not None else None
         projection = gate.projection if gate is not None else None
-        valid = [d for d in case.decisions if d.gate == item.gate_id and d.id not in revoked
+        valid = [d for d in by_gate.get(item.gate_id, ()) if d.id not in revoked
                  and d.epoch == epoch and d.policy_id == qualification.policy_id
                  and (d.expires is None or now < d.expires)]
-        fresh = [p for p in case.predicates if p.gate == item.gate_id and p.epoch == epoch
+        fresh = [p for p in predicated.get(item.gate_id, ()) if p.epoch == epoch
                  and p.inputs == projection and projection.complete]
         latest = fresh[-1] if fresh else None
         waiver = next((d for d in valid if d.kind == "waiver"), None)

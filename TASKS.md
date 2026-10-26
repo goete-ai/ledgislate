@@ -2871,7 +2871,7 @@ Correct retry defects a Plymux adoption review found after the evidence-scale fi
 
 <a id="todo-30-06"></a>
 
-- [ ] **30.06 — Assess readiness from one evaluation and indexed edges**
+- [x] **30.06 — Assess readiness from one evaluation and indexed edges**
 
 <!-- task: {"requires": ["05.05"], "after": [], "priority": 100, "unit": null, "labels": ["performance-quick-fixes"]} -->
 

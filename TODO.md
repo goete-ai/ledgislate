@@ -9,23 +9,22 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 7.
+**Remaining required tasks:** 6.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 171 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 7.
+**Planned pending tasks:** 6.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [30.06](TASKS.md#todo-30-06) — Assess readiness from one evaluation and indexed edges (ready now).
-2. [30.07](TASKS.md#todo-30-07) — Capture an ordinary staged commit without rebuilding Git objects twice (ready now).
-3. [30.08](TASKS.md#todo-30-08) — Load only the cases an operation needs (after earlier forecast work).
-4. [30.09](TASKS.md#todo-30-09) — Find retry receipts and leftover temporaries without scanning history (after earlier forecast work).
-5. [30.10](TASKS.md#todo-30-10) — Stream candidate observation and materialization with bounded memory (after earlier forecast work).
-6. [30.11](TASKS.md#todo-30-11) — Read Git blobs in one session and reuse normalized identities (after earlier forecast work).
-7. [30.12](TASKS.md#todo-30-12) — Design case storage whose current state is independent of history length (after earlier forecast work).
+1. [30.07](TASKS.md#todo-30-07) — Capture an ordinary staged commit without rebuilding Git objects twice (ready now).
+2. [30.08](TASKS.md#todo-30-08) — Load only the cases an operation needs (after earlier forecast work).
+3. [30.09](TASKS.md#todo-30-09) — Find retry receipts and leftover temporaries without scanning history (after earlier forecast work).
+4. [30.10](TASKS.md#todo-30-10) — Stream candidate observation and materialization with bounded memory (after earlier forecast work).
+5. [30.11](TASKS.md#todo-30-11) — Read Git blobs in one session and reuse normalized identities (after earlier forecast work).
+6. [30.12](TASKS.md#todo-30-12) — Design case storage whose current state is independent of history length (after earlier forecast work).
 
 ## Deferrals
 
@@ -217,9 +216,9 @@ No remaining items.
 
 ### performance-quick-fixes — Performance: contained fixes from the 2026-10-26 audit
 
-5/6 complete.
+6/6 complete.
 
-- [30.06](TASKS.md#todo-30-06) — Assess readiness from one evaluation and indexed edges
+No remaining items.
 
 ### performance-architecture — Performance: structural work from the 2026-10-26 audit
 

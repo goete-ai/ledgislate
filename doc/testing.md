@@ -940,6 +940,25 @@ retention modules and `test_cli_input.py`. On a real store it covers:
 - a budget unreachable because of pins and an open case;
 - a concurrent writer started during the run that completes after it.
 
+## Readiness scaling checks (30.06)
+
+Run `test_readiness_scaling.py` with `test_qualification_readiness.py`,
+`test_qualification_satisfaction.py`, `test_reset_propagation.py` and the
+`test_domain_*`, `test_graph_*` and `test_qualification_*` modules. It covers:
+
+- every assessment equal to the algorithm before 30.06 (satisfaction over a
+  rebuilt case book, edges scanned per gate) over 40 randomized populations of
+  up to 40 gates with requires and consumes edges and chains, passes and
+  failures, waivers and not-applicable decisions with and without expiry,
+  replaced consumed results, and withdrawn or missing evidence;
+- per-gate readiness equal to the independent reference model
+  (`spec/reference_model.py`) over 60 randomized decision-free populations
+  (the model has no waivers or not-applicable decisions), with and without
+  unusable evidence;
+- one evaluation, one qualification validation and a fixed number of passes
+  over the graph's edges at 200, 800 and 3,200 independent and chained gates
+  (two, three and one pass per gate before 30.06).
+
 ## Inspection verification checks (30.05)
 
 Run `test_inspection_checks.py` with `test_evidence_inspection.py`,

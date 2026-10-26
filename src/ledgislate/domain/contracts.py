@@ -368,6 +368,11 @@ def evaluate(qualification: Qualification) -> Evaluation:
     analysis = analyze_graph(graph)
     decisions: dict[str, GateEvaluation] = {}
     unavailable, withdrawn = set(qualification.unavailable), set(qualification.withdrawn)
+    # Each gate's structured-report policy, looked up once (30.06); the first
+    # revision naming an instance wins, as the per-gate search did.
+    reports: dict = {}
+    for item in (qualification.policy.gates if qualification.policy else ()):
+        reports.setdefault(item.instance_id, item.evidence.report)
     for name in analysis.readiness_order:
         gate = gates[name]
         result = records.get(gate.selected)
@@ -411,8 +416,7 @@ def evaluate(qualification: Qualification) -> Evaluation:
                 applicability = "stale"
                 reasons.append("consumed_result_changed")
         ready = applicability == "current" and outcome == "passed"
-        report_policy = next((item.evidence.report for item in qualification.policy.gates
-                              if item.instance_id == name), None) if qualification.policy else None
+        report_policy = reports.get(name)
         if outcome == "passed" and report_policy is not None and (
                 result.report is None or result.report.policy_digest != report_policy.digest
                 or result.report.binding.qualification != qualification.id):

@@ -8553,3 +8553,33 @@ Limitations
 - Verification is shared within one operation only, by design; there is no persistent cache.
 - Full suite not rerun; no Ledgislate store records were created.
 <!-- /task-completion: 30.05 cycle=55fa68b00cdd476ba808061854f2cab3 b859c6394e5ecd0fbb49cd25d55df7893b033a1f1cdb21eb7d7339e986605006 -->
+
+<a id="todo-30-06"></a>
+## 30.06 — Assess readiness from one evaluation and indexed edges
+
+### Completion recorded 2026-10-26T20:39:05+00:00
+
+Canonical task: [30.06](TASKS.md#todo-30-06). Recorded at HEAD `4239aab515df6337b5cbca14c6861eef996b1c99`.
+
+<!-- task-completion: 30.06 cycle=7abc880489714593943186ee95c64302 582141224e4c5705d98ca13b49630a919c0a1833ee254da2b6039d3fd0778268 -->
+30.06 — Assess readiness from one evaluation and indexed edges (macOS host, Darwin 25.6.0, 2026-10-26).
+
+Implementation
+- domain/readiness.py assess: evaluates the evidence-adjusted qualification once and passes it with that evaluation to satisfaction, instead of satisfaction evaluating a rebuilt case book again; each gate's incoming requires/consumes edges are indexed once (graph order kept); a qualification whose evidence changes nothing is not copied and revalidated.
+- domain/satisfaction.py: new satisfied(case, qualification, evaluation, now), used by assess and by satisfaction(); decisions and predicates grouped by gate once (recorded order kept).
+- domain/contracts.py evaluate: each instance's structured-report policy mapped once (first revision naming an instance wins, as before).
+- No readiness answer is cached; waiver expiry, withdrawals and evidence availability are read on every assessment.
+- Docs: doc/cases.md, doc/performance.md (30.06 gap marked fixed), doc/testing.md "Readiness scaling checks (30.06)".
+
+Verification (run during implementation; progress notes 07b3dca0c0b74f4b827cb813d1118772 and e12cf586d47445a698edaab9be976466)
+- tests/test_readiness_scaling.py (3 tests): assess equals a copy of the pre-30.06 algorithm over 40 randomized populations (requires/consumes chains, optional gates, passes and failures, waivers and not-applicable decisions with expiry, replaced consumed results, withdrawn or missing evidence); per-gate readiness equals the independent reference model (spec/reference_model.py) over 60 randomized decision-free populations with and without unusable evidence, more than 1,000 gate comparisons (a deliberately broken readiness fails it); at 200/800/3,200 independent and chained gates, 1 evaluation, 1 qualification validation and a constant 20 passes over the graph's edges.
+- Negative control on a `git archive HEAD` copy: (evaluations, validations, edge passes) = (2, 3, 250/850/3,250), failing. Timing on macOS: 3,200 gates 1,041 -> 175 ms (mixed) and 1,065 -> 162 ms (chain).
+- Domain, graph, qualification and reset modules, including the fixture-based reference checks (test_domain_contracts, test_domain_fixtures, test_domain_replay, test_graph_*, test_qualification_*, test_reset_epochs, test_reset_propagation, test_reset_proposals, test_execution_reports): 235 OK (5 skipped).
+- test_qualification_gate, test_reset_gate, test_reset_batches, test_hardening_gate, test_scripting_equivalence, test_storage_performance, test_documentation_audit, test_architecture_links: 67 run; the only failure (docs audit: new module undocumented) was fixed. After the reference-model test: test_readiness_scaling, test_documentation_audit, test_architecture_links: 41 OK.
+- check_architecture ok; validate_bundle passes; git diff --check clean.
+
+Limitations
+- The reference model has no waivers or not-applicable decisions, so those populations are compared with the previous implementation only.
+- evaluate's own per-gate work (linear in gates) is unchanged apart from the report-policy lookup.
+- Full suite not rerun; no Ledgislate store records were created.
+<!-- /task-completion: 30.06 cycle=7abc880489714593943186ee95c64302 582141224e4c5705d98ca13b49630a919c0a1833ee254da2b6039d3fd0778268 -->

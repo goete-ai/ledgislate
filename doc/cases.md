@@ -159,6 +159,16 @@ blocker edges, and reasons.
 - Gates with no runtime row are reported as missing and listed in
   `missing_runtime`; omitting a prerequisite never satisfies it.
 
+Since 30.06 an assessment evaluates the qualification once: satisfaction
+(`satisfaction.satisfied`) reuses that evaluation and the evidence-adjusted
+qualification instead of evaluating a rebuilt case book again, and a
+qualification whose evidence changes nothing is not copied and revalidated.
+Each gate's incoming `requires`/`consumes` edges, its decisions and
+predicates, and the structured-report policy `evaluate` looks up are indexed
+once, so work grows with gates plus edges rather than gates times edges.
+Waiver expiry, withdrawals and evidence availability are still read on every
+assessment; no readiness answer is cached.
+
 ## History
 
 Task 05.06 adds `domain.history` and permanent action-use links: closing a case
