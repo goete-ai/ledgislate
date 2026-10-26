@@ -614,16 +614,25 @@ class NegativeControls(TraceFixture):
         return None
 
     def test_production_mutations_are_caught(self):
+        from dataclasses import replace
         from ledgislate.cli import commands
-        from ledgislate.domain import fingerprints
+        from ledgislate.domain.impact_index import SetIndex
         from ledgislate.services import invalidation
+        build = SetIndex.build.__func__
+
+        def every_path(cls, inventory, sets, *, budget=None):
+            index = build(cls, inventory, sets, budget=budget)
+            paths = frozenset(e.path for e in inventory.entries)
+            return replace(index, members=tuple((n, paths) for n, _ in index.members),
+                           included=tuple((n, paths) for n, _ in index.included))
+
         mutations = {
             # 19.01's own fix undone: unclassified paths stop being inputs.
             "unclassified-ignored": mock.patch.object(invalidation, "unclassified",
                                                       lambda path, policy: False),
-            # Declared sets ignored: every path feeds every declared gate.
-            "sets-ignored": mock.patch.object(
-                fingerprints, "select", lambda paths, local, global_sets=(): set(paths)),
+            # Declared sets ignored: every path feeds every declared gate. Since
+            # 30.02 the production service selects through its shared set index.
+            "sets-ignored": mock.patch.object(SetIndex, "build", classmethod(every_path)),
             # A reset that changes nothing.
             "reset-ignored": mock.patch.object(
                 commands, "apply_reset", lambda book, case_id, preview, **kw: book),

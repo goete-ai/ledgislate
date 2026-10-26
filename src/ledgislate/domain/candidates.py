@@ -8,7 +8,7 @@ not a substitute for a failed enumeration. These are values only: capturing,
 reading files and running Git belong to adapters.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import re
 
 from .contracts import Candidate
@@ -86,6 +86,8 @@ class Inventory:
     entries: tuple[InventoryEntry, ...]
     complete: bool
     unknown: tuple[str, ...] = ()
+    # The digest, computed once: the value is immutable (30.02).
+    _content: ObjectID | None = field(default=None, init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         if (not isinstance(self.entries, tuple)
@@ -115,9 +117,16 @@ class Inventory:
 
     @property
     def content_id(self) -> ObjectID:
-        """Digest of the whole inventory, including its completeness marker."""
-        return digest_value({"entries": [item.encoded() for item in self.entries],
-                             "complete": self.complete, "unknown": list(self.unknown)})
+        """Digest of the whole inventory, including its completeness marker.
+
+        Computed on first use and kept, since every field it covers is frozen
+        (30.02): projecting many gates no longer re-encodes the inventory each time.
+        """
+        if self._content is None:
+            object.__setattr__(self, "_content", digest_value(
+                {"entries": [item.encoded() for item in self.entries],
+                 "complete": self.complete, "unknown": list(self.unknown)}))
+        return self._content
 
 
 @dataclass(frozen=True, slots=True)

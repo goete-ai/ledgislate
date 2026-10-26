@@ -10,7 +10,7 @@ traversal, never a result that looks complete. `fingerprints.project` remains
 the plain reference these must equal.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from .candidates import Inventory
 from .catalogue import InputContract
@@ -44,6 +44,8 @@ class SetIndex:
     included: tuple[tuple[str, frozenset[bytes]], ...]  # include only, for populations
     present: frozenset[bytes]
     complete: bool
+    # Path -> entry, built once (30.02); derived from `inventory`, so not compared.
+    by_path: dict | None = field(default=None, compare=False, hash=False, repr=False)
 
     @classmethod
     def build(cls, inventory: Inventory, sets: dict[str, InputSet], *,
@@ -64,7 +66,8 @@ class SetIndex:
             members.append((name, frozenset(chosen)))
             included.append((name, frozenset(inside)))
         present = frozenset(e.path for e in inventory.entries if e.type != "absent")
-        return cls(inventory, tuple(members), tuple(included), present, complete)
+        return cls(inventory, tuple(members), tuple(included), present, complete,
+                   {e.path: e for e in inventory.entries})
 
 
 def project_indexed(index: SetIndex, contract: str, inputs: InputContract, *,
@@ -76,9 +79,8 @@ def project_indexed(index: SetIndex, contract: str, inputs: InputContract, *,
                     unclassified: tuple[bytes, ...] = (),
                     normalized: dict[tuple[str, str], str] | None = None) -> Projection:
     """The same projection as `fingerprints.project`, using precomputed members."""
-    if inputs.mode != "declared" or inputs.normalize:
-        # Only plain declared mode benefits from the index; normalized identities
-        # (24.02) need content, which the reference projection receives.
+    if inputs.mode != "declared":
+        # Only declared mode benefits from the index.
         from .fingerprints import project
         return project(index.inventory, contract, inputs, sets=sets, global_sets=global_sets,
                        context=context, consumed=consumed, candidate_content=candidate_content,
@@ -89,7 +91,11 @@ def project_indexed(index: SetIndex, contract: str, inputs: InputContract, *,
                         list(inputs.context or ()), list(inputs.artifacts or ()),
                         list(global_sets), [list(p) for p in context],
                         [[s.gate_id, s.result_id, s.epoch] for s in consumed],
-                        sorted(p.hex() for p in unclassified)])
+                        sorted(p.hex() for p in unclassified),
+                        # Normalized identities (24.02) decide path entries too.
+                        [[r.normalizer, [[x.kind, x.pattern.hex()] for x in r.include]]
+                         for r in inputs.normalize],
+                        sorted([list(k), v] for k, v in (normalized or {}).items())])
     if cache is not None and key in cache:
         return cache[key]
     members = dict(index.members)
@@ -97,22 +103,27 @@ def project_indexed(index: SetIndex, contract: str, inputs: InputContract, *,
     missing = [n for n in names if n not in members]
     if missing:
         raise InvalidRequest(f"undefined input set: {', '.join(missing)}")
-    chosen = set()
-    for name in names:
-        chosen |= members[name]
-    by_path = {e.path: e for e in index.inventory.entries}
-    entries = [("contract", contract)]
-    entries += [(f"path:{p.hex()}", f"{by_path[p].type}:{by_path[p].mode}:{by_path[p].identity}")
-                for p in sorted(chosen)]
+    # A gate's own sets select their members (include minus exclude); a global
+    # set adds every path it includes, its exclusions notwithstanding, exactly
+    # as `selectors.select` does (corrected in 30.02).
     inside = dict(index.included)
+    chosen = set()
+    for name in inputs.sets or ():
+        chosen |= members[name]
+    for name in global_sets:
+        chosen |= inside[name]
+    by_path = index.by_path or {e.path: e for e in index.inventory.entries}
+    from .fingerprints import _identity, _unclassified_entries
+    entries = [("contract", contract)]
+    entries += [(f"path:{p.hex()}", f"{by_path[p].type}:{by_path[p].mode}:"
+                 f"{_identity(inputs, by_path[p], normalized)}") for p in sorted(chosen)]
     for name in names:
         own = sorted(inside[name] & chosen)
         entries.append((f"set:{name}", str(digest_value([m.hex() for m in own]))))
         for selector in sets[name].include:
             if selector.kind == "literal" and selector.pattern not in index.present:
                 entries.append((f"absent:{selector.pattern.hex()}", "absent"))
-    from .fingerprints import _unclassified_entries
-    entries += _unclassified_entries(index.inventory, unclassified)
+    entries += _unclassified_entries(index.inventory, unclassified, by_path)
     values, complete = dict(context), index.complete
     for name in tuple(inputs.context or ()) + tuple(inputs.artifacts or ()):
         if name in values:

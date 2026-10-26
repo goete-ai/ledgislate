@@ -109,6 +109,16 @@ shortcut. A `Budget` may bound work: an exhausted index yields incomplete
 projections and an exhausted traversal reports `exhausted` with every gate
 affected, never a smaller set.
 
+Since 30.02 the production service, `services.invalidation.gate_projections`,
+projects every gate through one `SetIndex` built per call from the candidate's
+inventory and the admitted input policy, and computes the candidate's digest
+once (`Inventory.content_id` is kept on the immutable value). Normalized
+identities (24.02) and per-gate exclusions are applied by the indexed path
+too; gates with identical inputs share their exclusion filtering. No index or
+projection is cached across calls. The same change corrected `project_indexed`
+for global sets: a global set adds every path it includes, its own
+exclusions notwithstanding, as `selectors.select` always did.
+
 ## Input sets and coverage
 
 A profile declares named sets such as source, shared harness/configuration, unit

@@ -940,6 +940,26 @@ retention modules and `test_cli_input.py`. On a real store it covers:
 - a budget unreachable because of pins and an open case;
 - a concurrent writer started during the run that completes after it.
 
+## Projection service checks (30.02)
+
+Run `test_projection_service.py` with `test_invalidation_performance.py`,
+`test_invalidation_refresh.py`, `test_gate_normalizers.py`,
+`test_gate_exclusions.py`, `test_execution_environment.py` and
+`test_operation_traces.py`. It covers:
+
+- the production `gate_projections` equal to the plain per-gate `project`
+  over randomized catalogues (declared, normalized, excluding, candidate and
+  artifact gates, required and optional, consumed selections, missing context)
+  and inventories with unclassified paths, with and without content for
+  normalizers;
+- `project_indexed` equal to `project` when a global set has exclusions or
+  is also a gate's own set (it differed before 30.02);
+- one inventory digest per call, and set matching that does not grow with
+  the gate count, at 10 and 100 gates over 200 and 1,000 paths.
+
+`test_operation_traces.py`'s `sets-ignored` mutation now breaks the shared set
+index, which is what production selects through.
+
 ## Proposal scaling checks (30.01)
 
 Run `test_proposal_scaling.py` with `test_retention_holds.py`,

@@ -2807,7 +2807,7 @@ Correct retry defects a Plymux adoption review found after the evidence-scale fi
 
 <a id="todo-30-02"></a>
 
-- [ ] **30.02 — Project all gates from one shared candidate context**
+- [x] **30.02 — Project all gates from one shared candidate context**
 
 <!-- task: {"requires": ["06.03", "18.02", "24.02"], "after": [], "priority": 100, "unit": null, "labels": ["performance-quick-fixes"]} -->
 

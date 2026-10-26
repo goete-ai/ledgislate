@@ -8439,3 +8439,34 @@ Limitations
 - A below-budget check still opens every capture record (linear metadata reads), the first of the two options the task allowed; a maintained accounting summary would make it constant.
 - Full suite not rerun; no Ledgislate store records were created.
 <!-- /task-completion: 30.01 cycle=3c3d5493bffe4653833d0c1e9ab70f11 0dd56b2b0ca7c19e6051e2bf65281eb412ca6d68f1c84f2c913d2f4e9c04df13 -->
+
+<a id="todo-30-02"></a>
+## 30.02 — Project all gates from one shared candidate context
+
+### Completion recorded 2026-10-26T19:46:57+00:00
+
+Canonical task: [30.02](TASKS.md#todo-30-02). Recorded at HEAD `3463892d0827d1ebe7e7769e6c6f08527a2449a6`.
+
+<!-- task-completion: 30.02 cycle=00cbc91f6f624a1197c2ec54f0d650e1 24bcd1096b611d13ddf684f2eb9c498a42ad7ebf05cb0f15451f2c5c46749393 -->
+30.02 — Project all gates from one shared candidate context (macOS host, Darwin 25.6.0, 2026-10-26).
+
+Implementation
+- domain/candidates.py: Inventory keeps its content_id digest after first computing it (immutable value; equality, hashing and pickling unchanged).
+- services/invalidation.py gate_projections: one candidate digest and one SetIndex of the admitted policy's sets per call; every gate is projected with project_indexed; gates with identical inputs share their exclusion filtering. Nothing is cached across calls.
+- domain/impact_index.py: SetIndex keeps a path map; project_indexed applies normalized identities (24.02) itself, with the normalize rules and map in its key. Fixed: global sets contributed include-minus-exclude instead of every included path as the reference does (no production caller existed before this task).
+- tests/test_operation_traces.py: the `sets-ignored` production mutation now breaks the shared SetIndex, since production no longer calls fingerprints.select for declared projections; it is caught again.
+- Docs: doc/invalidation.md, doc/performance.md (30.02 gap marked fixed), doc/testing.md "Projection service checks (30.02)".
+
+Verification (run during implementation; progress note ca395dfb630d4ee8b05b155d92fc2cbe)
+- tests/test_projection_service.py (3 tests): production gate_projections equals a copy of the pre-30.02 per-gate project service over 12 randomized catalogues and inventories (declared, normalized, excluding, candidate and artifact gates; required and optional; consumed selections; missing context; unclassified paths; with and without normalizer content); project_indexed equals project for excluding global sets; one inventory digest per call and selector matches not growing from 10 to 100 gates at 200 and 1,000 paths.
+- Negative control on a `git archive HEAD` copy: 10/100 digests instead of 1/1, and the global-set equality fails.
+- Timing, same fixture, 100 mixed gates: 2,042 -> 150 ms at 1,000 paths; 6,977 -> 934 ms at 5,000.
+- test_projection_service, test_invalidation_performance, test_invalidation_refresh, test_execution_environment, test_gate_normalizers, test_gate_exclusions: 65 OK (12 skipped).
+- Candidate, invalidation, policy, qualification, tracked-rules and operation-trace modules: 140 run; the only failure (sets-ignored mutation) was fixed and NegativeControls rerun OK.
+- test_cli_workspace, test_tracked_catalogue, test_candidate_integration, test_candidate_discovery, test_documentation_audit, test_architecture_links: 81 run; the only failure (docs audit: new module undocumented) was fixed and the rerun passed.
+- check_architecture ok; validate_bundle passes; git diff --check clean.
+
+Limitations
+- Per-gate normalizer and exclusion rules are still matched per gate over that gate's own paths, proportional to its output.
+- Full suite not rerun; no Ledgislate store records were created.
+<!-- /task-completion: 30.02 cycle=00cbc91f6f624a1197c2ec54f0d650e1 24bcd1096b611d13ddf684f2eb9c498a42ad7ebf05cb0f15451f2c5c46749393 -->

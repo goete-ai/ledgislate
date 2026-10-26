@@ -16,7 +16,7 @@ from ledgislate.domain.contracts import Projection, Selection
 from ledgislate.domain.coverage import InputPolicy, classify, unclassified
 from ledgislate.domain.errors import InvalidRequest
 from ledgislate.domain.environments import EnvironmentSnapshot
-from ledgislate.domain.fingerprints import project
+from ledgislate.domain.impact_index import SetIndex, project_indexed
 from ledgislate.domain.identity import TypedID
 
 Facts = tuple[tuple[str, str], ...]
@@ -63,18 +63,28 @@ def gate_projections(case, candidate: CapturedCandidate, policy: InputPolicy,
     unknown = tuple(sorted(e.path for e in candidate.inventory.entries
                            if e.type != "absent" and unclassified(e.path, policy)))
     normalized = normalized_identities(case, candidate, content)
+    # One context for every gate (30.02): the candidate's digest once, and every
+    # named set matched against the inventory once, not once per gate.
+    content_id = str(candidate.content_id)
+    index = SetIndex.build(candidate.inventory, policy.by_name)
+    fallback: dict = {}  # Gates with identical inputs share their exclusion filtering.
     rows = []
     for gate in q.gates:
         revision = contracts[gate.id]
         consumed = tuple(Selection(p, gates[p].selected, gates[p].epoch)
                          for p in gate.consumes if gates[p].selected is not None)
-        rows.append((gate.id, project(
-            candidate.inventory, gate.contract, revision.inputs, sets=policy.by_name,
-            global_sets=policy.global_sets, context=context, consumed=consumed,
-            candidate_content=str(candidate.content_id), environment=environment,
+        if gate.required or policy.unknown_changes == "invalidate-all":
             # A gate's own exclusions (24.01) take their paths out of its fallback.
-            unclassified=tuple(p for p in unknown if revision.inputs.exclusion(p) is None)
-            if gate.required or policy.unknown_changes == "invalidate-all" else (),
+            if revision.inputs not in fallback:
+                fallback[revision.inputs] = tuple(
+                    p for p in unknown if revision.inputs.exclusion(p) is None)
+            seen = fallback[revision.inputs]
+        else:
+            seen = ()
+        rows.append((gate.id, project_indexed(
+            index, gate.contract, revision.inputs, sets=policy.by_name,
+            global_sets=policy.global_sets, context=context, consumed=consumed,
+            candidate_content=content_id, environment=environment, unclassified=seen,
             normalized=normalized)))
     return tuple(rows)
 

@@ -102,10 +102,13 @@ def _identity(inputs: InputContract, entry, normalized) -> str:
     return (normalized or {}).get((name, entry.identity), entry.identity) if name else entry.identity
 
 
-def _unclassified_entries(inventory: Inventory, unclassified: tuple[bytes, ...]) -> list:
+def _unclassified_entries(inventory: Inventory, unclassified: tuple[bytes, ...],
+                          by_path: dict | None = None) -> list:
     if not isinstance(unclassified, tuple) or any(not isinstance(p, bytes) for p in unclassified):
         raise InvalidRequest("unclassified inputs are path bytes")
-    by_path = {e.path: e for e in inventory.entries}
+    if not unclassified:
+        return []
+    by_path = by_path or {e.path: e for e in inventory.entries}
     return [(f"unclassified:{path.hex()}",
              f"{by_path[path].type}:{by_path[path].mode}:{by_path[path].identity}")
             for path in sorted(set(unclassified)) if path in by_path]
