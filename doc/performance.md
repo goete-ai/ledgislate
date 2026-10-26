@@ -121,7 +121,7 @@ lands, these describe current behaviour.
 
 | Gap | Measured | Task |
 | --- | --- | --- |
-| A retention proposal lists each object's derivatives by scanning every attachment, and since 29.03 every write and `status` with `max_bytes` builds one | 593 ms at 5,000 objects | 30.01 |
+| Fixed by 30.01: a retention proposal listed each object's derivatives by scanning every attachment, and since 29.03 every write and `status` with `max_bytes` built one. Derivatives are now indexed once, and the budget check builds no proposal | 593 ms at 5,000 objects; 15 ms after | 30.01 |
 | Gate projection recomputes the whole inventory digest per gate; the indexed projection helpers have no production caller | 100 gates × 5,000 paths: 1.0 s, versus 19 ms with one digest | 30.02 |
 | Materialization looks up each path's entry linearly | 12,000 files: 2.2 s | 30.03 |
 | The Python batch builder re-parses the whole request per operation | 900 operations: 3.5 s, versus 7 ms parsed once | 30.04 |

@@ -492,7 +492,9 @@ store has to be reported to stay noticed. After a command that published a
 request (or `stage`), under the same conditions that trigger automatic
 maintenance, Ledgislate compares the stored total with `max_bytes` from
 metadata alone, exactly as the plan counts `stored_bytes`, reading and
-compressing no payloads. Reporting never changes a command's result, outcome
+compressing no payloads. Since 30.01 the check reads only capture records and
+object sizes: the plan's rows are exactly the objects of the capture records,
+so it loads no case and builds no retention proposal. Reporting never changes a command's result, outcome
 or exit status, and a check that cannot run reports nothing.
 
 - **`--json`.** When the write left the store over budget, the envelope gains a

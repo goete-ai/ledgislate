@@ -422,6 +422,10 @@ class FileLedger:
         return (book, generation, load_attachments(root), load_leases(root),
                 load_pins(root)[0])
 
+    def retention_attachments(self, root):
+        from ledgislate.storage.retention import load_attachments
+        return load_attachments(root)
+
     def delete_payloads(self, root, captures, policy, revalidate=None):
         from ledgislate.storage.deletion import delete_payloads
         return delete_payloads(root, captures, policy=policy, revalidate=revalidate,

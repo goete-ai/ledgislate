@@ -940,6 +940,21 @@ retention modules and `test_cli_input.py`. On a real store it covers:
 - a budget unreachable because of pins and an open case;
 - a concurrent writer started during the run that completes after it.
 
+## Proposal scaling checks (30.01)
+
+Run `test_proposal_scaling.py` with `test_retention_holds.py`,
+`test_budget_reporting.py`, `test_budget_accounting.py` and
+`test_retention_maintenance.py`. It covers:
+
+- a counting oracle: `propose` walks the attachments a constant number of
+  times at 100, 1,000 and 5,000 objects (once per object before 30.01);
+- each row's derivatives equal a brute-force join over randomized stores with
+  shared objects, chains of derivatives, unknown originals, a lease and a pin,
+  and the rows are exactly `proposal_objects`;
+- the budget check's stored total equal to the plan's before and after
+  packing and payload deletion, with case loading and proposal building
+  patched to fail.
+
 ## Budget reporting checks (29.03)
 
 Run `test_budget_reporting.py` with `test_automatic_maintenance.py`,

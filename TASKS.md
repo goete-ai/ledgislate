@@ -2791,7 +2791,7 @@ Correct retry defects a Plymux adoption review found after the evidence-scale fi
 
 <a id="todo-30-01"></a>
 
-- [ ] **30.01 — Build retention proposals and budget checks in linear time**
+- [x] **30.01 — Build retention proposals and budget checks in linear time**
 
 <!-- task: {"requires": ["29.03", "16.02", "27.02"], "after": [], "priority": 100, "unit": null, "labels": ["performance-quick-fixes"]} -->
 

@@ -209,6 +209,11 @@ def propose(book, generation: str, attachments: tuple[Attachment, ...],
         if attachment.derived_from and attachment.derived_from not in seen:
             work.append(attachment.derived_from)  # Described, never held, by the derivative.
     missing = sorted(c for c in seen if c not in by_capture)
+    # Each original's derivatives, found once rather than per object (30.01).
+    derived: dict[str, list[str]] = {}
+    for attachment in attachments:
+        if attachment.derived_from:
+            derived.setdefault(attachment.derived_from, []).append(attachment.capture)
     rows, collectible = [], []
     for item in sorted(object_attachments):
         captures = sorted(object_attachments[item])
@@ -217,8 +222,7 @@ def propose(book, generation: str, attachments: tuple[Attachment, ...],
         row = {"object": item, "attachments": captures,
                "cases": sorted({r.case for r in refs}), "holds": holds,
                "classes": sorted({r.retention_class for r in refs}),
-               "derivatives": sorted(a.capture for a in attachments
-                                     if a.derived_from in captures)}
+               "derivatives": sorted(d for c in captures for d in derived.get(c, ()))}
         unreferenced = [c for c in captures if c not in references]
         if policy is None:
             row.update(due="original", collectible=False, reason="no_retention_policy")
@@ -249,6 +253,17 @@ def propose(book, generation: str, attachments: tuple[Attachment, ...],
             "kept": len(rows) - len(collectible), "unknown_captures": missing,
             "note": "a proposal only: nothing is deleted, and maintenance must revalidate "
                     "this generation and every hold before any destructive step"}
+
+
+def proposal_objects(attachments: tuple[Attachment, ...]) -> list[str]:
+    """Exactly the objects a proposal over these attachments has rows for (30.01).
+
+    `propose` starts its traversal from every attachment, and following a
+    derivative to its original adds no objects the original's own attachment
+    does not, so its rows are the union of every attachment's objects. The
+    budget check counts these without building holds, classes or stages.
+    """
+    return sorted({item for attachment in attachments for item in attachment.objects})
 
 
 def maintenance_steps(proposal: dict, attachments: tuple[Attachment, ...]) -> dict:
@@ -445,4 +460,4 @@ def blocking(proposal: dict, attachment: Attachment | None) -> str:
 
 
 __all__ = ["Attachment", "Lease", "blocking", "budget_steps", "case_references", "pack_bound",
-           "maintenance_steps", "propose"]
+           "maintenance_steps", "proposal_objects", "propose"]

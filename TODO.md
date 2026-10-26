@@ -9,26 +9,26 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 12.
+**Remaining required tasks:** 11.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 171 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 12.
+**Planned pending tasks:** 11.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [30.01](TASKS.md#todo-30-01) — Build retention proposals and budget checks in linear time (ready now).
-2. [30.02](TASKS.md#todo-30-02) — Project all gates from one shared candidate context (after earlier forecast work).
-3. [30.03](TASKS.md#todo-30-03) — Materialize a candidate without quadratic path lookups (after earlier forecast work).
-4. [30.04](TASKS.md#todo-30-04) — Validate each Python batch operation once (after earlier forecast work).
-5. [30.05](TASKS.md#todo-30-05) — Verify each inspected capture once and index derivations (after earlier forecast work).
-6. [30.06](TASKS.md#todo-30-06) — Assess readiness from one evaluation and indexed edges (after earlier forecast work).
-7. [30.07](TASKS.md#todo-30-07) — Capture an ordinary staged commit without rebuilding Git objects twice (ready now).
-8. [30.08](TASKS.md#todo-30-08) — Load only the cases an operation needs (after earlier forecast work).
-9. [30.09](TASKS.md#todo-30-09) — Find retry receipts and leftover temporaries without scanning history (after earlier forecast work).
-10. [30.10](TASKS.md#todo-30-10) — Stream candidate observation and materialization with bounded memory (after earlier forecast work).
+1. [30.02](TASKS.md#todo-30-02) — Project all gates from one shared candidate context (ready now).
+2. [30.03](TASKS.md#todo-30-03) — Materialize a candidate without quadratic path lookups (after earlier forecast work).
+3. [30.04](TASKS.md#todo-30-04) — Validate each Python batch operation once (after earlier forecast work).
+4. [30.05](TASKS.md#todo-30-05) — Verify each inspected capture once and index derivations (after earlier forecast work).
+5. [30.06](TASKS.md#todo-30-06) — Assess readiness from one evaluation and indexed edges (after earlier forecast work).
+6. [30.07](TASKS.md#todo-30-07) — Capture an ordinary staged commit without rebuilding Git objects twice (ready now).
+7. [30.08](TASKS.md#todo-30-08) — Load only the cases an operation needs (after earlier forecast work).
+8. [30.09](TASKS.md#todo-30-09) — Find retry receipts and leftover temporaries without scanning history (after earlier forecast work).
+9. [30.10](TASKS.md#todo-30-10) — Stream candidate observation and materialization with bounded memory (after earlier forecast work).
+10. [30.11](TASKS.md#todo-30-11) — Read Git blobs in one session and reuse normalized identities (after earlier forecast work).
 
 ## Deferrals
 
@@ -220,9 +220,8 @@ No remaining items.
 
 ### performance-quick-fixes — Performance: contained fixes from the 2026-10-26 audit
 
-0/6 complete.
+1/6 complete.
 
-- [30.01](TASKS.md#todo-30-01) — Build retention proposals and budget checks in linear time
 - [30.02](TASKS.md#todo-30-02) — Project all gates from one shared candidate context
 - [30.03](TASKS.md#todo-30-03) — Materialize a candidate without quadratic path lookups
 - [30.04](TASKS.md#todo-30-04) — Validate each Python batch operation once

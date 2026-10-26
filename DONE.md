@@ -8412,3 +8412,30 @@ Limitations
 - With max_bytes set, each write and status loads the case book and object metadata for the check (no payload I/O).
 - Full suite not rerun; no Ledgislate store records were created.
 <!-- /task-completion: 29.03 cycle=bec7902b680c40aea8948230fb3f8aa2 fbcb9a8471973f3b993a2eb99bd904bf7eb87ac7e85b215778c019bd7aaf6d1d -->
+
+<a id="todo-30-01"></a>
+## 30.01 — Build retention proposals and budget checks in linear time
+
+### Completion recorded 2026-10-26T19:28:28+00:00
+
+Canonical task: [30.01](TASKS.md#todo-30-01). Recorded at HEAD `0d8b412ae557662bfddc34f1dc78fb00c5ed01e1`.
+
+<!-- task-completion: 30.01 cycle=3c3d5493bffe4653833d0c1e9ab70f11 0dd56b2b0ca7c19e6051e2bf65281eb412ca6d68f1c84f2c913d2f4e9c04df13 -->
+30.01 — Build retention proposals and budget checks in linear time (macOS host, Darwin 25.6.0, 2026-10-26).
+
+Implementation
+- domain/holds.py propose: each original's derivatives are indexed once per proposal, replacing a scan of every attachment per object (quadratic -> linear). New proposal_objects(attachments) returns exactly the objects a proposal has rows for: the union of every capture record's objects.
+- cli/maintenance.py budget_check: the stored total now comes from capture records (new ledger method retention_attachments) and object sizes over proposal_objects; it loads no cases and builds no proposal. Its figures equal the plan's stored_bytes, so 29.03 reporting and status are unchanged.
+- Docs: doc/performance.md (30.01 gap marked fixed, with before/after), doc/retention.md (what the budget check reads), doc/testing.md "Proposal scaling checks (30.01)".
+
+Verification (run during implementation; progress note ca59d6d04aee4066addba4c156add402)
+- tests/test_proposal_scaling.py (3 tests): a counting oracle shows propose walks the attachments a constant number of times at 100, 1,000 and 5,000 objects; derivatives equal a brute-force join over 25 randomized stores (shared objects, derivative chains, unknown originals, a lease and a pin) and rows equal proposal_objects; on a real store, status's budget total equals the plan's before and after maintenance apply packed or deleted, and budget_check succeeds with case loading and proposal building patched to fail.
+- Negative control (ad-hoc script on a `git archive HEAD` copy, same fixture): the previous propose walks attachments 79/774/3,900 times at 100/1,000/5,000 objects (773 ms at 5,000); the new one walks them twice (15 ms).
+- test_proposal_scaling, test_retention_holds, test_budget_reporting, test_budget_accounting (payload/compression sentinels), test_evidence_budget, test_budget_incremental, test_budget_expansion: 40 OK.
+- test_retention_maintenance, test_retention_classes, test_automatic_maintenance, test_retention_derivatives, test_documentation_audit, test_architecture_links: 66 run; the only failure (docs audit: new module undocumented) was fixed by the testing.md section and the rerun passed.
+- check_architecture ok; validate_bundle passes; git diff --check clean.
+
+Limitations
+- A below-budget check still opens every capture record (linear metadata reads), the first of the two options the task allowed; a maintained accounting summary would make it constant.
+- Full suite not rerun; no Ledgislate store records were created.
+<!-- /task-completion: 30.01 cycle=3c3d5493bffe4653833d0c1e9ab70f11 0dd56b2b0ca7c19e6051e2bf65281eb412ca6d68f1c84f2c913d2f4e9c04df13 -->

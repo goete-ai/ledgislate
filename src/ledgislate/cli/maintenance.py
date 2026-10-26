@@ -38,7 +38,8 @@ from __future__ import annotations
 import json
 
 from ledgislate.domain.errors import Conflict, InvalidRequest
-from ledgislate.domain.holds import blocking, budget_steps, maintenance_steps, propose
+from ledgislate.domain.holds import (blocking, budget_steps, maintenance_steps,
+                                     proposal_objects, propose)
 from ledgislate.domain.identity import canonical_json, digest_bytes
 
 from .commands import _parser, state_root
@@ -250,17 +251,19 @@ def run_automatic(ledger, root, trigger: str) -> dict | None:
     return record
 
 
-def budget_check(ledger, root, now: int | None = None) -> dict | None:
+def budget_check(ledger, root) -> dict | None:
     """Stored bytes against `[retention] max_bytes`, from metadata alone (29.03).
 
     The total is the plan's `stored_bytes`: the size on disk of every object a
-    case references (27.02). None without a budget.
+    proposal has a row for (27.02). Those are exactly the objects of the
+    capture records (`proposal_objects`), so the check loads neither cases nor
+    a proposal, only capture metadata and object sizes (30.01). None without a
+    budget.
     """
     policy = _policy(ledger, root)
     if policy is None or policy.max_bytes is None:
         return None
-    proposal, _ = _fresh(ledger, root, policy, ledger.now() if now is None else now)
-    objects = sorted({r["object"] for r in proposal["objects"]})
+    objects = proposal_objects(ledger.retention_attachments(root))
     stored = sum(s["stored"] for s in ledger.object_storage(root, objects).values()
                  if s["representation"])
     limit = policy.max_bytes
