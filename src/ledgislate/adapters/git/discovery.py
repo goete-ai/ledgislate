@@ -122,13 +122,29 @@ def discover(path: object, *, index_file: object = None, git: str = "git") -> Gi
     def ask(*arguments: str) -> str:
         return _value(run_git(("rev-parse", *arguments), start, index_file=index_file, git=git))
 
-    bare = ask("--is-bare-repository") == "true"
-    common = os.path.realpath(ask("--path-format=absolute", "--git-common-dir"))
-    git_dir = os.path.realpath(ask("--path-format=absolute", "--git-dir"))
+    # One rev-parse answers these queries, a line each (30.07). A path that
+    # itself contains a newline makes the line count differ; then each query
+    # is asked on its own, exactly as before.
+    queries = (("--is-bare-repository",), ("--show-object-format",),
+               ("--path-format=absolute", "--git-common-dir"),
+               ("--path-format=absolute", "--git-dir"),
+               ("--path-format=absolute", "--git-path", "index"))
+    raw = run_git(("rev-parse", *(part for query in queries for part in query)), start,
+                  index_file=index_file, git=git).stdout
+    lines = raw[:-1].split(b"\n") if raw.endswith(b"\n") else None
+    if lines is None or len(lines) != len(queries):
+        answers = [ask(*query) for query in queries]
+    else:
+        answers = [_value(subprocess.CompletedProcess((), 0, line + b"\n", b""))
+                   for line in lines]
+    bare = answers[0] == "true"
+    object_format = answers[1]
+    common = os.path.realpath(answers[2])
+    git_dir = os.path.realpath(answers[3])
+    index = os.path.realpath(answers[4])
+    # A bare repository has no top level, and asking would fail.
     worktree = None if bare else os.path.realpath(ask("--path-format=absolute",
                                                        "--show-toplevel"))
-    index = os.path.realpath(ask("--path-format=absolute", "--git-path", "index"))
-    object_format = ask("--show-object-format")
     symbolic = run_git(("symbolic-ref", "--quiet", "HEAD"), start, index_file=index_file,
                        git=git, check=False)
     verified = run_git(("rev-parse", "--quiet", "--verify", "HEAD^{commit}"), start,

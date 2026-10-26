@@ -940,6 +940,25 @@ retention modules and `test_cli_input.py`. On a real store it covers:
 - a budget unreachable because of pins and an open case;
 - a concurrent writer started during the run that completes after it.
 
+## Hook capture checks (30.07)
+
+Run `test_hook_capture.py` with `test_candidate_invocation.py`,
+`test_candidate_discovery.py`, `test_hooks_pre_commit.py`,
+`test_git_commit_races.py`, `test_git_mode_matrix.py` and
+`test_git_commit_wrapper.py`. It covers:
+
+- the staged-only capture equal to the native private-repository capture
+  (content identity, inventory, context, provenance and materialization) for
+  partial staging, deletions, intent-to-add, symlinks, executables, untracked
+  files, unborn and detached HEADs, an alternate index, an empty change and
+  `-m`/flag argv, with and without retention;
+- the hook's capture with 0, 16 and 64 MiB tracked binaries running the same
+  number of Git processes, fewer than 40, and reading no object bytes;
+- selection modes and `--amend` still running native Git;
+- a missing object refused with the native path's error;
+- discovery in one batched `rev-parse` plus the top level and HEAD, and its
+  per-query fallback for a repository path containing a newline.
+
 ## Readiness scaling checks (30.06)
 
 Run `test_readiness_scaling.py` with `test_qualification_readiness.py`,

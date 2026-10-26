@@ -99,10 +99,18 @@ class FileLedger:
                                        options=tuple(options), merge_base=base,
                                        store=root if retain else None)
         if commit_args is not None:
-            from ledgislate.adapters.git.invocation import capture_invocation
+            from ledgislate.adapters.git.invocation import (_staged_only, capture_invocation,
+                                                            parse_invocation)
             from ledgislate.domain.errors import Conflict, InvalidRequest
             if kind != "git.commit":
                 raise InvalidRequest("commit argv applies only to git.commit candidates")
+            if _staged_only(parse_invocation(tuple(commit_args))):
+                # The staged selection is computed from one frozen index
+                # snapshot, and the capture itself observes the repository,
+                # the index and its configuration twice (30.07): a second
+                # whole capture would compare the same bytes again.
+                return capture_invocation(candidate, path, commit_args, index_file=index,
+                                          store=root if retain else None)
             first = capture_invocation(candidate, path, commit_args, index_file=index)
             second = capture_invocation(candidate, path, commit_args, index_file=index,
                                         store=root if retain else None)

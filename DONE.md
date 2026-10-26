@@ -8583,3 +8583,31 @@ Limitations
 - evaluate's own per-gate work (linear in gates) is unchanged apart from the report-policy lookup.
 - Full suite not rerun; no Ledgislate store records were created.
 <!-- /task-completion: 30.06 cycle=7abc880489714593943186ee95c64302 582141224e4c5705d98ca13b49630a919c0a1833ee254da2b6039d3fd0778268 -->
+
+<a id="todo-30-07"></a>
+## 30.07 — Capture an ordinary staged commit without rebuilding Git objects twice
+
+### Completion recorded 2026-10-26T21:06:36+00:00
+
+Canonical task: [30.07](TASKS.md#todo-30-07). Recorded at HEAD `ed330044a66909ceabf2c38ca5fcf282826fbe82`.
+
+<!-- task-completion: 30.07 cycle=3d2b4bffe67f4015815104412fb48a5d 203e2b8de8779efff0009ec608f0714dbd69fe1a01c6f0f1d2f526a254b24f68 -->
+30.07 — Capture an ordinary staged commit without rebuilding Git objects twice (macOS host, Darwin 25.6.0, Git 2.54.0, 2026-10-26).
+
+Implementation
+- adapters/git/invocation.py: after every existing guard (ambient overrides, worktree check, frozen index snapshot and framing, configuration and repository-state refusals, unmerged and skip-worktree refusals), a staged selection without --amend (the hook's empty argv, plain -m and flag argv) is computed from the frozen snapshot: the tree hashed with the staged adapter's tree hash (intent-to-add excluded), the named blobs checked present with `cat-file --batch-check` without reading bytes (a missing object gives the native path's error), and HEAD as the parent. Bytes are read only when retaining. Every other mode, --amend included, runs the previous native private-repository selection, moved unchanged into _native_selection. The post-capture rediscovery, index-snapshot and configuration recheck stays.
+- The guard reads configuration once (`config --list -z`, checked to match `config --get` semantics) instead of nine processes; discovery (adapters/git/discovery.py) answers five queries with one `rev-parse`, falling back per query when a path contains a newline.
+- wiring capture: staged-only argv captures once (its internal two observations of context, snapshot and configuration are the race check, and the selection comes from the snapshot alone); other modes still capture twice and compare.
+- Docs: doc/commit-invocations.md (ordinary staged commit), doc/repositories.md (batched discovery), doc/performance.md (30.07 gap marked fixed), doc/testing.md "Hook capture checks (30.07)".
+
+Verification (run during implementation; progress note 7cb6784675894396b8344639e0fe6de5)
+- tests/test_hook_capture.py (6 tests): staged-only captures equal the native path's in kind, content identity, inventory, context, provenance (including retained blob mapping) and materialization for partial staging, deletion, intent-to-add, symlink, executable, untracked files, unborn, detached, alternate index, empty change and several argv forms, retained or not, with trees equal to `git write-tree`; the hook capture at 0/16/64 MiB tracked binaries runs the same number of Git processes (under 40) and reads no object bytes; -a, --amend and pathspec argv still run native Git; a missing object is refused identically; discovery's newline fallback.
+- Negative control (standalone script, 300 files plus a 0/16/64 MiB binary, FileLedger.capture with commit_args=() and retain=False, `git archive HEAD` copy vs working tree): HEAD 96 Git processes, 389,342 / 67,499,536 / 268,826,120 output bytes, 1,269 / 2,043 / 5,074 ms; now 15 processes, about 71,000 bytes, 158 / 143 / 141 ms. A staged capture of the same repository: 7 processes, about 100–125 ms.
+- Existing suites, all OK: test_candidate_invocation + test_action_invocation 29 (against real native commits, including unborn, detached, intent-to-add, SHA-256, alternate indexes, linked worktrees, racy-clean and cached-tree); test_candidate_invocation + test_candidate_discovery 36; hooks pre-commit, post-commit, reference-transaction, action invocation, staged and candidate gate 53; git commit wrapper + hooks gate 15; commit amend, metadata, races (12.05), mode matrix, merge hooks, rewrite/checkout hooks and reset actions 77; commit gate + hooks install 9; docs audit and links.
+- check_architecture ok; validate_bundle passes; git diff --check clean.
+
+Limitations
+- A hook capture runs about twice a staged capture's Git processes (15 vs 7): discovery and the guard run twice for the race check, plus `git --version` for the recorded facts. It no longer depends on unchanged payload size.
+- Measured on macOS only.
+- Full suite not rerun; no Ledgislate store records were created.
+<!-- /task-completion: 30.07 cycle=3d2b4bffe67f4015815104412fb48a5d 203e2b8de8779efff0009ec608f0714dbd69fe1a01c6f0f1d2f526a254b24f68 -->

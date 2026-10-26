@@ -2887,7 +2887,7 @@ Correct retry defects a Plymux adoption review found after the evidence-scale fi
 
 <a id="todo-30-07"></a>
 
-- [ ] **30.07 — Capture an ordinary staged commit without rebuilding Git objects twice**
+- [x] **30.07 — Capture an ordinary staged commit without rebuilding Git objects twice**
 
 <!-- task: {"requires": ["12.01", "12.05", "14.01"], "after": [], "priority": 100, "unit": null, "labels": ["performance-architecture"]} -->
 

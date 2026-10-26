@@ -24,7 +24,7 @@ from ledgislate.storage.files import StateRoot
 from ledgislate.storage.publication import stage_object
 
 from .discovery import _LOCATION_OVERRIDES, discover, run_git
-from .staged import _index_entries, _TYPES
+from .staged import _INTENT_TO_ADD, _TYPES, _index_entries, _tree
 
 ADAPTER = "git.invocation"
 VERSION = "1"
@@ -225,15 +225,28 @@ def _read(cwd: Path, git: str, *args: str, stdin: bytes | None = None,
                    cwd, git=git, stdin=stdin, check=check)
 
 
-def _config(cwd: Path, git: str, name: str) -> str | None:
-    # Reading configuration does not load an index or invoke fsmonitor. Do not
-    # override the very value being inspected with _read's safety switches.
-    result = run_git(("config", "--get", name), cwd, git=git, check=False, exact_config=True)
-    if result.returncode == 1:
-        return None
+def _configuration(cwd: Path, git: str) -> dict[str, str]:
+    """Every effective configuration value, read once (30.07).
+
+    Reading configuration does not load an index or invoke fsmonitor. Do not
+    override the very values being inspected with _read's safety switches.
+    `--list -z` gives section and key names in lower case, and the last value
+    of a key wins exactly as `config --get` reports it; a key without a value
+    reads as "", also as `--get` reports it.
+    """
+    result = run_git(("config", "--list", "-z"), cwd, git=git, check=False, exact_config=True)
     if result.returncode:
-        raise InvalidRequest(f"cannot read Git configuration {name}: {result.stderr.decode(errors='replace')}")
-    return result.stdout.removesuffix(b"\n").decode("utf-8")
+        raise InvalidRequest("cannot read Git configuration: "
+                             + result.stderr.decode(errors="replace"))
+    values = {}
+    for item in filter(None, result.stdout.split(b"\0")):
+        name, _, value = item.partition(b"\n")
+        values[name.decode("utf-8")] = value.decode("utf-8")
+    return values
+
+
+def _config(values: dict[str, str], name: str) -> str | None:
+    return values.get(name)
 
 
 def _guard(cwd: Path, git: str, invocation: Invocation, context) -> tuple[tuple[str, str], ...]:
@@ -241,8 +254,9 @@ def _guard(cwd: Path, git: str, invocation: Invocation, context) -> tuple[tuple[
                  "GIT_ICASE_PATHSPECS"):
         if name in os.environ:
             raise UnsupportedCapability(f"ambient {name} is unsupported; use explicit pathspec magic")
+    values = _configuration(cwd, git)
     for name in ("core.fsmonitor", "core.sparsecheckout"):
-        value = _config(cwd, git, name)
+        value = _config(values, name)
         if value is not None and value.lower() not in ("false", "no", "off", "0"):
             raise UnsupportedCapability(f"commit invocation capture does not support {name}={value}")
     git_dir = Path(context.observed.git_dir)
@@ -252,9 +266,9 @@ def _guard(cwd: Path, git: str, invocation: Invocation, context) -> tuple[tuple[
         if (git_dir / name).exists():
             raise UnsupportedCapability(f"commit invocation capture does not support active {name}")
     config = tuple((name, value) for name in _CONFIG
-                   if (value := _config(cwd, git, name)) is not None)
+                   if (value := _config(values, name)) is not None)
     if invocation.mode != "staged":
-        autocrlf = _config(cwd, git, "core.autocrlf")
+        autocrlf = _config(values, "core.autocrlf")
         if autocrlf is not None and autocrlf.lower() not in ("false", "no", "off", "0"):
             raise UnsupportedCapability("worktree commit selection with core.autocrlf is unsupported")
         # Inspect both attribute sources. check-attr parses but never runs a filter.
@@ -411,41 +425,13 @@ def _inspect_index(cwd: Path, git: str, invocation: Invocation, context,
         return config, entries
 
 
-def capture_invocation(candidate_id: TypedID, path: object, argv: tuple[str, ...], *,
-                       index_file: object = None, store: StateRoot | None = None,
-                       git: str = "git") -> CapturedCandidate:
-    """Capture native commit selection. Only ``store`` (when supplied) is retained.
+def _native_selection(worktree: Path, cwd: Path, git: str, executable: str, algorithm: str,
+                      invocation: Invocation, context, config, entries, original_index):
+    """Let native Git select the commit in a disposable, hook-free repository.
 
-    ``path`` is the absolute invocation directory, including its relative-path
-    prefix. An alternate index must be explicit; ambient Git locations are not
-    an invocation. Without a store this is read-only inventory inspection; new
-    blobs are not promised to remain materializable after the call.
+    Returns the tree, the parents, the inventory, the blob bytes, and the
+    objects read (HEAD's body is needed for `--amend --no-edit`).
     """
-    invocation = parse_invocation(argv)
-    for name in sorted(_LOCATION_OVERRIDES):
-        # An explicit index is the captured invocation, not the caller's shell.
-        if name == "GIT_INDEX_FILE" and index_file is not None:
-            continue
-        if name in os.environ:
-            raise UnsupportedCapability(
-                f"ambient {name} is unsupported for commit capture; name the repository and index explicitly")
-    context = discover(path, index_file=index_file, git=git)
-    if context.bare:
-        raise UnsupportedCapability("a bare repository has no commit index")
-    cwd = Path(path).resolve()
-    worktree = Path(context.observed.worktree)
-    if not cwd.is_relative_to(worktree):
-        raise InvalidRequest("commit invocation directory must be inside its worktree")
-    original_index = _index_snapshot(context.index)
-    config, entries = _inspect_index(worktree, git, invocation, context, original_index)
-    if any(stage for _, _, _, stage, _ in entries):
-        raise Conflict("the index has unmerged entries; resolve them before capture")
-    if any(flags & 0x40000000 for _, _, _, _, flags in entries):
-        raise UnsupportedCapability("commit invocation capture does not support skip-worktree entries")
-    if invocation.mode != "staged" and any(mode == "160000" for _, mode, _, _, _ in entries):
-        raise UnsupportedCapability("worktree commit selection with submodules is unsupported")
-    if invocation.amend and not context.head.commit:
-        raise InvalidRequest("--amend needs an existing HEAD commit; an initial commit has none")
     oids = {oid for _, mode, oid, _, _ in entries if mode != "160000"}
     if context.head.commit:
         head = context.head.commit.split(":", 1)[1]
@@ -475,12 +461,6 @@ def capture_invocation(candidate_id: TypedID, path: object, argv: tuple[str, ...
                 oids.update(row.split(b"\t", 1)[0].split()[2].decode()
                             for row in filter(None, nested.split(b"\0")))
     objects = _objects(worktree, git, oids)
-    executable = shutil.which(git)
-    if executable is None:
-        raise UnsupportedCapability(f"Git executable is unavailable: {git}")
-    executable = os.path.realpath(executable)
-    version = _read(worktree, executable, "--version").stdout.strip().decode()
-    algorithm = context.observed.object_format
     with tempfile.TemporaryDirectory(prefix="ledgislate-commit-") as temporary:
         private = Path(temporary)
         git_dir = private / "git"
@@ -545,10 +525,115 @@ def capture_invocation(candidate_id: TypedID, path: object, argv: tuple[str, ...
             raise UnsupportedCapability("effective commit inventory names a non-blob file")
         blobs = {algorithm + ":" + oid: body for oid, (_, body) in captured_objects.items()}
 
-    # Mutable inputs are checked again outside any ledger publication lock.
+    return tree, parents, inventory, blobs, objects
+
+
+def _staged_only(invocation: Invocation) -> bool:
+    """Whether Git would commit the index unchanged on top of HEAD (30.07).
+
+    True without a pathspec, `-a`/`-o`/`-i` or `--amend`; messages and the
+    other accepted flags do not change the tree or the parents.
+    """
+    return invocation.mode == "staged" and not invocation.amend
+
+
+def _staged_selection(worktree: Path, git: str, algorithm: str, context, entries
+                      ) -> tuple[str, str, Inventory]:
+    """The ordinary staged commit, computed without rebuilding Git's objects (30.07).
+
+    With no pathspec, no `-a`/`-o`/`-i` and no `--amend`, `git commit` records
+    exactly the frozen index's entries (intent-to-add excluded) on top of
+    HEAD. The tree is hashed from those entries as the staged adapter does,
+    the objects they name are checked present without reading their bytes,
+    and the parent is the observed HEAD; the same refusals as the native path
+    apply first. Nothing is copied or recompressed.
+    """
+    committed = []
+    for path, mode, oid, _, flags in entries:
+        if mode not in _TYPES:
+            raise UnsupportedCapability(f"unsupported effective commit mode {mode}")
+        if flags & _INTENT_TO_ADD:
+            continue  # Git commits without intent-to-add entries.
+        committed.append((path, mode, oid))
+    names = sorted({oid for _, mode, oid in committed if mode != "160000"})
+    if names:
+        listed = _read(worktree, git, "--no-replace-objects", "cat-file",
+                       "--batch-check=%(objectname) %(objecttype)",
+                       stdin=b"".join(name.encode() + b"\n" for name in names)).stdout
+        rows = listed.decode("ascii", "replace").splitlines()
+        if len(rows) != len(names):
+            raise UnsupportedCapability("Git returned a truncated object inventory")
+        for expected, row in zip(names, rows):
+            if row.endswith(" missing"):
+                raise UnsupportedCapability(f"object {expected} is unavailable locally")
+            if row.split() != [expected, "blob"]:
+                raise UnsupportedCapability("effective commit inventory names a non-blob file")
+    tree = _tree([(path, mode, bytes.fromhex(oid)) for path, mode, oid in committed], algorithm)
+    inventory = Inventory(tuple(InventoryEntry(path, _TYPES[mode], mode, f"{algorithm}:{oid}")
+                                for path, mode, oid in committed), True)
+    return tree, context.head.commit or "", inventory
+
+
+def capture_invocation(candidate_id: TypedID, path: object, argv: tuple[str, ...], *,
+                       index_file: object = None, store: StateRoot | None = None,
+                       git: str = "git") -> CapturedCandidate:
+    """Capture native commit selection. Only ``store`` (when supplied) is retained.
+
+    ``path`` is the absolute invocation directory, including its relative-path
+    prefix. An alternate index must be explicit; ambient Git locations are not
+    an invocation. Without a store this is read-only inventory inspection; new
+    blobs are not promised to remain materializable after the call.
+    """
+    invocation = parse_invocation(argv)
+    for name in sorted(_LOCATION_OVERRIDES):
+        # An explicit index is the captured invocation, not the caller's shell.
+        if name == "GIT_INDEX_FILE" and index_file is not None:
+            continue
+        if name in os.environ:
+            raise UnsupportedCapability(
+                f"ambient {name} is unsupported for commit capture; name the repository and index explicitly")
+    context = discover(path, index_file=index_file, git=git)
+    if context.bare:
+        raise UnsupportedCapability("a bare repository has no commit index")
+    cwd = Path(path).resolve()
+    worktree = Path(context.observed.worktree)
+    if not cwd.is_relative_to(worktree):
+        raise InvalidRequest("commit invocation directory must be inside its worktree")
+    original_index = _index_snapshot(context.index)
+    config, entries = _inspect_index(worktree, git, invocation, context, original_index)
+    if any(stage for _, _, _, stage, _ in entries):
+        raise Conflict("the index has unmerged entries; resolve them before capture")
+    if any(flags & 0x40000000 for _, _, _, _, flags in entries):
+        raise UnsupportedCapability("commit invocation capture does not support skip-worktree entries")
+    if invocation.mode != "staged" and any(mode == "160000" for _, mode, _, _, _ in entries):
+        raise UnsupportedCapability("worktree commit selection with submodules is unsupported")
+    if invocation.amend and not context.head.commit:
+        raise InvalidRequest("--amend needs an existing HEAD commit; an initial commit has none")
+    executable = shutil.which(git)
+    if executable is None:
+        raise UnsupportedCapability(f"Git executable is unavailable: {git}")
+    executable = os.path.realpath(executable)
+    version = _read(worktree, executable, "--version").stdout.strip().decode()
+    algorithm = context.observed.object_format
+    objects, blobs = {}, None
+    if _staged_only(invocation):
+        # The ordinary staged commit, including the pre-commit hook's empty
+        # argv: no private repository (30.07). Bytes are read only to retain.
+        tree, parents, inventory = _staged_selection(worktree, git, algorithm, context,
+                                                     entries)
+    else:
+        tree, parents, inventory, blobs, objects = _native_selection(
+            worktree, cwd, git, executable, algorithm, invocation, context, config, entries,
+            original_index)
+
+    # Mutable inputs are checked again outside any ledger publication lock. A
+    # staged-only selection reads nothing but the index snapshot, and its guard
+    # never loads the index, so its configuration is rechecked directly (30.07).
     if (discover(path, index_file=index_file, git=git) != context
             or _index_snapshot(context.index) != original_index
-            or _inspect_index(worktree, git, invocation, context, original_index)[0] != config):
+            or (_guard(worktree, git, invocation, context) if _staged_only(invocation)
+                else _inspect_index(worktree, git, invocation, context, original_index)[0])
+            != config):
         raise Conflict("commit invocation context/index/config changed during capture; capture again")
     facts = [("git_dir", context.observed.git_dir), ("worktree", str(worktree)),
              ("index", context.index), ("head", context.head.state), ("cwd", str(cwd)),
@@ -567,6 +652,11 @@ def capture_invocation(candidate_id: TypedID, path: object, argv: tuple[str, ...
             prefix = os.fsencode(str(store.path.relative_to(worktree)))
             if any(e.path == prefix or e.path.startswith(prefix + b"/") for e in inventory.entries):
                 raise UnsupportedCapability("effective commit includes local ledger state; nothing was published")
+        if blobs is None:
+            names = sorted({e.identity.split(":", 1)[1] for e in inventory.entries
+                            if e.type != "gitlink"})
+            blobs = {algorithm + ":" + oid: body
+                     for oid, (_, body) in _objects(worktree, git, set(names)).items()}
         retained = {identity: str(stage_object(store, body, token="commitcapture")) for identity, body in sorted(blobs.items())}
         facts.append(("owned_git_blobs", json.dumps(retained, sort_keys=True, separators=(",", ":"))))
     if not invocation.amend and parents != (context.head.commit or ""):
@@ -575,6 +665,7 @@ def capture_invocation(candidate_id: TypedID, path: object, argv: tuple[str, ...
     if invocation.messages:
         message = final_message(invocation.messages)
     elif invocation.amend and invocation.no_edit:
+        head = context.head.commit.split(":", 1)[1]  # An amend always has a HEAD commit.
         message = cleanup(objects[head][1].split(b"\n\n", 1)[1]
                           if b"\n\n" in objects[head][1] else b"")
     return CapturedCandidate(candidate_id, "git.commit", inventory,

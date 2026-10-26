@@ -12,6 +12,10 @@ at `.git`, so linked worktrees (where `.git` is a file), separate Git
 directories and bare repositories resolve as Git resolves them. HEAD is
 `branch` (ref and commit), `unborn` (ref, no commit) or `detached` (commit);
 commits carry their object-format tag.
+Since 30.07 one `rev-parse` answers the bare, object-format, common-directory,
+Git-directory and index queries a line each; if a path itself contains a
+newline the line count differs, and each query is asked on its own as before.
+The top level is asked separately, and only outside a bare repository.
 
 Git runs without a shell, with optional locks disabled, and with inherited
 location variables (`GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`,

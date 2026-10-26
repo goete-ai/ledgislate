@@ -127,6 +127,27 @@ new live working bytes. Captured inventory including the admitted ledger's own
 state directory is refused before blob staging or publication. Local ledger
 state must stay outside the proposed commit.
 
+### The ordinary staged commit (30.07)
+
+With no pathspec, no `-a`/`-o`/`-i` and no `--amend` (messages and the other
+accepted flags change neither the tree nor the parents), `git commit` records
+exactly the frozen index's entries on top of HEAD. That case, which includes
+the pre-commit hook's empty argv, skips the private repository: every guard
+above still runs and the index snapshot is still frozen and framed, but the
+tree is hashed from the snapshot's entries (intent-to-add excluded) exactly as
+the [staged adapter](candidates.md) hashes it, the objects those entries name
+are checked present with `cat-file --batch-check` without reading their bytes,
+and the parent is the observed HEAD. A missing object refuses with the same
+error the native path gives. Bytes are read only when the capture retains
+them. The capture observes the repository, the index snapshot and the
+configuration twice, and since the selection comes from that snapshot alone,
+the composition root does not capture it a second time. Every other mode,
+`--amend` included, still uses the private native commit and two captures.
+The result is identical to the native path's: content identity, context,
+provenance and retained blob mapping (`test_hook_capture.py`). A hook capture
+runs a fixed 15 Git processes whatever the unchanged tracked payload (96, and
+up to 269 MB of Git output with a 64 MiB tracked binary, before).
+
 Read-only `impact` and action preflight use the same invocation without retaining
 new objects. Publication and candidate execution continue through shared domain
 operations. Capture or external Git is never run while holding a ledger writer
