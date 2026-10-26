@@ -177,3 +177,13 @@ records an immutable relation. Inspection lists an original's derivatives and a
 derivative's original; a summary is reported as derived from the original and
 is never returned in its place. `record_policy_deletion` leaves the tombstone
 that retention (sequence 16) will write when it deletes a payload.
+
+Since 30.05 an `Inspector` holds one coherent inspection of any number of
+captures: `inspect(root, id, inspector=...)` shares it, and the ledger's
+`inspect_evidence` (used by `evidence`, readiness and status) makes one per
+call. Each object is read and hashed at most once per inspection, including a
+directory's manifest (read once, then parsed) and an object several captures
+share; a failure is remembered as a failure. The derivation records are read
+once into an original-to-derivatives index rather than once per capture.
+Nothing is downgraded to an existence check, and an inspector is never kept
+beyond its operation, so a later inspection sees damage done since.

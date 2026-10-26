@@ -272,11 +272,14 @@ class FileLedger:
     def inspect_evidence(self, root, captures):
         from ledgislate.domain.errors import IntegrityFailure, LedgislateError
         from ledgislate.domain.identity import parse_id
-        from ledgislate.storage.inspection import inspect
+        from ledgislate.storage.inspection import Inspector
+        # One inspection for all of them: each object hashed once, and the
+        # derivation records read once (30.05).
+        inspector = Inspector(root)
         rows = {}
         for capture in captures:
             try:
-                found = inspect(root, parse_id(capture, "capture"))
+                found = inspector.inspect(parse_id(capture, "capture"))
             except IntegrityFailure as error:  # A damaged record, not merely absent.
                 rows[capture] = {"ownership": "unknown", "availability": "corrupt",
                                  "detail": error.message, "withdrawal": None,

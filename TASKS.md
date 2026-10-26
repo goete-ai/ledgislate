@@ -2855,7 +2855,7 @@ Correct retry defects a Plymux adoption review found after the evidence-scale fi
 
 <a id="todo-30-05"></a>
 
-- [ ] **30.05 — Verify each inspected capture once and index derivations**
+- [x] **30.05 — Verify each inspected capture once and index derivations**
 
 <!-- task: {"requires": ["04.06", "08.04"], "after": [], "priority": 100, "unit": null, "labels": ["performance-quick-fixes"]} -->
 

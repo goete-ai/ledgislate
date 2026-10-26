@@ -940,6 +940,24 @@ retention modules and `test_cli_input.py`. On a real store it covers:
 - a budget unreachable because of pins and an open case;
 - a concurrent writer started during the run that completes after it.
 
+## Inspection verification checks (30.05)
+
+Run `test_inspection_checks.py` with `test_evidence_inspection.py`,
+`test_cli_inspection.py`, `test_evidence_gate.py` and
+`test_storage_integrity.py`. Counting reads of object files and derivation
+records, it covers:
+
+- one message inspected: its object read once (twice before 30.05);
+- a directory: its manifest read once (three times before) and each distinct
+  file object once;
+- twenty captures of identical bytes inspected together: one object read;
+- a packed object: its pack read once;
+- derivation records read once per operation, not once per capture;
+- a shared inspection reporting exactly what separate inspections report for
+  owned, shared, corrupt (also when shared), missing, deleted, withdrawn,
+  derivative and damaged-directory captures and an unknown ID;
+- a new inspection seeing damage done after an earlier one.
+
 ## Batch builder checks (30.04)
 
 Run `test_batch_builder.py` with `test_api_v1.py`, the `test_batch_*.py`

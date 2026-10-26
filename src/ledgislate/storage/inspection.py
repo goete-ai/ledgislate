@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from ledgislate.domain.errors import Conflict, InvalidRequest, StorageFailure
 from ledgislate.domain.identity import TypedID, canonical_json, parse_canonical, parse_id
 
-from .evidence import directory_manifest, read_capture
+from .evidence import ObjectChecks, directory_manifest, read_capture
 from .files import FileOps, StateRoot, _OS, read_regular, write_durable
 from .publication import _exists
 from .references import status
@@ -118,34 +118,58 @@ def record_derivation(root: StateRoot, derivative: TypedID, original: TypedID, *
         **({"details": details} if details is not None else {})}, ops)
 
 
-def _derivatives(root: StateRoot, original: TypedID, ops: FileOps) -> tuple[str, ...]:
-    folder = root.path / "derivations"
-    if not folder.exists():
-        return ()
-    found = []
-    for name in sorted(folder.iterdir()):
-        if name.name.startswith(".tmp-"):
-            continue
-        value = parse_canonical(read_regular(name, ops=ops))
-        if value["original"] == str(original):
-            found.append(name.stem)
-    return tuple(found)
+class Inspector:
+    """One coherent inspection of any number of captures (30.05).
+
+    Each object is read and hashed at most once (`ObjectChecks`), and the
+    derivation records are read once into an original -> derivatives index,
+    rather than once per inspected capture. Make one per operation: it does
+    not see damage or derivations recorded after it read them.
+    """
+
+    __slots__ = ("root", "ops", "checks", "_derived")
+
+    def __init__(self, root: StateRoot, *, ops: FileOps = _OS) -> None:
+        self.root, self.ops, self.checks, self._derived = root, ops, ObjectChecks(), None
+
+    def derivatives(self, original: TypedID) -> tuple[str, ...]:
+        if self._derived is None:
+            self._derived = {}
+            folder = self.root.path / "derivations"
+            if folder.exists():
+                for name in sorted(folder.iterdir()):
+                    if name.name.startswith(".tmp-"):
+                        continue
+                    value = parse_canonical(read_regular(name, ops=self.ops))
+                    self._derived.setdefault(value["original"], []).append(name.stem)
+        return tuple(self._derived.get(str(original), ()))
+
+    def inspect(self, capture: TypedID) -> "Inspection":
+        return inspect(self.root, capture, ops=self.ops, inspector=self)
 
 
-def inspect(root: StateRoot, capture: TypedID, *, ops: FileOps = _OS) -> Inspection:
-    """Look up and verify one piece of evidence, read-only."""
+def inspect(root: StateRoot, capture: TypedID, *, ops: FileOps = _OS,
+            inspector: Inspector | None = None) -> Inspection:
+    """Look up and verify one piece of evidence, read-only.
+
+    An `inspector` shares verification and the derivation index across the
+    captures of one operation (30.05); without one, this inspection alone
+    still reads and hashes each object once.
+    """
     if not isinstance(root, StateRoot):
         raise InvalidRequest("inspection needs an admitted state root")
+    inspector = Inspector(root, ops=ops) if inspector is None else inspector
+    checks = inspector.checks
     derivation = _read(root, "derivations", capture, ops)
     derived_from = None if derivation is None else derivation["original"]
-    derivatives = _derivatives(root, capture, ops)
+    derivatives = inspector.derivatives(capture)
     withdrawal = _read(root, "withdrawals", capture, ops)
     tombstone = _read(root, "tombstones", capture, ops)
     if tombstone is not None and not _exists(root.path / "references" / f"{capture}.json", ops):
         # The availability transition is published before bytes are reclaimed
         # (16.05): from the tombstone on, the evidence is deleted, never usable.
         try:
-            read_capture(root, capture, ops=ops)
+            read_capture(root, capture, ops=ops, checks=checks)
             pending = True
         except Exception:  # The payload is gone, as the tombstone says.
             pending = False
@@ -154,13 +178,14 @@ def inspect(root: StateRoot, capture: TypedID, *, ops: FileOps = _OS) -> Inspect
         return Inspection(str(capture), "owned", DERIVATIVE_ONLY if derivatives else DELETED,
                           detail, derived_from, derivatives,
                           None if withdrawal is None else withdrawal["reason"])
-    current = status(root, capture, ops=ops)
+    current = status(root, capture, ops=ops, checks=checks)
     availability, detail = current.availability, current.detail
     if availability == "owned_original":
-        record = read_capture(root, capture, ops=ops)
+        # Already verified by `status`; this reads the record, not the bytes.
+        record = read_capture(root, capture, ops=ops, checks=checks)
         if record.kind == "directory":
             try:
-                directory_manifest(root, record, ops=ops)
+                directory_manifest(root, record, ops=ops, checks=checks)
             except Exception as error:  # A file object of the manifest is damaged.
                 availability, detail = "corrupt", str(error)
     if withdrawal is not None:
@@ -169,11 +194,12 @@ def inspect(root: StateRoot, capture: TypedID, *, ops: FileOps = _OS) -> Inspect
                       derivatives, None if withdrawal is None else withdrawal["reason"])
 
 
-def evidence_ref(root: StateRoot, capture: TypedID, *, ops: FileOps = _OS):
+def evidence_ref(root: StateRoot, capture: TypedID, *, ops: FileOps = _OS,
+                 inspector: Inspector | None = None):
     """Describe a stored capture or reference for recording with a result."""
     from ledgislate.domain.results import EvidenceRef
 
-    found = inspect(root, capture, ops=ops)
+    found = inspect(root, capture, ops=ops, inspector=inspector)
     if found.ownership == "external":
         kind = "file"
     else:

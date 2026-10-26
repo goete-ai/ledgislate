@@ -134,8 +134,13 @@ def read_reference(root: StateRoot, reference: TypedID, *, ops: FileOps = _OS) -
                      value["size"], None if value["identity"] is None else tuple(value["identity"]))
 
 
-def status(root: StateRoot, capture: TypedID, *, ops: FileOps = _OS) -> Status:
-    """Report ownership and current availability without fetching or repairing."""
+def status(root: StateRoot, capture: TypedID, *, ops: FileOps = _OS,
+           checks=None) -> Status:
+    """Report ownership and current availability without fetching or repairing.
+
+    `checks` (an `evidence.ObjectChecks`, 30.05) shares object verification
+    across one operation.
+    """
     if _exists(_path(root, capture), ops):
         reference = read_reference(root, capture, ops=ops)
         local = _local(reference.locator)
@@ -161,7 +166,7 @@ def status(root: StateRoot, capture: TypedID, *, ops: FileOps = _OS) -> Status:
         detail = "" if identity == reference.identity else "same bytes at a different file"
         return Status(str(capture), "external", AVAILABLE, detail)
     try:
-        read_capture(root, capture, ops=ops)
+        read_capture(root, capture, ops=ops, checks=checks)
     except IntegrityFailure as error:
         return Status(str(capture), "owned", CORRUPT if "altered" in error.message and
                       _object_present(root, capture, ops) else MISSING, error.message)

@@ -318,11 +318,64 @@ def parse_capture_record(data: bytes, capture: TypedID) -> Captured:
     return record
 
 
-def read_capture(root: StateRoot, capture: TypedID, *, ops: FileOps = _OS) -> Captured:
-    """Load a capture record and confirm its object still has the recorded bytes."""
+class ObjectChecks:
+    """Objects verified within one coherent operation, each read and hashed once (30.05).
+
+    An object is content-addressed, so its verification holds for every
+    capture that names it: one inspection, or one pass over many captures,
+    verifies each object once, and remembers a failure as a failure. A
+    directory manifest's bytes are kept too, since they are parsed after
+    being verified. Damage that happens later is not seen, so a caller makes
+    a new instance for each operation and never keeps one.
+    """
+
+    __slots__ = ("_sizes", "_manifests")
+
+    def __init__(self) -> None:
+        self._sizes: dict = {}
+        self._manifests: dict = {}
+
+    def size(self, root: StateRoot, item: ObjectID, ops: FileOps) -> int:
+        """The object's verified size; IntegrityFailure if it is missing or altered."""
+        if item not in self._sizes:
+            try:
+                self._sizes[item] = verify_object(root, item, ops=ops)  # Streamed (27.04).
+            except IntegrityFailure as error:
+                self._sizes[item] = error
+        found = self._sizes[item]
+        if isinstance(found, IntegrityFailure):
+            raise IntegrityFailure(found.message)
+        return found
+
+    def manifest(self, root: StateRoot, item: ObjectID, ops: FileOps) -> bytes | None:
+        """A (small) manifest object's verified bytes, or None when it has no copy."""
+        if item not in self._manifests:
+            try:
+                data = read_object(root, item, ops=ops)
+            except IntegrityFailure as error:
+                data = error
+            self._manifests[item] = data
+        found = self._manifests[item]
+        if isinstance(found, IntegrityFailure):
+            raise IntegrityFailure(found.message)
+        return found
+
+
+def read_capture(root: StateRoot, capture: TypedID, *, ops: FileOps = _OS,
+                 checks: ObjectChecks | None = None) -> Captured:
+    """Load a capture record and confirm its object still has the recorded bytes.
+
+    `checks` (30.05) shares object verification across one operation.
+    """
     record = read_capture_metadata(root, capture, ops=ops)
+    checks = ObjectChecks() if checks is None else checks
     try:
-        size = verify_object(root, record.object, ops=ops)  # Streamed (27.04).
+        if record.kind == "directory":
+            # Its object is the manifest, which is parsed next: read it once.
+            data = checks.manifest(root, record.object, ops)
+            size = None if data is None else len(data)
+        else:
+            size = checks.size(root, record.object, ops)
     except IntegrityFailure:
         size = None
     # A directory record's size is its files' total; its object is the manifest.
@@ -452,21 +505,24 @@ def capture_directory(root: StateRoot, capture: TypedID, path: object, *,
         ("empty_directories", str(len(empty))))), ops)
 
 
-def directory_manifest(root: StateRoot, record: Captured, *, ops: FileOps = _OS) -> dict:
+def directory_manifest(root: StateRoot, record: Captured, *, ops: FileOps = _OS,
+                       checks: ObjectChecks | None = None) -> dict:
     """Load and verify a directory capture's manifest and every object it names."""
     if record.kind != "directory":
         raise InvalidRequest("only a directory capture has a manifest")
+    checks = ObjectChecks() if checks is None else checks
     try:
-        data = read_object(root, record.object, ops=ops)
+        data = checks.manifest(root, record.object, ops)
     except IntegrityFailure:
         data = None
-    if data is None or digest_bytes(data) != record.object:
+    # `read_object` verified these bytes against their digest (one hash, 30.05).
+    if data is None:
         raise IntegrityFailure("directory manifest differs from its digest")
     manifest = parse_canonical(data)
     for path, kind, _, identity, size in manifest["entries"]:
         if kind == "file":
             try:
-                verify_object(root, parse_digest(identity), ops=ops)  # Streamed (27.04).
+                checks.size(root, parse_digest(identity), ops)
             except IntegrityFailure:
                 raise IntegrityFailure(f"object for {bytes.fromhex(path)!r} is missing or "
                                        "altered") from None

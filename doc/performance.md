@@ -125,7 +125,7 @@ lands, these describe current behaviour.
 | Fixed by 30.02: gate projection recomputed the whole inventory digest per gate, and the indexed projection helpers had no production caller. The service now uses one digest and one set index per candidate | 100 gates × 5,000 paths: 1.0 s, versus 19 ms with one digest; mixed modes on macOS 7.0 s before, 0.9 s after | 30.02 |
 | Fixed by 30.03: materialization looked up each path's entry linearly; it now indexes entries by path once | 12,000 files: 2.2 s (Linux); on macOS 11.6 s before, 5.3 s after, the rest being file creation | 30.03 |
 | Fixed by 30.04: the Python batch builder re-parsed the whole request per operation; it now admits each operation once | 900 operations: 3.5 s, versus 7 ms parsed once; on macOS 406,350 row admissions and 8.4 s before, 1,800 and 0.1 s after | 30.04 |
-| Inspection verifies a capture's object twice and reads every derivation per capture | — | 30.05 |
+| Fixed by 30.05: inspection verified a capture's object twice (a directory's manifest three times) and read every derivation record per capture; objects are now verified once per inspection and derivations indexed once | 20 captures of identical bytes: 40 object reads before, 1 after; 30 captures, 10 derivations: 410 record reads before, 20 after | 30.05 |
 | Readiness evaluates twice and scans all edges per gate | 3,200 chain gates: 742 ms | 30.06 |
 | A pre-commit hook capture builds a private Git object database twice | 300 tiny files: 0.28 s, versus 0.03 s staged; 4.3 s and 270 MiB with a 64 MiB binary | 30.07 |
 | A one-case operation decodes every case in the root | 120 cases: 130 ms, versus 7 ms for one | 30.08 |

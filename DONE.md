@@ -8524,3 +8524,32 @@ Verification (run during implementation; progress note ed1f2b5d30694f8097d8344e5
 Limitations
 - Full suite not rerun; no Ledgislate store records were created.
 <!-- /task-completion: 30.04 cycle=01cb4e5eb679456ebcc2094fc9b2c2ae ee6a5f19ea183e57310ec26c474949cefa8e73368db5f9111bf3b2a46ad8d480 -->
+
+<a id="todo-30-05"></a>
+## 30.05 — Verify each inspected capture once and index derivations
+
+### Completion recorded 2026-10-26T20:17:47+00:00
+
+Canonical task: [30.05](TASKS.md#todo-30-05). Recorded at HEAD `5eabe0f88deab35917866fbc5242a195dacd0607`.
+
+<!-- task-completion: 30.05 cycle=55fa68b00cdd476ba808061854f2cab3 b859c6394e5ecd0fbb49cd25d55df7893b033a1f1cdb21eb7d7339e986605006 -->
+30.05 — Verify each inspected capture once and index derivations (macOS host, Darwin 25.6.0, 2026-10-26).
+
+Implementation
+- storage/evidence.py: ObjectChecks caches object verification for one operation, keyed by content-addressed ObjectID (a size, or a remembered IntegrityFailure raised afresh), plus verified directory-manifest bytes. read_capture and directory_manifest accept it; a directory's manifest is read and verified once and then parsed. The manifest's separate digest recheck was removed because read_object already verifies loose and packed copies against the digest.
+- storage/references.py: status accepts and passes the checks.
+- storage/inspection.py: Inspector holds the checks and an original->derivatives index read once; inspect and evidence_ref accept one (a fresh one per call otherwise), and inspect no longer re-verifies what status verified.
+- wiring FileLedger.inspect_evidence (behind evidence, readiness and status): one Inspector per call.
+- Docs: doc/evidence-capture.md (per-operation inspector), doc/performance.md (30.05 gap marked fixed), doc/testing.md "Inspection verification checks (30.05)".
+
+Verification (run during implementation; progress note e6a673fd53394a53965188b3d588582c)
+- tests/test_inspection_checks.py (7 tests, counting object-file and derivation-record reads): message object read once; directory manifest once and each distinct file object once; 20 captures of identical bytes read once; a packed object's pack read once; derivation records read once per operation; a shared inspection equals separate inspections for owned, shared, corrupt (including shared), missing, deleted, withdrawn, derivative, damaged-directory and unknown captures; a new operation sees damage made after an earlier one.
+- Negative control (standalone script with the same counters, `git archive HEAD` copy vs working tree): message 2 -> 1 reads; directory manifest 3 -> 1; 20 shared captures 40 -> 1; derivation-record reads for 30 captures with 10 derivations 410 -> 20.
+- test_inspection_checks, test_evidence_inspection, test_cli_inspection, test_evidence_gate, test_portable_records, test_execution_reports, test_lock_ordering, test_batch_validation, test_evidence_lifetimes, test_storage_representations, test_storage_integrity (corrupted and replaced objects): 121 OK (5 skipped).
+- test_evidence_budget, test_evidence_capture, test_evidence_withdrawal, test_retention_derivatives, test_cli_recording, test_api_v1, test_documentation_audit, test_architecture_links: 91 run; the only failure (docs audit: new module undocumented) was fixed and the rerun passed.
+- check_architecture ok; validate_bundle passes; git diff --check clean.
+
+Limitations
+- Verification is shared within one operation only, by design; there is no persistent cache.
+- Full suite not rerun; no Ledgislate store records were created.
+<!-- /task-completion: 30.05 cycle=55fa68b00cdd476ba808061854f2cab3 b859c6394e5ecd0fbb49cd25d55df7893b033a1f1cdb21eb7d7339e986605006 -->
