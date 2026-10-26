@@ -2787,3 +2787,209 @@ Correct defects a pre-adoption review found in the evidence-scale work before re
 
 Correct retry defects a Plymux adoption review found after the evidence-scale fixes, an interrupted capture whose leftover temporary blocks its exact retry and a self-hosting helper that replays an earlier outcome for identical content recorded with a different one, and report an over-budget store to the client, which currently learns of it only from maintenance plan.
 
+## 30 — Tasks
+
+<a id="todo-30-01"></a>
+
+- [ ] **30.01 — Build retention proposals and budget checks in linear time**
+
+<!-- task: {"requires": ["29.03", "16.02", "27.02"], "after": [], "priority": 100, "unit": null, "labels": ["performance-quick-fixes"]} -->
+
+**Implementation scope:** `domain.holds.propose` lists each object's derivatives by scanning every attachment once per object (`derivatives` in its row loop), so a proposal over N objects does N² comparisons even with no derivatives: the 2026-10-26 audit measured 593 ms at 5,000 objects, 90% in that generator. Since 29.03 every write and `status` with `max_bytes` set pays this through `budget_check`, even far below budget. Build an original→derivatives map once per proposal. Make the below-budget check cheaper still: it needs only the stored total of referenced objects, so compute it without building holds, classes and due stages for every object, or keep that total in a generation-bound accounting summary that capture, pack and delete maintain and `maintenance plan` reconciles.
+
+**Acceptance criteria:** A proposal's work is linear in objects plus attachments; a below-budget write or `status` no longer builds a full proposal (or reads only a bounded summary); every proposal, budget figure and plan is identical to the current implementation's, including shared objects, derivatives, holds, leases and missing payloads.
+
+**Verification and completion evidence:** Deterministic comparison counts (or a counting oracle) at 100/1,000/5,000 objects showing linear growth; equality with the current `propose` over randomized stores including derivatives; the 29.03 budget-reporting tests and payload/compression sentinels unchanged; a negative control showing the quadratic count on the previous code.
+
+**Dependencies and boundaries:** Corrects 29.03's cost; builds on live references and holds (16.02) and metadata-only accounting (27.02). No change to what is held, reclaimed or reported.
+
+**Design references: [performance](doc/performance.md#known-gaps-from-the-2026-10-26-audit); [retention](doc/retention.md).
+
+<a id="todo-30-02"></a>
+
+- [ ] **30.02 — Project all gates from one shared candidate context**
+
+<!-- task: {"requires": ["06.03", "18.02", "24.02"], "after": [], "priority": 100, "unit": null, "labels": ["performance-quick-fixes"]} -->
+
+**Implementation scope:** `services.invalidation.gate_projections` calls `fingerprints.project` per gate and reads `candidate.content_id` on each iteration; `Inventory.content_id` canonicalizes and hashes the whole inventory every time, so G gates over P paths cost G full inventory digests (audit: 100 gates × 5,000 paths, candidate mode, 1.018 s versus 19.4 ms with the digest computed once). Declared-mode sets and unknown paths are also recomputed per gate (201,000 `Selector.matches` calls at 100 gates × 1,000 paths). The tested `SetIndex`/`project_indexed`/`ProjectionCache` helpers have no production caller. Compute an immutable projection context once per admitted candidate and policy (exact digest, path map, named-set membership, unknown paths, normalized identities) and project every gate from it, extending the existing indexed helpers rather than adding a second implementation. Retain the inventory digest on the immutable value (computed once). Any cache must be keyed by the exact admitted policy, set definitions and index completeness, never a mutable path.
+
+**Acceptance criteria:** Projection output is identical to the reference `project` for every gate, mode, exclusion, unknown path, global input and normalizer; inventory digest work is once per candidate, and set membership once per candidate and policy, independent of gate count; the production service, not only the helpers, has work-count tests.
+
+**Verification and completion evidence:** End-to-end service work-count tests (digest and selector-match counts) across gate and path counts with the full reference oracle; randomized equality with the current service; a negative control on the previous code.
+
+**Dependencies and boundaries:** Builds on input fingerprints (06.03), measured projection work (18.02) and normalizers (24.02). No change to projection semantics or identities.
+
+**Design references: [performance](doc/performance.md#known-gaps-from-the-2026-10-26-audit); [invalidation](doc/invalidation.md).
+
+<a id="todo-30-03"></a>
+
+- [ ] **30.03 — Materialize a candidate without quadratic path lookups**
+
+<!-- task: {"requires": ["03.05"], "after": [], "priority": 100, "unit": null, "labels": ["performance-quick-fixes"]} -->
+
+**Implementation scope:** `adapters.files.materialize` finds each path's inventory entry with a linear `next(...)` over all entries (audit: 12,000 files in 2.2 s, 52% in that search). Index entries by path once. (Bounded-memory streaming is 30.10.)
+
+**Acceptance criteria:** Lookup work is linear in the number of paths; materialized trees, refusals (LFS pointers, identity mismatches, collisions) and receipts are unchanged.
+
+**Verification and completion evidence:** A work-count test over 1,000/4,000/12,000 paths; existing materialization tests; a negative control on the previous code.
+
+**Dependencies and boundaries:** Builds on materialization (03.05).
+
+**Design references: [performance](doc/performance.md#known-gaps-from-the-2026-10-26-audit); [materialization](doc/materialization.md).
+
+<a id="todo-30-04"></a>
+
+- [ ] **30.04 — Validate each Python batch operation once**
+
+<!-- task: {"requires": ["09.01", "09.02"], "after": [], "priority": 100, "unit": null, "labels": ["performance-quick-fixes"]} -->
+
+**Implementation scope:** `api.v1.ledger.Batch._add` re-encodes and re-parses the whole growing request on every `record`/`reset`/`finish`/`adopt`, so B operations parse B(B+1)/2 rows (audit: 900 operations in 3.5 s versus 7 ms parsed once). Factor the protocol parser's single-operation admission into a shared helper, admit each new row once, maintain touched cases incrementally, and validate whole-request invariants once when the request is previewed or applied.
+
+**Acceptance criteria:** Building B operations admits each row once; every invalid row is still refused at insertion with the same error, the request identity and canonical bytes are unchanged, and no weaker validation path exists.
+
+**Verification and completion evidence:** Admission-count test at 100/300/900 operations; equality of requests and refusals with the current builder over valid and invalid operations; a negative control on the previous code.
+
+**Dependencies and boundaries:** Builds on the Python API (09.01) and batch requests (09.02).
+
+**Design references: [performance](doc/performance.md#known-gaps-from-the-2026-10-26-audit); [api](doc/api.md).
+
+<a id="todo-30-05"></a>
+
+- [ ] **30.05 — Verify each inspected capture once and index derivations**
+
+<!-- task: {"requires": ["04.06", "08.04"], "after": [], "priority": 100, "unit": null, "labels": ["performance-quick-fixes"]} -->
+
+**Implementation scope:** `storage.inspection` calls `status` (which verifies the capture's object through `read_capture`) and then `read_capture` again, hashing an owned payload twice per inspection, and distinct captures of identical bytes are each verified again within one operation. `_derivatives` reads every derivation record for every inspected capture, O(P·D) for P captures and D derivations. Carry one verification through an inspection, verify an identical immutable object once per coherent operation, and build an original→derivative map once per operation.
+
+**Acceptance criteria:** Each object is read and hashed at most once per inspection operation, and derivation records once; availability, corruption, tombstone, withdrawal and derivative results are unchanged; no integrity check is downgraded to an existence check.
+
+**Verification and completion evidence:** Payload-read and hash counts for repeated and identical captures and for many derivations; existing inspection and integrity tests, including corrupted and replaced objects; a negative control on the previous code.
+
+**Dependencies and boundaries:** Builds on integrity inspection and derivations (04.06) and focused inspection (08.04).
+
+**Design references: [performance](doc/performance.md#known-gaps-from-the-2026-10-26-audit); [evidence](doc/evidence.md).
+
+<a id="todo-30-06"></a>
+
+- [ ] **30.06 — Assess readiness from one evaluation and indexed edges**
+
+<!-- task: {"requires": ["05.05"], "after": [], "priority": 100, "unit": null, "labels": ["performance-quick-fixes"]} -->
+
+**Implementation scope:** `domain.readiness` evaluates the qualification, rebuilds a case and `satisfaction` evaluates it again (3,200 chain gates: 2 evaluations, 3 qualification, 4 policy and 11 graph validations, 22,400 contract digests, 742 ms). Each gate scans every graph edge for its prerequisites (O(G·E)) and every frozen revision for its report policy. Build one per-assessment context (gate, result and revision maps, incoming and reverse adjacency) and one evaluation that satisfaction reuses, validating policy and graph once at the trust boundary. Keep waiver expiry, withdrawals, tombstones and evidence availability fresh; do not cache a final readiness answer by generation.
+
+**Acceptance criteria:** Readiness work is linear in gates plus edges for independent and chain populations; every readiness, satisfaction and reason output is identical, including requires/consumes/after, waivers and complete required populations.
+
+**Verification and completion evidence:** Work counts (evaluations, validations, edge visits) at 200/800/3,200 gates; equality with the current implementation and the independent reference model over randomized graphs; a negative control on the previous code.
+
+**Dependencies and boundaries:** Builds on readiness (05.05) and dependency graphs.
+
+**Design references: [performance](doc/performance.md#known-gaps-from-the-2026-10-26-audit); [dependency graphs](doc/dependency-graphs.md).
+
+<a id="todo-30-07"></a>
+
+- [ ] **30.07 — Capture an ordinary staged commit without rebuilding Git objects twice**
+
+<!-- task: {"requires": ["12.01", "12.05", "14.01"], "after": [], "priority": 100, "unit": null, "labels": ["performance-architecture"]} -->
+
+**Implementation scope:** With commit arguments, `FileLedger.capture` runs `capture_invocation` twice; each collects HEAD's tree and the index, reads every blob, builds a private repository, recompresses and writes every object, commits and reads every blob back, even with `retain=False`. The pre-commit hook passes an empty argument tuple through this path (audit: 0.28 s and 96 Git processes on 300 tiny files versus 0.03 s staged; 4.3 s and 270 MiB with a 64 MiB tracked binary, 68% in zlib). Give the empty-argv staged case a dedicated path built on the staged inventory and tree computation, keeping invocation metadata, the index snapshot, parent and ref revalidation and the two-observation race check. Modes that need Git's native oracle keep it, but should reuse a verified object basis and copy only new data; `retain=False` must not hydrate blobs only to discard them.
+
+**Acceptance criteria:** A pre-commit hook capture of an ordinary staged commit costs about one staged capture, independent of unchanged tracked payload size; its content identity and context equal the current path's on every supported fixture; races between the observations are still detected; other invocation modes are unchanged.
+
+**Verification and completion evidence:** Git process and byte counts for the hook path with 0/16/64 MiB tracked binaries; equality with the current capture across staged, amend and pathspec fixtures; the existing race and unsupported-mode tests (12.05); a negative control on the previous code.
+
+**Dependencies and boundaries:** Builds on effective commit invocations (12.01, 12.05) and hooks (14.01). No change to which invocations are supported.
+
+**Design references: [performance](doc/performance.md#known-gaps-from-the-2026-10-26-audit); [commit invocations](doc/commit-invocations.md).
+
+<a id="todo-30-08"></a>
+
+- [ ] **30.08 — Load only the cases an operation needs**
+
+<!-- task: {"requires": ["02.05", "05.01", "18.02"], "after": [], "priority": 100, "unit": null, "labels": ["performance-architecture"]} -->
+
+**Implementation scope:** `storage.cases` decodes every projection in the manifest before `CaseBook.get` selects one, so a `--qualification ID` operation pays for every unrelated, closed and archived case (audit: 120 cases, 130 ms in process versus 7 ms for one), and a malformed unrelated projection blocks it. The manifest already maps case IDs to projection digests. Load a scoped case set from one captured generation: the named case, the current case of a context through a context index, and an explicit dependency closure for adoption, successors, batches and provenance. Listings use a compact case-summary index. Never replace a missing case with empty state.
+
+**Acceptance criteria:** A one-case read or write decodes only that case and its declared dependencies, independent of how many cases the root holds; results are identical to full loading, and snapshot coherence is kept; a damaged unrelated projection no longer blocks it, while the case's own damage is still refused.
+
+**Verification and completion evidence:** Projection-open counts for one case among 1/120/1,000 cases, through the CLI and the Python API; equality with full loading across adoption, successor, batch and history fixtures; a damaged-unrelated-projection test; a negative control on the previous code.
+
+**Dependencies and boundaries:** Builds on read-only snapshots (02.05), cases (05.01) and measured storage work (18.02). Precedes 30.12, which it should not presuppose.
+
+**Design references: [performance](doc/performance.md#known-gaps-from-the-2026-10-26-audit); [snapshots](doc/snapshots.md).
+
+<a id="todo-30-09"></a>
+
+- [ ] **30.09 — Find retry receipts and leftover temporaries without scanning history**
+
+<!-- task: {"requires": ["09.04", "02.03", "17.02"], "after": [], "priority": 100, "unit": null, "labels": ["performance-architecture"]} -->
+
+**Implementation scope:** Every write lists and sorts all transaction names to look up its request ID under the writer lock, and every publication scans the root, transactions, generations, projections, policy and pending directories for abandoned temporaries, so the lock's critical section grows with root lifetime (audit: 2,029 entries listed per write at 500 results). Retrying an old request walks every later transaction and manifest to prove membership. Publish a request-ID→receipt index atomically with the root, with verifiable membership (for example checkpoints) instead of trusting filenames, and confine writer temporaries to a bounded staging namespace swept by explicit recovery. Keep idempotent body binding and recovery classification.
+
+**Acceptance criteria:** Directory entries listed and files opened by a write, and by a retry of any earlier request, are independent of history length; replays, conflicts and recovery outcomes are identical, including after a crash at every publication point.
+
+**Verification and completion evidence:** Entry and open counts at 10/100/500 transactions for new writes, latest and oldest retries; the existing publication, recovery and crash-injection tests; a negative control on the previous code.
+
+**Dependencies and boundaries:** Builds on retry receipts (09.04), publication (02.03) and recovery (17.02). A format change: version it and migrate existing roots.
+
+**Design references: [performance](doc/performance.md#known-gaps-from-the-2026-10-26-audit); [recovery](doc/recovery.md); [publication](doc/publication.md).
+
+<a id="todo-30-10"></a>
+
+- [ ] **30.10 — Stream candidate observation and materialization with bounded memory**
+
+<!-- task: {"requires": ["03.04", "03.05", "27.04", "30.03"], "after": [], "priority": 100, "unit": null, "labels": ["performance-architecture"]} -->
+
+**Implementation scope:** Workspace observation reads each file whole, joins it, stages it and hashes it again, in both observations (audit: 64 MiB file, 256 MiB peak with a store, staged twice). Materialization hydrates every file of a candidate into one dictionary, buffers whole `cat-file` responses, and reads identical blobs once per path (128 MiB peak for 128 MiB of logical files from one 4 MiB blob). Hash while spooling into a candidate-object writer, confirm the second observation without restaging identical content, and materialize one object at a time into a private staging directory exposed only after every check passes, reusing the storage streaming primitives.
+
+**Acceptance criteria:** Peak memory for observation and materialization is bounded by a constant buffer, independent of file and candidate size; identities, drift detection, refusals, symlink and attribute handling and receipts are unchanged; a failed materialization publishes no destination.
+
+**Verification and completion evidence:** tracemalloc peaks at 8/32/64 MiB files and 16/64/128 MiB candidates; existing workspace, materialization and drift tests; failure injection mid-materialization; a negative control on the previous code.
+
+**Dependencies and boundaries:** Builds on workspace candidates (03.04), materialization (03.05, 30.03) and streamed storage (27.04).
+
+**Design references: [performance](doc/performance.md#known-gaps-from-the-2026-10-26-audit); [candidates](doc/candidates.md).
+
+<a id="todo-30-11"></a>
+
+- [ ] **30.11 — Read Git blobs in one session and reuse normalized identities**
+
+<!-- task: {"requires": ["24.02"], "after": [], "priority": 100, "unit": null, "labels": ["performance-architecture"]} -->
+
+**Implementation scope:** `adapters.git.blobs` runs three Git processes (`cat-file -t`, `-s`, `blob`) per blob (audit: 300 normalized files, 900 processes, 1.6 s, 97% in reading), and normalized identities are recomputed on every call. Serve a request's blobs through one bounded `cat-file --batch` session that keeps the no-replacement, no-lazy-fetch and identity and size validation guarantees, and cache pure normalized identities in memory by (normalizer version, raw blob identity), releasing bytes once every requested normalizer has run. Any persistent cache is written only by an explicit mutation path, never by inspection.
+
+**Acceptance criteria:** Git processes per request are constant in the number of blobs; normalized identities are identical; inspection stays read-only.
+
+**Verification and completion evidence:** Process counts at 30/300 blobs; equality with current normalized identities; the existing blob-safety tests (replacements, lazy fetch, filters); a negative control on the previous code.
+
+**Dependencies and boundaries:** Builds on normalizers (24.02).
+
+**Design references: [performance](doc/performance.md#known-gaps-from-the-2026-10-26-audit); [git integration](doc/git-integration.md).
+
+<a id="todo-30-12"></a>
+
+- [ ] **30.12 — Design case storage whose current state is independent of history length**
+
+<!-- task: {"requires": ["18.02", "17.02", "30.08"], "after": [], "priority": 100, "unit": null, "labels": ["performance-architecture"]} -->
+
+**Implementation scope:** Design (not implement) a case storage layout in which publishing a change writes data proportional to the change. Today each changed case is re-encoded whole, every candidate, ticket, attempt, evidence row, execution, evaluation and result included, and a new digest-named projection is retained per change (audit: after 500 tiny manual results the current projection is 926 KB and the retained projections 223 MiB, for 4.9 KB of messages; 95% of a `check` is case loading). Retention never reclaims this metadata, and the evidence budget does not count it. Specify immutable, individually addressed history records (results, tickets, executions, candidates, policies shared by identity) written once; a compact current-case record (selected result per gate, current candidate, policy and epochs, references into history); paged history reads; the process decode cache bounded by bytes; and streamed metadata in backups. Cover format versioning and migration of existing roots, exactly-once receipts, deterministic replay, recovery, snapshot coherence, independent oracles, and whether and how superseded metadata becomes reclaimable and accounted. Plan the implementation as tracker items.
+
+**Acceptance criteria:** A reviewed design in the docs, with a worked size and work model at 10/100/500 results, that removes the O(H) current record and O(H²) retained bytes without weakening any listed guarantee, and implementation tasks added to the tracker.
+
+**Verification and completion evidence:** The design checked against the audit's storage fixture (sizes and work counts derived from the proposed layout) and against every storage guarantee in the architecture and recovery docs; no production change is required.
+
+**Dependencies and boundaries:** Builds on measured storage work (18.02), recovery (17.02) and scoped loading (30.08). Design only.
+
+**Design references: [performance](doc/performance.md#known-gaps-from-the-2026-10-26-audit); [architecture](doc/architecture.md); [publication](doc/publication.md).
+
+## Sequence performance-quick-fixes — Performance: contained fixes from the 2026-10-26 audit
+
+<!-- sequence: {"items": ["30.01", "30.02", "30.03", "30.04", "30.05", "30.06"]} -->
+
+Remove avoidable repeated work the 2026-10-26 performance audit measured on hot paths, each a contained change with an independent oracle: a quadratic derivative join in retention proposals (paid by every budget check since 29.03), whole-inventory digests recomputed per gate, linear path lookups in materialization, a batch builder that re-parses every prefix, double verification in inspection, and repeated readiness evaluation.
+
+## Sequence performance-architecture — Performance: structural work from the 2026-10-26 audit
+
+<!-- sequence: {"items": ["30.07", "30.08", "30.09", "30.10", "30.11", "30.12"]} -->
+
+Address the 2026-10-26 performance audit's structural findings: a pre-commit hook capture that rebuilds Git objects twice, one-case operations that load every case, writes and retries that scan history under the writer lock, whole-file buffering in candidate capture and materialization, per-blob Git processes, and a design for case storage whose current state does not grow with history.
+

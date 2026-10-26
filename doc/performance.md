@@ -111,6 +111,37 @@ remain uncapped. The explicit budgets are 64 MiB of standard input, 1 GiB
 per capture, 8 MiB per structured report and 100,000 archive members. Each
 refuses typed work before publication, and a retry within the budget succeeds.
 
+## Known gaps from the 2026-10-26 audit
+
+An external performance audit of commit 61b5522 measured synthetic
+workloads on Linux (Python 3.12, Git 2.51; in-process medians unless noted).
+Its findings, spot-checked against the source, show where the implementation
+falls short of the work model above. Each gap has an owning task; until it
+lands, these describe current behaviour.
+
+| Gap | Measured | Task |
+| --- | --- | --- |
+| A retention proposal lists each object's derivatives by scanning every attachment, and since 29.03 every write and `status` with `max_bytes` builds one | 593 ms at 5,000 objects | 30.01 |
+| Gate projection recomputes the whole inventory digest per gate; the indexed projection helpers have no production caller | 100 gates × 5,000 paths: 1.0 s, versus 19 ms with one digest | 30.02 |
+| Materialization looks up each path's entry linearly | 12,000 files: 2.2 s | 30.03 |
+| The Python batch builder re-parses the whole request per operation | 900 operations: 3.5 s, versus 7 ms parsed once | 30.04 |
+| Inspection verifies a capture's object twice and reads every derivation per capture | — | 30.05 |
+| Readiness evaluates twice and scans all edges per gate | 3,200 chain gates: 742 ms | 30.06 |
+| A pre-commit hook capture builds a private Git object database twice | 300 tiny files: 0.28 s, versus 0.03 s staged; 4.3 s and 270 MiB with a 64 MiB binary | 30.07 |
+| A one-case operation decodes every case in the root | 120 cases: 130 ms, versus 7 ms for one | 30.08 |
+| Each write lists every transaction name under the writer lock, and an old retry walks every later transaction | 500 transactions: 2,029 entries listed per write | 30.09 |
+| Workspace observation and materialization hold whole files and candidates in memory | 64 MiB file: 256 MiB peak | 30.10 |
+| Each Git blob read spawns three processes; normalized identities are not reused | 300 files: 900 processes, 1.6 s | 30.11 |
+| A changed case is re-encoded whole, with all its history, and every version is retained | 500 tiny results: 926 KB current projection, 223 MiB retained, for 4.9 KB of messages | 30.12 (design) |
+
+The last gap contradicts "per-case projections hold current state and
+references, not duplicated history" above. That metadata is not evidence:
+retention never reclaims it and the `max_bytes` budget does not count it
+([budget scope](run-evidence.md#budget-scope)). Every fix keeps the
+guarantees the audit itself names: full-snapshot coherence, exact provenance,
+byte-level integrity checks, race detection, publication order and recovery,
+each with an independent oracle and a negative control on the previous code.
+
 ## Measurement
 
 Measure operation counts, bytes read/written, peak retained memory, lock hold time
