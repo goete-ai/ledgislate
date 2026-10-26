@@ -189,8 +189,9 @@ def materialize(candidate: CapturedCandidate, destination: object, *,
         raise UnsupportedCapability("paths collide on a case- or normalization-insensitive "
                                     "destination: " + ", ".join(os.fsdecode(p) for p in clashes[0]))
     content = _source(candidate, store, repository)
+    by_path = {e.path: e for e in candidate.inventory.entries}  # Once, not per path (30.03).
     for path, data in content.items():
-        entry = next(e for e in candidate.inventory.entries if e.path == path)
+        entry = by_path[path]
         if entry.type == "file" and data.startswith(LFS_POINTER):
             raise UnsupportedCapability(
                 f"{os.fsdecode(path)} is a Git LFS pointer; its content is not available")

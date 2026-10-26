@@ -2823,7 +2823,7 @@ Correct retry defects a Plymux adoption review found after the evidence-scale fi
 
 <a id="todo-30-03"></a>
 
-- [ ] **30.03 — Materialize a candidate without quadratic path lookups**
+- [x] **30.03 — Materialize a candidate without quadratic path lookups**
 
 <!-- task: {"requires": ["03.05"], "after": [], "priority": 100, "unit": null, "labels": ["performance-quick-fixes"]} -->
 

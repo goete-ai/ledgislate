@@ -77,6 +77,35 @@ class Materialize(GitFixture):
         self.assertEqual(os.readlink(out / "src" / "link"), "a.py")
         self.assertEqual(len(receipt.entries), 2)
 
+    def test_path_lookups_do_not_grow_with_the_candidate(self):
+        """Each path's entry is found by an index, not a scan of the inventory (30.03)."""
+
+        class Counted(tuple):
+            walks = 0
+
+            def __iter__(self):
+                type(self).walks += 1
+                return super().__iter__()
+
+        store = create_root(self.base / "state")
+        walks = []
+        for count in (1000, 4000, 12000):
+            work = self.base / f"work-{count}"
+            (work / "src").mkdir(parents=True)
+            for index in range(count):
+                (work / "src" / f"f{index:05d}").write_bytes(b"%d" % (index % 7))
+            candidate = capture_fileset(CID, work, ("src",), store=store)
+            object.__setattr__(candidate.inventory, "entries",
+                               Counted(candidate.inventory.entries))
+            Counted.walks = 0
+            receipt = materialize(candidate, self.base / f"exec-{count}", store=store)
+            self.assertEqual(len(receipt.entries), count)
+            self.assertEqual((self.base / f"exec-{count}" / "src" / "f00008").read_bytes(), b"1")
+            walks.append(Counted.walks)
+        # A fixed number of passes over the inventory; before 30.03, one per path.
+        self.assertEqual(walks, [walks[0]] * 3)
+        self.assertLess(walks[0], 10)
+
     def test_observed_or_incomplete_candidates_cannot_be_materialized(self):
         work = self.base / "work"
         work.mkdir()

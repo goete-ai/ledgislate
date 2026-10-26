@@ -8470,3 +8470,29 @@ Limitations
 - Per-gate normalizer and exclusion rules are still matched per gate over that gate's own paths, proportional to its output.
 - Full suite not rerun; no Ledgislate store records were created.
 <!-- /task-completion: 30.02 cycle=00cbc91f6f624a1197c2ec54f0d650e1 24bcd1096b611d13ddf684f2eb9c498a42ad7ebf05cb0f15451f2c5c46749393 -->
+
+<a id="todo-30-03"></a>
+## 30.03 — Materialize a candidate without quadratic path lookups
+
+### Completion recorded 2026-10-26T19:53:52+00:00
+
+Canonical task: [30.03](TASKS.md#todo-30-03). Recorded at HEAD `3685407a869c7eeb28455af2cfbf8939fd03daa5`.
+
+<!-- task-completion: 30.03 cycle=1374d181c384445989c2c0e4deee97a2 1be96aa465c130a0bd4abbdf9f589346545ea47b9147dd97561381d87dc74e56 -->
+30.03 — Materialize a candidate without quadratic path lookups (macOS host, Darwin 25.6.0, 2026-10-26).
+
+Implementation
+- adapters/files/materialize.py: the content check looks each path's inventory entry up in a path->entry map built once, replacing a linear search of the inventory per path. Refusals (LFS pointers, identity mismatches, collisions, captured attributes) and receipts are unchanged.
+- Docs: doc/performance.md (30.03 gap marked fixed, with timings), doc/testing.md "Materialization lookup checks (30.03)".
+
+Verification (run during implementation; progress note b71309009a3e4a87a0c693d2253a0632)
+- tests/test_candidate_materialize.py, new test_path_lookups_do_not_grow_with_the_candidate: store-backed file sets of 1,000/4,000/12,000 files with the inventory's entries wrapped to count passes; the count is constant (5) at every size and every file is materialized.
+- Negative control on a `git archive HEAD` copy with the updated test: passes [1005, 4005, 12005], failing.
+- Timing, 12,000 files on macOS APFS: 11,603 ms before, 5,347 ms after; the rest is file creation and read-back verification.
+- test_candidate_materialize: 10 OK. test_candidate_gate, test_check_isolation, test_execution_runner, test_integration_results, test_candidate_invocation: 81 OK (21 skipped: Linux-only process capture). test_documentation_audit, test_architecture_links: OK.
+- check_architecture ok; validate_bundle passes; git diff --check clean.
+
+Limitations
+- Bounded-memory streaming of materialization is task 30.10.
+- Full suite not rerun; no Ledgislate store records were created.
+<!-- /task-completion: 30.03 cycle=1374d181c384445989c2c0e4deee97a2 1be96aa465c130a0bd4abbdf9f589346545ea47b9147dd97561381d87dc74e56 -->

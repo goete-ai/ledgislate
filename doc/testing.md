@@ -940,6 +940,14 @@ retention modules and `test_cli_input.py`. On a real store it covers:
 - a budget unreachable because of pins and an open case;
 - a concurrent writer started during the run that completes after it.
 
+## Materialization lookup checks (30.03)
+
+`test_candidate_materialize.py` materializes store-backed file sets of 1,000,
+4,000 and 12,000 files with the inventory's entries wrapped to count passes:
+the count is the same at every size (one pass per path before 30.03), and every
+file is written. Run it with `test_candidate_gate.py`, `test_check_isolation.py`
+and `test_execution_runner.py`.
+
 ## Projection service checks (30.02)
 
 Run `test_projection_service.py` with `test_invalidation_performance.py`,

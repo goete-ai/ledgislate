@@ -123,7 +123,7 @@ lands, these describe current behaviour.
 | --- | --- | --- |
 | Fixed by 30.01: a retention proposal listed each object's derivatives by scanning every attachment, and since 29.03 every write and `status` with `max_bytes` built one. Derivatives are now indexed once, and the budget check builds no proposal | 593 ms at 5,000 objects; 15 ms after | 30.01 |
 | Fixed by 30.02: gate projection recomputed the whole inventory digest per gate, and the indexed projection helpers had no production caller. The service now uses one digest and one set index per candidate | 100 gates × 5,000 paths: 1.0 s, versus 19 ms with one digest; mixed modes on macOS 7.0 s before, 0.9 s after | 30.02 |
-| Materialization looks up each path's entry linearly | 12,000 files: 2.2 s | 30.03 |
+| Fixed by 30.03: materialization looked up each path's entry linearly; it now indexes entries by path once | 12,000 files: 2.2 s (Linux); on macOS 11.6 s before, 5.3 s after, the rest being file creation | 30.03 |
 | The Python batch builder re-parses the whole request per operation | 900 operations: 3.5 s, versus 7 ms parsed once | 30.04 |
 | Inspection verifies a capture's object twice and reads every derivation per capture | — | 30.05 |
 | Readiness evaluates twice and scans all edges per gate | 3,200 chain gates: 742 ms | 30.06 |
