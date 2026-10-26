@@ -8496,3 +8496,31 @@ Limitations
 - Bounded-memory streaming of materialization is task 30.10.
 - Full suite not rerun; no Ledgislate store records were created.
 <!-- /task-completion: 30.03 cycle=1374d181c384445989c2c0e4deee97a2 1be96aa465c130a0bd4abbdf9f589346545ea47b9147dd97561381d87dc74e56 -->
+
+<a id="todo-30-04"></a>
+## 30.04 — Validate each Python batch operation once
+
+### Completion recorded 2026-10-26T20:08:04+00:00
+
+Canonical task: [30.04](TASKS.md#todo-30-04). Recorded at HEAD `c287c240538fe8436a74e0d00cb4b0724ca57795`.
+
+<!-- task-completion: 30.04 cycle=01cb4e5eb679456ebcc2094fc9b2c2ae ee6a5f19ea183e57310ec26c474949cefa8e73368db5f9111bf3b2a46ad8d480 -->
+30.04 — Validate each Python batch operation once (macOS host, Darwin 25.6.0, 2026-10-26).
+
+Implementation
+- services/batches.py: parse_request's per-operation checks are now parse_operation(raw_op, index), used for every operation of a request (same checks and messages). New admit_operation(request_id, expected, row, index) admits one more operation as parsing the request so far would: a JSON round trip, then the request ID, the expected entry of a case touched first, and the row.
+- api/v1/ledger.py Batch._add: admits each new row once and keeps touched cases incrementally; earlier rows are never parsed again. request(), preview() and apply() still parse the complete request once.
+- One behaviour difference: a row json.dumps cannot encode raises the same TypeError as before but is no longer left in the builder's operation list.
+- Docs: doc/api.md (builder admission), doc/performance.md (30.04 gap marked fixed), doc/testing.md "Batch builder checks (30.04)".
+
+Verification (run during implementation; progress note ed1f2b5d30694f8097d8344e5b18f719)
+- tests/test_batch_builder.py (3 tests): over 60 randomized call sequences with invalid input of every kind the parser refuses, each refusal (type and message), the kept operations and the final request equal a copy of the pre-30.04 builder; a replay with expected naming exactly the touched cases compares more than 20 complete requests byte for byte; a built request equals parsing its own JSON; one admission per operation while building and one final parse at 100, 300 and 900 operations.
+- Negative control on a `git archive HEAD` copy (row parses counted via _fields): 5,150 / 45,450 / 406,350 admissions and 322 / 1,611 / 8,392 ms at 100/300/900 operations; working tree 200 / 600 / 1,800 and 11 / 9 / 99 ms.
+- Batch, API and scripting modules (test_batch_builder, test_api_v1, test_batch_evidence_kinds, test_batch_expectations, test_batch_imports_empty, test_batch_imports, test_batch_legacy_receipts, test_batch_requests, test_batch_validation, test_successor_adoption, test_scripting_equivalence, test_scripting_examples): 113 OK.
+- test_batch_concurrency, test_reset_actions, test_scripting_equivalence_faults, test_scripting_gate, test_documentation_audit, test_architecture_links: 70 run; the docs-audit failure was fixed and rerun OK, and the two installed rows were then run properly.
+- Installed rows: a wheel built from the working tree, installed in a fresh Python 3.11 venv; LEDGISLATE_INSTALLED_PYTHON set; test_scripting_gate and test_scripting_installed: 15 OK, exit 0.
+- check_architecture ok; validate_bundle passes; git diff --check clean.
+
+Limitations
+- Full suite not rerun; no Ledgislate store records were created.
+<!-- /task-completion: 30.04 cycle=01cb4e5eb679456ebcc2094fc9b2c2ae ee6a5f19ea183e57310ec26c474949cefa8e73368db5f9111bf3b2a46ad8d480 -->

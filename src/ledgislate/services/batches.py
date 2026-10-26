@@ -133,6 +133,113 @@ def _int_map(value, where: str) -> tuple[tuple[str, int], ...]:
     return tuple(sorted(value.items()))
 
 
+def parse_operation(raw_op, index: int) -> Operation:
+    """Validate one operation of a request, as `operations[index]` (30.04).
+
+    `parse_request` admits every operation with this, and the Python batch
+    builder admits each new operation with it once, so both refuse exactly
+    the same rows with the same errors.
+    """
+    where = f"operations[{index}]"
+    if type(raw_op) is not dict or raw_op.get("op") not in ("reset", "record", "finish",
+                                                             "adopt"):
+        raise InvalidRequest(f"{where}.op is 'reset', 'record', 'finish' or 'adopt'")
+    op = _fields(raw_op, raw_op["op"], where)
+    qualification = str(parse_id(_text(op["qualification"], f"{where}.qualification"),
+                                 "qualification"))
+    if op["op"] == "reset":
+        if type(op["gates"]) is not list or not op["gates"]:
+            raise InvalidRequest(f"{where}.gates lists exact gate IDs")
+        gates = tuple(_gate(g, f"{where}.gates[{i}]") for i, g in enumerate(op["gates"]))
+        if len(set(gates)) != len(gates):
+            raise InvalidRequest(f"{where}.gates names a gate twice")
+        epochs = _int_map(op.get("expected_epochs", {}), f"{where}.expected_epochs")
+        if set(dict(epochs)) - set(gates):
+            raise InvalidRequest(f"{where}.expected_epochs names a gate it does not reset")
+        fields = (("gates", gates), ("reason", _text(op["reason"], f"{where}.reason")),
+                  ("expected_epochs", epochs))
+    elif op["op"] == "adopt":
+        # 23.02: carry the named predecessor's current selections forward.
+        source = str(parse_id(_text(op["from"], f"{where}.from"), "qualification"))
+        if source == qualification:
+            raise InvalidRequest(f"{where}.from names the case's predecessor")
+        gates = None
+        if "gates" in op:
+            if type(op["gates"]) is not list or not op["gates"]:
+                raise InvalidRequest(f"{where}.gates lists exact gate IDs")
+            gates = tuple(_gate(g, f"{where}.gates[{i}]") for i, g in enumerate(op["gates"]))
+            if len(set(gates)) != len(gates):
+                raise InvalidRequest(f"{where}.gates names a gate twice")
+        fields = (("from", source), ("gates", gates))
+    else:
+        if op["outcome"] not in OUTCOMES:
+            raise InvalidRequest(f"{where}.outcome is one of {', '.join(OUTCOMES)}")
+        evidence = op.get("evidence", [])
+        if type(evidence) is not list:
+            raise InvalidRequest(f"{where}.evidence is a list")
+        refs = []
+        for i, item in enumerate(evidence):
+            place = f"{where}.evidence[{i}]"
+            if type(item) is dict and "file" in item:
+                item = _fields(item, "file", place)
+                path = _text(item["file"], f"{place}.file")
+                if not path.startswith("/"):
+                    raise InvalidRequest(f"{place}.file is an absolute path")
+                refs.append(("file", path))
+            elif type(item) is dict and "message" in item:
+                item = _fields(item, "message", place)
+                refs.append(("message", _text(item["message"], f"{place}.message")))
+            else:
+                item = _fields(item, "evidence", place)
+                capture = str(parse_id(_text(item["capture"], "capture"), "capture"))
+                if item["kind"] not in EVIDENCE_KINDS:
+                    raise InvalidRequest(f"{place}.kind is one of "
+                                         f"{', '.join(EVIDENCE_KINDS)}")
+                refs.append(("capture", capture, item["kind"],
+                             item.get("availability", "owned_original")))
+        named = [r[1] for r in refs if r[0] != "message"]
+        if len(set(named)) != len(named):
+            raise InvalidRequest(f"{where}.evidence names a capture or file twice")
+        common = (("outcome", op["outcome"]),
+                  ("actor", _text(op.get("actor", "script"), f"{where}.actor")),
+                  ("evidence", tuple(refs)))
+        if op["op"] == "finish":
+            ticket = str(parse_id(_text(op["ticket"], f"{where}.ticket"), "ticket"))
+            fields = (("ticket", ticket),) + common
+        else:
+            imported = None
+            if "import" in op:
+                item = _fields(op["import"], "import", f"{where}.import")
+                if type(item["epoch"]) is not int or item["epoch"] < 0:
+                    raise InvalidRequest(f"{where}.import.epoch is a nonnegative integer")
+                imported = (_text(item["run"], f"{where}.import.run"), item["epoch"])
+                # Absence is meaningful: retain legacy request bodies and
+                # never substitute the current candidate for unknown claims.
+                if "candidate" in item:
+                    imported += (_text(item["candidate"], f"{where}.import.candidate"),)
+            fields = (("gate", _gate(op["gate"], f"{where}.gate")),) + common + (
+                ("import", imported),)
+    return Operation(op["op"], qualification, fields)
+
+
+def admit_operation(request_id, expected: dict, row: dict, index: int) -> Operation:
+    """Admit one more operation as parsing the request so far would (30.04).
+
+    `expected` holds the entry of the case `row` touches first, or nothing
+    when an earlier operation already touched it. The request ID, that entry
+    and the row are checked in the order `parse_request` checks them, after a
+    JSON round trip that gives them the types a request file has, so the
+    batch builder refuses exactly what a request of the same rows would.
+    """
+    data = json.loads(json.dumps({"expected": expected, "operation": row}),
+                      object_pairs_hook=_pairs)
+    _text(request_id, "request_id")
+    for name, value in data["expected"].items():
+        parse_id(name, "qualification")
+        parse_expected(value, f"expected[{name!r}]")
+    return parse_operation(data["operation"], index)
+
+
 def parse_request(raw: bytes) -> BatchRequest:
     """Validate one request's structure; state-dependent checks happen at preview/apply."""
     if not isinstance(raw, (bytes, bytearray)):
@@ -167,87 +274,9 @@ def parse_request(raw: bytes) -> BatchRequest:
     operations = []
     touched = set()
     for index, raw_op in enumerate(data["operations"]):
-        where = f"operations[{index}]"
-        if type(raw_op) is not dict or raw_op.get("op") not in ("reset", "record", "finish",
-                                                                 "adopt"):
-            raise InvalidRequest(f"{where}.op is 'reset', 'record', 'finish' or 'adopt'")
-        op = _fields(raw_op, raw_op["op"], where)
-        qualification = str(parse_id(_text(op["qualification"], f"{where}.qualification"),
-                                     "qualification"))
-        touched.add(qualification)
-        if op["op"] == "reset":
-            if type(op["gates"]) is not list or not op["gates"]:
-                raise InvalidRequest(f"{where}.gates lists exact gate IDs")
-            gates = tuple(_gate(g, f"{where}.gates[{i}]") for i, g in enumerate(op["gates"]))
-            if len(set(gates)) != len(gates):
-                raise InvalidRequest(f"{where}.gates names a gate twice")
-            epochs = _int_map(op.get("expected_epochs", {}), f"{where}.expected_epochs")
-            if set(dict(epochs)) - set(gates):
-                raise InvalidRequest(f"{where}.expected_epochs names a gate it does not reset")
-            fields = (("gates", gates), ("reason", _text(op["reason"], f"{where}.reason")),
-                      ("expected_epochs", epochs))
-        elif op["op"] == "adopt":
-            # 23.02: carry the named predecessor's current selections forward.
-            source = str(parse_id(_text(op["from"], f"{where}.from"), "qualification"))
-            if source == qualification:
-                raise InvalidRequest(f"{where}.from names the case's predecessor")
-            gates = None
-            if "gates" in op:
-                if type(op["gates"]) is not list or not op["gates"]:
-                    raise InvalidRequest(f"{where}.gates lists exact gate IDs")
-                gates = tuple(_gate(g, f"{where}.gates[{i}]") for i, g in enumerate(op["gates"]))
-                if len(set(gates)) != len(gates):
-                    raise InvalidRequest(f"{where}.gates names a gate twice")
-            fields = (("from", source), ("gates", gates))
-        else:
-            if op["outcome"] not in OUTCOMES:
-                raise InvalidRequest(f"{where}.outcome is one of {', '.join(OUTCOMES)}")
-            evidence = op.get("evidence", [])
-            if type(evidence) is not list:
-                raise InvalidRequest(f"{where}.evidence is a list")
-            refs = []
-            for i, item in enumerate(evidence):
-                place = f"{where}.evidence[{i}]"
-                if type(item) is dict and "file" in item:
-                    item = _fields(item, "file", place)
-                    path = _text(item["file"], f"{place}.file")
-                    if not path.startswith("/"):
-                        raise InvalidRequest(f"{place}.file is an absolute path")
-                    refs.append(("file", path))
-                elif type(item) is dict and "message" in item:
-                    item = _fields(item, "message", place)
-                    refs.append(("message", _text(item["message"], f"{place}.message")))
-                else:
-                    item = _fields(item, "evidence", place)
-                    capture = str(parse_id(_text(item["capture"], "capture"), "capture"))
-                    if item["kind"] not in EVIDENCE_KINDS:
-                        raise InvalidRequest(f"{place}.kind is one of "
-                                             f"{', '.join(EVIDENCE_KINDS)}")
-                    refs.append(("capture", capture, item["kind"],
-                                 item.get("availability", "owned_original")))
-            named = [r[1] for r in refs if r[0] != "message"]
-            if len(set(named)) != len(named):
-                raise InvalidRequest(f"{where}.evidence names a capture or file twice")
-            common = (("outcome", op["outcome"]),
-                      ("actor", _text(op.get("actor", "script"), f"{where}.actor")),
-                      ("evidence", tuple(refs)))
-            if op["op"] == "finish":
-                ticket = str(parse_id(_text(op["ticket"], f"{where}.ticket"), "ticket"))
-                fields = (("ticket", ticket),) + common
-            else:
-                imported = None
-                if "import" in op:
-                    item = _fields(op["import"], "import", f"{where}.import")
-                    if type(item["epoch"]) is not int or item["epoch"] < 0:
-                        raise InvalidRequest(f"{where}.import.epoch is a nonnegative integer")
-                    imported = (_text(item["run"], f"{where}.import.run"), item["epoch"])
-                    # Absence is meaningful: retain legacy request bodies and
-                    # never substitute the current candidate for unknown claims.
-                    if "candidate" in item:
-                        imported += (_text(item["candidate"], f"{where}.import.candidate"),)
-                fields = (("gate", _gate(op["gate"], f"{where}.gate")),) + common + (
-                    ("import", imported),)
-        operations.append(Operation(op["op"], qualification, fields))
+        operation = parse_operation(raw_op, index)
+        touched.add(operation.qualification)
+        operations.append(operation)
     named = {name for name, _ in expected}
     if touched - named:
         raise InvalidRequest(f"expected must name every affected qualification; missing "
@@ -666,6 +695,6 @@ def effects_json(effects) -> list:
              "facts": [list(f) for f in e.facts]} for e in effects]
 
 
-__all__ = ["BatchRequest", "Effect", "Operation", "SCHEMA", "apply", "body", "change_for",
-           "effects_json", "expected_fields", "fingerprint", "operation_id", "parse_request", "preview",
-           "recorded_effects", "to_json"]
+__all__ = ["BatchRequest", "Effect", "Operation", "SCHEMA", "admit_operation", "apply", "body",
+           "change_for", "effects_json", "expected_fields", "fingerprint", "operation_id",
+           "parse_operation", "parse_request", "preview", "recorded_effects", "to_json"]

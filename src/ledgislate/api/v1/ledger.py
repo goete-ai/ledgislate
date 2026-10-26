@@ -442,7 +442,7 @@ class Batch:
     each named case to the revision the script inspected.
     """
 
-    __slots__ = ("_ledger", "_request", "_expected", "_operations")
+    __slots__ = ("_ledger", "_request", "_expected", "_operations", "_touched")
 
     def __init__(self, ledger: Ledger, request_id: str, expected: dict[str, int | dict]):
         if not isinstance(request_id, str) or not request_id.strip():
@@ -450,6 +450,7 @@ class Batch:
         self._ledger, self._request = ledger, request_id
         self._expected = deepcopy(expected)
         self._operations: list[dict] = []
+        self._touched: set[str] = set()
 
     def reset(self, *, qualification: str, gates, reason: str,
               expected_epochs: dict[str, int] | None = None) -> "Batch":
@@ -512,19 +513,23 @@ class Batch:
         return self._add(row)
 
     def _add(self, row: dict) -> "Batch":
-        """Validate the request so far through the protocol parser before keeping `row`."""
+        """Admit `row` through the protocol parser once, as the request's next operation.
+
+        Each row is validated when it is added, exactly as parsing the request
+        so far would validate it: the request ID, then the `expected` entry of a
+        case the row touches first, then the row at its index. Earlier rows are
+        never parsed again (30.04). While building, `expected` may name cases
+        not touched yet, or miss some; the complete request is checked exactly
+        when it is previewed or applied.
+        """
+        name = row["qualification"]
+        fresh = name not in self._touched
+        batches.admit_operation(self._request,
+                                {name: self._expected.get(name, 0)} if fresh else {},
+                                row, len(self._operations))
         self._operations.append(row)
-        # While building, `expected` may name cases not touched yet, or miss some;
-        # the complete request is checked exactly when it is previewed or applied.
-        touched = {op["qualification"] for op in self._operations}
-        expected = {name: self._expected.get(name, 0) for name in touched}
-        try:
-            batches.parse_request(json.dumps({
-                "schema": batches.SCHEMA, "request_id": self._request, "expected": expected,
-                "operations": self._operations}).encode())
-        except InvalidRequest:
-            self._operations.pop()
-            raise
+        if fresh:
+            self._touched.add(name)
         return self
 
     def request(self) -> dict:

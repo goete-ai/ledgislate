@@ -2839,7 +2839,7 @@ Correct retry defects a Plymux adoption review found after the evidence-scale fi
 
 <a id="todo-30-04"></a>
 
-- [ ] **30.04 — Validate each Python batch operation once**
+- [x] **30.04 — Validate each Python batch operation once**
 
 <!-- task: {"requires": ["09.01", "09.02"], "after": [], "priority": 100, "unit": null, "labels": ["performance-quick-fixes"]} -->
 

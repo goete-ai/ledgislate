@@ -940,6 +940,22 @@ retention modules and `test_cli_input.py`. On a real store it covers:
 - a budget unreachable because of pins and an open case;
 - a concurrent writer started during the run that completes after it.
 
+## Batch builder checks (30.04)
+
+Run `test_batch_builder.py` with `test_api_v1.py`, the `test_batch_*.py`
+modules and `test_scripting_*.py` (the installed rows with
+`LEDGISLATE_INSTALLED_PYTHON`). It covers:
+
+- every refusal and every built request equal to the builder before 30.04,
+  which parsed the whole request on each operation, over 60 randomized call
+  sequences with invalid cases, outcomes, gates, epochs, files, actors,
+  imports, predecessors, request IDs and `expected` entries, and replayed
+  with `expected` naming exactly the touched cases so complete requests are
+  compared byte for byte;
+- the built request identical to parsing its own JSON;
+- one admission per operation while building and one parse of the final
+  request, at 100, 300 and 900 operations.
+
 ## Materialization lookup checks (30.03)
 
 `test_candidate_materialize.py` materializes store-backed file sets of 1,000,

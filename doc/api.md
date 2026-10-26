@@ -144,6 +144,14 @@ example with the real request parser. A `record` of an imported report keeps
 the report's original candidate, ticket and epoch, and a client cannot claim
 local-observation provenance for it.
 
+The Python `Batch` builder writes this same request. Each operation it adds is
+admitted once, through the same `parse_operation` the parser uses, after the
+request ID and the `expected` entry of a case it touches first, so an invalid
+operation is refused when it is added, with the error a request file of the
+same operations would give. Earlier operations are never parsed again (30.04);
+the complete request is parsed once more when it is previewed, applied or
+written with `request()`.
+
 ## Errors and results
 
 Every command and API call fails with one typed code: `invalid_request`,
