@@ -3109,23 +3109,145 @@ Address the 2026-10-26 performance audit's structural findings: a pre-commit hoo
 
 <a id="todo-31-08"></a>
 
-- [ ] **31.08 — Read current case state without decoding history**
+- [ ] **31.08 — Read check's current case state without decoding history**
 
 <!-- task: {"requires": ["31.01"], "after": [], "priority": 100, "unit": null, "labels": ["case-storage"]} -->
 
-**Implementation scope:** Read a schema-2 case's current state without its history, as the 30.12 design's per-gate locations require. The current record gains, for each gate, the locations of what readiness reads: the selected result, its evidence rows and the results it consumes; the decisions of the gate's current epoch and their revocations; and the newest predicate fresh for the gate's current inputs. The row map gains the derived keys that keep these current without a scan: `attempts:<ticket>` and `predicate:<gate>:<epoch>:<inputs digest>`. `check`, `status` and readiness evaluate over the located rows through a partial case view that the domain accepts, instead of the full `Case` whose construction validates every history row, and `_with_evidence` and `satisfied` stop scanning every evidence row, decision, revocation and predicate. The full-scan evaluation stays as the oracle.
+**Implementation scope:** Read a schema-2 case's current state without its history, as the 30.12 design's per-gate locations require. `domain.current.current_rows` names, from the whole case at each write, the rows current state reads:
+- each gate's selected result and the evidence rows of it and the results it consumes;
+- the decisions of each gate's current epoch and their revocations;
+- the newest predicate fresh for each gate's inputs;
+- the latest candidate and rules;
+- under a weight limit, the executions its report samples, with their tickets, candidates and referenced reports.
+The schema-2 record keeps those rows' locations (from the write itself, the previous record, the row map, or, for an older unkeyed row, one log walk). `StoredCases.view` and `CaseBook.view` decode a partial case of exactly those rows, and `check` reads it through them. Case resolution by context returns the ID without decoding the case. The writer still decodes the whole case, so located rows are recomputed on every write; the derived `attempts:`/`predicate:` row-map keys of the design are needed only once writes stop decoding history, and are not part of this task. `status` is 31.09.
 
-**Acceptance criteria:** Bytes read by `check` and `status` are constant in the case's history length at 10/100/500 results, matching the design's model; readiness, satisfaction and every reported gate over the located rows equal the full-scan results for every case of every fixture, including withdrawals, unavailability, decisions, revocations, predicates and candidate refreshes; writes keep the locations exact.
+**Acceptance criteria:**
+- Bytes and files `check` reads are constant in the case's history length at 10/100/500 results, matching the design's model.
+- Over the located rows, every one of these equals the whole case's, for every case of every fixture, including withdrawals, unavailability, decisions, revocations, predicates, weight limits and candidate refreshes:
+  - readiness under different clocks and evidence states;
+  - satisfaction;
+  - clearing captures;
+  - the weight limit report with its latest executions;
+  - the latest candidate and rules.
+- `check` output is unchanged.
 
-**Verification and completion evidence:** Work counts for `check` and `status` at 10/100/500 results; the full-scan oracle over the existing suites' state roots at format ENTRIES; a negative control on the previous code.
+**Verification and completion evidence:**
+- Work counts for `check` at 10/100/500 results.
+- The partial-versus-whole oracle over the existing suites at format ENTRIES.
+- Focused tests.
+- A negative control on the previous code.
 
 **Dependencies and boundaries:** Requires 31.01. Does not change schema-1 roots.
 
 **Design references:** [case storage design](doc/case-storage-design.md); [performance](doc/performance.md).
 
+<a id="todo-31-09"></a>
+
+- [ ] **31.09 — Read status without decoding history and bound its weight detail**
+
+<!-- task: {"requires": ["31.08"], "after": [], "priority": 100, "unit": null, "labels": ["case-storage"]} -->
+
+**Implementation scope:** Make `status` read a schema-2 case's current state without decoding its history, as `check` does since 31.08. Today `status` derives, besides readiness, each gate's weight (`gate_weight`, whose report lists every excluded execution, so the output itself grows with the case's runs), gate revisions from reset and policy events, exclusions, adoptions, clearing and expectation fields from the whole case. Decide and implement an output contract that keeps the full information reachable but bounded: for example, report each gate's chosen samples and environment summaries with counts, and page excluded runs through `evidence`/`history`-style options with exact totals. Then extend the located rows (`domain.current`) with whatever the remaining fields read, and read `status` through `book.view`.
+
+**Acceptance criteria:** Bytes read by `status` are constant in the case's history length at 10/100/500 results; every `status` field over the located rows equals the full-case output under the new contract, for every case of every fixture; excluded runs remain fully reachable with exact counts; documentation and scripting examples state the contract change.
+
+**Verification and completion evidence:** Work counts for `status` at 10/100/500 results; a full-case oracle over the existing suites at format ENTRIES; CLI and API envelope tests for the changed fields; a negative control on the previous code.
+
+**Dependencies and boundaries:** Requires 31.08. Schema-1 roots keep today's output unless the contract change applies to both.
+
+**Design references:** [case storage design](doc/case-storage-design.md); [performance](doc/performance.md).
+
 ## Sequence case-storage — Case storage independent of history length
 
-<!-- sequence: {"items": ["31.01", "31.08", "31.07", "31.02", "31.03", "31.04", "31.05", "31.06"]} -->
+<!-- sequence: {"items": ["31.01", "31.08", "31.09", "31.07", "31.02", "31.03", "31.04", "31.05", "31.06"]} -->
 
 Implement the 30.12 design: immutable history records with a compact current-case record, migration of existing roots, paged history, a byte-bounded decode cache, streamed metadata backups, and metadata accounting beside the evidence budget.
+
+## Sequence lock-resilience — State-root locks that survive lock-file loss
+
+<!-- sequence: {"items": ["32.01", "32.02", "32.03"]} -->
+
+Make a lost lock file a recognized, recoverable storage state instead of a report of an uninitialized root, let recovery recreate it safely, and move the locks to something that cannot be deleted on their own. Planned after the 2026-10-27 incident in which both lock files vanished from a consumer's 1,003-generation root and its runner stopped on a usage error.
+
+## 32 — Tasks
+
+<a id="todo-32-01"></a>
+
+- [ ] **32.01 — Report a missing lock on an initialized root as a recoverable storage state**
+
+<!-- task: {"requires": ["02.02", "08.05", "17.02", "18.03"], "after": [], "priority": 100, "unit": null, "labels": ["lock-resilience"]} -->
+
+**Implementation scope:** On 2026-10-27 the writer lock `lock` and the collection guard `collect.lock` disappeared from a consumer's state root holding 1,003 published generations (between 08:19Z and 08:56Z; nothing in Ledgislate unlinks either file, backups skip them on purpose, and the deleter was not found). `storage.files.acquire_writer_lock` then raised `InvalidRequest` ("has no lock; it is not initialized"), which the CLI reports as `invalid_request` with the usage exit code, so the consumer's runner treated an infrastructure fault as a caller error and stopped. `writer_active` answers `False` for a missing lock, so `verify` and `diagnose` would judge any pending intent interrupted; `diagnose` has no finding for the state; and `recover` cannot run because it needs the very lock that is missing. Define initialization by `root.json` (with `ledgislate.toml` and `format.json` where present), not by the lock file's presence. On an initialized root without its lock, raise a typed storage error (`storage_failure`, or a new `needs_recovery` code) whose envelope names the recognized state and the exact repair command, under the failure exit code; keep `invalid_request` for a path that is not a state root. Make `writer_active` report the missing lock explicitly instead of `False`. Make `verify` report the state as a problem of kind `missing` with subject `lock`, and `diagnose` report it `recognized` with `repair: recover` (the repair itself is 32.02). Decide whether `collection_guard` keeps silently recreating `collect.lock`, and document the decision.
+
+**Acceptance criteria:** A root with `root.json` and no `lock` is never reported as uninitialized. Every writer entry point (`begin`, `done`, saves of registrations, pins and the hook manifest, `recover`, `rebuild`, maintenance) returns the same typed error, with the repair command in the JSON envelope and the failure exit code, and leaves the root unchanged. `verify` and `diagnose` name the state without taking any lock. A path that is not a state root still yields `invalid_request`. The 18.03 and 19.04 lock tests pass unchanged.
+
+**Verification and completion evidence:** CLI and API envelope tests for each entry point on a root whose lock (and guard) was removed after a publication; `verify` and `diagnose` tests on such a root with and without a pending intent; the documented exit codes in `doc/cli.md`; a negative control showing today's `invalid_request` on the previous code.
+
+**Dependencies and boundaries:** Builds on filesystem primitives (02.02), envelopes and exit behaviour (08.05), diagnosis (17.02) and the lock audit (18.03). Changes reporting only; nothing creates a lock here.
+
+**Design references:** [state files](doc/state-files.md#writer-lock); [storage and recovery](doc/storage-and-recovery.md#locks-ordering-and-wait-policy-1803); [recovery](doc/recovery.md).
+
+<a id="todo-32-02"></a>
+
+- [ ] **32.02 — Recreate a lost lock in recovery and refuse to publish through a replaced one**
+
+<!-- task: {"requires": ["32.01", "02.03", "02.04", "19.04"], "after": [], "priority": 100, "unit": null, "labels": ["lock-resilience"]} -->
+
+**Implementation scope:** Let `recover` recreate a missing `lock` (and `collect.lock`) exactly as `create_root` does: `O_CREAT|O_EXCL|O_NOFOLLOW`, mode 0600, file and directory fsync, then continue with ordinary diagnosis under the new lock. Recreation is safe only if a writer that took the old inode can no longer publish. `acquire_writer_lock` already refuses a name that no longer matches the locked inode at acquisition, but nothing re-checks afterwards. Re-check `(st_dev, st_ino)` of the lock name against the held descriptor immediately before every durable write made under the writer lock, including the `root.json` replace that is the linearization point and the saves of registrations, pins and the hook manifest; on a mismatch raise a typed `conflict`, write nothing further and leave the pending intent for `recover`. Record the recreation in the recovery receipt so `verify` can list it. Do not add automatic recreation to `acquire_writer_lock`: a missing lock stays an explicit operator decision (32.01).
+
+**Acceptance criteria:** After `recover` on a root whose lock files were removed, `begin`, `done` and the Git wrapper work again and the generation chain is unchanged. A writer holding the removed inode, racing a recovered writer, cannot advance `root.json`: the stale holder loses, never the recovered one. The check adds at most one `lstat` per durable write. Crash injection at the new check point leaves a state `recover` recognizes. The 18.03 lock-ordering tracer still finds no process spawned and no guard requested under the writer lock.
+
+**Verification and completion evidence:** A two-process test that removes the lock under a live writer, recovers, and shows the stale writer's publish refused with `conflict` and the recovered writer's publish accepted; crash points at the re-check; the storage and crash-point suites; a negative control on the previous code where both writers publish.
+
+**Dependencies and boundaries:** Requires 32.01; builds on publication (02.03), recovery (02.04, 17.02) and exact retries (19.04). Never recreates a lock outside `recover`.
+
+**Design references:** [state files](doc/state-files.md#writer-lock); [storage and recovery](doc/storage-and-recovery.md#diagnosis-recovery-and-rebuild-1702); [recovery](doc/recovery.md).
+
+<a id="todo-32-03"></a>
+
+- [ ] **32.03 — Lock the state root through something that cannot be deleted on its own**
+
+<!-- task: {"requires": ["32.02", "02.02", "18.03"], "after": [], "priority": 100, "unit": null, "labels": ["lock-resilience"]} -->
+
+**Implementation scope:** Even with 32.01 and 32.02, an empty regular file named `lock` invites removal by "stale lock" cleanups and temporary-file hygiene; on 2026-10-27 both lock files disappeared together and nothing else in the root did. Evaluate taking the writer lock and the collection guard as `flock` on a descriptor of the root directory itself, or of a fixed subdirectory such as `transactions/`, instead of on a separate file: a directory cannot be unlinked while the root exists, its inode is stable, and the existing post-lock inode check still applies. Confirm directory `flock` semantics on the release matrix (macOS and Linux, naming any platform where it is unavailable), that the readers' `writer_active` shared probe works on the same descriptor, and that the two-lock ordering of 18.03 holds with separate descriptors. If the evaluation rejects directory locking, instead make the lock files part of the published format: `verify` reports their absence, restore recreates them, and `recover` recreates them (32.02). Either way, update `doc/state-files.md` and the locks section of `doc/storage-and-recovery.md`, and keep roots created by earlier versions working without a migration step.
+
+**Acceptance criteria:** Deleting every regular file at the root's top level except `root.json` leaves the root lockable, and no publication in flight is lost. Existing roots work with no upgrade step. Lock ordering, wait policy, in-flight detection and crash recovery behave as documented. Platform limits are stated by `guarantees()`.
+
+**Verification and completion evidence:** The 18.03 tracer and lock tests on the new primitive; a test deleting the lock files during a live publication and during a capture; release-matrix rows for both platforms; the documentation diff.
+
+**Dependencies and boundaries:** Requires 32.02; builds on filesystem primitives (02.02) and the lock audit (18.03). The format version does not change unless the second option is taken.
+
+**Design references:** [state files](doc/state-files.md#writer-lock); [storage and recovery](doc/storage-and-recovery.md#locks-ordering-and-wait-policy-1803); [platform matrix](doc/platform-matrix.md).
+
+<a id="todo-32-04"></a>
+
+- [ ] **32.04 — Verify and diagnose large roots with bounded memory and reported progress**
+
+<!-- task: {"requires": ["17.01", "17.02", "27.04", "30.08"], "after": ["31.06"], "priority": 100, "unit": null, "labels": ["integrity-cost"]} -->
+
+**Implementation scope:** `storage.integrity.verify` without `--payloads` still reads, hashes, parses with `parse_canonical` (a `json.loads` with an object-pairs hook followed by a full canonical re-encode) and decodes every projection that any generation ever named, and `_projections` keeps every parsed value in memory for the later case checks. On a consumer's root with 1,003 generations and 779 projection files totalling 21 GB (the largest 90 MB), a presence-only `verify` ran for over 70 minutes with its memory still growing before it was stopped, and `diagnose` ran for 26 minutes before it was interrupted; neither printed anything. Make the structural checks stream: check each projection's digest and schema, feed the cross-generation monotonicity checks from a bounded per-case summary (revision, gate epochs, selection revisions, referenced captures), and release the parsed value before reading the next one. Skip the canonical re-encode when the digest already matches the stored bytes. Offer `--progress` JSON lines on stderr (phase, generation, bytes) and a documented scope option that checks the head state plus a bounded number of recent generations; the full history stays the default for `--payloads`. Give `diagnose` the same bounds, so it never costs more than `verify`. Record the expected cost in `doc/performance.md`.
+
+**Acceptance criteria:** Peak memory of presence-only `verify` and of `diagnose` is bounded by the largest single projection plus a per-case summary, independent of the generation count. Every problem the current implementation reports is still reported, with the same kinds and subjects. On the 1,003-generation root above, presence-only `verify` completes in minutes. Progress output is optional and leaves stdout unchanged.
+
+**Verification and completion evidence:** Work and memory counts at 10/100/1,000 generations with 1 MB and 50 MB projections (tracemalloc peak or RSS); equality of reports with the current implementation over the existing fixtures and injected corruption; a timed run on a real large root in the completion record; a negative control showing retention on the previous code.
+
+**Dependencies and boundaries:** Builds on integrity checking (17.01), diagnosis (17.02), bounded-memory objects (27.04) and loading only the cases an operation needs (30.08). Ordered after the case-storage sequence (31.06), which changes how projections are read. No change to what counts as a problem.
+
+**Design references:** [performance](doc/performance.md#known-gaps-from-the-2026-10-26-audit); [storage and recovery](doc/storage-and-recovery.md#integrity-checking-1701).
+
+<a id="todo-32-05"></a>
+
+- [ ] **32.05 — Let consumers pin a released Ledgislate and check root compatibility at startup**
+
+<!-- task: {"requires": ["02.06", "20.02"], "after": [], "priority": 100, "unit": null, "labels": ["release"]} -->
+
+**Implementation scope:** The consumer whose root lost its lock runs Ledgislate from this checkout's live working tree (`PYTHONPATH=.../ledgislate/src`) while the tree is being edited: three storage commits landed the evening before the loss and the tree carried uncommitted changes when the failure occurred. No causal link was shown, but any mid-edit state is immediately live for every consumer. Publish tagged versions (annotated Git tags that agree with `ledgislate --version`), keep a stable branch that only ever points at a tagged commit, and document in `doc/handoff.md` how a consumer installs from a tag (the 20.02 frozen or source distribution) rather than running the checkout. At startup, refuse a root whose `format.json` names a newer format than the code supports, naming both versions, before any write.
+
+**Acceptance criteria:** Each release is reachable by tag and `--version` agrees with it. The stable branch points at a tagged commit. A consumer following the handoff runs no code from a working tree. A newer-format root is refused with a typed error before any write.
+
+**Verification and completion evidence:** A release build run from a tag; a test for the startup format check; the documentation diff; the consumer workflow document updated to point at the install (outside this repository; name the path in the completion record).
+
+**Dependencies and boundaries:** Builds on version admission (02.06) and the release build (20.02). No code change beyond the startup check.
+
+**Design references:** [release build](doc/release-build.md); [handoff](doc/handoff.md); [storage versions](doc/storage-versions.md).
 

@@ -92,3 +92,7 @@ its own transaction and manifest, whatever the history length.
 Recovery covers ledger state only: it never reruns
 Git or any external command. Verified on one local filesystem; other platforms
 are release-matrix rows.
+
+A root whose lock file was removed is reported as not initialized, and
+`recover` cannot run on it; 32.01 and 32.02 make this a recognized,
+recoverable state.

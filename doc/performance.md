@@ -143,6 +143,14 @@ guarantees the audit itself names: full-snapshot coherence, exact provenance,
 byte-level integrity checks, race detection, publication order and recovery,
 each with an independent oracle and a negative control on the previous code.
 
+**Observed 2026-10-27 on a consumer's root** (1,003 generations, 779
+projection files, 21 GB, the largest 90 MB): presence-only `verify` reads,
+hashes, canonically re-parses and decodes every projection any generation
+names and retains each parsed value, so it ran for over 70 minutes with
+memory still growing before it was stopped, and `diagnose` ran for 26
+minutes before it was interrupted; neither reports progress. Owning task:
+32.04.
+
 ## Measurement
 
 Measure operation counts, bytes read/written, peak retained memory, lock hold time

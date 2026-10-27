@@ -419,6 +419,16 @@ publication. Before this, a `verify` racing an ordinary `done` failed with
 `ok: false`. The probe is momentary, so a library writer that passes no wait
 could see a typed `conflict` during it and retry, like any other contention.
 
+**Known gap (2026-10-27).** Both lock files were removed from a consumer's
+root holding 1,003 generations by something outside Ledgislate; nothing else
+in the root changed. `acquire_writer_lock` then reported the root as not
+initialized (`invalid_request`, the usage exit code), `writer_active`
+answered that no writer was active, `diagnose` had no finding for the state
+and `recover` could not run, since it needs the lock. Until 32.01–32.03
+land, restore such a root by recreating `lock` exactly as `create_root`
+does (`O_CREAT|O_EXCL|O_NOFOLLOW`, mode 0600, file and directory fsync)
+while no writer can be running; `collect.lock` is recreated on first use.
+
 ## Abrupt death and exact retries (19.04)
 
 A process can be killed between any two file operations. The

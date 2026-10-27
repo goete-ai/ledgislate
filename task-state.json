@@ -1,6 +1,10 @@
 {
   "schema": 11,
-  "current": null,
+  "current": {
+    "task": "31.08",
+    "reason": "Begin implementation",
+    "at_commit": "109b5e9b2c6ab9a236ef698dae144f10f19c0b39"
+  },
   "deferrals": {},
   "selections": [
     {"task": "00.01", "reason": "Implement the import-safe Python package, honest bootstrap CLI and isolated distribution verification.", "at_commit": "8b5689e93b7875c82ac768aae53253b52d61f643"},
@@ -167,7 +171,8 @@
     {"task": "30.10", "reason": "Begin implementation", "at_commit": "c922138ee596be002495adeee0246717162439a9"},
     {"task": "30.11", "reason": "Begin implementation", "at_commit": "b4e5ea357fb1dee1f37b4de1e830d6da26200447"},
     {"task": "30.12", "reason": "Begin implementation", "at_commit": "9d449157094d42e3547dbedc92188137726c0e6a"},
-    {"task": "31.01", "reason": "Begin implementation", "at_commit": "3eff0d1c7f6c4842c40dd7df0112c8d13fd1c860"}
+    {"task": "31.01", "reason": "Begin implementation", "at_commit": "3eff0d1c7f6c4842c40dd7df0112c8d13fd1c860"},
+    {"task": "31.08", "reason": "Begin implementation", "at_commit": "109b5e9b2c6ab9a236ef698dae144f10f19c0b39"}
   ],
   "removed": {},
   "pending_removal": null,
@@ -880,7 +885,8 @@
       "evidence-retry-fixes": 2,
       "performance-quick-fixes": 1,
       "performance-architecture": 1,
-      "case-storage": 3
+      "case-storage": 4,
+      "lock-resilience": 4
     },
     "tasks": {
       "26.01": 1,
@@ -910,14 +916,18 @@
       "30.11": 1,
       "30.08": 1,
       "30.10": 1,
-      "31.03": 3,
-      "31.04": 3,
-      "31.05": 3,
-      "31.06": 3,
-      "31.02": 3,
-      "31.01": 3,
-      "31.07": 2,
-      "31.08": 1
+      "31.03": 4,
+      "31.04": 4,
+      "31.05": 4,
+      "31.06": 4,
+      "31.02": 4,
+      "31.01": 4,
+      "31.07": 3,
+      "31.08": 2,
+      "31.09": 1,
+      "32.01": 3,
+      "32.02": 2,
+      "32.03": 1
     }
   },
   "claims": {},
@@ -1259,7 +1269,23 @@
       {"position": 130, "recorded_at": "2026-10-27T05:51:09+00:00", "head": "3eff0d1c7f6c4842c40dd7df0112c8d13fd1c860", "scope": {"kind": "project", "name": null}, "change": "added", "task": "31.08", "cause": {"operation": "add", "operation_id": null}},
       {"position": 131, "recorded_at": "2026-10-27T05:51:09+00:00", "head": "3eff0d1c7f6c4842c40dd7df0112c8d13fd1c860", "scope": {"kind": "label", "name": "case-storage"}, "change": "added", "task": "31.08", "cause": {"operation": "add", "operation_id": null}},
       {"position": 132, "recorded_at": "2026-10-27T05:51:11+00:00", "head": "3eff0d1c7f6c4842c40dd7df0112c8d13fd1c860", "scope": {"kind": "sequence", "name": "case-storage"}, "change": "added", "task": "31.08", "cause": {"operation": "sequence-edit", "operation_id": null}},
-      {"position": 133, "recorded_at": "2026-10-27T15:47:45+00:00", "head": "3eff0d1c7f6c4842c40dd7df0112c8d13fd1c860", "change": "record", "record": {"ledger": "completions", "task": "31.01", "cycle": "4d4190d03d3642ccacc9f533f46061e7"}, "cause": {"operation": "done", "operation_id": null}}
+      {"position": 133, "recorded_at": "2026-10-27T15:47:45+00:00", "head": "3eff0d1c7f6c4842c40dd7df0112c8d13fd1c860", "change": "record", "record": {"ledger": "completions", "task": "31.01", "cycle": "4d4190d03d3642ccacc9f533f46061e7"}, "cause": {"operation": "done", "operation_id": null}},
+      {"position": 134, "recorded_at": "2026-10-27T15:55:20+00:00", "head": "109b5e9b2c6ab9a236ef698dae144f10f19c0b39", "scope": {"kind": "project", "name": null}, "change": "added", "task": "31.09", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 135, "recorded_at": "2026-10-27T15:55:20+00:00", "head": "109b5e9b2c6ab9a236ef698dae144f10f19c0b39", "scope": {"kind": "label", "name": "case-storage"}, "change": "added", "task": "31.09", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 136, "recorded_at": "2026-10-27T15:55:21+00:00", "head": "109b5e9b2c6ab9a236ef698dae144f10f19c0b39", "scope": {"kind": "sequence", "name": "case-storage"}, "change": "added", "task": "31.09", "cause": {"operation": "sequence-edit", "operation_id": null}},
+      {"position": 137, "recorded_at": "2026-10-27T17:52:19+00:00", "head": "109b5e9b2c6ab9a236ef698dae144f10f19c0b39", "scope": {"kind": "project", "name": null}, "change": "added", "task": "32.01", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 138, "recorded_at": "2026-10-27T17:52:19+00:00", "head": "109b5e9b2c6ab9a236ef698dae144f10f19c0b39", "scope": {"kind": "label", "name": "lock-resilience"}, "change": "added", "task": "32.01", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 139, "recorded_at": "2026-10-27T17:52:19+00:00", "head": "109b5e9b2c6ab9a236ef698dae144f10f19c0b39", "scope": {"kind": "sequence", "name": "lock-resilience"}, "change": "added", "task": "32.01", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 140, "recorded_at": "2026-10-27T17:52:19+00:00", "head": "109b5e9b2c6ab9a236ef698dae144f10f19c0b39", "scope": {"kind": "project", "name": null}, "change": "added", "task": "32.02", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 141, "recorded_at": "2026-10-27T17:52:19+00:00", "head": "109b5e9b2c6ab9a236ef698dae144f10f19c0b39", "scope": {"kind": "label", "name": "lock-resilience"}, "change": "added", "task": "32.02", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 142, "recorded_at": "2026-10-27T17:52:19+00:00", "head": "109b5e9b2c6ab9a236ef698dae144f10f19c0b39", "scope": {"kind": "sequence", "name": "lock-resilience"}, "change": "added", "task": "32.02", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 143, "recorded_at": "2026-10-27T17:52:20+00:00", "head": "109b5e9b2c6ab9a236ef698dae144f10f19c0b39", "scope": {"kind": "project", "name": null}, "change": "added", "task": "32.03", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 144, "recorded_at": "2026-10-27T17:52:20+00:00", "head": "109b5e9b2c6ab9a236ef698dae144f10f19c0b39", "scope": {"kind": "label", "name": "lock-resilience"}, "change": "added", "task": "32.03", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 145, "recorded_at": "2026-10-27T17:52:20+00:00", "head": "109b5e9b2c6ab9a236ef698dae144f10f19c0b39", "scope": {"kind": "sequence", "name": "lock-resilience"}, "change": "added", "task": "32.03", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 146, "recorded_at": "2026-10-27T17:52:20+00:00", "head": "109b5e9b2c6ab9a236ef698dae144f10f19c0b39", "scope": {"kind": "project", "name": null}, "change": "added", "task": "32.04", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 147, "recorded_at": "2026-10-27T17:52:20+00:00", "head": "109b5e9b2c6ab9a236ef698dae144f10f19c0b39", "scope": {"kind": "label", "name": "integrity-cost"}, "change": "added", "task": "32.04", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 148, "recorded_at": "2026-10-27T17:52:21+00:00", "head": "109b5e9b2c6ab9a236ef698dae144f10f19c0b39", "scope": {"kind": "project", "name": null}, "change": "added", "task": "32.05", "cause": {"operation": "add", "operation_id": null}},
+      {"position": 149, "recorded_at": "2026-10-27T17:52:21+00:00", "head": "109b5e9b2c6ab9a236ef698dae144f10f19c0b39", "scope": {"kind": "label", "name": "release"}, "change": "added", "task": "32.05", "cause": {"operation": "add", "operation_id": null}}
     ]
   }
 }
