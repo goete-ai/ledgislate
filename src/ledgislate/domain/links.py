@@ -99,7 +99,7 @@ def link_result(book: CaseBook, case_id: TypedID, source_id: TypedID, gate_id: s
                       original.epoch, request)
     updated = replace(target, qualification=qualification, evidence=target.evidence + rows,
                       links=target.links + (link,))
-    return CaseBook(tuple(updated if c.id == case_id else c for c in book.cases), book.selected)
+    return book.replaced(updated)
 
 
 # --- 15.03: reuse across rewritten objects --------------------------------------

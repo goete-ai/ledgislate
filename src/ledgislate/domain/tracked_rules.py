@@ -116,7 +116,7 @@ def apply_rules(book: CaseBook, case_id: TypedID, revision: RulesRevision,
                             gates=tuple(replace(gate, projection=supplied[gate.id])
                                         for gate in q.gates))
     updated = replace(case, qualification=qualification, rules=case.rules + (revision,))
-    return CaseBook(tuple(updated if c.id == case_id else c for c in book.cases), book.selected)
+    return book.replaced(updated)
 
 
 __all__ = ["NARROWINGS", "RulesRevision", "apply_rules", "rules_changes"]

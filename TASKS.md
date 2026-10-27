@@ -2903,7 +2903,7 @@ Correct retry defects a Plymux adoption review found after the evidence-scale fi
 
 <a id="todo-30-08"></a>
 
-- [ ] **30.08 — Load only the cases an operation needs**
+- [x] **30.08 — Load only the cases an operation needs**
 
 <!-- task: {"requires": ["02.05", "05.01", "18.02"], "after": [], "priority": 100, "unit": null, "labels": ["performance-architecture"]} -->
 

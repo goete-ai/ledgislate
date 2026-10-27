@@ -8611,3 +8611,32 @@ Limitations
 - Measured on macOS only.
 - Full suite not rerun; no Ledgislate store records were created.
 <!-- /task-completion: 30.07 cycle=3d2b4bffe67f4015815104412fb48a5d 203e2b8de8779efff0009ec608f0714dbd69fe1a01c6f0f1d2f526a254b24f68 -->
+
+<a id="todo-30-08"></a>
+## 30.08 — Load only the cases an operation needs
+
+### Completion recorded 2026-10-27T01:12:47+00:00
+
+Canonical task: [30.08](TASKS.md#todo-30-08). Recorded at HEAD `aba1b85f478499b21071d0b6beb70b52477a242b`.
+
+<!-- task-completion: 30.08 cycle=ffc43f97612d4c36ace4ca7bcaba7ce8 b7022b2cae67199196a0b69147d84a9580201c2823d3b79d99f395a65a478345 -->
+30.08 — Load only the cases an operation needs (macOS host, Darwin 25.6.0, 2026-10-26).
+
+Implementation
+- domain/cases.py: CaseBook.has/replaced/with_case/summaries (plain books keep the previous logic) and LazyCaseBook, a book over one stored generation: get/current/history decode only the named case or a context's cases, `cases` decodes all (unchanged meaning), selections and listings come from the case index, changes are an overlay on the same generation that checks only the selections they change, equality compares contents, and construction from case tuples yields a plain CaseBook. Every book reconstruction (CLI, import, preparations, adoption, links, tracked rules, handoffs, withdrawals) goes through replaced/with_case.
+- storage/case_index.py (new): derived per-generation index (case-indexes/<generation>.json) of each case's projection digest, context, state, archived flag, profile and selections, outside the published format; entries are used only while their digest is the manifest's; built from the previous generation's index plus changed projections; damaged projections refuse only questions that need them. Only the writer of a generation stores it, right after publishing; reads never write.
+- storage/cases.py: load_cases returns a LazyCaseBook over StoredCases (verified on-demand loads from one manifest; a context's current case from the index, confirmed against that case's own projection); transact publishes only overlay cases and cases whose selections changed; load_every_case for whole-store work that must see damage at once (diagnosis).
+- `cases` (CLI) and Ledger.cases() list from the index; batch preview checks only stored evidence of the named cases and their predecessors.
+- Docs: doc/cases.md, doc/performance.md (30.08 gap marked fixed), doc/testing.md "Case scoping checks (30.08)".
+
+Verification (progress notes 1e4a5dc092de43a0a3b55b153a6e784b, 69917565ecee49dc80cc59433978c896, dcdeb0440b184962b33c61b710c6c092)
+- tests/test_case_scoping.py (4 tests): projection opens identical among 1, 120 and 1,000 cases (CLI status by repository and ID, check, evidence: 1; done: 3; API snapshot: 1; API batch: 3; listing: 0); after every step of a workflow (record, unselected begin, select, reselect, close, successor with adoption, two-case batch, reset) the lazy book, each context's current case and history, and the listing equal a full decode, and the writer's index is stored; a damaged unrelated projection leaves the named case, the repository's current case, recording and the listing working while a full decode refuses, and the case's own damage refuses; reads leave the root unchanged.
+- Negative control (same test on a `git archive HEAD` copy): reads open 1 / 120 / 1,000 projections, writes 2 / 121 / 1,001, the listing 1,000 at 1,000 cases.
+- Full suite (4 background shards, after fixing three regressions the first full run exposed: class-based rebuilds of a lazy book, eager-damage diagnosis, preview readiness for uncaptured inline evidence): all passing except the background signal baseline (test_cli_envelopes, test_git_commit_wrapper, test_platform_matrix SIGINT) and test_bootstrap/test_foundations_integration 'module' entry, which fail identically on HEAD; test_acceptance_gate, test_cli_input and test_cli_gate failures in the background pass in the foreground (17 OK); the fault-matrix shard passed (21 tests, OK). Installed rows against a wheel of this tree: test_scripting_installed and test_scripting_gate OK.
+- check_architecture ok; validate_bundle passes; git diff --check clean.
+
+Limitations
+- Readers of a root written before 30.08 (no stored index yet) build the index in memory by decoding every case until the next write stores one.
+- Whole-store commands (verify, retention planning, export) still decode every case by design.
+- No Ledgislate store records were created.
+<!-- /task-completion: 30.08 cycle=ffc43f97612d4c36ace4ca7bcaba7ce8 b7022b2cae67199196a0b69147d84a9580201c2823d3b79d99f395a65a478345 -->

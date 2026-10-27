@@ -114,9 +114,9 @@ def _integrity_repair(problem, report):
 
 def _actions(root) -> list[dict]:
     from ledgislate.domain.holds import SETTLED
-    from .cases import load_cases
+    from .cases import load_every_case
     try:
-        book = load_cases(root)
+        book = load_every_case(root)
     except LedgislateError:
         return []  # Reported by integrity checking instead.
     found = []

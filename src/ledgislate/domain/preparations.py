@@ -92,8 +92,7 @@ def prepare_case(book: CaseBook, case_id: TypedID, *, action_id: str,
     preparation = Preparation(action_id, request, intent, epochs, revision, content, now,
                               now + ttl, tuple(sorted(pins)))
     updated = replace(case, preparations=case.preparations + (preparation,))
-    return CaseBook(tuple(updated if c.id == case_id else c for c in book.cases),
-                    book.selected), preparation
+    return book.replaced(updated), preparation
 
 
 def find(case: Case, action_id: str) -> Preparation:
@@ -146,7 +145,7 @@ def cancel(book: CaseBook, case_id: TypedID, action_id: str, reason: str) -> Cas
     updated = replace(case, preparations=tuple(
         replace(p, state="cancelled", reason=reason) if p.action_id == action_id else p
         for p in case.preparations))
-    return CaseBook(tuple(updated if c.id == case_id else c for c in book.cases), book.selected)
+    return book.replaced(updated)
 
 
 __all__ = ["PREPARATION_STATES", "Preparation", "cancel", "find", "prepare_case", "problems",

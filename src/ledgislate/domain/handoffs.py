@@ -77,7 +77,7 @@ def settle_handoff(book: CaseBook, case_id: TypedID, action: str, state: str, *,
 
 
 def _with(book: CaseBook, case) -> CaseBook:
-    return CaseBook(tuple(case if c.id == case.id else c for c in book.cases), book.selected)
+    return book.replaced(case)
 
 
 __all__ = ["MergeHandoff", "STATES", "handoff_of", "open_handoff", "settle_handoff"]

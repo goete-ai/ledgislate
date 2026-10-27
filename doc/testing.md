@@ -940,6 +940,29 @@ retention modules and `test_cli_input.py`. On a real store it covers:
 - a budget unreachable because of pins and an open case;
 - a concurrent writer started during the run that completes after it.
 
+## Case scoping checks (30.08)
+
+Run `test_case_scoping.py` with `test_storage_performance.py`,
+`test_qualification_cases.py`, `test_successor_adoption.py`, `test_api_v1.py`,
+the `test_batch_*.py` modules and `test_pure_reads.py`. It covers:
+
+- projection opens for one case among 1, 120 and 1,000 cases through the CLI
+  (`status` by repository and by ID, `check`, `evidence`, `done`) and the
+  Python API (a snapshot and a batch): the same at every size, and none for
+  the `cases` listing;
+- after every step of a workflow (recording, a case opened unselected,
+  selection and reselection, closing, a successor with adoption, a batch over
+  two cases, a reset), the lazy book, every context's current case and
+  history, and the listing equal a full decode, and the writer's index is
+  stored;
+- a damaged unrelated projection leaving the named case, the repository's
+  current case, recording and the listing working while a full decode still
+  refuses, and the case's own damage refused;
+- reads leaving the state root unchanged, with the index answered in memory.
+
+`test_storage_performance.py` now asks for every case explicitly when it
+expects a damaged projection to be refused.
+
 ## Hook capture checks (30.07)
 
 Run `test_hook_capture.py` with `test_candidate_invocation.py`,

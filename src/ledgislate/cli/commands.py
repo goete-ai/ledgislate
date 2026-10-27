@@ -381,21 +381,16 @@ def _run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         args = parser.parse_args(argv)
         root = ledger.admit_root(state_root(args.state_root))
         book = ledger.load_cases(root)
+        # Listing rows come from the case index, not by decoding each case (30.08).
         if args.repository is None and args.context is None:
-            cases = book.cases
-            current = {str(cid) for _, cid in book.selected}
+            rows = book.summaries()
         else:
-            context = context_of(args, ledger, root)
-            cases = book.history(context, archived=args.archived)
-            chosen = book.current(context)
-            current = {str(chosen.id)} if chosen else set()
+            rows = book.summaries(context_of(args, ledger, root), archived=args.archived)
         imported = ledger.imported_cases(root)
-        return {"cases": [{"id": str(c.id), "context": c.context, "state": c.state,
-                           "archived": c.archived, "current": str(c.id) in current,
-                           "imported": str(c.id) in imported,
-                           "profile": c.qualification.population.profile_id
-                           if c.qualification.population else None}
-                          for c in cases]}, 0
+        return {"cases": [{"id": r["id"], "context": r["context"], "state": r["state"],
+                           "archived": r["archived"], "current": r["current"],
+                           "imported": r["id"] in imported, "profile": r["profile"]}
+                          for r in rows]}, 0
     parser.add_argument("--repository")
     parser.add_argument("--index")
     parser.add_argument("--context")
@@ -520,8 +515,7 @@ def _run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
                                      environment=environment))
         case = replace(case, qualification=replace(case.qualification, gates=tuple(
             replace(g, projection=rows[g.id]) for g in case.qualification.gates)))
-        book = CaseBook(tuple(case if c.id == case_id else c for c in opened.cases),
-                        opened.selected)
+        book = opened.replaced(case)
         if origin is not None and not args.no_adopt:
             # Evidence availability is read here, under the writer lock.
             statuses = ledger.evidence_status(root, clearing_captures(book.get(origin)))
@@ -1593,7 +1587,7 @@ def _record_of(case, action_id: str):
 
 
 def _with_case(book, case):
-    return CaseBook(tuple(case if c.id == case.id else c for c in book.cases), book.selected)
+    return book.replaced(case)
 
 
 def rewrite_of(record) -> dict | None:
@@ -2092,8 +2086,7 @@ def run_policy(argv: list[str], ledger) -> tuple[dict, int]:
             revision = RulesRevision(followed.path, rules_row["blob"], rules_row["candidate"],
                                      latest_text, request, args.reason,
                                      tuple(sorted(rule_narrowings)))
-            book = CaseBook(tuple(updated if x.id == case_id else x for x in current.cases),
-                            current.selected)
+            book = current.replaced(updated)
             return apply_rules(book, case_id, revision, rows,
                                expected_revision=refreshed.revision, unknown_inputs=unknown)
         # A changed or added gate is projected under its new contract (19.01):
@@ -2109,8 +2102,7 @@ def run_policy(argv: list[str], ledger) -> tuple[dict, int]:
             updated = replace(updated, qualification=replace(refreshed, gates=tuple(
                 replace(g, projection=rows[g.id]) if g.id in changed else g
                 for g in refreshed.gates)))
-        return CaseBook(tuple(updated if x.id == case_id else x for x in current.cases),
-                        current.selected)
+        return current.replaced(updated)
 
     policy = case_policy(ledger, root, case)
     book = ledger.transact(root, operation_for(request), canonical_json(

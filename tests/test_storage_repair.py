@@ -23,6 +23,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
 
+from ledgislate.domain.cases import CaseBook
 from ledgislate.cli.commands import operation_for
 from ledgislate.domain.identity import TypedID, canonical_json, digest_bytes, parse_id
 from ledgislate.domain.records import Envelope
@@ -82,7 +83,7 @@ class RepairFixture(RecordingFixture):
         with self.assertRaises(Crash):
             transact(root, operation_for(f"interrupted-{point}-{select}"),
                      canonical_json({"interrupted": point, "select": select}),
-                     lambda book: book.__class__(book.cases, selected),
+                     lambda book: CaseBook(book.cases, selected),
                      checkpoint=checkpoint)
 
 

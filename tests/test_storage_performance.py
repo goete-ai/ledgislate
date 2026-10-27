@@ -288,7 +288,7 @@ class CachesCapsAndBudgets(PerformanceFixture):
             data = path.read_bytes()
             path.write_bytes(data.replace(b'"open"', b'"OPEN"', 1))
         with self.assertRaises(IntegrityFailure):
-            ledger.load_cases(root)
+            ledger.load_cases(root).cases  # Cases are decoded when used (30.08).
         self.assertTrue(current.exists())
 
     def test_deep_and_wide_directories_are_captured_completely(self):

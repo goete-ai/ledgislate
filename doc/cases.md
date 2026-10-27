@@ -35,7 +35,27 @@ happens in a successor case that names its origin.
 `save_cases(root, before, after, operation=..., generation=..., request=...)`
 publishes the changed cases as per-case projections of one generation through
 the idempotent publisher; a book computed from stale state is refused.
-`load_cases(root)` rebuilds the whole book from the current generation. The
+`load_cases(root)` returns the book of the current generation. Since 30.08 it is
+a `LazyCaseBook` over that generation's manifest: `get` decodes the named case,
+`current` finds a context's case through the case index and decodes only it,
+`history` decodes only that context's cases, `summaries` lists every case from
+the index alone, and `cases` decodes them all, so every whole-book use keeps
+its meaning. All of it reads one generation, so a case loaded late is still
+from the same snapshot. Domain changes go through `CaseBook.replaced` and
+`with_case`, which on a lazy book record an overlay on the same generation, so
+a write encodes and publishes only the cases it changed or whose selections
+moved, and checks only the selections it changed. A damaged projection is
+refused when its case is used; a damaged unrelated case no longer blocks
+another case's work, while anything that needs every case still refuses.
+
+The case index (`storage.case_index`, `case-indexes/<generation>.json`) lists
+each case's projection digest, context, state, archived flag, profile and
+selections. It is derived data outside the published format. The writer of a
+generation stores it right after publishing, from the previous generation's
+index plus the projections it changed; readers never write it and build any
+missing index in memory. An entry is used only while its digest is the
+manifest's, and a context's current case read from it is confirmed against
+that case's own verified projection. The
 codec encodes only allowlisted value types, never stores private capture fields,
 and rebuilds every value through its constructor, so data read from disk passes
 the same validation as values built in memory.

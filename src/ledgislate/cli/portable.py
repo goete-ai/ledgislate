@@ -73,7 +73,7 @@ def run_import(argv: list[str], ledger) -> tuple[dict, int]:
     policies = tuple(data for name, data in sorted(plan["members"].items())
                      if name.startswith("policies/"))
     ledger.transact(root, operation_for(request), body,
-                    lambda book: CaseBook(book.cases + tuple(new), book.selected),
+                    lambda book: _added(book, new),
                     receipt=lambda: receipt, policies=policies,
                     unavailable=frozenset(plan["manifest"]["absent_payloads"]))
     return _result(request, receipt), 0
@@ -89,3 +89,10 @@ def _result(request, recorded) -> dict:
 
 
 __all__ = ["run_export", "run_import"]
+
+
+def _added(book, cases):
+    """The book with imported cases added, selections unchanged (30.08)."""
+    for case in cases:
+        book = book.with_case(case)
+    return book

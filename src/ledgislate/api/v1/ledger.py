@@ -219,13 +219,10 @@ class Ledger:
 
     def cases(self, *, context: str | None = None, archived: bool = False
               ) -> tuple[CaseSummary, ...]:
-        book = self._book()
-        current = {str(cid) for _, cid in book.selected}
-        chosen = book.cases if context is None else book.history(context, archived=archived)
-        return tuple(CaseSummary(str(c.id), c.context, c.state, c.archived, str(c.id) in current,
-                                 c.qualification.population.profile_id
-                                 if c.qualification.population else None)
-                     for c in chosen if archived or not c.archived or context is None)
+        # From the case index, without decoding each case (30.08).
+        rows = self._book().summaries(context, archived=archived)
+        return tuple(CaseSummary(r["id"], r["context"], r["state"], r["archived"], r["current"],
+                                 r["profile"]) for r in rows)
 
     def qualification(self, qualification_id: str) -> "Qualification":
         case_id = parse_id(qualification_id, "qualification")

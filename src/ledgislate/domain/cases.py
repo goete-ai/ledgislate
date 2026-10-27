@@ -256,16 +256,170 @@ class CaseBook:
         name = context_name(context)
         return tuple(c for c in self.cases if c.context == name and (archived or not c.archived))
 
+    def has(self, case_id: TypedID) -> bool:
+        """Whether the book holds a case with this ID."""
+        return any(c.id == case_id for c in self.cases)
+
+    def summaries(self, context: ContextKey | str | None = None, *,
+                  archived: bool = True) -> tuple[dict, ...]:
+        """A listing row per case: ID, context, state, archived, profile, current (30.08).
+
+        With a context, its cases (archived ones only when asked), as `history`.
+        """
+        cases = self.cases if context is None else self.history(context, archived=archived)
+        current = {str(cid) for _, cid in self.selected}
+        return tuple({"id": str(c.id), "context": c.context, "state": c.state,
+                      "archived": c.archived, "current": str(c.id) in current,
+                      "profile": c.qualification.population.profile_id
+                      if c.qualification.population else None} for c in cases)
+
+    def replaced(self, case: Case) -> "CaseBook":
+        """The book with an existing case replaced and every selection kept (30.08)."""
+        return CaseBook(tuple(case if c.id == case.id else c for c in self.cases), self.selected)
+
+    def with_case(self, case: Case, *, select: str | None = None,
+                  unselect: TypedID | None = None) -> "CaseBook":
+        """The book with `case` replaced or added, and a selection changed (30.08)."""
+        cases = tuple(case if c.id == case.id else c for c in self.cases)
+        if case.id not in {c.id for c in self.cases}:
+            cases += (case,)
+        selected = [(ctx, cid) for ctx, cid in self.selected if cid != unselect]
+        if select is not None:
+            selected = [(ctx, cid) for ctx, cid in selected if ctx != select] + [(select, case.id)]
+        return CaseBook(cases, tuple(selected))
+
+
+class LazyCaseBook(CaseBook):
+    """A case book that decodes a case only when it is asked for (30.08).
+
+    `source` describes one stored generation: `names()` (every case ID, as
+    text), `load(name)` (one case, verified), `selections()` (every context's
+    current case, from an index) and `contexts(context)` (the names of a
+    context's cases with their archived flags). Looking up a case or a
+    context's current case reads only what it names; `cases` reads them all,
+    so every existing use keeps its meaning. Changes are kept as an overlay on
+    the same source, so a write touches only the cases it changes, and only
+    the selections it changes are checked.
+    """
+
+    def __new__(cls, *args, **kwargs):
+        # Built from cases, as `CaseBook(cases, selected)` is (including through
+        # `book.__class__(...)` or `dataclasses.replace`), it is a plain book of
+        # exactly those cases; only a stored source makes a lazy one.
+        if "cases" in kwargs or "selected" in kwargs or (
+                args and isinstance(args[0], tuple)):
+            return CaseBook(*args, **kwargs)
+        return super().__new__(cls)
+
+    def __init__(self, source, overlay: tuple[tuple[str, Case], ...] = (),
+                 selected: tuple[tuple[str, TypedID], ...] | None = None) -> None:
+        object.__setattr__(self, "_source", source)
+        object.__setattr__(self, "_overlay", dict(overlay))
+        object.__setattr__(self, "_selected", None if selected is None
+                           else tuple(sorted(selected, key=lambda s: s[0])))
+
+    @property
+    def source(self):
+        return self._source
+
+    @property
+    def overlay(self) -> dict[str, Case]:
+        """Cases this book replaced or added on its source, by ID."""
+        return dict(self._overlay)
+
+    @property
+    def cases(self) -> tuple[Case, ...]:
+        stored = [self._overlay.get(name) or self._source.load(name)
+                  for name in sorted(self._source.names())]
+        added = [case for name, case in self._overlay.items()
+                 if name not in self._source.names()]
+        return tuple(stored + added)
+
+    @property
+    def selected(self) -> tuple[tuple[str, TypedID], ...]:
+        return self._source.selections() if self._selected is None else self._selected
+
+    def get(self, case_id: TypedID) -> Case:
+        name = str(case_id)
+        if name in self._overlay:
+            return self._overlay[name]
+        if name not in self._source.names():
+            raise InvalidRequest(f"unknown case: {case_id}")
+        return self._source.load(name)
+
+    def has(self, case_id: TypedID) -> bool:
+        return str(case_id) in self._overlay or str(case_id) in self._source.names()
+
+    def current(self, context: ContextKey | str) -> Case | None:
+        if self._selected is not None:
+            return CaseBook.current(self, context)
+        chosen = self._source.current(context_name(context))
+        return None if chosen is None else self.get(parse_id(chosen, "qualification"))
+
+    def summaries(self, context: ContextKey | str | None = None, *,
+                  archived: bool = True) -> tuple[dict, ...]:
+        if self._overlay or self._selected is not None:
+            return CaseBook.summaries(self, context, archived=archived)
+        rows = self._source.summaries(None if context is None else context_name(context))
+        return tuple({"id": r["id"], "context": r["context"], "state": r["state"],
+                      "archived": r["archived"], "current": bool(r["selected_in"]),
+                      "profile": r["profile"]}
+                     for r in rows if context is None or archived or not r["archived"])
+
+    def history(self, context: ContextKey | str, *, archived: bool = False) -> tuple[Case, ...]:
+        name = context_name(context)
+        found = [self.get(parse_id(n, "qualification")) for n, _ in self._source.contexts(name)
+                 if n not in self._overlay]
+        found += [case for case in self._overlay.values() if case.context == name]
+        order = {n: i for i, n in enumerate(sorted(self._source.names()))}
+        found.sort(key=lambda c: order.get(str(c.id), len(order)))
+        return tuple(c for c in found if archived or not c.archived)
+
+    def replaced(self, case: Case) -> "CaseBook":
+        if not self.has(case.id):
+            raise InvalidRequest(f"unknown case: {case.id}")
+        return self._changed(case, self.selected)
+
+    def with_case(self, case: Case, *, select: str | None = None,
+                  unselect: TypedID | None = None) -> "CaseBook":
+        selected = [(ctx, cid) for ctx, cid in self.selected if cid != unselect]
+        if select is not None:
+            selected = [(ctx, cid) for ctx, cid in selected if ctx != select] + [(select, case.id)]
+        return self._changed(case, tuple(selected))
+
+    def _changed(self, case: Case, selected) -> "LazyCaseBook":
+        if not isinstance(case, Case):
+            raise InvalidRequest("a case book holds distinct Case values")
+        if len({context for context, _ in selected}) != len(selected):
+            raise InvalidRequest("a context selects at most one case")
+        overlay = {**self._overlay, str(case.id): case}
+        changed = LazyCaseBook(self._source, tuple(overlay.items()), tuple(selected))
+        # The invariants CaseBook checks over every case, checked where this
+        # change can affect them: the changed case and the selections that
+        # differ from the stored ones.
+        stored = dict(self._source.selections())
+        for context, case_id in changed.selected:
+            if stored.get(context) == case_id and str(case_id) not in overlay:
+                continue
+            chosen = changed.get(case_id)
+            if chosen.state != "open" or chosen.context != context:
+                raise InvalidRequest("a selection names an open case of that context")
+        return changed
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, CaseBook):
+            return NotImplemented
+        return (self.cases, self.selected) == (other.cases, other.selected)
+
+    __hash__ = None
+
+    def __repr__(self) -> str:
+        return f"LazyCaseBook(cases={self.cases!r}, selected={self.selected!r})"
+
 
 def _with(book: CaseBook, case: Case, *, select: str | None = None,
           unselect: TypedID | None = None) -> CaseBook:
-    cases = tuple(case if c.id == case.id else c for c in book.cases)
-    if case.id not in {c.id for c in book.cases}:
-        cases += (case,)
-    selected = [(ctx, cid) for ctx, cid in book.selected if cid != unselect]
-    if select is not None:
-        selected = [(ctx, cid) for ctx, cid in selected if ctx != select] + [(select, case.id)]
-    return CaseBook(cases, tuple(selected))
+    return book.with_case(case, select=select, unselect=unselect)
 
 
 def open_case(book: CaseBook, qualification: Qualification, context: ContextKey | str, *,
@@ -273,7 +427,7 @@ def open_case(book: CaseBook, qualification: Qualification, context: ContextKey 
     """Add a new open case; an existing ID is a conflict, never a reopen."""
     if not isinstance(book, CaseBook):
         raise InvalidRequest("cases are opened in a CaseBook")
-    if any(c.id == case_id for c in book.cases):
+    if book.has(case_id):
         raise Conflict(f"case {case_id} already exists")
     if qualification.results or qualification.closed:
         raise InvalidRequest("a new case starts from a fresh, open qualification")

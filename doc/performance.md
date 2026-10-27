@@ -88,11 +88,11 @@ Changes:
 - **Unchanged cases are neither re-encoded nor rewritten.** A publication
   writes only the projections that changed.
 
-Each command still reads every case's projection, about 8.7 KB per case in
-these shapes. Resolving `--repository` needs the selections recorded inside
-them, and `cases` lists them all. This is the small-manifest cost accepted
-above, now measured. A sharded selection index could remove it without
-changing semantics. The transaction directory is still listed (not read) to
+Each command still read every case's projection, about 8.7 KB per case in
+these shapes: resolving `--repository` needed the selections recorded inside
+them, and `cases` listed them all. Since 30.08 a one-case command decodes only
+that case through a per-generation case index ([cases](cases.md)), and `cases`
+lists from the index. The transaction directory is still listed (not read) to
 find a request's prior publication.
 
 **Many gates and dependencies.** A catalogue of 302 gates was tested, with a
@@ -128,7 +128,7 @@ lands, these describe current behaviour.
 | Fixed by 30.05: inspection verified a capture's object twice (a directory's manifest three times) and read every derivation record per capture; objects are now verified once per inspection and derivations indexed once | 20 captures of identical bytes: 40 object reads before, 1 after; 30 captures, 10 derivations: 410 record reads before, 20 after | 30.05 |
 | Fixed by 30.06: readiness evaluated twice and scanned all edges per gate; it now evaluates once with indexed edges, decisions and report policies | 3,200 chain gates: 742 ms (Linux); on macOS 1,065 ms before, 162 ms after | 30.06 |
 | Fixed by 30.07: a pre-commit hook capture built a private Git object database twice; an ordinary staged commit is now computed from the frozen index, observed twice within one capture | 300 tiny files: 0.28 s, versus 0.03 s staged; 4.3 s and 270 MiB with a 64 MiB binary. On macOS 96 Git processes and 1.3–5.1 s before, 15 processes and about 0.15 s after at 0–64 MiB | 30.07 |
-| A one-case operation decodes every case in the root | 120 cases: 130 ms, versus 7 ms for one | 30.08 |
+| Fixed by 30.08: a one-case operation decoded every case in the root; it now decodes only the cases it uses | 120 cases: 130 ms, versus 7 ms for one. Projection opens for `status`, `check`, `evidence` and an API snapshot: 1, for `done` and an API batch: 3, for the `cases` listing: 0, among 1, 120 and 1,000 cases | 30.08 |
 | Each write lists every transaction name under the writer lock, and an old retry walks every later transaction | 500 transactions: 2,029 entries listed per write | 30.09 |
 | Workspace observation and materialization hold whole files and candidates in memory | 64 MiB file: 256 MiB peak | 30.10 |
 | Each Git blob read spawns three processes; normalized identities are not reused | 300 files: 900 processes, 1.6 s | 30.11 |

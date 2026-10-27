@@ -200,8 +200,7 @@ def adopt(book: CaseBook, successor_id: TypedID, *, request: str, now: int,
     updated = replace(successor, qualification=q,
                       evidence=successor.evidence + tuple(added_evidence),
                       adoptions=successor.adoptions + tuple(added_links))
-    return (CaseBook(tuple(updated if c.id == successor_id else c for c in book.cases),
-                     book.selected), tuple(decisions))
+    return book.replaced(updated), tuple(decisions)
 
 
 def decision_json(row: AdoptionDecision) -> dict:

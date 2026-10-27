@@ -599,10 +599,24 @@ def preview(ledger, root, request: BatchRequest
     resolved = _resolve(ledger, root, request, capture=False)
     effects: list = []
     book = ledger.load_cases(root)
-    existing = tuple(sorted({e.capture for case in book.cases for row in case.evidence
-                             for e in row.evidence}))
-    statuses = {**ledger.evidence_status(root, existing), **statuses}
     after = change_for(request, effects, resolved)(book)
+    # Readiness is reported for the named cases only (30.08), so only stored
+    # evidence those cases can hold is checked: their own, and what adoption
+    # carries in from their predecessors. Unrelated and archived cases are
+    # neither decoded nor inspected. Inline evidence is not captured during a
+    # preview, so it keeps the availability its row records, as before.
+    sources = set()
+    for name, _ in request.expected:
+        case_id = parse_id(name, "qualification")
+        for source in (case_id, after.get(case_id).origin):
+            if source is not None and book.has(source):
+                sources.add(source)
+    stored = {e.capture for source in sources for row in book.get(source).evidence
+              for e in row.evidence}
+    existing = tuple(sorted({e.capture for name, _ in request.expected
+                             for row in after.get(parse_id(name, "qualification")).evidence
+                             for e in row.evidence} & stored))
+    statuses = {**ledger.evidence_status(root, existing), **statuses}
     return (tuple(effects), fingerprint(request, effects),
             _readiness(after, request, statuses, now=ledger.now()))
 

@@ -96,8 +96,7 @@ def _capture(capture: object) -> str:
 
 
 def _with_case(book, case):
-    return book.__class__(tuple(case if c.id == case.id else c for c in book.cases),
-                          book.selected)
+    return book.replaced(case)
 
 
 def _impacts(engine, root, book, capture: str, *, now: int, resumed: bool):

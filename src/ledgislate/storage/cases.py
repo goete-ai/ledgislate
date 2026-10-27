@@ -6,7 +6,7 @@ ordinary generation publisher with request idempotency, so readers see a whole
 case book from one generation.
 """
 
-from ledgislate.domain.cases import Case, CaseBook
+from ledgislate.domain.cases import Case, CaseBook, LazyCaseBook
 from ledgislate.domain.candidates import retained_git_blobs
 from ledgislate.domain.codec import decode, encode
 from ledgislate.domain.errors import IntegrityFailure, InvalidRequest
@@ -83,8 +83,20 @@ def _execution_references(case: Case, before: Case | None) -> tuple[RecordRef, .
 
 
 def load_cases(root: StateRoot) -> CaseBook:
-    """Read every case of the current generation; damage is an error, not absence."""
+    """The cases of the current generation, decoded as they are used (30.08).
+
+    Damage is an error, never absence, when the damaged case is used.
+    """
     return load_cases_snapshot(root)[0]
+
+
+def load_every_case(root: StateRoot) -> CaseBook:
+    """Every case of the current generation, decoded and verified now.
+
+    For whole-store work that must see damage at once, such as diagnosis.
+    """
+    book = load_cases(root)
+    return CaseBook(book.cases, book.selected)
 
 
 def load_cases_snapshot(root: StateRoot) -> tuple[CaseBook, str | None]:
@@ -105,7 +117,67 @@ def load_cases_snapshot(root: StateRoot) -> tuple[CaseBook, str | None]:
     except (IntegrityFailure, InvalidRequest) as error:
         raise IntegrityFailure(f"cannot read cases: corrupt manifest {pointer.generation}: "
                                f"{error.message}") from None
-    return _book(root, manifest), str(pointer.generation)
+    # Cases are decoded when asked for (30.08): a one-case operation reads that
+    # case, and a context's current case is found through the case index.
+    return (LazyCaseBook(StoredCases(root, str(pointer.generation), manifest)),
+            str(pointer.generation))
+
+
+class StoredCases:
+    """The cases of one generation, decoded on demand (30.08).
+
+    Every lookup reads the projections that generation's manifest names, so a
+    book over it stays one coherent snapshot however late a case is loaded:
+    projections are immutable and content-addressed. Each loaded case is
+    verified exactly as a full load verifies it.
+    """
+
+    __slots__ = ("root", "generation", "manifest", "persist", "_names", "_cases", "_index")
+
+    def __init__(self, root: StateRoot, generation: str, manifest: dict, *,
+                 persist: bool = False) -> None:
+        self.root, self.generation, self.manifest = root, generation, manifest
+        self.persist = persist  # Only the writer of this generation stores its index.
+        self._names = frozenset(manifest["projections"])
+        self._cases: dict[str, tuple[Case, tuple[str, ...]]] = {}
+        self._index = None
+
+    def names(self) -> frozenset[str]:
+        return self._names
+
+    def _decoded(self, name: str) -> tuple[Case, tuple[str, ...]]:
+        if name not in self._cases:
+            self._cases[name] = _projection(self.root, name, self.manifest["projections"][name])
+        return self._cases[name]
+
+    def load(self, name: str) -> Case:
+        return self._decoded(name)[0]
+
+    def index(self):
+        if self._index is None:
+            from .case_index import load_index
+            self._index = load_index(self.root, self.generation, self.manifest,
+                                     lambda name, _: self._decoded(name), persist=self.persist)
+        return self._index
+
+    def current(self, context: str) -> str | None:
+        name = self.index().selection(context)
+        if name is not None and context not in self._decoded(name)[1]:
+            # The index is derived data: its answer must match the case itself.
+            raise IntegrityFailure(f"cannot read cases: the case index names {name} as the "
+                                   f"current case of {context}, but its projection does not")
+        return name
+
+    def selections(self) -> tuple[tuple[str, TypedID], ...]:
+        return tuple((context, parse_id(name, "qualification"))
+                     for context, name in self.index().selections())
+
+    def summaries(self, context: str | None = None) -> tuple[dict, ...]:
+        return self.index().summaries(context)
+
+    def contexts(self, context: str) -> tuple[tuple[str, bool], ...]:
+        index = self.index()
+        return tuple((name, index.entries[name]["archived"]) for name in index.of_context(context))
 
 
 # Decoded projections by digest, revalidated by file identity on every use (18.02).
@@ -280,8 +352,8 @@ def imported_cases(root: StateRoot) -> frozenset[str]:
 def _refuse_imported_changes(root: StateRoot, before: CaseBook, after: CaseBook) -> None:
     for name in imported_cases(root):
         qualification = parse_id(name, "qualification")
-        old = next((c for c in before.cases if c.id == qualification), None)
-        new = next((c for c in after.cases if c.id == qualification), None)
+        old = before.get(qualification) if before.has(qualification) else None
+        new = after.get(qualification) if after.has(qualification) else None
         if old is not None and old != new:
             raise InvalidRequest(
                 f"case {name} was imported from another state root: its receipts stay "
@@ -315,15 +387,27 @@ def transact(root: StateRoot, operation: TypedID, request: bytes,
             raise InvalidRequest("a case change returns a CaseBook")
         _refuse_imported_changes(root, before, after)
         result["book"] = after
-        prior_cases = {case.id: case for case in before.cases}
         old_selected, new_selected = {}, {}
         for ctx, cid in before.selected:
             old_selected.setdefault(cid, []).append(ctx)
         for ctx, cid in after.selected:
             new_selected.setdefault(cid, []).append(ctx)
+        if (isinstance(before, LazyCaseBook) and isinstance(after, LazyCaseBook)
+                and after.source is before.source):
+            # Only cases the change replaced or added, or whose selections it
+            # changed, can differ (30.08); nothing else is decoded or encoded.
+            touched = set(after.overlay) | {
+                str(cid) for cid in set(old_selected) | set(new_selected)
+                if sorted(old_selected.get(cid, ())) != sorted(new_selected.get(cid, ()))}
+            candidates = [after.get(parse_id(name, "qualification")) for name in sorted(touched)]
+            prior_cases = {case.id: before.get(case.id) for case in candidates
+                           if before.has(case.id)}
+        else:
+            candidates = after.cases
+            prior_cases = {case.id: case for case in before.cases}
         changed = []
         references = {}
-        for case in after.cases:
+        for case in candidates:
             prior = prior_cases.get(case.id)
             selection = tuple(new_selected.get(case.id, ()))
             # The same unchanged object with the same selections encodes to the
@@ -351,4 +435,18 @@ def transact(root: StateRoot, operation: TypedID, request: bytes,
         return Batch(envelope, tuple(changed), tuple(policies))
 
     published = submit(root, operation, request, build, checkpoint=checkpoint, wait=wait)
+    _store_index(root, published.pointer)
     return published, result.get("book") or _load_cases_at(root, published.pointer)
+
+
+def _store_index(root: StateRoot, pointer: RootPointer) -> None:
+    """Keep the case index of a generation this writer published (30.08).
+
+    Built from the previous generation's index plus the projections this
+    publication changed. A cache: failing to keep it changes nothing.
+    """
+    try:
+        StoredCases(root, str(pointer.generation), _manifest(root, pointer, _OS),
+                    persist=True).index()
+    except Exception:
+        pass
