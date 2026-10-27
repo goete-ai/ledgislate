@@ -309,33 +309,19 @@ class FileLedger:
         object is read from the case's registered repository, running nothing.
         Returns (bytes or None, detail); None means unavailable here.
         """
-        from ledgislate.domain.candidates import GIT_BLOB_KINDS, retained_git_blobs
-        from ledgislate.domain.errors import LedgislateError
-        if candidate.kind not in GIT_BLOB_KINDS:
-            return None, f"a {candidate.kind} candidate has no stored blobs"
+        reader = self.blob_reader(root, context, candidate)
         try:
-            owned = dict(retained_git_blobs(candidate))
-            if identity in owned:
-                from ledgislate.storage.representations import read_object
-                data = read_object(root, owned[identity])
-                if data is not None:
-                    if len(data) > max_bytes:
-                        return None, f"{identity} is over the {max_bytes}-byte limit"
-                    return data, ""
-            from ledgislate.adapters.git.blobs import read_blob
-            from ledgislate.storage.registrations import load_registrations
-            repository = context.split("/", 1)[0]
-            registrations, _ = load_registrations(root)
-            known = next((r for r in registrations.repositories
-                          if str(r.id) == repository), None)
-            if known is None:
-                return None, "the case's context is not a registered repository"
-            data = read_blob(known.common_dir, identity, max_bytes=max_bytes)
-        except LedgislateError as error:
-            return None, error.message
-        if data is None:
-            return None, f"object {identity} is not in the repository"
-        return data, ""
+            return reader.read(identity, max_bytes)
+        finally:
+            reader.close()
+
+    def blob_reader(self, root, context, candidate):
+        """A reader of one candidate's blobs for one request (30.11).
+
+        The repository is resolved once and every Git object is read through one
+        `cat-file --batch` session; close it when the request is done.
+        """
+        return _CandidateBlobs(root, context, candidate)
 
     def tracked_catalogue(self, root, context, candidate, path, max_bytes):
         def row(state, identity=None, data=None, detail=""):
@@ -747,3 +733,60 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 __all__ = ["FileLedger", "main"]
+
+
+class _CandidateBlobs:
+    """`FileLedger.blob_reader`: retained bytes first, then one Git session (30.11)."""
+
+    def __init__(self, root, context, candidate):
+        self.root, self.context, self.candidate = root, context, candidate
+        self._owned = self._repository = self._session = None
+
+    def read(self, identity, max_bytes):
+        from ledgislate.domain.candidates import GIT_BLOB_KINDS, retained_git_blobs
+        from ledgislate.domain.errors import LedgislateError
+        if self.candidate.kind not in GIT_BLOB_KINDS:
+            return None, f"a {self.candidate.kind} candidate has no stored blobs"
+        try:
+            if self._owned is None:
+                self._owned = dict(retained_git_blobs(self.candidate))
+            if identity in self._owned:
+                from ledgislate.storage.representations import read_object
+                data = read_object(self.root, self._owned[identity])
+                if data is not None:
+                    if len(data) > max_bytes:
+                        return None, f"{identity} is over the {max_bytes}-byte limit"
+                    return data, ""
+            if self._repository is None:
+                from ledgislate.storage.registrations import load_registrations
+                repository = self.context.split("/", 1)[0]
+                registrations, _ = load_registrations(self.root)
+                known = next((r for r in registrations.repositories
+                              if str(r.id) == repository), None)
+                self._repository = known if known is not None else False
+            if self._repository is False:
+                return None, "the case's context is not a registered repository"
+            if self._session is None:
+                from ledgislate.adapters.git.blobs import BlobSession
+                self._session = BlobSession(self._repository.common_dir)
+            data = self._session.read(identity, max_bytes=max_bytes)
+        except LedgislateError as error:
+            return None, error.message
+        if data is None:
+            return None, f"object {identity} is not in the repository"
+        return data, ""
+
+    def __call__(self, identity, max_bytes=None):
+        from ledgislate.services.normalizers import MAX_BYTES
+        return self.read(identity, MAX_BYTES if max_bytes is None else max_bytes)[0]
+
+    def close(self):
+        if self._session is not None:
+            self._session.close()
+            self._session = None
+
+    def __del__(self):
+        try:
+            self.close()
+        except Exception:
+            pass

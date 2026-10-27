@@ -940,6 +940,23 @@ retention modules and `test_cli_input.py`. On a real store it covers:
 - a budget unreachable because of pins and an open case;
 - a concurrent writer started during the run that completes after it.
 
+## Blob session checks (30.11)
+
+Run `test_blob_session.py` with `test_gate_normalizers.py`,
+`test_tracked_catalogue.py`, `test_tracked_rules.py` and
+`test_projection_service.py`. It covers:
+
+- one `cat-file` process for normalized identities over 30 and 300 distinct
+  blobs (three per blob before 30.11);
+- every normalized identity equal to normalizing the bytes `git cat-file blob`
+  returns;
+- a repeat call answered from memory with no reads, and unavailable bytes
+  never remembered;
+- the session refusing a non-blob, refusing an oversized blob and staying in
+  step, returning None for a missing object, refusing a malformed identity,
+  and never serving a replacement object;
+- the CLI's normalizing `impact` reading every blob through one session.
+
 ## Streaming candidate checks (30.10)
 
 Run `test_streaming_candidates.py` with `test_candidate_materialize.py`,

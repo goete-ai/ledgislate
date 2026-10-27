@@ -121,8 +121,14 @@ def input_policy(ledger, root) -> InputPolicy:
 
 
 def blob_reader(ledger, root, context, candidate):
-    """File bytes of one candidate by blob identity, for gate normalizers (24.02)."""
+    """File bytes of one candidate by blob identity, for gate normalizers (24.02).
+
+    One reader per request (30.11): the repository is resolved once and its
+    objects are read through one Git session, closed when the reader is.
+    """
     from ledgislate.services.normalizers import MAX_BYTES
+    if hasattr(ledger, "blob_reader"):
+        return ledger.blob_reader(root, context, candidate)
     return lambda identity: ledger.candidate_blob(root, context, candidate, identity,
                                                   MAX_BYTES)[0]
 

@@ -2951,7 +2951,7 @@ Correct retry defects a Plymux adoption review found after the evidence-scale fi
 
 <a id="todo-30-11"></a>
 
-- [ ] **30.11 — Read Git blobs in one session and reuse normalized identities**
+- [x] **30.11 — Read Git blobs in one session and reuse normalized identities**
 
 <!-- task: {"requires": ["24.02"], "after": [], "priority": 100, "unit": null, "labels": ["performance-architecture"]} -->
 

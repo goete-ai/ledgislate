@@ -37,14 +37,43 @@ def normalized_identities(case, candidate: CapturedCandidate, content
         return {}
     wanted = {(name, e.identity) for e in candidate.inventory.entries if e.type == "file"
               for name in {inputs.normalizer(e.path) for inputs in rules} if name}
-    found, data = {}, {}
+    # Grouped by blob (30.11): each blob is read once, every normalizer it needs
+    # runs, and its bytes are released before the next. Pure results are reused
+    # from memory across calls; nothing is written.
+    by_identity: dict[str, list[str]] = {}
     for name, identity in sorted(wanted):
-        if identity not in data:
-            data[identity] = content(identity)
-        value = normalize(name, data[identity])
-        if value is not None:
-            found[(name, identity)] = value
+        by_identity.setdefault(identity, []).append(name)
+    found = {}
+    for identity, names in by_identity.items():
+        missing = [name for name in names if (name, identity) not in _NORMALIZED]
+        if missing:
+            data = content(identity)
+            for name in missing:
+                value = normalize(name, data)
+                if data is None:
+                    if value is not None:
+                        found[(name, identity)] = value
+                    continue  # Unavailable now; it may be available later.
+                _remember(name, identity, value)
+            del data
+        for name in names:
+            value = _NORMALIZED.get((name, identity))
+            if value is not None:
+                found[(name, identity)] = value
     return found
+
+
+# (versioned normalizer, raw blob identity) -> normalized identity or None (30.11).
+# A normalizer is versioned and pure, and a raw identity names exact bytes, so the
+# answer never changes; this process-local cache is bounded by entry count.
+_NORMALIZED: dict[tuple[str, str], str | None] = {}
+_NORMALIZED_LIMIT = 65536
+
+
+def _remember(name: str, identity: str, value: str | None) -> None:
+    if len(_NORMALIZED) >= _NORMALIZED_LIMIT:
+        _NORMALIZED.clear()
+    _NORMALIZED[(name, identity)] = value
 
 
 def gate_projections(case, candidate: CapturedCandidate, policy: InputPolicy,

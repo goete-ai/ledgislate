@@ -8694,3 +8694,30 @@ Limitations
 - Private execution, which materializes inside Linux-only process capture, was not run on this macOS host; it uses the materialization path tested here.
 - Full suite not rerun; no Ledgislate store records were created.
 <!-- /task-completion: 30.10 cycle=393a07a8791f44178de66010b7c62da0 f2eaf1faf2841d7fab5e0bfb8e3791e772bf968a3d781967622c87d552939acd -->
+
+<a id="todo-30-11"></a>
+## 30.11 — Read Git blobs in one session and reuse normalized identities
+
+### Completion recorded 2026-10-27T04:38:16+00:00
+
+Canonical task: [30.11](TASKS.md#todo-30-11). Recorded at HEAD `b4e5ea357fb1dee1f37b4de1e830d6da26200447`.
+
+<!-- task-completion: 30.11 cycle=ffa514ae832f4f7788c31054d30aa024 9299b4ca1ed7d15711774786a1d7cdd2c601c1872d6774c5f97fe9542a549621 -->
+30.11 — Read Git blobs in one session and reuse normalized identities (macOS host, Darwin 25.6.0, 2026-10-26).
+
+Implementation
+- adapters/git/blobs.py: BlobSession, one `git --no-replace-objects --git-dir D cat-file --batch` process (no lazy fetch, no file-system monitor, no prompts) answering one request at a time; each read validates the identity, refuses a non-blob, reads past and refuses a blob over the limit (the session stays in step), returns None for a missing object, and hashes the bytes again. read_blob keeps its API and messages as a one-shot wrapper.
+- wiring: FileLedger.blob_reader(root, context, candidate) resolves the case's repository once and reads every object through one session (retained bytes first); candidate_blob keeps its signature; the port declares it; the CLI's normalizer input uses it.
+- services/invalidation.normalized_identities: each blob read once, every normalizer it needs run, bytes released; pure results reused from a bounded process-local cache keyed by (versioned normalizer, raw identity); unavailable bytes never cached; nothing written, so inspection stays read-only.
+- Docs: doc/rule-language.md (reading and reuse), doc/performance.md (30.11 gap marked fixed), doc/testing.md "Blob session checks (30.11)".
+
+Verification (run during implementation; progress note 0923c895d0014e368b4aa877baf1746b)
+- tests/test_blob_session.py (5 tests): one cat-file process for normalized identities over 30 and 300 blobs; identities equal normalize() of the bytes `git cat-file blob` returns; a repeat call does no reads and unavailable bytes are not remembered; non-blob, oversized (session still in step), missing, malformed identity and a `git replace` replacement object handled as before; the CLI `impact` with a normalizing gate reads through one --batch session with no -t/-s calls.
+- Negative control (300 distinct blobs through the production read path, `git archive HEAD` copy): 900 cat-file processes and 16.1 s before; 1 process and 83 ms after, with the same 300 identities.
+- test_blob_session, test_gate_normalizers, test_tracked_catalogue, test_tracked_rules (existing blob-safety cases), test_projection_service, test_invalidation_refresh, test_invalidation_impact, test_cli_workspace, test_pure_reads, test_documentation_audit, test_architecture_links: 108 run; the only failure (docs audit: new module undocumented) was fixed and the rerun passed.
+- check_architecture ok; validate_bundle passes; git diff --check clean.
+
+Limitations
+- The normalized-identity cache is per process by design (inspection never writes); a fresh CLI process starts empty.
+- Full suite not rerun; no Ledgislate store records were created.
+<!-- /task-completion: 30.11 cycle=ffa514ae832f4f7788c31054d30aa024 9299b4ca1ed7d15711774786a1d7cdd2c601c1872d6774c5f97fe9542a549621 -->

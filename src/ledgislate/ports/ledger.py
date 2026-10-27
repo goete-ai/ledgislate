@@ -288,6 +288,10 @@ class Ledger(Protocol):
         None when unavailable; no repository program runs.
         """
 
+    def blob_reader(self, root: object, context: str, candidate) -> object:
+        """A reader of one candidate's blobs for one request: call it with an identity
+        for its bytes or None; `close()` ends its single Git session (30.11)."""
+
     def tracked_catalogue(self, root: object, context: str, candidate, path: str,
                           max_bytes: int) -> dict:
         """The bytes of a repository-relative catalogue in a captured candidate (23.03).

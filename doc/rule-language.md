@@ -197,3 +197,16 @@ Normalization is never global, and each path takes the first matching rule.
 Normalizers are reviewed product code in `services.normalizers` (the domain
 registers their names); no project-supplied normalizer is ever loaded.
 Other languages need new, explicitly registered normalizers.
+
+**Reading and reuse (30.11).** A request reads its candidate's blobs through
+one reader (`FileLedger.blob_reader`): the case's repository is resolved once,
+and every stored object comes from one `git --no-replace-objects cat-file
+--batch` session, with the same guarantees as before: no replacement objects,
+no fetching (`GIT_NO_LAZY_FETCH`), no filter, textconv or monitor, and each
+object's type and size checked and its bytes hashed again (a blob over the
+limit is read past and refused, keeping the session in step). Each blob is
+read once, every normalizer that needs it runs, and its bytes are released.
+Normalized identities are pure functions of the versioned normalizer and the
+raw identity, so they are reused from a bounded in-memory cache within a
+process; a blob whose bytes were unavailable is not remembered, and nothing
+is written, so inspection stays read-only.
