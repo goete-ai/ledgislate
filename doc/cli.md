@@ -128,7 +128,9 @@ Task 22.01 adds gate [weight reports](gate-weights.md) to `status`, including
 authored/measured/unknown labels, durations in milliseconds, exact captured-run
 provenance and exclusions. `--weight-environment ID` selects one reported
 environment cohort and requires exactly one `--gate`. Status and its filters
-remain read-only and do not affect readiness or gate selection.
+remain read-only and do not affect readiness or gate selection. Since 31.09
+excluded runs are counted (`excluded_count`, `excluded_reasons`), and
+`--excluded-runs` lists them all.
 
 Task 22.02 adds top-level `weight_limit` diagnostics for the entire required
 population, independent of those display filters. Equality meets the inclusive

@@ -8869,3 +8869,37 @@ Limitations:
 - status still decodes the whole case (31.09).
 - Format 2 is not admitted until 31.02.
 <!-- /task-completion: 31.08 cycle=da57a3e2e59e451c9dad3069b296201c 264ec5e2c4ff4a9afd201aefb582c98b2a45dbb0d06b712e306b44a482fca412 -->
+
+<a id="todo-31-09"></a>
+## 31.09 — Read status without decoding history and bound its weight detail
+
+### Completion recorded 2026-10-27T18:56:05+00:00
+
+Canonical task: [31.09](TASKS.md#todo-31-09). Recorded at HEAD `e1fff76331bd69b89b875e49edb6e8daf4c53669`.
+
+<!-- task-completion: 31.09 cycle=36721bae06ac4265be2c61de0523e411 82a23beae8c85d26fe5125ce569ae80122e71f4731c282bb8c7c5e4d47b7c84d -->
+Read status without decoding history and bound its weight detail.
+
+Implementation:
+- domain/current.py `summary(case)` holds what status derives from the whole history: each gate's revision, the expectation fields (candidate_epoch, policy_epoch, population_revision) and each gate's weight via `weight_view`.
+- Adoptions of selected results are located rows.
+- The writer keeps the summary in the schema-2 record under `derived`. StoredCases.derived and CaseBook.derived return it.
+- `status` reads book.view plus the kept summary. _assessment and _clearance take the case. Schema-1 roots derive the same summary from the decoded case.
+- Output contract change, for both formats: each gate's `weight` counts excluded runs (`excluded_count`, `excluded_reasons`) instead of listing them, because that list grows with every run of the gate.
+- New `status --excluded-runs` lists every excluded run, reading the whole case, as `--weight-environment` does.
+- Shell completion lists the new option. doc/gate-weights.md, doc/cli.md and doc/case-storage-design.md ("Reading status (31.09)", with measurements) state the change. No scripting example used status's weight.excluded, and the Python API's GateWeight values are unchanged.
+
+Checks run:
+- status reads on the storage fixture (macOS, 2026-10-27): 4 history files and about 15.9 KB at 10 / 100 / 500 results (8.9 KB of history plus a 7.0 KB record). Decoding the whole case reads 13 / 105 / 511 history files.
+- tests/test_case_entries.py StatusState, 2 tests OK. They use literal finished execution records, since process capture is unsupported on this host. status opens the same files with 2 and 8 runs, its output equals the whole-case output, and excluded runs are counted; `--excluded-runs` lists all of them with exact counts, equal to the whole case's.
+- Oracle at storage format 2 (tests/case_entries_oracle.py, 187 modules), comparing on every write the kept summary and selected adoptions with the whole case, besides the 31.08 comparisons: 7,157 writes, 0 problems. Test failures beyond the 31.01 baseline:
+  - verify, backup and import of schema 2 (31.07): test_portable_records (2), test_handoff backup, test_acceptance_gate and test_end_to_end_workflows (2);
+  - test_cli_input completion-import, a harness artifact: the oracle's usercustomize imports ledgislate.storage into children. It passes at format 1.
+- Format 1: 17 suites, 190 tests (weights, adoption, CLI, API, batch expectations, docs audit). The only failure is the known background SIGINT envelope test; 36 skipped need execution capture.
+- Negative control: dropping adoptions from the located rows makes the oracle report "selected adoptions differ" on 13 of 73 writes of test_successor_adoption.
+- Documentation audit, check_architecture and git diff --check OK.
+
+Limitations:
+- Weight scenarios with real timed executions are skipped on this host (execution capture unsupported). No Linux row was run, because the local Lima VMs belong to other projects. The kept weights are computed by the same gate_weight function from the whole case at write time.
+- Format 2 is not admitted until 31.02.
+<!-- /task-completion: 31.09 cycle=36721bae06ac4265be2c61de0523e411 82a23beae8c85d26fe5125ce569ae80122e71f4731c282bb8c7c5e4d47b7c84d -->

@@ -174,6 +174,12 @@ class StoredCases:
     def load(self, name: str) -> Case:
         return self._decoded(name)[0]
 
+    def derived(self, name: str) -> dict | None:
+        """What `status` derives from the whole case, kept in its schema-2
+        record (31.09); None for a schema-1 projection."""
+        value = self._record(name)
+        return None if value is None else value.get("derived")
+
     def view(self, name: str) -> Case:
         """The case's current state (31.08): from a schema-2 record, a partial case
         of only the rows current state reads, decoded without its history."""
@@ -368,7 +374,7 @@ def _stored_form(root: StateRoot, head: RootPointer | None, changed: list,
     case before the change, or None for a new case. `cases[name]` is the case
     itself, whose current-state rows the record locates (31.08).
     """
-    from ledgislate.domain.current import current_rows
+    from ledgislate.domain.current import current_rows, summary
     from . import format as formats
     if not changed or formats.storage_version(root) < formats.ENTRIES:
         return changed, ()
@@ -382,7 +388,7 @@ def _stored_form(root: StateRoot, head: RootPointer | None, changed: list,
         out.append((name, case_entries.encode(
             files, parse_canonical(data),
             None if prior is None else parse_canonical(priors[name]), prior,
-            current_rows(cases[name]))))
+            current_rows(cases[name]), summary(cases[name]))))
     return out, tuple(files.added[digest] for digest in sorted(files.added))
 
 

@@ -1,4 +1,4 @@
-"""The rows of a case that its current state depends on (31.08).
+"""The rows of a case that its current state depends on (31.08, 31.09).
 
 `check` and readiness read a case's selected results, their evidence, the
 decisions and predicates of each gate's current epoch, the latest candidate
@@ -10,14 +10,20 @@ case's current record and later rebuild a partial case of exactly them.
 The partial case is an ordinary `Case`: the same constructors validate it and
 the same functions assess it. Tests hold its readiness, satisfaction, clearing
 captures, weight limit report and tracked fields equal to the full case's.
+
+`summary` holds what `status` derives from the whole history (31.09): each
+gate's opaque revision, the expectation fields, and each gate's weight with
+its excluded runs counted rather than listed. A store keeps it beside the
+located rows; it is a pure function of the case, written with it.
 """
 
 from .cases import Case
 
 # Collections a partial case keeps rows of; every other collection is empty in it.
 COLLECTIONS = ("candidates", "tickets", "evidence", "decisions", "revocations",
-               "predicates", "executions", "reports", "rules", "qualification.results",
-               "qualification.withdrawn", "qualification.unavailable")
+               "predicates", "executions", "reports", "rules", "adoptions",
+               "qualification.results", "qualification.withdrawn",
+               "qualification.unavailable")
 
 
 def current_rows(case: Case) -> dict[str, tuple[int, ...]]:
@@ -61,11 +67,51 @@ def current_rows(case: Case) -> dict[str, tuple[int, ...]]:
         "executions": tuple(executions),
         "reports": tuple(report_rows),
         "rules": (len(case.rules) - 1,) if case.rules else (),
+        "adoptions": tuple(i for i, a in enumerate(case.adoptions) if a.result in selected),
         "qualification.results": tuple(i for i, _ in results),
         "qualification.withdrawn": tuple(i for i, r in enumerate(q.withdrawn) if r in selected),
         "qualification.unavailable": tuple(i for i, r in enumerate(q.unavailable)
                                            if r in selected),
     }
+
+
+def summary(case: Case) -> dict:
+    """What `status` derives from the whole case, as JSON values (31.09)."""
+    from dataclasses import asdict
+    from .revisions import candidate_epoch, gate_revisions, policy_epoch, population_revision
+    from .weights import gate_weight
+    weights = {}
+    for revision in case.qualification.policy.gates:
+        weights[revision.instance_id] = weight_view(asdict(gate_weight(
+            case, revision.instance_id)))
+    return _plain({"revisions": gate_revisions(case),
+                   "fields": {"candidate_epoch": candidate_epoch(case),
+                              "policy_epoch": policy_epoch(case),
+                              "population_revision": population_revision(case)},
+                   "weights": weights})
+
+
+def weight_view(weight: dict, *, runs: bool = False) -> dict:
+    """A gate weight as `status` shows it (31.09): excluded runs counted, by
+    reason; listed in full only when asked for (`runs`), which reads history."""
+    excluded = weight["excluded"]
+    reasons: dict[str, int] = {}
+    for row in excluded:
+        reasons[row["reason"]] = reasons.get(row["reason"], 0) + 1
+    view = {key: value for key, value in weight.items() if key != "excluded"}
+    view.update(excluded_count=len(excluded), excluded_reasons=dict(sorted(reasons.items())))
+    if runs:
+        view["excluded"] = excluded
+    return view
+
+
+def _plain(value):
+    """JSON values: tuples become lists, recursively."""
+    if isinstance(value, dict):
+        return {key: _plain(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_plain(item) for item in value]
+    return value
 
 
 def _weighed_runs(case: Case) -> set[str]:
@@ -87,4 +133,4 @@ def _weighed_runs(case: Case) -> set[str]:
     return runs | set(newest.values())
 
 
-__all__ = ["COLLECTIONS", "current_rows"]
+__all__ = ["COLLECTIONS", "current_rows", "summary", "weight_view"]

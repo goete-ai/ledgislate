@@ -38,6 +38,7 @@ from ledgislate.storage.files import admit_root
 from ledgislate.storage.publication import _manifest, read_root
 from ledgislate.wiring import main
 from ledgislate.storage.recovery import recover
+from test_execution_runner import ExecutionFixture
 from test_storage_performance import PerformanceFixture
 
 
@@ -238,6 +239,91 @@ class CurrentState(Entries):
         self.assertEqual((len(part.tickets), len(part.qualification.results), len(part.evidence)),
                          (0, 1, 1))
         self.assertEqual(part.qualification.gates, whole.qualification.gates)
+
+
+class StatusState(ExecutionFixture):
+    """`status` reads current state and kept derivations, not history (31.09).
+
+    Executions are published as literal finished records, as the historical
+    format tests do, so no process runs: an untimed run is an excluded one.
+    """
+
+    def setUp(self):
+        super().setUp()
+        admitted = mock.patch.object(formats, "CURRENT", formats.ENTRIES)
+        admitted.start()
+        self.addCleanup(admitted.stop)
+        (self.root.path / "format.json").write_bytes(
+            canonical_json({"schema": 1, "storage": formats.ENTRIES}))
+        _, self.candidate = self.snapshot()
+        self.case_id, _ = self.open(self.candidate)
+
+    def finished_run(self):
+        from ledgislate.domain.executions import ExecutionRun, claim_execution, finish_execution
+        from ledgislate.domain.identity import digest_bytes
+        from ledgislate.domain.provenance import issue_execution_receipt
+        from ledgislate.domain.tickets import issue_ticket
+        from ledgislate.adapters.files.execution import CandidateExecutionSource
+        from ledgislate.execution import runner
+        ticket_id = self.fresh_id("ticket")
+        book = self.publish(lambda b: issue_ticket(b, self.case_id, "check", ticket_id=ticket_id,
+                                                   request=str(digest_bytes(canonical_json({
+                                                       "ticket": str(ticket_id)}))))[0])
+        ticket = next(t for t in book.get(self.case_id).tickets if t.id == ticket_id)
+        command, destination = self.script("raise AssertionError('never run')"), self.destination()
+        inputs = CandidateExecutionSource(self.root).prepare(self.candidate, destination)
+        request = canonical_json({"ticket": str(ticket.id), "fixture": "status"})
+        started = ExecutionRun(ticket, command, str(digest_bytes(request)), inputs, 1)
+        stored.transact(self.root, runner._operation(ticket.id, "claim"), request,
+                        lambda b: claim_execution(b, self.case_id, started))
+        receipt = issue_execution_receipt(str(ticket.id), ticket.candidate, ticket.epoch,
+                                          (("request", started.request), ("runner", "1")))
+        finished = replace(started, state="finished", ended_at=2, returncode=0, receipt=receipt)
+        stored.transact(self.root, runner._operation(ticket.id, "finish"), request,
+                        lambda b: finish_execution(b, self.case_id, finished))
+
+    def status(self, *argv, whole=False):
+        out, err = io.StringIO(), io.StringIO()
+        patches = [mock.patch.object(stored.StoredCases, "view", stored.StoredCases.load),
+                   mock.patch.object(stored.StoredCases, "derived", lambda self, name: None)
+                   ] if whole else []
+        for patch in patches:
+            patch.start()
+        try:
+            stored._DECODED.clear()
+            stored._RECORDS.clear()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                main(["status", "--qualification", str(self.case_id), *argv,
+                      "--state-root", str(self.root.path), "--json"])
+        finally:
+            for patch in reversed(patches):
+                patch.stop()
+        return json.loads(out.getvalue() or err.getvalue())
+
+    def test_status_reads_the_same_files_however_many_runs_and_equals_the_whole_case(self):
+        from test_storage_performance import Counted
+        counts = {}
+        for runs in (2, 8):
+            while len(stored.load_cases(self.root).get(self.case_id).executions) < runs:
+                self.finished_run()
+            with Counted(self.root.path) as opened:
+                fast = self.status()
+            counts[runs] = dict(opened)
+            self.assertEqual(fast, self.status(whole=True))
+            weight = fast["result"]["gates"][0]["weight"]
+            self.assertEqual(weight["excluded_count"], runs)
+            self.assertNotIn("excluded", weight)
+        self.assertEqual(counts[2], counts[8])
+
+    def test_excluded_runs_stay_reachable_in_full(self):
+        for _ in range(3):
+            self.finished_run()
+        listed = self.status("--excluded-runs")["result"]["gates"][0]["weight"]
+        self.assertEqual(len(listed["excluded"]), listed["excluded_count"])
+        self.assertEqual(listed["excluded_count"], 3)
+        self.assertEqual(sum(listed["excluded_reasons"].values()), 3)
+        self.assertEqual(listed, self.status("--excluded-runs", whole=True)
+                         ["result"]["gates"][0]["weight"])
 
 
 class Recovery(Entries):

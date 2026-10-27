@@ -39,15 +39,16 @@ def enable(log: str) -> None:
     def version(root, *, ops=formats._OS):
         return max(original_version(root, ops=ops), formats.ENTRIES)
 
-    def encode(files, value, prior_value, prior, located=None):
-        record = original_encode(files, value, prior_value, prior, located)
+    def encode(files, value, prior_value, prior, located=None, derived=None):
+        record = original_encode(files, value, prior_value, prior, located, derived)
         from ledgislate.domain.identity import parse_canonical
         try:
             rebuilt = case_entries.rebuild(files, parse_canonical(record))
             problem = None if rebuilt == value else "rebuilt value differs"
             if problem is None:
                 problem = current_differs(case_entries.current_value(
-                    files, parse_canonical(record)), value)
+                    files, parse_canonical(record)), value,
+                    parse_canonical(record).get("derived"))
         except Exception as error:  # Reported, never hidden.
             problem = f"{type(error).__name__}: {error}"
         with open(log, "a", encoding="utf-8") as out:
@@ -59,12 +60,14 @@ def enable(log: str) -> None:
     case_entries.encode = encode
 
 
-def current_differs(partial: dict | None, value: dict) -> str | None:
-    """Whether the partial case of located rows assesses unlike the whole (31.08).
+def current_differs(partial: dict | None, value: dict, derived: dict | None) -> str | None:
+    """Whether the partial case of located rows assesses unlike the whole (31.08),
+    or the record's kept derivations differ from the whole case's (31.09).
 
     Compared: readiness under two clocks and two evidence states, satisfaction,
-    clearing captures, the weight limit report with its latest executions, and
-    the latest candidate and rules.
+    clearing captures, the weight limit report with its latest executions, the
+    latest candidate and rules, the selected results' adoptions, and `status`'s
+    gate revisions, expectation fields and weights.
     """
     if partial is None:
         return "no located rows"
@@ -89,6 +92,12 @@ def current_differs(partial: dict | None, value: dict) -> str | None:
         return "weight limit report differs"
     if (part.candidates[-1:], part.rules[-1:]) != (whole.candidates[-1:], whole.rules[-1:]):
         return "latest candidate or rules differ"
+    selected = {g.selected for g in whole.qualification.gates}
+    if part.adoptions != tuple(a for a in whole.adoptions if a.result in selected):
+        return "selected adoptions differ"
+    from ledgislate.domain.current import summary
+    if derived != summary(whole):
+        return "kept status derivations differ"
     return None
 
 

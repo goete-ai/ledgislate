@@ -274,6 +274,11 @@ class CaseBook:
         """
         return self.get(case_id)
 
+    def derived(self, case_id: TypedID) -> dict | None:
+        """What a store kept of the case's whole-history derivations (31.09), or
+        None, in which case the caller derives them from the whole case."""
+        return None
+
     def summaries(self, context: ContextKey | str | None = None, *,
                   archived: bool = True) -> tuple[dict, ...]:
         """A listing row per case: ID, context, state, archived, profile, current (30.08).
@@ -363,6 +368,12 @@ class LazyCaseBook(CaseBook):
 
     def has(self, case_id: TypedID) -> bool:
         return str(case_id) in self._overlay or str(case_id) in self._source.names()
+
+    def derived(self, case_id: TypedID) -> dict | None:
+        name = str(case_id)
+        if name in self._overlay or not hasattr(self._source, "derived"):
+            return None
+        return self._source.derived(name) if name in self._source.names() else None
 
     def view(self, case_id: TypedID) -> Case:
         name = str(case_id)

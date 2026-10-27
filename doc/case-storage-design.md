@@ -214,11 +214,27 @@ captures, the weight limit report and the latest candidate and rules of the
 partial case equal the whole case's. `case_entries_oracle.py` checks that on
 every write of the suites it runs, under two clocks and two evidence states.
 
+## Reading status (31.09)
+
+`status` reads the same partial case, plus what it derives from the whole
+history, which the writer keeps in the record under `derived`
+(`domain.current.summary`): each gate's opaque revision, the expectation
+fields (`candidate_epoch`, `policy_epoch`, `population_revision`) and each
+gate's weight. The partial case also holds the selected results' adoptions.
+A weight's excluded runs grow with every run of its gate, so `status` now
+counts them (`excluded_count`, `excluded_reasons`) and lists them only with
+`--excluded-runs`. That option and `--weight-environment` read the whole case,
+as `history` and `evidence` do. Schema-1 roots derive the same values from the
+decoded case, so both formats give the same output.
+
+On the storage fixture (macOS, 2026-10-27) `status` reads 4 history files and
+about 15.9 KB (8.9 KB of history, a 7.0 KB record with its derivations) at
+10, 100 and 500 results, where decoding the whole case read 13, 105 and 511
+history files (26 KB, 215 KB and 1.06 MB of history).
+
 Writes still decode the whole case, so located rows are simply recomputed;
 the derived `attempts:` and `predicate:` keys above are needed only once writes
-stop decoding history. `status` also derives each gate's weight with every
-excluded run, gate revisions and expectations from the whole case; its output
-contract and reads are 31.09.
+stop decoding history.
 
 ## Worked size and work model
 

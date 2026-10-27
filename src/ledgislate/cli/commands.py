@@ -1106,17 +1106,16 @@ def _window(rows: list, args) -> tuple[list, dict]:
     return shown, {"offset": args.offset, "limit": args.limit, "displayed": len(shown)}
 
 
-def _assessment(ledger, root, book, case_id):
+def _assessment(ledger, root, case):
     """Readiness from the clearing evidence only (18.02; equal to inspecting every capture)."""
-    case = book.get(case_id)
     details = ledger.inspect_evidence(root, clearing_captures(case))
     statuses = {capture: row["availability"] for capture, row in details.items()}
-    return assess(book, case_id, now=ledger.now(), evidence=statuses), details
+    return assess(CaseBook((case,)), case.id, now=ledger.now(), evidence=statuses), details
 
 
-def _clearance(book, case_id, assessment) -> dict[str, str]:
+def _clearance(case, assessment) -> dict[str, str]:
     """The result that currently clears each gate; every other result is historical."""
-    gates = {g.id: g for g in book.get(case_id).qualification.gates}
+    gates = {g.id: g for g in case.qualification.gates}
     return {row.gate: gates[row.gate].selected for row in assessment.gates
             if row.satisfied_by == "passed" and gates[row.gate].selected is not None}
 
@@ -1258,6 +1257,8 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         parser.add_argument("--not-ready", action="store_true")
         parser.add_argument("--weight-environment",
                             help="select an exact reported weight environment for one --gate")
+        parser.add_argument("--excluded-runs", action="store_true",
+                            help="list every run each shown gate's weight excludes")
     else:
         _paging(parser)
     if command == "history":
@@ -1269,24 +1270,30 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     root = ledger.admit_root(state_root(args.state_root))
     book = ledger.load_cases(root)
     case_id = _case_id(args, ledger, root, book)
-    case = book.get(case_id)
+    # `status` reads current state only (31.09); history and evidence list the case.
+    case = book.view(case_id) if command == "status" else book.get(case_id)
     q = case.qualification
     names = {g.instance_id for g in q.policy.gates}
     unknown = sorted(set(args.gate) - names)
     if unknown:
         raise InvalidRequest(f"no gate {unknown[0]!r} in this case")
-    assessment, details = _assessment(ledger, root, book, case_id)
-    clearing = _clearance(book, case_id, assessment)
+    assessment, details = _assessment(ledger, root, case)
+    clearing = _clearance(case, assessment)
     header = {"qualification": str(case_id), "context": case.context, "state": case.state,
               "ready": assessment.ready, "revision": q.revision, "policy": q.policy_id}
 
     if command == "status":
-        from ledgislate.services.expectations import case_fields
-        from ledgislate.domain.revisions import gate_revisions
+        from ledgislate.domain.current import summary, weight_view
         from ledgislate.domain.weights import gate_weight
         if args.weight_environment is not None and len(args.gate) != 1:
             raise InvalidRequest("--weight-environment requires exactly one --gate")
-        revisions = gate_revisions(case)
+        # Whole-history derivations, kept with a schema-2 record or derived here.
+        derived = book.derived(case_id)
+        whole = None
+        if derived is None or args.weight_environment is not None or args.excluded_runs:
+            whole = book.get(case_id)  # These read the whole history.
+            derived = derived or summary(whole)
+        revisions = derived["revisions"]
         gates = {g.id: g for g in q.gates}
         exclusions = gate_exclusions(ledger, root, case)
         adopted = {a.result: {"case": a.source_case, "result": a.source_result,
@@ -1295,9 +1302,14 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         consumed = {a.gate: [edge.prerequisite for edge in q.policy.graph.edges
                              if edge.dependent == a.gate and edge.kind == "consumes"]
                     for a in assessment.gates}
-        weights = {a.gate: asdict(gate_weight(
-            case, a.gate, environment_id=args.weight_environment
-            if a.gate in args.gate else None)) for a in assessment.gates}
+        weights = {}
+        for a in assessment.gates:
+            chosen = args.weight_environment if a.gate in args.gate else None
+            if chosen is None and not args.excluded_runs:
+                weights[a.gate] = derived["weights"][a.gate]
+            else:
+                weights[a.gate] = weight_view(asdict(gate_weight(
+                    whole, a.gate, environment_id=chosen)), runs=args.excluded_runs)
         rows = [{"gate": a.gate, "required": a.required, "ready": a.ready,
                  "applicability": a.applicability, "outcome": a.outcome,
                  "satisfied_by": a.satisfied_by,
@@ -1313,7 +1325,11 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
                 for a in assessment.gates]
         matched = [r for r in rows if (not args.gate or r["gate"] in args.gate)
                    and (not args.not_ready or not r["ready"])]
-        return {**header, **case_fields(case),
+        fields = {"candidate_id": q.candidate.id, **{
+            k: derived["fields"][k] for k in ("candidate_epoch", "policy_epoch")},
+                  "policy_revision": q.policy_id,
+                  "population_revision": derived["fields"]["population_revision"]}
+        return {**header, **fields,
                 **weight_fields(case), **imported_fields(ledger, root, case_id),
                 **tracked_fields(ledger, root, case), **maintenance_fields(ledger, root),
                 **capture_limit_fields(ledger, root), **budget_fields(ledger, root),

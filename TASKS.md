@@ -3143,7 +3143,7 @@ The schema-2 record keeps those rows' locations (from the write itself, the prev
 
 <a id="todo-31-09"></a>
 
-- [ ] **31.09 — Read status without decoding history and bound its weight detail**
+- [x] **31.09 — Read status without decoding history and bound its weight detail**
 
 <!-- task: {"requires": ["31.08"], "after": [], "priority": 100, "unit": null, "labels": ["case-storage"]} -->
 

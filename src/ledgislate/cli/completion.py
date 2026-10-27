@@ -81,7 +81,7 @@ OPTIONS: dict[str, tuple[str, ...]] = {
     "restore": ("--backup",),
     "rebind": ("--repository", "--relocate"),
     "rules.test": ("--cases", "--rules"),
-    "status": _CASE + ("--gate", "--not-ready", "--weight-environment"),
+    "status": _CASE + ("--gate", "--not-ready", "--weight-environment", "--excluded-runs"),
     "history": _CASE + ("--gate",) + _PAGE + ("--kind",),
     "evidence": _CASE + ("--gate",) + _PAGE + ("--availability", "--capture"),
     "evidence.withdraw": ("--capture", "--reason", "--dry-run", "--expect-preview",

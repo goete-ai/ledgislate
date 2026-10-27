@@ -240,13 +240,15 @@ def _entry(files: Files, location: list) -> list:
 
 
 def encode(files: Files, value: dict, prior_value: dict | None, prior: dict | None,
-           located: dict[str, tuple[int, ...]] | None = None) -> bytes:
+           located: dict[str, tuple[int, ...]] | None = None,
+           derived: dict | None = None) -> bytes:
     """The schema-2 record of schema-1 `value`, adding its new files to `files`.
 
     `prior_value` is the schema-1 value of the case before the change and
     `prior` its schema-2 record, if it had one; without one, every row is
     written as new. `located` names, per collection, the positions of the rows
     the case's current state reads (31.08); the record keeps their locations.
+    `derived` is what `status` derives from the whole case (31.09), kept as is.
     """
     if prior is not None and prior_value is None:
         raise InvalidRequest("a schema-2 record is extended from its previous value")
@@ -314,6 +316,8 @@ def encode(files: Files, value: dict, prior_value: dict | None, prior: dict | No
                        for index, entry in enumerate(stored)}
         record["current"] = _locations(files, record, located, written, prior, new_rows,
                                        old_rows)
+    if derived is not None:
+        record["derived"] = derived
     return canonical_json(record)
 
 
@@ -367,7 +371,7 @@ def _locations(files: Files, record: dict, located: dict, written: dict, prior: 
 
 def _admit(record: object) -> dict:
     if (type(record) is not dict or record.get("schema") != SCHEMA
-            or set(record) - {"current"} != set(HEADER) | {
+            or set(record) - {"current", "derived"} != set(HEADER) | {
                 "schema", "qualification", "policy", "collections", "log", "map"}
             or type(record["collections"]) is not dict
             or set(record["collections"]) != set(COLLECTIONS)):

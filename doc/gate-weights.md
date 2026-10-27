@@ -127,7 +127,12 @@ existing case until explicit policy refresh.
 
 `ledgislate status` includes a `weight` object for every displayed gate. It
 contains the source, optional duration, rule, reason and explanation, authored
-setting, contributing samples, per-environment estimates and excluded runs.
+setting, contributing samples and per-environment estimates. Excluded runs are
+counted: `excluded_count` and `excluded_reasons` (each reason's count). Since
+31.09 they are not listed by default, because the list grows with every run
+of the gate and `status` reads only a case's current state.
+`status --excluded-runs` lists every excluded run (`excluded`, with its run,
+request and reason) for the displayed gates, reading the case's whole history.
 Both human and JSON output include this information. Reads do not run a
 process, mutate a case or inspect the ambient environment.
 
