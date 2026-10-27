@@ -8767,3 +8767,64 @@ Limitations:
 - A damaged shared batch can no longer be bypassed by --restore-earlier; it needs a backup or an acknowledged loss.
 - 31.01 must confirm the model with the real implementation.
 <!-- /task-completion: 30.12 cycle=5dde0fe1a689401d9abc7fedc94b0d9c 93dc3939d399fcb669c2db8119377615e4fe1b89e6a593b37918e80e420409ed -->
+
+<a id="todo-31-01"></a>
+## 31.01 — Store case history as immutable entries with a compact current-case record
+
+### Completion recorded 2026-10-27T15:47:45+00:00
+
+Canonical task: [31.01](TASKS.md#todo-31-01). Recorded at HEAD `3eff0d1c7f6c4842c40dd7df0112c8d13fd1c860`.
+
+<!-- task-completion: 31.01 cycle=4d4190d03d3642ccacc9f533f46061e7 ac87dd669939a40ae9733b5e4fc48bab1e3518d67ed995fd8441455c24211e3c -->
+Store case history as immutable entries with a compact current-case record (storage layout of the 30.12 design).
+
+Implementation:
+- src/ledgislate/storage/case_entries.py:
+  - every row of every case collection, and of the qualification's lists, is an entry [collection, epoch, position, row, previous];
+  - a row replaced in place names its predecessor's exact location; a removal or reordering rewrites that collection under a new epoch;
+  - one immutable batch per write per case under history/<xx>/; candidates and the frozen policy are shared by digest;
+  - an append-only 64-ary log;
+  - a persistent radix row map for lookups by ID;
+  - a schema-2 current record (header, qualification without its lists, policy digest, per-collection epoch and count, log and map roots);
+  - rebuild reproduces the schema-1 value byte for byte.
+- format.ENTRIES = 2; admission still refuses it (CURRENT stays 1) until 31.02.
+- publication: writes history files through writer-staging and lists them in the pending intent.
+- recovery: verifies them.
+- cases.py: writes schema 2 at format 2 by diffing against the previous value in memory, decodes schema 2 by rebuilding, and makes replays (_load_cases_at) lazy.
+- Docs: case-storage-design "As implemented" (with measurements), storage-versions, publication, recovery.
+
+Checks run:
+- Focused tests: tests/test_case_entries.py, 9 tests OK. They cover:
+  - a constant record and write growth;
+  - the full-decode oracle;
+  - a lookup by ID reading one map path plus one batch;
+  - the version chain and epoch rewrite;
+  - recovery after a crash at every publication point, including history checkpoints, matching the uninterrupted record;
+  - damage refused for that case;
+  - pure reads;
+  - earlier schema-1 generations readable and replays lazy;
+  - format-1 roots unchanged and format 2 refused.
+- Measured at 10 / 100 / 500 results (storage fixture, macOS 2026-10-26):
+  - current record 4,933 / 4,939 / 4,939 B;
+  - written per done 10,047 / 15,277 / 19,048 B, against a model of 10.2 / 15.9 / 19.2 KB;
+  - retained 0.11 / 1.4 / 8.0 MB (schema 1: 235 MB at 500);
+  - the oracle passed at 500.
+- Full-decode oracle (tests/case_entries_oracle.py) at format 2 over 187 suite modules: 6,505 writes checked, 0 mismatches. The fault matrix with patched children: 7,827 writes checked, 0 mismatches. At every one of its 2,672 kill boundaries, recover-on-copy equals recover-in-place, the retry is accepted and the outcome equals the uninterrupted one.
+- Remaining suite failures at format 2, classified:
+  - verify, diagnose, rebuild, export/import and backup/restore read projection bytes and report schema 2 as unknown_schema (31.07);
+  - one isolated-child digest comparison (python -I children stay at format 1);
+  - environment baselines (installed rows without LEDGISLATE_INSTALLED_PYTHON, background SIGINT tests, cli_gate);
+  - a load flake (passes on rerun).
+  None is attributable to the layout.
+- Format 1: storage suites (116 tests) and replay, batch, API and CLI suites (93 tests) OK. One test_pure_reads git-status timeout under load passes in the foreground.
+- Negative controls on mutated copies:
+  - dropping replaced entries fails the version-chain test, and the oracle reports mismatches on the action suites;
+  - disabling map lookups fails the lookup and version-chain tests.
+- Documentation audit, architecture links and check_architecture OK; git diff --check clean.
+
+Limitations, tracked as later tasks:
+- check and status still decode the whole case (31.08);
+- verify, diagnose, rebuild, export/import, backups and the snapshot API do not yet read schema 2 (31.07);
+- format 2 is not admitted until migration (31.02);
+- node bundling and file counts are measured in 31.06.
+<!-- /task-completion: 31.01 cycle=4d4190d03d3642ccacc9f533f46061e7 ac87dd669939a40ae9733b5e4fc48bab1e3518d67ed995fd8441455c24211e3c -->

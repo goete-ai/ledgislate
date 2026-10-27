@@ -2997,17 +2997,17 @@ Address the 2026-10-26 performance audit's structural findings: a pre-commit hoo
 
 <a id="todo-31-01"></a>
 
-- [ ] **31.01 — Store case history as immutable entries with a compact current-case record**
+- [x] **31.01 — Store case history as immutable entries with a compact current-case record**
 
 <!-- task: {"requires": ["30.12", "30.08", "30.09"], "after": [], "priority": 100, "unit": null, "labels": ["case-storage"]} -->
 
-**Implementation scope:** Implement the layout of the 30.12 design. Every row of every case collection, and every reset event, policy event, withdrawal and unavailability marker, becomes a history entry (`kind`, `key`, `previous`, `row`); a replaced row (preparations, actions, executions, handoffs) gets a new entry naming its predecessor exactly, and rows without an identity that only append (attempt events, action uses, reset requests, revocations, events) have a null key and are identified by location. The entries one write appends to one case form one immutable batch under `history/`; candidates and frozen policies are shared entries stored once by digest. A case's batches are listed in an append-only 64-ary log; a persistent radix row map keyed by `kind:key` names each keyed row's current version and serves every lookup by ID (ticket retries, `preparations.find`, executions by ticket), plus derived keys: `attempts:<ticket>`, `withdrawn:<result>` and `unavailable:<result>` (added and deleted, since those sets are replaced whole today), and `predicate:<gate>:<epoch>:<inputs digest>`. The schema-2 current-case record holds the header, the qualification without results and events, policy and candidate digests, per-gate locations of what readiness reads (selected result, its evidence and consumed results, current-epoch decisions and revocations, newest fresh predicate), the log and map roots, and counts. Readiness evaluates over the located rows instead of scanning every evidence row, decision and predicate, with the full scan as its oracle. `history/` fans out by digest prefix; measure storing a write's nodes in one file against separate files. Write path through `writer-staging/`, listed in the intent; read path through the 30.08 lazy book and case index, with the full `Case` rebuilt on demand in today's tuple order; the `qualification` transaction record naming the current record; pending-intent recovery of the new files; a replay returning a lazy book instead of decoding every case of its generation. Schema 2 is written only at the new storage format version, which 31.02 enables after 31.07.
+**Implementation scope:** Implement the storage layout of the 30.12 design. Every row of every case collection, and of the qualification's own lists (results, reset and policy events, withdrawn and unavailable results), becomes a history entry (`collection`, `epoch`, `position`, `row`, `previous`). A row replaced in place gets a new entry at its position naming its predecessor's exact location; a removal or reordering rewrites that collection under a new epoch. The entries one write appends to one case form one immutable batch under `history/` (fanned out by digest prefix); candidates and frozen policies are shared values stored once by digest. A case's batches are listed in an append-only 64-ary log, and a persistent radix row map from `collection:identity` names each identity's newest entry for lookups by ID. The schema-2 current record holds the header, the qualification without its lists, the policy digest, each collection's epoch and count, and the log and map roots. Write path through `writer-staging/`, with the new files listed in the pending intent; read path rebuilding exactly the schema-1 value; the `qualification` transaction record naming the current record; pending-intent recovery of the new files; a replay returning a lazy book instead of decoding every case of its generation. Schema 2 is written only at storage format `ENTRIES`, which admission refuses until 31.02 ships its migration. Per-gate readiness locations, derived keys and history-free reads of current state are 31.08.
 
-**Acceptance criteria:** The current record and bytes read by `check` are constant in the case's history length, and bytes written by one result grow at most logarithmically, matching the design's model at 10/100/500 results; lookups by ID read one map path and one batch; readiness over located rows equals the full-scan readiness for every case of every fixture, including withdrawals, unavailability, decisions, revocations and predicates; the full `Case` rebuilt from the layout equals the schema-1 decode for every case of every fixture, including replaced rows; replays, conflicts, recovery outcomes after a crash at every publication point, pure reads, snapshot coherence and damage isolation are unchanged; schema-1 projections stay readable.
+**Acceptance criteria:** The current record is constant in the case's history length and bytes written by one result grow at most logarithmically, matching the design's model at 10/100/500 results; lookups by ID read one map path and one batch; the full `Case` rebuilt from the layout equals the schema-1 decode for every case of every fixture, including replaced rows and rewritten collections; replays, conflicts, recovery outcomes after a crash at every publication point, pure reads, snapshot coherence and damage isolation are unchanged; schema-1 projections stay readable and format-1 roots are byte-for-byte unchanged.
 
-**Verification and completion evidence:** Size and work counts at 10/100/500 results against the design's model; a full-decode oracle over the existing suites' state roots; the fault matrix and storage recovery suites; a negative control on the previous code.
+**Verification and completion evidence:** Size and write counts at 10/100/500 results against the design's model; a full-decode oracle over the existing suites run at format ENTRIES; focused tests for lookups, version chains, recovery at every publication point, damage, pure reads and format admission; the storage recovery suites; a negative control on the previous code.
 
-**Dependencies and boundaries:** Implements 30.12; builds on 30.08 (scoped loading) and 30.09 (request index). Integrity, rebuild, export, import, backups, the snapshot API and whole-root readers are 31.07; migration of existing roots is 31.02.
+**Dependencies and boundaries:** Implements 30.12; builds on 30.08 (scoped loading) and 30.09 (request index). History-free current-state reads are 31.08; integrity, rebuild, export, import, backups, the snapshot API and whole-root readers are 31.07; migration of existing roots is 31.02.
 
 **Design references:** [case storage design](doc/case-storage-design.md); [publication](doc/publication.md); [recovery](doc/recovery.md).
 
@@ -3081,7 +3081,7 @@ Address the 2026-10-26 performance audit's structural findings: a pre-commit hoo
 
 <!-- task: {"requires": ["31.01", "31.02", "25.01", "29.03"], "after": [], "priority": 100, "unit": null, "labels": ["case-storage"]} -->
 
-**Implementation scope:** Report metadata bytes and file counts (history files, current records, projections, transactions, manifests) in `status` and `maintenance plan` beside the evidence budget, and decide, with measurements, whether retained metadata needs compaction. Superseded current records and log and row-map nodes cannot be rebuilt from transactions, so any compaction must keep everything a retained generation needs to be verified.
+**Implementation scope:** Report metadata bytes and file counts (history files, current records, projections, transactions, manifests) in `status` and `maintenance plan` beside the evidence budget, measure storing a write's new log and row-map nodes in one file against separate files (fewer files, larger lookup reads), and decide, with measurements, whether retained metadata needs compaction. Superseded current records and log and row-map nodes cannot be rebuilt from transactions, so any compaction must keep everything a retained generation needs to be verified.
 
 **Acceptance criteria:** Metadata growth is visible and matches a direct count; the compaction decision is recorded with its measurements, and nothing a retained generation needs to be verified is ever removed.
 
@@ -3107,9 +3107,25 @@ Address the 2026-10-26 performance audit's structural findings: a pre-commit hoo
 
 **Design references:** [case storage design](doc/case-storage-design.md); [storage and recovery](doc/storage-and-recovery.md).
 
+<a id="todo-31-08"></a>
+
+- [ ] **31.08 — Read current case state without decoding history**
+
+<!-- task: {"requires": ["31.01"], "after": [], "priority": 100, "unit": null, "labels": ["case-storage"]} -->
+
+**Implementation scope:** Read a schema-2 case's current state without its history, as the 30.12 design's per-gate locations require. The current record gains, for each gate, the locations of what readiness reads: the selected result, its evidence rows and the results it consumes; the decisions of the gate's current epoch and their revocations; and the newest predicate fresh for the gate's current inputs. The row map gains the derived keys that keep these current without a scan: `attempts:<ticket>` and `predicate:<gate>:<epoch>:<inputs digest>`. `check`, `status` and readiness evaluate over the located rows through a partial case view that the domain accepts, instead of the full `Case` whose construction validates every history row, and `_with_evidence` and `satisfied` stop scanning every evidence row, decision, revocation and predicate. The full-scan evaluation stays as the oracle.
+
+**Acceptance criteria:** Bytes read by `check` and `status` are constant in the case's history length at 10/100/500 results, matching the design's model; readiness, satisfaction and every reported gate over the located rows equal the full-scan results for every case of every fixture, including withdrawals, unavailability, decisions, revocations, predicates and candidate refreshes; writes keep the locations exact.
+
+**Verification and completion evidence:** Work counts for `check` and `status` at 10/100/500 results; the full-scan oracle over the existing suites' state roots at format ENTRIES; a negative control on the previous code.
+
+**Dependencies and boundaries:** Requires 31.01. Does not change schema-1 roots.
+
+**Design references:** [case storage design](doc/case-storage-design.md); [performance](doc/performance.md).
+
 ## Sequence case-storage — Case storage independent of history length
 
-<!-- sequence: {"items": ["31.01", "31.07", "31.02", "31.03", "31.04", "31.05", "31.06"]} -->
+<!-- sequence: {"items": ["31.01", "31.08", "31.07", "31.02", "31.03", "31.04", "31.05", "31.06"]} -->
 
 Implement the 30.12 design: immutable history records with a compact current-case record, migration of existing roots, paged history, a byte-bounded decode cache, streamed metadata backups, and metadata accounting beside the evidence budget.
 

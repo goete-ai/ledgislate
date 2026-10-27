@@ -3,7 +3,9 @@
 Each case is one projection keyed by its qualification ID, holding the case
 state and its complete encoded qualification. Changes publish through the
 ordinary generation publisher with request idempotency, so readers see a whole
-case book from one generation.
+case book from one generation. At storage format `ENTRIES` (31.01) the
+projection is a schema-2 current record over immutable history entries
+(`case_entries`); it decodes to exactly the case its schema-1 value would.
 """
 
 from ledgislate.domain.cases import Case, CaseBook, LazyCaseBook
@@ -14,6 +16,7 @@ from ledgislate.domain.identity import (TypedID, canonical_json, digest_bytes, p
                                         parse_digest, parse_id, verify_bytes)
 from ledgislate.domain.records import Envelope, Record, RecordRef, decode_envelope
 
+from . import case_entries
 from .files import StateRoot, _OS, read_regular
 from .publication import Batch, RootPointer, _manifest, _transaction_name
 from .recovery import Receipt, lookup, submit
@@ -215,6 +218,11 @@ def _projection(root: StateRoot, name: str, text: str) -> tuple[Case, tuple[str,
     except (IntegrityFailure, InvalidRequest) as error:
         raise IntegrityFailure(f"cannot read cases: corrupt projection {name}: "
                                f"{error.message}") from None
+    if type(value) is dict and value.get("schema") == case_entries.SCHEMA:
+        try:
+            value = case_entries.rebuild(case_entries.Files(root), value)
+        except (IntegrityFailure, InvalidRequest) as error:
+            raise IntegrityFailure(f"cannot read cases: case {name}: {error.message}") from None
     book = _decode_cases(((name, value),))
     case, contexts = book.cases[0], tuple(context for context, _ in book.selected)
     if len(_DECODED) >= _DECODED_LIMIT:
@@ -257,8 +265,43 @@ def _decode_cases(projections) -> CaseBook:
 
 
 def _load_cases_at(root: StateRoot, pointer: RootPointer) -> CaseBook:
-    """Read immutable case projections from an already verified request receipt."""
-    return _book(root, _manifest(root, pointer, _OS))
+    """The cases of an already verified request receipt's generation.
+
+    Decoded as they are used (31.01), so a replay reads only the cases its
+    caller asks for, however many the generation holds.
+    """
+    return LazyCaseBook(StoredCases(root, str(pointer.generation),
+                                    _manifest(root, pointer, _OS)))
+
+
+def _stored_form(root: StateRoot, head: RootPointer | None, changed: list,
+                 priors: dict) -> tuple[list, tuple[bytes, ...]]:
+    """The projections to publish for `changed` (name, schema-1 bytes) cases.
+
+    Below storage format `ENTRIES` they are the schema-1 bytes. At it, each is
+    a schema-2 record extending the case's previous record, if it has one, with
+    only the new entries (31.01). `priors[name]` is the schema-1 bytes of the
+    case before the change, or None for a new case.
+    """
+    from . import format as formats
+    if not changed or formats.storage_version(root) < formats.ENTRIES:
+        return changed, ()
+    stored = {} if head is None else _manifest(root, head, _OS)["projections"]
+    files = case_entries.Files(root)
+    out = []
+    for name, data in changed:
+        prior = None
+        if priors.get(name) is not None and name in stored:
+            digest = parse_digest(stored[name])
+            current = read_regular(root.path / "projections" / f"{digest.hex}.json")
+            verify_bytes(digest, current)
+            value = parse_canonical(current)
+            if type(value) is dict and value.get("schema") == case_entries.SCHEMA:
+                prior = value
+        out.append((name, case_entries.encode(
+            files, parse_canonical(data),
+            None if prior is None else parse_canonical(priors[name]), prior)))
+    return out, tuple(files.added[digest] for digest in sorted(files.added))
 
 
 def lookup_request(root: StateRoot, operation: TypedID, request: bytes, *,
@@ -317,20 +360,22 @@ def save_cases(root: StateRoot, before: CaseBook, after: CaseBook, *, operation:
         if earlier.get(case.id) != data:
             changed.append((str(case.id), data))
             references[str(case.id)] = _execution_references(case, prior_cases.get(case.id))
+    priors = {str(case_id): data for case_id, data in earlier.items()}
 
     def build(head: RootPointer | None) -> Batch:
         if load_cases(root) != before:
             raise InvalidRequest("cases changed since this request was computed; recompute it")
+        projections, history = _stored_form(root, head, changed, priors)
         # One record per changed case and generation; record IDs never repeat.
         records = tuple(Record("qualification", f"{name}/{generation}",
                                {"case": name, "projection": str(digest_bytes(data))},
                                references[name])
-                        for name, data in changed)
+                        for name, data in projections)
         envelope = Envelope(1 if head is None else head.sequence + 1, operation,
                             digest_bytes(request), generation,
                             None if head is None else head.generation,
                             None if head is None else head.transaction, records)
-        return Batch(envelope, tuple(changed))
+        return Batch(envelope, tuple(projections), history=history)
 
     return submit(root, operation, request, build, wait=wait)
 
@@ -407,6 +452,7 @@ def transact(root: StateRoot, operation: TypedID, request: bytes,
             prior_cases = {case.id: case for case in before.cases}
         changed = []
         references = {}
+        priors = {}
         for case in candidates:
             prior = prior_cases.get(case.id)
             selection = tuple(new_selected.get(case.id, ()))
@@ -419,7 +465,9 @@ def transact(root: StateRoot, operation: TypedID, request: bytes,
                 prior, tuple(old_selected.get(case.id, ())))
             if old != data:
                 changed.append((str(case.id), data))
+                priors[str(case.id)] = old
                 references[str(case.id)] = _execution_references(case, prior_cases.get(case.id))
+        changed, history = _stored_form(root, head, changed, priors)
         # An import may declare payloads its archive left out (17.03); those are
         # recorded as absent in its receipt instead of as required references.
         records = tuple(Record("qualification", f"{name}/{generation}",
@@ -432,7 +480,7 @@ def transact(root: StateRoot, operation: TypedID, request: bytes,
                             digest_bytes(request), generation,
                             None if head is None else head.generation,
                             None if head is None else head.transaction, records)
-        return Batch(envelope, tuple(changed), tuple(policies))
+        return Batch(envelope, tuple(changed), tuple(policies), history=history)
 
     published = submit(root, operation, request, build, checkpoint=checkpoint, wait=wait)
     _store_index(root, published.pointer)

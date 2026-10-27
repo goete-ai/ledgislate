@@ -8,7 +8,9 @@ The storage format version is independent of the API, catalogue, record and
 policy schemas. A root without `format.json` is format 1, the layout first
 shipped; otherwise `format.json` is `{"schema":1,"storage":N}`. Format 1 is
 currently both the oldest supported and the current format, and no migration is
-shipped.
+shipped. Format 2 (`format.ENTRIES`, 31.01) stores cases as
+[history entries](case-storage-design.md#as-implemented-3101); the code reads
+and writes it, but admission refuses it until its migration ships (31.02).
 
 Every read and write admits the format first. A root declaring a newer format
 is refused with `UnsupportedVersion` (`unsupported_capability`) by `read_root`,

@@ -1,7 +1,9 @@
 # Case storage whose current state does not grow with history (design, 30.12)
 
 Status: design, reviewed in task 30.12; implementation is tracked as the
-`case-storage` sequence (31.01–31.07). Nothing here is implemented yet.
+`case-storage` sequence (31.01–31.08). Task 31.01 implements the storage
+layout ([as implemented](#as-implemented-3101)); storage format 2, which
+writes it, is not admitted until its migration ships (31.02).
 
 ## The problem, measured
 
@@ -117,6 +119,66 @@ by walking the log: each collection lists its rows in the order of their first
 version, each at the version the row map names, which is exactly today's
 tuple order, since replacement keeps a row's position. `withdrawn` and
 `unavailable` are rebuilt, sorted, from their keys.
+
+## As implemented (31.01)
+
+`storage.case_entries` writes and reads the layout above at storage format
+`ENTRIES` (2). Admission still refuses that format (`format.CURRENT` is 1)
+until 31.02 ships its migration, after 31.07 has taught every other storage
+operation the layout; format-1 roots are written exactly as before.
+
+- **Entries** are `[collection, epoch, position, row, previous]`. Every
+  collection, including the qualification's `results`, `reset_events`,
+  `policy_events`, `withdrawn` and `unavailable`, keeps each row at a
+  position. A row replaced in place gets a new entry at its position whose
+  `previous` is the location the row map names for its identity. Any other
+  change (a removal, a reordering, or a replacement of a row with no
+  identity) rewrites that collection under a new epoch, so `withdrawn` and
+  `unavailable` are ordinary collections rather than added and deleted keys.
+- **Rebuild** walks the log and takes each collection's rows of its current
+  epoch by position; the record's counts must match exactly. The result is
+  the schema-1 value byte for byte, so a schema-2 case decodes through the
+  same domain constructors.
+- **The row map** holds identities only (candidates, tickets, evidence rows by
+  result, decisions, preparations, executions by ticket, links, handoffs,
+  adoptions and results), each naming its newest entry; a lookup ignores an
+  entry of an earlier epoch. Rows without an identity are found through the
+  log.
+- **Writes** encode the changed cases as before and diff each against its
+  previous schema-1 value in memory; the only history they read are the
+  row-map paths of replaced rows and the log's right edge. A case whose
+  previous projection is schema 1 is written whole once.
+- **Publication** writes the new files through `writer-staging/` under
+  `history/<two hex digits>/`, and the pending intent lists them, so recovery
+  rolls them forward or abandons them with the rest.
+- **Replay** of a recorded request returns a lazy book of its generation.
+
+Measured with the implementation on the same fixture (macOS, 2026-10-26),
+against the model below:
+
+| Results | Current record | Written by one `done` | Retained (history + projections) | History files |
+| ---: | ---: | ---: | ---: | ---: |
+| 10 | 4,933 B | 10,047 B (6 files) | 0.11 MB | 54 |
+| 100 | 4,939 B | 15,277 B (10 files) | 1.4 MB | 794 |
+| 500 | 4,939 B | 19,048 B (10 files) | 8.0 MB | 4,724 |
+
+The record is about 0.6 KB larger than modelled (each collection's epoch and
+count); retained bytes include the schema-1 projections written before the
+case reached format 2.
+
+`tests/test_case_entries.py` holds the layout's guarantees on real roots: a
+constant record, write growth, the full-decode oracle, lookups that read one
+map path and one batch, version chains and epoch rewrites, recovery after a
+crash at every publication point, damage, pure reads, earlier schema-1
+generations and format admission. `tests/case_entries_oracle.py` reruns other
+suites with every root at format 2, child processes included, and checks every
+write against its schema-1 value. Until 31.07, `verify`, `diagnose`, `rebuild`,
+export and backups there report schema-2 projections as an unknown schema.
+
+Per-gate readiness locations, the derived `attempts:` and `predicate:` keys
+and history-free reads of current state are 31.08: `check` still decodes the
+whole case. Whether to store a write's new nodes in one file is measured in
+31.06.
 
 ## Worked size and work model
 
@@ -268,13 +330,14 @@ is visible, and records with measurements whether any compaction is needed.
 
 | Task | Scope |
 | --- | --- |
-| 31.01 | Entries, batches, the log, the row map and schema-2 current records: write and read paths, version chains for replaced rows, lookups by ID, transaction references, publication and recovery, lazy replay, lazy book and case index integration, and the full-decode oracle; written only at the new format version |
+| 31.01 | Entries, batches, the log, the row map and schema-2 current records: write and read paths, version chains for replaced rows, lookups by ID, transaction references, publication and recovery, lazy replay, and the full-decode oracle; written only at the new format version |
+| 31.08 | Per-gate readiness locations, derived keys, and `check`, `status` and readiness over the located rows without decoding history |
 | 31.07 | `verify`, `diagnose`, `rebuild`, export, import, both backups, restore, the snapshot API and views over schema-2 cases, whole-root readers and the explicit sweep, so that every storage operation handles the new layout before any root uses it |
 | 31.02 | Format version and `migrate-cases`: resumable, idempotent, oracle-checked migration of existing roots |
 | 31.03 | Paged history and evidence from the log, CLI and Python API |
 | 31.04 | A byte-bounded decode cache with per-entry eviction |
 | 31.05 | Streamed metadata in backups and restore |
-| 31.06 | Metadata accounting in `status` and `maintenance plan`, and the compaction decision |
+| 31.06 | Metadata accounting in `status` and `maintenance plan`, the measurement of storing a write's nodes in one file, and the compaction decision |
 
 See [performance](performance.md#known-gaps-from-the-2026-10-26-audit),
 [publication](publication.md), [recovery](recovery.md) and

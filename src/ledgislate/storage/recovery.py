@@ -62,17 +62,24 @@ class _Intent:
     projections: tuple[ObjectID, ...]
     policies: tuple[ObjectID, ...]
     objects: tuple[ObjectID, ...]
+    history: tuple[ObjectID, ...] = ()
 
 
 def _intent(root: StateRoot, name: str, ops: FileOps) -> _Intent:
-    value = _schema(parse_canonical(read_regular(root.path / "pending" / name, ops=ops)),
-                    "pending intent", frozenset({"schema", "operation", "request", "before",
-                                                 "after", "projections", "policies", "objects"}))
+    value = parse_canonical(read_regular(root.path / "pending" / name, ops=ops))
+    fields = {"schema", "operation", "request", "before", "after", "projections", "policies",
+              "objects"}
+    # A publication that adds case history files lists them too (31.01).
+    value = _schema(value, "pending intent", frozenset(
+        fields | ({"history"} if type(value) is dict and "history" in value else set())))
     operation = parse_id(value["operation"], "operation")
     if name != f"{operation}.json":
         raise InvalidRequest("pending intent name differs from its operation")
     digests = []
-    for field in ("projections", "policies", "objects"):
+    for field in ("projections", "policies", "objects", "history"):
+        if field == "history" and field not in value:
+            digests.append(())
+            continue
         if type(value[field]) is not list:
             raise InvalidRequest(f"pending intent {field} must be an array")
         digests.append(tuple(parse_digest(item) for item in value[field]))
@@ -93,6 +100,8 @@ def _staged(root: StateRoot, intent: _Intent, ops: FileOps) -> tuple[str, str]:
               for item in intent.projections]
     files += [(root.path / "policy" / f"{item.hex}.json", item) for item in intent.policies]
     files += [(_object_path(root, item), item) for item in intent.objects]
+    from .case_entries import path_of
+    files += [(path_of(root, str(item)), item) for item in intent.history]
     missing = ""
     for path, digest in files:
         relative = path.relative_to(root.path).as_posix()

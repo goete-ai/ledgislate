@@ -43,7 +43,7 @@ operation concerned, a detail and the safe next action:
 `recover(root)` takes the writer lock and acts only on `roll_forward`,
 `cleanup` and `abandon`. Rolling forward replaces `root.json` with the intent's
 exact `after` pointer after verifying the transaction, manifest, projections,
-policies and objects against the intent's digests. Abandoning removes the
+policies, objects and case history files (31.01) against the intent's digests. Abandoning removes the
 attempt's own transaction and manifest files and the intent; shared
 content-addressed files are kept. The other states raise and change nothing:
 recovery never guesses, overwrites a contradictory root or discards altered

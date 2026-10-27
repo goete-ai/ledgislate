@@ -8,6 +8,10 @@ from .files import FileOps, StateRoot, _OS, read_regular
 FORMAT_NAME = "format.json"
 OLDEST_SUPPORTED = 1
 CURRENT = 1
+# Case history as entries with a compact current record (31.01). Written only at
+# this format, which no root reaches until its migration ships (31.02); until
+# then `CURRENT` stays 1 and admission refuses it.
+ENTRIES = 2
 
 
 class UnsupportedVersion(UnsupportedCapability):
@@ -32,8 +36,9 @@ def storage_version(root: StateRoot, *, ops: FileOps = _OS) -> int:
     return value["storage"]
 
 
-def admit_version(root: StateRoot, *, current: int = CURRENT, ops: FileOps = _OS) -> int:
+def admit_version(root: StateRoot, *, current: int | None = None, ops: FileOps = _OS) -> int:
     """Refuse a format newer or older than this code supports; never upgrade."""
+    current = CURRENT if current is None else current
     version = storage_version(root, ops=ops)
     if version > current:
         raise UnsupportedVersion(

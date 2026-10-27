@@ -17,6 +17,7 @@ snapshots are 02.05.
     projections/<sha256>.json                   current per-qualification state
     policy/<sha256>.json                        policy snapshots
     objects/sha256/<sha256>                     evidence bytes
+    history/<xx>/<sha256>.json                  case history files (format 2, 31.01)
 ```
 
 `root.json` names the generation, sequence, operation, transaction digest and
@@ -36,9 +37,10 @@ taken. `publish(root, batch)` then, under the writer lock:
    generation and transaction, otherwise conflicts;
 3. requires every object the batch or its records reference to be staged;
 4. writes the intent: operation, request digest, exact before and after root
-   pointers, and the changed projection, policy and object digests;
-5. writes policy snapshots, changed projections, the transaction and the
-   manifest;
+   pointers, and the changed projection, policy and object digests (at
+   storage format 2, also the new case history files, 31.01);
+5. writes policy snapshots, new history files, changed projections, the
+   transaction and the manifest;
 6. atomically replaces `root.json` — the linearization point;
 7. removes the intent.
 

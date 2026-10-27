@@ -1,0 +1,394 @@
+"""Case history as immutable entries with a compact current record (31.01).
+
+A schema-1 projection holds a case's whole history and is written whole on
+every change. At storage format `ENTRIES` a case is published instead as:
+
+- **entries**: every row of every case collection (tickets, attempts,
+  evidence, results, executions, ...) and of the qualification's own lists
+  (results, reset and policy events, withdrawn and unavailable results), as
+  `[collection, epoch, position, row, previous]`. A row replaced in place gets
+  a new entry at the same position whose `previous` names the exact location
+  of the version it replaces;
+- **batches**: the entries one write appends to one case, one immutable file
+  under `history/`;
+- **shared values**: candidates and the frozen policy, stored once by digest
+  and named from entries and records;
+- **the log**: an append-only 64-ary tree of a case's batch digests, in order;
+- **the row map**: a persistent radix trie from `collection:identity` to the
+  location of that identity's newest entry, for lookups by ID;
+- **the current record**: the projection the manifest names (schema 2): the
+  case header, the qualification without its lists, the policy digest, each
+  collection's epoch and row count, and the log and map roots.
+
+Every file is canonical JSON named by its digest under
+`history/<first two hex digits>/`, written once and verified when read. A write
+encodes only its new entries, the log's right edge, the changed map paths and
+the current record. `rebuild` walks the log and returns exactly the schema-1
+projection value, so a schema-2 case decodes to the same `Case` as schema 1;
+that equality is the oracle every test keeps. A change that is not a set of
+in-place replacements and appends (a removal or a reordering) rewrites that
+collection under a new epoch; entries of earlier epochs are then history only.
+"""
+
+import hashlib
+
+from ledgislate.domain.errors import IntegrityFailure, InvalidRequest
+from ledgislate.domain.identity import canonical_json, digest_bytes, parse_canonical, parse_digest
+
+from .files import StateRoot, _OS, read_regular, sync_directory
+
+SCHEMA = 2
+FOLDER = "history"
+LOG_FANOUT = 64
+MAP_LEAF = 16
+
+# Case collections in schema-1 order; the optional ones are omitted when empty.
+CASE_COLLECTIONS = ("candidates", "tickets", "attempts", "evidence", "decisions", "revocations",
+                    "predicates", "action_uses", "reset_requests", "preparations", "actions",
+                    "executions", "reports", "evaluations", "result_choices", "links",
+                    "handoffs", "adoptions", "rules")
+OPTIONAL = frozenset({"links", "handoffs", "adoptions", "rules"})
+# The qualification's lists, stored as collections named `qualification.<field>`.
+QUALIFICATION_COLLECTIONS = ("results", "reset_events", "policy_events", "withdrawn",
+                             "unavailable")
+COLLECTIONS = CASE_COLLECTIONS + tuple(f"qualification.{n}" for n in QUALIFICATION_COLLECTIONS)
+HEADER = ("id", "context", "state", "archived", "origin", "closing", "selected_in")
+# Rows stored once by digest and named from their entries.
+SHARED = frozenset({"candidates"})
+# Where a row's identity is, for lookups by ID; other collections have none.
+IDENTITY = {"candidates": ("id",), "tickets": ("id",), "evidence": ("result_id",),
+            "decisions": ("id",), "preparations": ("action_id",), "executions": ("ticket", "id"),
+            "links": ("result",), "handoffs": ("action",), "adoptions": ("result",),
+            "qualification.results": ("id",)}
+
+
+def identity(collection: str, row: object) -> str | None:
+    """The row's identity in its collection, as text, or None."""
+    path = IDENTITY.get(collection)
+    value = row
+    for field in path or ():
+        if type(value) is not dict or field not in value:
+            return None
+        value = value[field]
+    if path is None:
+        return None
+    if type(value) is dict and value.keys() == {"$id"}:
+        value = value["$id"]
+    return value if type(value) is str else None
+
+
+def path_of(root: StateRoot, digest: str):
+    hexed = parse_digest(digest).hex
+    return root.path / FOLDER / hexed[:2] / f"{hexed}.json"
+
+
+class Files:
+    """History files of one state root, plus those a pending write adds.
+
+    Reads verify each file against its digest; a file decoded once is kept
+    for the life of this object, since history files are immutable.
+    """
+
+    def __init__(self, root: StateRoot, *, ops=_OS) -> None:
+        self.root, self.ops = root, ops
+        self.added: dict[str, bytes] = {}
+        self._read: dict[str, object] = {}
+        self.reads = 0  # Files read from disk, for work counts.
+
+    def put(self, value: dict) -> str:
+        data = canonical_json(value)
+        digest = str(digest_bytes(data))
+        if digest not in self._read:
+            self.added.setdefault(digest, data)
+            self._read[digest] = value
+        return digest
+
+    def get(self, digest: str, kind: str) -> dict:
+        value = self._read.get(digest)
+        if value is None:
+            path = path_of(self.root, digest)
+            try:
+                data = read_regular(path, ops=self.ops)
+            except FileNotFoundError:
+                raise IntegrityFailure(f"cannot read cases: missing history file {digest}") from None
+            if str(digest_bytes(data)) != digest:
+                raise IntegrityFailure(f"cannot read cases: corrupt history file {digest}")
+            value = parse_canonical(data)
+            self.reads += 1
+            self._read[digest] = value
+        if type(value) is not dict or value.get("schema") != 1 or value.get("kind") != kind:
+            raise IntegrityFailure(f"cannot read cases: history file {digest} is not a {kind}")
+        return value
+
+
+# --- the log -------------------------------------------------------------------------
+
+
+def _log_node(files: Files, height: int, items: list) -> str:
+    return files.put({"schema": 1, "kind": "log", "height": height, "items": items})
+
+
+def log_append(files: Files, log: list, item: str) -> list:
+    """`[root, length, height]` after appending `item`; writes only the right edge."""
+    root, length, height = log
+    if root is None:
+        return [_log_node(files, 0, [item]), 1, 0]
+    if length == LOG_FANOUT ** (height + 1):
+        root, height = _log_node(files, height + 1, [root]), height + 1
+    return [_log_append(files, root, height, length, item), length + 1, height]
+
+
+def _log_append(files: Files, digest: str, height: int, length: int, item: str) -> str:
+    items = list(files.get(digest, "log")["items"])
+    if height == 0:
+        items.append(item)
+    else:
+        capacity = LOG_FANOUT ** height
+        if length % capacity == 0:
+            child = item
+            for level in range(height):
+                child = _log_node(files, level, [child])
+            items.append(child)
+        else:
+            items[-1] = _log_append(files, items[-1], height - 1, length % capacity, item)
+    return _log_node(files, height, items)
+
+
+def log_items(files: Files, log: list) -> list[str]:
+    """Every batch digest of a log, in order."""
+    root, length, height = log
+    if root is None:
+        return []
+    found: list[str] = []
+
+    def walk(digest: str, level: int) -> None:
+        node = files.get(digest, "log")
+        if node["height"] != level:
+            raise IntegrityFailure(f"cannot read cases: log node {digest} is at the wrong height")
+        for child in node["items"]:
+            found.append(child) if level == 0 else walk(child, level - 1)
+
+    walk(root, height)
+    if len(found) != length:
+        raise IntegrityFailure("cannot read cases: a case log holds the wrong number of batches")
+    return found
+
+
+# --- the row map ---------------------------------------------------------------------
+
+
+def _hashed(key: str) -> str:
+    return hashlib.sha256(key.encode()).hexdigest()
+
+
+def map_update(files: Files, root: str | None, updates: dict[str, list]) -> str | None:
+    """The map with `updates` (key -> location) set; writes only the changed paths."""
+    if not updates:
+        return root
+    return _map_update(files, root, 0, [(_hashed(k), k, v) for k, v in sorted(updates.items())])
+
+
+def _map_update(files: Files, digest: str | None, depth: int, items: list) -> str:
+    node = {"keys": {}} if digest is None else files.get(digest, "map")
+    if "children" in node:
+        children = dict(node["children"])
+        groups: dict[str, list] = {}
+        for item in items:
+            groups.setdefault(item[0][depth], []).append(item)
+        for char, group in groups.items():
+            children[char] = _map_update(files, children.get(char), depth + 1, group)
+        return files.put({"schema": 1, "kind": "map", "children": children})
+    keys = dict(node["keys"])
+    keys.update({key: value for _, key, value in items})
+    if len(keys) <= MAP_LEAF or depth >= 63:
+        return files.put({"schema": 1, "kind": "map", "keys": keys})
+    groups = {}
+    for key, value in keys.items():
+        hashed = _hashed(key)
+        groups.setdefault(hashed[depth], []).append((hashed, key, value))
+    return files.put({"schema": 1, "kind": "map", "children": {
+        char: _map_update(files, None, depth + 1, group) for char, group in sorted(groups.items())}})
+
+
+def map_get(files: Files, root: str | None, key: str) -> list | None:
+    """The location the map holds for `key`, reading one path."""
+    hashed, depth, digest = _hashed(key), 0, root
+    while digest is not None:
+        node = files.get(digest, "map")
+        if "children" not in node:
+            return node["keys"].get(key)
+        digest, depth = node["children"].get(hashed[depth]), depth + 1
+    return None
+
+
+# --- encoding a case -----------------------------------------------------------------
+
+
+def _collections(value: dict) -> dict[str, list]:
+    rows = {name: value.get(name, []) for name in CASE_COLLECTIONS}
+    rows.update({f"qualification.{n}": value["qualification"][n]
+                 for n in QUALIFICATION_COLLECTIONS})
+    return rows
+
+
+def _entry(files: Files, location: list) -> list:
+    """The entry at `location` ([batch digest, index])."""
+    entries = files.get(location[0], "batch")["entries"]
+    if type(location[1]) is not int or not 0 <= location[1] < len(entries):
+        raise IntegrityFailure("cannot read cases: a history location is out of range")
+    return entries[location[1]]
+
+
+def encode(files: Files, value: dict, prior_value: dict | None, prior: dict | None) -> bytes:
+    """The schema-2 record of schema-1 `value`, adding its new files to `files`.
+
+    `prior_value` is the schema-1 value of the case before the change and
+    `prior` its schema-2 record, if it had one; without one, every row is
+    written as new.
+    """
+    if prior is not None and prior_value is None:
+        raise InvalidRequest("a schema-2 record is extended from its previous value")
+    new_rows = _collections(value)
+    old_rows = _collections(prior_value) if prior is not None else {}
+    shape = dict(prior["collections"]) if prior is not None else {}
+    map_root = prior["map"] if prior is not None else None
+    entries, keyed = [], []
+    for name in COLLECTIONS:
+        new = new_rows[name]
+        old = old_rows.get(name, [])
+        epoch, count = shape.get(name, [0, 0])
+        if count != len(old):
+            raise IntegrityFailure(f"cannot extend case history: {name} holds {count} rows, "
+                                   f"its value {len(old)}")
+        rewrite = len(new) < len(old)
+        replaced = []
+        for position in range(min(len(old), len(new))):
+            if old[position] == new[position]:
+                continue
+            key = identity(name, new[position])
+            found = (None if rewrite or key is None or identity(name, old[position]) != key
+                     else map_get(files, map_root, f"{name}:{key}"))
+            entry = None if found is None else _entry(files, found)
+            if entry is None or entry[:3] != [name, epoch, position]:
+                rewrite = True
+                break
+            replaced.append((position, found))
+        if rewrite:
+            epoch, start, replaced = epoch + 1, 0, []
+        else:
+            start = len(old)
+        for position, found in replaced:
+            entries.append([name, epoch, position, new[position], found])
+        for position in range(start, len(new)):
+            entries.append([name, epoch, position, new[position], None])
+        shape[name] = [epoch, len(new)]
+    stored = []
+    for entry in entries:
+        name, row = entry[0], entry[3]
+        if name in SHARED:
+            row = {"$shared": files.put({"schema": 1, "kind": "shared", "value": row})}
+        stored.append([entry[0], entry[1], entry[2], row, entry[4]])
+        keyed.append(identity(name, entry[3]))
+    log = list(prior["log"]) if prior is not None else [None, 0, 0]
+    if stored:
+        batch = files.put({"schema": 1, "kind": "batch", "case": value["id"], "entries": stored})
+        log = log_append(files, log, batch)
+        map_root = map_update(files, map_root, {
+            f"{entry[0]}:{key}": [batch, index]
+            for index, (entry, key) in enumerate(zip(stored, keyed)) if key is not None})
+    qualification = {k: v for k, v in value["qualification"].items()
+                     if k not in QUALIFICATION_COLLECTIONS and k != "policy"}
+    policy = value["qualification"].get("policy")
+    record = {"schema": SCHEMA, **{k: value[k] for k in HEADER},
+              "qualification": qualification,
+              "policy": None if policy is None else files.put(
+                  {"schema": 1, "kind": "shared", "value": policy}),
+              "collections": {name: shape[name] for name in COLLECTIONS},
+              "log": log, "map": map_root}
+    return canonical_json(record)
+
+
+# --- reading a case ------------------------------------------------------------------
+
+
+def _admit(record: object) -> dict:
+    if (type(record) is not dict or record.get("schema") != SCHEMA
+            or set(record) != set(HEADER) | {"schema", "qualification", "policy",
+                                             "collections", "log", "map"}
+            or type(record["collections"]) is not dict
+            or set(record["collections"]) != set(COLLECTIONS)):
+        raise IntegrityFailure("cannot read cases: malformed schema-2 case record")
+    return record
+
+
+def rebuild(files: Files, record: dict) -> dict:
+    """The schema-1 projection value a schema-2 record stands for."""
+    record = _admit(record)
+    rows: dict[str, dict[int, object]] = {name: {} for name in COLLECTIONS}
+    shape = record["collections"]
+    for digest in log_items(files, record["log"]):
+        batch = files.get(digest, "batch")
+        if batch.get("case") != record["id"]:
+            raise IntegrityFailure(f"cannot read cases: batch {digest} belongs to another case")
+        for entry in batch["entries"]:
+            if type(entry) is not list or len(entry) != 5 or entry[0] not in shape:
+                raise IntegrityFailure(f"cannot read cases: malformed entry in batch {digest}")
+            name, epoch, position, row, _ = entry
+            if epoch == shape[name][0]:
+                rows[name][position] = row
+    value: dict = {"schema": 1, **{k: record[k] for k in HEADER}}
+    lists = {}
+    for name in COLLECTIONS:
+        count = shape[name][1]
+        found = rows[name]
+        if sorted(found) != list(range(count)):
+            raise IntegrityFailure(f"cannot read cases: case history of {name} is incomplete")
+        items = [found[position] for position in range(count)]
+        if name in SHARED:
+            items = [files.get(item["$shared"], "shared")["value"] for item in items]
+        lists[name] = items
+    for name in CASE_COLLECTIONS:
+        if name not in OPTIONAL or lists[name]:
+            value[name] = lists[name]
+    qualification = dict(record["qualification"])
+    qualification.update({n: lists[f"qualification.{n}"] for n in QUALIFICATION_COLLECTIONS})
+    if record["policy"] is not None:
+        qualification["policy"] = files.get(record["policy"], "shared")["value"]
+    else:
+        qualification["policy"] = None
+    value["qualification"] = qualification
+    return value
+
+
+def find(files: Files, record: dict, collection: str, key: str) -> object | None:
+    """The current row with this identity, reading one map path and one batch."""
+    record = _admit(record)
+    if collection not in IDENTITY:
+        raise InvalidRequest(f"{collection} rows have no identity to look up")
+    location = map_get(files, record["map"], f"{collection}:{key}")
+    if location is None:
+        return None
+    name, epoch, position, row, _ = _entry(files, location)
+    shape = record["collections"][collection]
+    if name != collection or epoch != shape[0] or position >= shape[1]:
+        return None  # An identity of an earlier epoch, or of a removed row.
+    if collection in SHARED:
+        row = files.get(row["$shared"], "shared")["value"]
+    return row
+
+
+def write(root: StateRoot, files: dict[str, bytes], *, put, ops=_OS) -> None:
+    """Place new history files: `put(directory, name, data)` writes one."""
+    for digest, data in sorted(files.items()):
+        path = path_of(root, digest)
+        for folder in (path.parent.parent, path.parent):
+            try:
+                ops.mkdir(folder, 0o700)
+            except FileExistsError:
+                continue
+            sync_directory(folder.parent, ops=ops)
+        put(path.parent, path.name, data)
+
+
+__all__ = ["COLLECTIONS", "FOLDER", "Files", "SCHEMA", "encode", "find", "identity",
+           "log_append", "log_items", "map_get", "map_update", "path_of", "rebuild", "write"]

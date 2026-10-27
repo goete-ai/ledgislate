@@ -74,12 +74,15 @@ class Batch:
     None to drop a qualification from the current generation. `policies` are
     canonical policy snapshots to retain. `objects` names staged evidence the
     batch depends on in addition to object references inside its records.
+    `history` holds the new case history files (31.01) that schema-2
+    projections reach.
     """
 
     envelope: Envelope
     projections: tuple[tuple[str, bytes | None], ...] = ()
     policies: tuple[bytes, ...] = ()
     objects: tuple[ObjectID, ...] = ()
+    history: tuple[bytes, ...] = ()
 
     def __post_init__(self) -> None:
         if not isinstance(self.envelope, Envelope):
@@ -99,6 +102,10 @@ class Batch:
             raise InvalidRequest("duplicate projection in one batch")
         for policy in self.policies:
             parse_canonical(policy)
+        if not isinstance(self.history, tuple):
+            raise InvalidRequest("batch history files must be an immutable tuple")
+        for data in self.history:
+            parse_canonical(data)
         if (not isinstance(self.objects, tuple)
                 or any(not isinstance(item, ObjectID) for item in self.objects)):
             raise InvalidRequest("batch objects must be an immutable tuple of ObjectID")
@@ -401,13 +408,16 @@ def publish_locked(root: StateRoot, batch: Batch, *, ops: FileOps = _OS,
         "projections": projections, "policies": sorted(policies)})
     after = RootPointer(envelope.generation, envelope.sequence, envelope.operation,
                         digest_bytes(transaction), digest_bytes(manifest))
+    history = {str(digest_bytes(data)): data for data in batch.history}
     intent = canonical_json({
         "schema": STORE_SCHEMA, "operation": str(envelope.operation),
         "request": str(envelope.request),
         "before": None if head is None else head.encoded(), "after": after.encoded(),
         "projections": sorted(str(digest_bytes(data)) for data in changed.values()),
         "policies": sorted(policy_files),
-        "objects": [str(item) for item in batch.required_objects()]})
+        "objects": [str(item) for item in batch.required_objects()],
+        # Present only when a schema-2 case adds history (31.01).
+        **({"history": sorted(history)} if history else {})})
     intent_name = f"{envelope.operation}.json"
     # Before any file of this publication (30.09): see request_index.claim.
     from .request_index import claim
@@ -417,6 +427,10 @@ def publish_locked(root: StateRoot, batch: Batch, *, ops: FileOps = _OS,
     for digest, data in sorted(policy_files.items()):
         _put(root.path / "policy", f"{parse_digest(digest).hex}.json", data, token, ops,
              checkpoint, "policy", staging)
+    if history:
+        from .case_entries import write as write_history
+        write_history(root, history, ops=ops, put=lambda directory, name, data: _put(
+            directory, name, data, token, ops, checkpoint, "history", staging))
     for data in changed.values():
         _put(root.path / "projections", f"{digest_bytes(data).hex}.json", data, token, ops,
              checkpoint, "projection", staging)

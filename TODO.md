@@ -11,7 +11,7 @@ Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed 
 
 **Remaining required tasks:** 7.
 **Excluded optional tasks:** 0.
-**Planning dispositions (live):** 178 planned; 0 unplanned; 0 rejected.
+**Planning dispositions (live):** 179 planned; 0 unplanned; 0 rejected.
 **Planned pending tasks:** 7.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
@@ -19,7 +19,7 @@ This generated snapshot may lag commits or UTC date boundaries. Run `queuetie pl
 
 ## Recommended next work
 
-1. [31.01](TASKS.md#todo-31-01) — Store case history as immutable entries with a compact current-case record (ready now).
+1. [31.08](TASKS.md#todo-31-08) — Read current case state without decoding history (ready now).
 2. [31.07](TASKS.md#todo-31-07) — Verify, rebuild, export and back up entry-based cases (after earlier forecast work).
 3. [31.02](TASKS.md#todo-31-02) — Migrate existing roots to entry-based case storage (after earlier forecast work).
 4. [31.03](TASKS.md#todo-31-03) — Page case history and evidence from entries (after earlier forecast work).
@@ -229,9 +229,9 @@ No remaining items.
 
 ### case-storage — Case storage independent of history length
 
-0/7 complete.
+1/8 complete.
 
-- [31.01](TASKS.md#todo-31-01) — Store case history as immutable entries with a compact current-case record
+- [31.08](TASKS.md#todo-31-08) — Read current case state without decoding history
 - [31.07](TASKS.md#todo-31-07) — Verify, rebuild, export and back up entry-based cases
 - [31.02](TASKS.md#todo-31-02) — Migrate existing roots to entry-based case storage
 - [31.03](TASKS.md#todo-31-03) — Page case history and evidence from entries
