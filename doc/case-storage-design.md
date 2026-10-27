@@ -1,0 +1,281 @@
+# Case storage whose current state does not grow with history (design, 30.12)
+
+Status: design, reviewed in task 30.12; implementation is tracked as the
+`case-storage` sequence (31.01–31.07). Nothing here is implemented yet.
+
+## The problem, measured
+
+A case's projection holds its whole history: every candidate, ticket, attempt,
+evidence row, decision, revocation, predicate, action use, reset request,
+preparation, action, execution, report, evaluation, result choice, link,
+handoff, adoption and rule, and the full qualification with every result,
+reset event and policy event. A change re-encodes the whole case, and
+publication keeps a new digest-named projection for every change.
+
+Measured on this repository's fixture (one case, three gates, successive
+manual `done` results with short messages on one gate,
+`tests/test_storage_performance.py` fixtures, macOS, 2026-10-26), the same
+shape as the 2026-10-26 audit:
+
+| Results | Current projection | All retained projections | Transactions directory |
+| ---: | ---: | ---: | ---: |
+| 10 | 27,295 B | 201,180 B | 7,016 B |
+| 100 | 192,716 B | 10,200,811 B | 65,338 B |
+| 500 | 928,316 B | 234,848,211 B | 324,938 B |
+
+Each result adds four rows, about 1,837 bytes: a ticket (about 783), an
+attempt (about 54), an evidence row (about 446) and the result (about 554).
+The rest is constant in the fixture: the qualification without its results
+(about 3.4 KB, plus a 3.1 KB frozen policy), the candidate (about 1.6 KB)
+and the case header. The current projection is therefore O(H) for H results,
+and the retained projections O(H²). Messages themselves total about 5 KB at
+500 results. Retention never reclaims this metadata, and the `max_bytes`
+budget does not count it.
+
+Not every row is written once. Preparations, actions, executions and
+handoffs change state by replacing their row in place (for example
+`preparations.cancel`, `action_states.observe`, a finishing execution), and
+writes look rows up by ID: issuing a ticket checks for a retry with the same
+ticket ID, and `preparations.find` searches by action ID. A layout must
+support both without reading the history.
+
+## The layout
+
+**History entries.** Every row of the collections above, and every reset
+event and policy event, is stored as an entry: `{kind, key, previous, row}`.
+
+- A row with an identity (a ticket, result, evidence row, decision,
+  predicate, preparation, action, execution, handoff or other row with an ID)
+  has that identity as its `key`. A row that changes state gets a new entry
+  whose `previous` names the exact location and digest of the version it
+  replaces, so a version chain is explicit and verifiable; nothing is
+  resolved by "latest".
+- A row without an identity that only ever appends (attempt events, action
+  uses, reset requests, revocations, reset and policy events) has a null
+  `key` and is identified by its location. Several attempt events of one
+  ticket are therefore separate rows, never replacements.
+
+They are called entries, not records, because transaction records
+([identities and records](identities-and-records.md)) already exist and keep
+their meaning.
+
+**Batches.** The entries one write appends to one case are stored together as
+one immutable batch, canonical JSON stored by digest under `history/`. A
+write therefore adds one batch per changed case, never one file per row (it
+also adds log and row-map nodes; see the file count below).
+Candidates and frozen policies are separate entries stored once by digest and
+shared by every case and version that names them.
+
+**The log.** A case's batches are listed in order in an append-only 64-ary
+tree of batch digests. Full nodes are immutable; a write adds new nodes along
+the right edge only (about 0.8 KB at 10 batches, 4.5 KB at 500).
+
+**The row map.** A persistent radix trie keyed by the SHA-256 of
+`kind:key` (16-way interior nodes, leaves of at most 16 keys) maps each keyed
+row to the batch and position of its current version. A write rewrites only
+the paths to the leaves it changes. It serves every lookup by ID and names
+the current version of every changed row. It also holds keys the writer
+derives:
+
+- `attempts:<ticket>`, listing that ticket's attempt events, for writes that
+  check a ticket's progress;
+- `withdrawn:<result>` and `unavailable:<result>`, present while the result
+  is in that set. Today `withdrawn` and `unavailable` are sorted sets the
+  qualification replaces whole, and a result can leave `unavailable`, so they
+  are stored as keys that are added and deleted, not as appended entries;
+- `predicate:<gate>:<epoch>:<inputs digest>`, naming the newest predicate for
+  those inputs, so a candidate refresh finds the fresh predicate of each gate
+  with one lookup.
+
+**A compact current-case record.** The projection named by the manifest
+becomes schema 2 and holds only what current state needs:
+
+- the case header: ID, context, state, archived flag, origin, closing facts
+  and the contexts it is selected in (as today);
+- the qualification without its results and events: gates with their
+  selections and epochs, population, graph, policy ID, revision and flags;
+- the frozen policy and the current candidate by digest;
+- for each gate, the locations of what readiness reads: the selected result,
+  its evidence rows and the results it consumes; the decisions of the gate's
+  current epoch and their revocations; and the newest predicate fresh for
+  the gate's current inputs. Today `_with_evidence` and `satisfied` scan every
+  evidence row, decision, revocation and predicate, although only these can
+  change the outcome; the lists are bounded by the current epoch's
+  decisions, and a reset empties them;
+- the log's root digest and length, the row map's root digest, and counts
+  per kind.
+
+In the transaction, the `qualification` record keeps naming the case's
+projection by digest, now the current record's.
+
+**Reads.** Current state (`check`, `status`, readiness) reads the current
+record, the frozen policy and the batches its per-gate locations name.
+Readiness evaluates over those rows only; the full-scan evaluation stays as
+its oracle.
+A lookup by ID reads one row-map path and one batch. A full `Case` is rebuilt
+by walking the log: each collection lists its rows in the order of their first
+version, each at the version the row map names, which is exactly today's
+tuple order, since replacement keeps a row's position. `withdrawn` and
+`unavailable` are rebuilt, sorted, from their keys.
+
+## Worked size and work model
+
+Derived by encoding the fixture's actual rows in the layout above (canonical
+JSON, one batch per `done`, four row-map keys per `done`) and counting the
+files each `done` adds. All 500 fixture results are on one gate, so one gate
+has a selection and no decision or predicate. The
+"today" columns count case projections only; transactions, manifests, the
+case index and evidence are written and read the same way in both layouts.
+
+| Results | Current record | Metadata written by one `done` | Retained case metadata | Read by `check` |
+| ---: | ---: | ---: | ---: | ---: |
+| 10 | 4.3 KB (27.3 KB today) | 10.2 KB (27.3 KB) | 0.10 MB (0.20 MB) | 9.6 KB (27.3 KB) |
+| 100 | 4.3 KB (193 KB) | 15.9 KB (193 KB) | 1.5 MB (10.2 MB) | 9.6 KB (193 KB) |
+| 500 | 4.3 KB (928 KB) | 19.2 KB (928 KB) | 8.8 MB (235 MB) | 9.6 KB (928 KB) |
+
+- **Current record:** constant: 3.4 KB of qualification without results,
+  the header, digests of the policy and candidate, the per-gate locations
+  and the two roots. It grows with gates, contexts, kinds and the current
+  epoch's decisions, not with history.
+- **One write** at 500 results: the batch (2.2 KB), the log's right edge
+  (4.5 KB), the changed row-map paths (8.2 KB for four keys) and the current
+  record (4.3 KB). It grows as O(log H), from the depth of the log and the
+  row map.
+- **Retained in total:** O(H log H) instead of O(H²): 8.8 MB at 500 results
+  instead of 235 MB.
+- **Files:** about 12 per write (one batch, log and row-map nodes, one
+  current record) instead of one projection: 6,157 files at 500 results
+  instead of about 500. `history/` fans out by the first two digest hex
+  digits. 31.01 measures storing a write's new nodes together in one file
+  (fewer files, larger lookup reads) against separate nodes, and 31.06
+  reports file counts beside bytes.
+- **Reads:** the current record (4.3 KB), the frozen policy (3.1 KB) and one
+  batch per location (one 2.2 KB batch in the fixture), so `check` is
+  constant in H. A history page reads the log nodes
+  and batches it shows.
+
+Execution-rich cases have larger rows but the same shape. Gates selected
+from different batches each add one batch to a `check`.
+
+## Guarantees, and how each is kept
+
+- **Exactly-once receipts.** Unchanged. A transaction's envelope and intent
+  name the batches, log and map nodes and current records it publishes; a
+  retry is recognized by the request index (30.09) and returns the original
+  receipt. Today a replay returns the original generation's cases decoded in
+  full (`_load_cases_at`); it must return a lazy book instead (31.01).
+- **Deterministic replay.** Every file is canonical JSON named by digest, and
+  a request's entries depend only on its inputs, so replaying a request
+  produces the same digests. Transaction bytes stay the authority.
+- **Recovery.** Batches and nodes are immutable content files like
+  projections and policies. A pending intent lists them; recovery rolls the
+  publication forward (all present and verified) or abandons it, exactly as
+  today. Nothing is reachable until the root names the generation.
+- **Snapshot coherence.** A generation's manifest names its current records;
+  everything they reach is immutable, so a book over one manifest (30.08's
+  lazy book) stays one snapshot however late a batch is read.
+- **Damage isolation.** A damaged batch or node affects the cases that reach
+  it and is refused when used. Unlike today, history is shared between a
+  case's versions: a damaged early batch is reached by every later current
+  record of that case, so `--restore-earlier` cannot step around it (see the
+  contract table). Shared candidates and policies are reached by every case
+  that names them, as policy revisions are today.
+- **Independent oracles.** Every implementation task keeps the full decode as
+  an oracle: rebuilding the complete `Case` from the current record, log and
+  row map must equal decoding the schema-1 projection, for every case of every
+  fixture and of migrated roots.
+- **Selected-result provenance.** A selection names its result's batch,
+  position and digest, so the exact selected result, with its evidence and
+  consumed inputs, is verified when read.
+- **Format versioning.** Schema-2 projections are a new storage format
+  version. Readers decode both schemas, so earlier generations, whose
+  projections stay schema 1 and byte-identical, remain readable; an older
+  binary refuses the root by its format version instead of misreading it.
+  `upgrade` keeps its rule of changing no transaction or projection: it only
+  declares the format. Migration is an ordinary, idempotent publication.
+
+## Checked against the existing storage contract
+
+Each rule of [publication](publication.md), [recovery](recovery.md),
+[storage and recovery](storage-and-recovery.md),
+[storage versions](storage-versions.md), [snapshots](snapshots.md),
+[cases](cases.md) and the [architecture](architecture.md), and what the layout
+does with it:
+
+| Rule | With history entries |
+| --- | --- |
+| Every file but `root.json` and an intent is immutable, written exclusively; a content-addressed file that already exists is verified (02.03) | Batches, nodes, shared entries and current records are content-addressed files. Sharing makes an existing file common: it is verified, not rewritten |
+| The intent names every changed file before any is written; the root replacement is the linearization point (02.03) | The intent also lists the new batches and nodes, written in step 5 with the projections, before the root |
+| Abandoning removes only the attempt's transaction and manifest; shared content-addressed files are kept (02.04) | Unchanged: an abandoned attempt's batches and nodes stay as unreferenced content files, as its projections do today |
+| Publication makes its temporaries in `writer-staging/`, and explicit `recover` and `rebuild` sweep temporaries anywhere but `objects/` (30.09, 19.04) | Publication is unchanged. The explicit sweep would list every history file; it should skip `history/`, whose files are written only through `writer-staging/` (31.07) |
+| No external work under the writer lock (18.03) | Only encoding and durable writes of the change's own files happen under it |
+| Readers take no lock and write nothing; the case index is written only by the writer (02.03, 30.08) | Readers never write history files. A case index entry names the current record's digest |
+| A request ID publishes once; a retry reads only its own transaction and manifest (02.04, 30.09) | Unchanged, once a replay returns a lazy book rather than decoding every case of its generation (31.01) |
+| Whole-root readers decode every case: reclamation's `case_references`, retention holds and classes, `diagnose`, export (17.02, 17.03) | Read from batches, they would open one file per batch instead of one per case. 31.07 adds a derived per-generation index of the captures and holds that cases name, written by the writer like the case index, so these readers do not walk history. It stores raw facts (captures, classes, closure times, unsettled actions), since holds depend on the clock and on other cases and are decided when read; export still reads the cases it exports |
+| `verify` checks every transaction, manifest, every projection any generation names, and every current case through the domain (17.01) | It also checks every batch and node any generation's current record reaches: digest, schema, version chains, log order and counts, and that the row map names each row's newest version. The full `Case` is rebuilt and checked as today, at a cost linear in retained metadata |
+| `rebuild` republishes the projection each case's latest `qualification` record names; lost bytes need `--restore-earlier CASE --accept-loss` (17.02) | The `qualification` record names the current record. A lost current record or right-edge node can still be stepped around by restoring an earlier current record. A lost batch or shared node that every later version reaches cannot: the case's history is then partial, and the remedy is a backup or an acknowledged loss naming the files (31.07) |
+| `diagnose` never writes, and captures a case names are never staging (17.02) | Unchanged: entries name captures exactly as projections do |
+| Export members are exact projections, capture records and payloads; import validates everything in memory first (17.03) | The archive format gains current records, batches and nodes; a format-1 archive is still imported. Import compares decoded facts as today and publishes in the root's format; its receipt keeps each source projection's digest |
+| Both backups, `backups.create_backup` (17.04) and `versions.backup` (02.06), copy projections and are verified | Both also copy every batch, node and shared entry their generations reach, and the copies are verified the same way (31.07) |
+| `snapshot` exposes projections as values, and views render them (02.05) | A schema-2 projection value is the current record; `Projection` and views rebuild the full `Case` where they need history (31.07) |
+| Every read and write admits the format; an upgrade step changes no authoritative byte (02.06) | Schema-2 current records are written only at the new format version, which an older binary refuses. The authoritative digest of an upgrade also covers `history/` |
+| Packing and retention act on evidence objects ([retention](retention.md), 16.03) | History files are not evidence: they are never packed or reclaimed, and they reference payloads by digest |
+| Large messages and request bodies are not copied into permanent metadata (architecture) | Entries hold exactly the fields today's rows hold; payloads stay objects |
+| Imported cases stay read-only, checked against their receipts (17.03) | Unchanged: the read-only marker and receipt bind the case, not its encoding |
+
+Because `verify`, `rebuild`, export, import, backups and the snapshot API all
+read projections directly, they must handle schema 2 before any root writes
+it. That work is 31.07, and 31.02, which enables the format, requires it.
+
+## Migration of existing roots
+
+1. `upgrade` raises the format version (no byte of history changes).
+2. `migrate-cases` publishes one generation that re-encodes every current case
+   in the new layout, under the writer lock, resumable through the ordinary
+   pending-intent protocol and repeatable by request ID. Its receipt records
+   each case's schema-1 projection digest and the oracle's equality result.
+3. Before publishing, every rebuilt `Case` is compared with its schema-1
+   decode; any difference refuses the migration and publishes nothing.
+4. Earlier generations keep their schema-1 projections. History reads decode
+   whichever schema a generation names.
+
+A root with no publication after migration is unchanged in meaning; a backup
+taken before migration restores as a schema-1 root.
+
+## Accounting of retained metadata
+
+Superseded current records and log and row-map nodes cannot be rebuilt from
+transactions, which name only each case's projection; epochs, selections and
+events live in the case files alone. So, like today's projections, they are
+retained with their generations and never reclaimed. With this layout they
+grow as O(H log H) instead of O(H²). Task 31.06 reports metadata bytes
+(history files, current records, projections, transactions and manifests)
+beside the evidence budget in `status` and `maintenance plan`, so the growth
+is visible, and records with measurements whether any compaction is needed.
+
+## Related changes
+
+- **Bounded decode cache.** The process-local decoded-projection cache holds
+  up to 4,096 entries regardless of size and clears wholesale; it should be
+  bounded by bytes and evict per entry (31.04).
+- **Backups.** `create_backup` keeps every copied metadata file's bytes in
+  memory until its inventory is written; it should stream files and keep only
+  digests (31.05).
+- **History pages.** `history` and the Python API should page through the log
+  with exact counts (31.03), instead of decoding the whole case and slicing.
+
+## Implementation plan
+
+| Task | Scope |
+| --- | --- |
+| 31.01 | Entries, batches, the log, the row map and schema-2 current records: write and read paths, version chains for replaced rows, lookups by ID, transaction references, publication and recovery, lazy replay, lazy book and case index integration, and the full-decode oracle; written only at the new format version |
+| 31.07 | `verify`, `diagnose`, `rebuild`, export, import, both backups, restore, the snapshot API and views over schema-2 cases, whole-root readers and the explicit sweep, so that every storage operation handles the new layout before any root uses it |
+| 31.02 | Format version and `migrate-cases`: resumable, idempotent, oracle-checked migration of existing roots |
+| 31.03 | Paged history and evidence from the log, CLI and Python API |
+| 31.04 | A byte-bounded decode cache with per-entry eviction |
+| 31.05 | Streamed metadata in backups and restore |
+| 31.06 | Metadata accounting in `status` and `maintenance plan`, and the compaction decision |
+
+See [performance](performance.md#known-gaps-from-the-2026-10-26-audit),
+[publication](publication.md), [recovery](recovery.md) and
+[cases](cases.md).

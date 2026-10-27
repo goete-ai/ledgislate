@@ -2967,7 +2967,7 @@ Correct retry defects a Plymux adoption review found after the evidence-scale fi
 
 <a id="todo-30-12"></a>
 
-- [ ] **30.12 — Design case storage whose current state is independent of history length**
+- [x] **30.12 — Design case storage whose current state is independent of history length**
 
 <!-- task: {"requires": ["18.02", "17.02", "30.08"], "after": [], "priority": 100, "unit": null, "labels": ["performance-architecture"]} -->
 
@@ -2992,4 +2992,124 @@ Remove avoidable repeated work the 2026-10-26 performance audit measured on hot 
 <!-- sequence: {"items": ["30.07", "30.08", "30.09", "30.10", "30.11", "30.12"]} -->
 
 Address the 2026-10-26 performance audit's structural findings: a pre-commit hook capture that rebuilds Git objects twice, one-case operations that load every case, writes and retries that scan history under the writer lock, whole-file buffering in candidate capture and materialization, per-blob Git processes, and a design for case storage whose current state does not grow with history.
+
+## 31 — Tasks
+
+<a id="todo-31-01"></a>
+
+- [ ] **31.01 — Store case history as immutable entries with a compact current-case record**
+
+<!-- task: {"requires": ["30.12", "30.08", "30.09"], "after": [], "priority": 100, "unit": null, "labels": ["case-storage"]} -->
+
+**Implementation scope:** Implement the layout of the 30.12 design. Every row of every case collection, and every reset event, policy event, withdrawal and unavailability marker, becomes a history entry (`kind`, `key`, `previous`, `row`); a replaced row (preparations, actions, executions, handoffs) gets a new entry naming its predecessor exactly, and rows without an identity that only append (attempt events, action uses, reset requests, revocations, events) have a null key and are identified by location. The entries one write appends to one case form one immutable batch under `history/`; candidates and frozen policies are shared entries stored once by digest. A case's batches are listed in an append-only 64-ary log; a persistent radix row map keyed by `kind:key` names each keyed row's current version and serves every lookup by ID (ticket retries, `preparations.find`, executions by ticket), plus derived keys: `attempts:<ticket>`, `withdrawn:<result>` and `unavailable:<result>` (added and deleted, since those sets are replaced whole today), and `predicate:<gate>:<epoch>:<inputs digest>`. The schema-2 current-case record holds the header, the qualification without results and events, policy and candidate digests, per-gate locations of what readiness reads (selected result, its evidence and consumed results, current-epoch decisions and revocations, newest fresh predicate), the log and map roots, and counts. Readiness evaluates over the located rows instead of scanning every evidence row, decision and predicate, with the full scan as its oracle. `history/` fans out by digest prefix; measure storing a write's nodes in one file against separate files. Write path through `writer-staging/`, listed in the intent; read path through the 30.08 lazy book and case index, with the full `Case` rebuilt on demand in today's tuple order; the `qualification` transaction record naming the current record; pending-intent recovery of the new files; a replay returning a lazy book instead of decoding every case of its generation. Schema 2 is written only at the new storage format version, which 31.02 enables after 31.07.
+
+**Acceptance criteria:** The current record and bytes read by `check` are constant in the case's history length, and bytes written by one result grow at most logarithmically, matching the design's model at 10/100/500 results; lookups by ID read one map path and one batch; readiness over located rows equals the full-scan readiness for every case of every fixture, including withdrawals, unavailability, decisions, revocations and predicates; the full `Case` rebuilt from the layout equals the schema-1 decode for every case of every fixture, including replaced rows; replays, conflicts, recovery outcomes after a crash at every publication point, pure reads, snapshot coherence and damage isolation are unchanged; schema-1 projections stay readable.
+
+**Verification and completion evidence:** Size and work counts at 10/100/500 results against the design's model; a full-decode oracle over the existing suites' state roots; the fault matrix and storage recovery suites; a negative control on the previous code.
+
+**Dependencies and boundaries:** Implements 30.12; builds on 30.08 (scoped loading) and 30.09 (request index). Integrity, rebuild, export, import, backups, the snapshot API and whole-root readers are 31.07; migration of existing roots is 31.02.
+
+**Design references:** [case storage design](doc/case-storage-design.md); [publication](doc/publication.md); [recovery](doc/recovery.md).
+
+<a id="todo-31-02"></a>
+
+- [ ] **31.02 — Migrate existing roots to entry-based case storage**
+
+<!-- task: {"requires": ["31.01", "31.07"], "after": [], "priority": 100, "unit": null, "labels": ["case-storage"]} -->
+
+**Implementation scope:** Raise the storage format version through `upgrade` (changing no transaction or projection byte) and add `migrate-cases`: one idempotent, resumable publication that re-encodes every current case as history entries, segments and a schema-2 current record, comparing each rebuilt `Case` with its schema-1 decode before publishing and refusing on any difference. The receipt records each case's schema-1 digest and the comparison. Earlier generations keep their schema-1 projections; older binaries refuse the new format by version.
+
+**Acceptance criteria:** Migration of every fixture root and of a copy of the self-hosted store publishes once, replays on retry, resumes after a crash at every point, and leaves every case equal to its pre-migration decode; a backup taken before migration restores as schema 1.
+
+**Verification and completion evidence:** Migration of fixture roots and a copy of the real self-hosted store with the oracle comparison; crash injection at every publication point; retry and replay; format refusal by an older reader.
+
+**Dependencies and boundaries:** Requires 31.01 and 31.07, so that every storage operation handles schema 2 before a root is migrated.
+
+**Design references:** [case storage design](doc/case-storage-design.md); [format](doc/format.md).
+
+<a id="todo-31-03"></a>
+
+- [ ] **31.03 — Page case history and evidence from entries**
+
+<!-- task: {"requires": ["31.01"], "after": [], "priority": 100, "unit": null, "labels": ["case-storage"]} -->
+
+**Implementation scope:** `history`, `evidence` and the Python API page through the case log and the batches it names, with exact counts, instead of decoding the whole case and slicing; filters that need every row stay exact and say so.
+
+**Acceptance criteria:** A page reads the log nodes and batches it shows, independent of history length; pages and counts equal the full-decode listing for every filter.
+
+**Verification and completion evidence:** Entry reads per page at 10/100/500 results; equality with the full listing; a negative control on the previous code.
+
+**Dependencies and boundaries:** Requires 31.01.
+
+**Design references:** [case storage design](doc/case-storage-design.md); [evidence history](doc/evidence-history.md).
+
+<a id="todo-31-04"></a>
+
+- [ ] **31.04 — Bound the decoded-projection cache by bytes**
+
+<!-- task: {"requires": ["30.08"], "after": [], "priority": 100, "unit": null, "labels": ["case-storage"]} -->
+
+**Implementation scope:** Replace the 4,096-entry decoded-projection cache, which clears wholesale and retains superseded versions, with a byte-bounded cache that evicts least recently used entries one at a time and drops superseded versions of a case.
+
+**Acceptance criteria:** Retained cache bytes stay under the bound in a long-lived process over many versions and cases; hits still revalidate file identity; results are unchanged.
+
+**Verification and completion evidence:** Traced memory over many versions with and without the change; existing cache-invalidation tests.
+
+**Dependencies and boundaries:** Independent of the record layout; benefits both schemas.
+
+**Design references: [case storage design](doc/case-storage-design.md); [performance](doc/performance.md).
+
+<a id="todo-31-05"></a>
+
+- [ ] **31.05 — Stream metadata into backups and restores**
+
+<!-- task: {"requires": ["30.08"], "after": [], "priority": 100, "unit": null, "labels": ["case-storage"]} -->
+
+**Implementation scope:** `create_backup` and restore copy metadata files (transactions, manifests, projections, history files, policies) streaming and verifying each against its digest, keeping only names, digests and sizes for the inventory instead of every file's bytes.
+
+**Acceptance criteria:** Backup and restore memory is bounded independently of metadata history; inventories and verification are unchanged.
+
+**Verification and completion evidence:** Traced memory for backups of roots with 10/100/500 results; the existing backup and restore suites.
+
+**Dependencies and boundaries:** Independent; applies to both schemas.
+
+**Design references:** [case storage design](doc/case-storage-design.md); [operations](doc/operations.md).
+
+<a id="todo-31-06"></a>
+
+- [ ] **31.06 — Account for case metadata beside the evidence budget**
+
+<!-- task: {"requires": ["31.01", "31.02", "25.01", "29.03"], "after": [], "priority": 100, "unit": null, "labels": ["case-storage"]} -->
+
+**Implementation scope:** Report metadata bytes and file counts (history files, current records, projections, transactions, manifests) in `status` and `maintenance plan` beside the evidence budget, and decide, with measurements, whether retained metadata needs compaction. Superseded current records and log and row-map nodes cannot be rebuilt from transactions, so any compaction must keep everything a retained generation needs to be verified.
+
+**Acceptance criteria:** Metadata growth is visible and matches a direct count; the compaction decision is recorded with its measurements, and nothing a retained generation needs to be verified is ever removed.
+
+**Verification and completion evidence:** Reported figures equal to a direct count across fixture roots; the decision's measurements in the docs.
+
+**Dependencies and boundaries:** Requires 31.01 and 31.02; relates to the budget work (25.01, 29.03).
+
+**Design references:** [case storage design](doc/case-storage-design.md); [retention](doc/retention.md).
+
+<a id="todo-31-07"></a>
+
+- [ ] **31.07 — Verify, rebuild, export and back up entry-based cases**
+
+<!-- task: {"requires": ["31.01"], "after": [], "priority": 100, "unit": null, "labels": ["case-storage"]} -->
+
+**Implementation scope:** Make every storage operation that reads projections directly handle schema-2 cases before any root writes them, as the design's "Checked against the existing storage contract" table requires: `verify` checks every batch and node any generation's current record reaches (digest, schema, version chains, log order and counts, the row map naming each row's newest version) and rebuilds the full `Case` for its domain checks; `diagnose` reports their problems; `rebuild` republishes current records, steps around a lost current record or right-edge node with `--restore-earlier`, and reports a lost shared batch or node as partial history that needs a backup or an acknowledged loss naming the files; `export` writes current records, batches and nodes in a new archive format while `import` still accepts format-1 archives, compares decoded facts and publishes in the root's format; both backups (`backups.create_backup` and `versions.backup`) copy and `restore` verifies every reachable history file; `snapshot`'s `Projection` values and views rebuild the full `Case` where they need history; whole-root readers (reclamation's `case_references`, retention holds and classes, `diagnose`) use a derived per-generation index of the captures and holds cases name, written only by the writer like the case index and built in memory when missing, so they do not walk history; holds depend on the clock and on other cases of a context, so the index stores raw facts (captures, classes, closure times and sequences, unsettled actions) and holds are still decided when read; the explicit recover and rebuild sweep skips `history/`; the upgrade's authoritative digest covers `history/`.
+
+**Acceptance criteria:** Each operation gives the same outcome on a schema-2 root as on the equivalent schema-1 root; damage to any current record, batch or node is found by `verify` and `diagnose` and refused or acknowledged by `rebuild`; export/import and both backups with restore round-trip schema-2 roots and older archives; whole-root readers read the capture index instead of any history file, with results equal to the full walk, measured at 10/100/500 results.
+
+**Verification and completion evidence:** The integrity, repair, portable, backup, snapshot and retention suites run over schema-2 roots; damage injection into each new file kind; round trips between schemas; work counts for whole-root readers; a negative control on the previous code.
+
+**Dependencies and boundaries:** Requires 31.01; required by 31.02.
+
+**Design references:** [case storage design](doc/case-storage-design.md); [storage and recovery](doc/storage-and-recovery.md).
+
+## Sequence case-storage — Case storage independent of history length
+
+<!-- sequence: {"items": ["31.01", "31.07", "31.02", "31.03", "31.04", "31.05", "31.06"]} -->
+
+Implement the 30.12 design: immutable history records with a compact current-case record, migration of existing roots, paged history, a byte-bounded decode cache, streamed metadata backups, and metadata accounting beside the evidence budget.
 

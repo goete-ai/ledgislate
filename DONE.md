@@ -8721,3 +8721,49 @@ Limitations
 - The normalized-identity cache is per process by design (inspection never writes); a fresh CLI process starts empty.
 - Full suite not rerun; no Ledgislate store records were created.
 <!-- /task-completion: 30.11 cycle=ffa514ae832f4f7788c31054d30aa024 9299b4ca1ed7d15711774786a1d7cdd2c601c1872d6774c5f97fe9542a549621 -->
+
+<a id="todo-30-12"></a>
+## 30.12 — Design case storage whose current state is independent of history length
+
+### Completion recorded 2026-10-27T05:34:23+00:00
+
+Canonical task: [30.12](TASKS.md#todo-30-12). Recorded at HEAD `9d449157094d42e3547dbedc92188137726c0e6a`.
+
+<!-- task-completion: 30.12 cycle=5dde0fe1a689401d9abc7fedc94b0d9c 93dc3939d399fcb669c2db8119377615e4fe1b89e6a593b37918e80e420409ed -->
+Design case storage whose current state is independent of history length (design only; no production code changed).
+
+Design: doc/case-storage-design.md, linked from doc/index.md; the 30.12 row of doc/performance.md cites it.
+- Layout:
+  - history entries (row versions with explicit predecessors; rows without an ID are append-only with a null key);
+  - one immutable batch per write per case;
+  - an append-only 64-ary log;
+  - a persistent radix row map for lookups by ID, with derived keys (attempts per ticket, withdrawn/unavailable added and deleted, fresh predicate per gate/epoch/inputs);
+  - a compact schema-2 current record with per-gate readiness locations; readiness over the located rows, with the full scan as its oracle.
+- Covers format versioning and migration, exactly-once receipts, deterministic replay (which must return a lazy book), recovery, snapshot coherence, damage isolation, independent oracles and metadata accounting.
+- A contract table checks every storage rule in the publication, recovery, storage-and-recovery, storage-versions, snapshots, cases and architecture docs.
+- Superseded current records cannot be rebuilt from transactions, so reclamation-as-cache is rejected in favour of accounting (31.06).
+
+Measured on the tests/test_storage_performance.py fixture (macOS, 2026-10-26; one case, three gates, manual results):
+- current projection 27,295 / 192,716 / 928,316 B at 10 / 100 / 500 results;
+- retained projections 201,180 / 10,200,811 / 234,848,211 B;
+- 1,837 B per result (ticket 783, attempt 54, evidence 446, result 554).
+
+Worked model, derived by encoding the fixture's actual rows in the layout (scratchpad simulation, not committed):
+- current record 4.3 KB constant;
+- metadata written per done 10.2 / 15.9 / 19.2 KB (O(log H));
+- retained 0.10 / 1.5 / 8.8 MB (O(H log H) instead of O(H²));
+- check reads 9.6 KB;
+- about 12 files per write.
+
+Review: an independent read-only review in three passes against the docs and code. The first two passes found substantive flaws, all addressed (in-place row replacement, missing collections, ID lookups, readiness scans, withdrawn/unavailable semantics, model arithmetic, whole-root readers, the second backup path, snapshot/views). The final pass found nothing significant.
+
+Implementation tasks: the case-storage sequence 31.01, 31.07, 31.02, 31.03, 31.04, 31.05, 31.06, added and edited with native queuetie commands.
+
+Checks run: test_documentation_audit and test_architecture_links (OK), tools/check_architecture.py and tools/validate_bundle.py (ok), git diff --check (clean), queuetie check --strict-evidence --generated (ok).
+
+Limitations:
+- The model comes from one fixture shape, in which all results are on one gate.
+- File count rises to about 12 per write.
+- A damaged shared batch can no longer be bypassed by --restore-earlier; it needs a backup or an acknowledged loss.
+- 31.01 must confirm the model with the real implementation.
+<!-- /task-completion: 30.12 cycle=5dde0fe1a689401d9abc7fedc94b0d9c 93dc3939d399fcb669c2db8119377615e4fe1b89e6a593b37918e80e420409ed -->

@@ -66,6 +66,7 @@ Start with pitch, vision, glossary and architecture. Read reset, invalidation an
 - [Read-only snapshots, verification and rebuild](snapshots.md)
 - [Local operations and recovery](operations.md)
 - [Performance without weaker correctness](performance.md)
+- [Case storage independent of history length (design)](case-storage-design.md)
 - [Pitch](pitch.md)
 - [Policy revisions and explicit refresh](policy-revisions.md)
 - [Generation publication](publication.md)

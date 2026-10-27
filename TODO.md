@@ -9,17 +9,23 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 1.
+**Remaining required tasks:** 7.
 **Excluded optional tasks:** 0.
-**Planning dispositions (live):** 171 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 1.
+**Planning dispositions (live):** 178 planned; 0 unplanned; 0 rejected.
+**Planned pending tasks:** 7.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [30.12](TASKS.md#todo-30-12) — Design case storage whose current state is independent of history length (ready now).
+1. [31.01](TASKS.md#todo-31-01) — Store case history as immutable entries with a compact current-case record (ready now).
+2. [31.07](TASKS.md#todo-31-07) — Verify, rebuild, export and back up entry-based cases (after earlier forecast work).
+3. [31.02](TASKS.md#todo-31-02) — Migrate existing roots to entry-based case storage (after earlier forecast work).
+4. [31.03](TASKS.md#todo-31-03) — Page case history and evidence from entries (after earlier forecast work).
+5. [31.04](TASKS.md#todo-31-04) — Bound the decoded-projection cache by bytes (after earlier forecast work).
+6. [31.05](TASKS.md#todo-31-05) — Stream metadata into backups and restores (after earlier forecast work).
+7. [31.06](TASKS.md#todo-31-06) — Account for case metadata beside the evidence budget (after earlier forecast work).
 
 ## Deferrals
 
@@ -217,9 +223,21 @@ No remaining items.
 
 ### performance-architecture — Performance: structural work from the 2026-10-26 audit
 
-5/6 complete.
+6/6 complete.
 
-- [30.12](TASKS.md#todo-30-12) — Design case storage whose current state is independent of history length
+No remaining items.
+
+### case-storage — Case storage independent of history length
+
+0/7 complete.
+
+- [31.01](TASKS.md#todo-31-01) — Store case history as immutable entries with a compact current-case record
+- [31.07](TASKS.md#todo-31-07) — Verify, rebuild, export and back up entry-based cases
+- [31.02](TASKS.md#todo-31-02) — Migrate existing roots to entry-based case storage
+- [31.03](TASKS.md#todo-31-03) — Page case history and evidence from entries
+- [31.04](TASKS.md#todo-31-04) — Bound the decoded-projection cache by bytes
+- [31.05](TASKS.md#todo-31-05) — Stream metadata into backups and restores
+- [31.06](TASKS.md#todo-31-06) — Account for case metadata beside the evidence budget
 
 
 ## All remaining unsequenced tasks by group
