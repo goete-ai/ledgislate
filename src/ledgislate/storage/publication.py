@@ -164,14 +164,27 @@ def _exists(path: Path, ops: FileOps) -> bool:
 
 
 def _put(directory: Path, name: str, data: bytes, token: str, ops: FileOps,
-         checkpoint: Checkpoint | None, stage: str) -> None:
+         checkpoint: Checkpoint | None, stage: str, staging: Path | None = None) -> None:
     """Place immutable content under its name; identical existing content is kept."""
     if _exists(directory / name, ops):
         if read_regular(directory / name, ops=ops) != data:
             raise IntegrityFailure(f"existing {directory.name}/{name} differs from its content")
         return
     hit = None if checkpoint is None else (lambda point: checkpoint(f"{stage}:{point}"))
-    write_durable(directory, name, data, token=token, ops=ops, checkpoint=hit)
+    write_durable(directory, name, data, token=token, ops=ops, checkpoint=hit, staging=staging)
+
+
+def _writer_staging(root: StateRoot, ops: FileOps) -> Path:
+    """The directory a publication makes its temporaries in (30.09)."""
+    path = root.path / WRITER_STAGING
+    try:
+        ops.mkdir(path, 0o700)
+        sync_directory(root.path, ops=ops)
+    except FileExistsError:
+        pass
+    except OSError as error:
+        raise StorageFailure(f"cannot create {path}: {error.strerror}") from None
+    return path
 
 
 def stage_object(root: StateRoot, data: bytes, *, token: str, ops: FileOps = _OS,
@@ -281,9 +294,13 @@ def pending_intents(root: StateRoot) -> tuple[str, ...]:
 _LOCKED_FILES = frozenset({"root.json", "registrations.json", "retention-pins.json",
                            "hooks.json", "format.json"})
 _LOCKED_DIRECTORIES = ("transactions", "generations", "projections", "policy", "pending")
+# Since 30.09 a publication's temporaries are made here, then linked into place,
+# so its sweep lists only this, `pending` and the root, never the history.
+WRITER_STAGING = "writer-staging"
 
 
-def sweep_temporaries(root: StateRoot, ops: FileOps = _OS, *, everything: bool = False) -> None:
+def sweep_temporaries(root: StateRoot, ops: FileOps = _OS, *, everything: bool = False,
+                      history: bool = False) -> None:
     """Remove temporary files a terminated writer left; needs the writer lock.
 
     Only files written under the writer lock are swept: while the caller holds
@@ -292,6 +309,12 @@ def sweep_temporaries(root: StateRoot, ops: FileOps = _OS, *, everything: bool =
     without the writer lock (18.03), so their temporaries may belong to a live
     process and are never touched here. Another sweeper may remove the same
     file first; that is not an error.
+
+    By default only the root's own files, `pending` and the writer staging
+    directory are swept: none grows with history (30.09). `history=True`, for
+    explicit recovery and rebuild, also sweeps the transaction, generation,
+    projection and policy directories, where writers before 30.09 (and other
+    locked writers) made their temporaries.
 
     `everything=True` sweeps every temporary outside `objects/`. Only a caller
     that also holds the collection guard exclusively (no capture, hold,
@@ -313,7 +336,9 @@ def sweep_temporaries(root: StateRoot, ops: FileOps = _OS, *, everything: bool =
             raise StorageFailure(f"cannot remove stale temporary files: {error.strerror}") from None
         return
     folders = [(root.path, lambda name: name.split("-", 2)[-1] in _LOCKED_FILES)]
-    folders += [(root.path / name, lambda name: True) for name in _LOCKED_DIRECTORIES]
+    folders += [(root.path / name, lambda name: True)
+                for name in ((WRITER_STAGING,) + (_LOCKED_DIRECTORIES if history
+                                                  else ("pending",)))]
     try:
         for folder, ours in folders:
             try:
@@ -339,6 +364,7 @@ def publish_locked(root: StateRoot, batch: Batch, *, ops: FileOps = _OS,
     hit = checkpoint or (lambda point: None)
     token = _token(envelope.operation)
     _ensure_directories(root, ops)
+    staging = _writer_staging(root, ops)
     sweep_temporaries(root, ops)
     pending = pending_intents(root)
     if pending:
@@ -383,23 +409,27 @@ def publish_locked(root: StateRoot, batch: Batch, *, ops: FileOps = _OS,
         "policies": sorted(policy_files),
         "objects": [str(item) for item in batch.required_objects()]})
     intent_name = f"{envelope.operation}.json"
+    # Before any file of this publication (30.09): see request_index.claim.
+    from .request_index import claim
+    claim(root, envelope.operation, ops)
     write_durable(root.path / "pending", intent_name, intent, token=token, ops=ops,
-                  checkpoint=lambda point: hit(f"intent:{point}"))
+                  checkpoint=lambda point: hit(f"intent:{point}"), staging=staging)
     for digest, data in sorted(policy_files.items()):
         _put(root.path / "policy", f"{parse_digest(digest).hex}.json", data, token, ops,
-             checkpoint, "policy")
+             checkpoint, "policy", staging)
     for data in changed.values():
         _put(root.path / "projections", f"{digest_bytes(data).hex}.json", data, token, ops,
-             checkpoint, "projection")
+             checkpoint, "projection", staging)
     _put(root.path / "transactions",
          _transaction_name(envelope.sequence, envelope.operation), transaction, token, ops,
-         checkpoint, "transaction")
+         checkpoint, "transaction", staging)
     _put(root.path / "generations", f"{envelope.generation}.json", manifest, token, ops,
-         checkpoint, "manifest")
+         checkpoint, "manifest", staging)
     # Linearization point: before this replace readers see the old head,
     # after it the new one. Nothing above is reachable from the old root.
     write_durable(root.path, ROOT_NAME, canonical_json(after.encoded()), replace=True,
-                  token=token, ops=ops, checkpoint=lambda point: hit(f"root:{point}"))
+                  token=token, ops=ops, checkpoint=lambda point: hit(f"root:{point}"),
+                  staging=staging)
     hit("before:cleanup")
     try:
         ops.unlink(root.path / "pending" / intent_name)

@@ -940,6 +940,30 @@ retention modules and `test_cli_input.py`. On a real store it covers:
 - a budget unreachable because of pins and an open case;
 - a concurrent writer started during the run that completes after it.
 
+## Request index checks (30.09)
+
+Run `test_request_index.py` with `test_storage_recovery.py`,
+`test_storage_publication.py`, `test_storage_snapshots.py`,
+`test_storage_repair.py` and `test_fault_matrix.py`. It covers:
+
+- directory entries listed and history files opened by a new write, a retry
+  of the latest request and a retry of the first, at 10, 100 and 500
+  transactions: the same at every size;
+- replays, body conflicts and unknown requests answered identically with and
+  without the index, a retry through `submit`, and the next write rebuilding it;
+- an index lagging the head (a writer that died before indexing): the scan
+  still replays, and the next write indexes the tail;
+- a root without an index: its next write claims every transaction and
+  indexes them;
+- a dead writer's temporary swept from `writer-staging/`, an older one beside
+  the history left to explicit recovery, which removes it.
+
+`test_storage_recovery.py`'s orphan-branch cases refuse through the claim
+fallback, `test_storage_publication.py` counts the claim's link and sync, and
+`test_lock_ordering.py` now expects a dead writer's temporaries beside the
+history to survive publication and be removed by explicit recovery, while
+live temporaries of other processes are never touched by either.
+
 ## Case scoping checks (30.08)
 
 Run `test_case_scoping.py` with `test_storage_performance.py`,

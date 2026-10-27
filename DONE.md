@@ -8640,3 +8640,31 @@ Limitations
 - Whole-store commands (verify, retention planning, export) still decode every case by design.
 - No Ledgislate store records were created.
 <!-- /task-completion: 30.08 cycle=ffc43f97612d4c36ace4ca7bcaba7ce8 b7022b2cae67199196a0b69147d84a9580201c2823d3b79d99f395a65a478345 -->
+
+<a id="todo-30-09"></a>
+## 30.09 — Find retry receipts and leftover temporaries without scanning history
+
+### Completion recorded 2026-10-27T04:09:32+00:00
+
+Canonical task: [30.09](TASKS.md#todo-30-09). Recorded at HEAD `12ab99a7f0d77942633810ecb5f405a0720c5430`.
+
+<!-- task-completion: 30.09 cycle=9c611c07c3a8494dab3c02ed5a4e2dba 63fac7e387d005fc0bc4012b7d197955f599be7de905ee747c577f1cc2eb828d -->
+30.09 — Find retry receipts and leftover temporaries without scanning history (macOS host, Darwin 25.6.0, 2026-10-26).
+
+Implementation
+- storage/request_index.py (new): a derived request index outside the published format (no format change; the task definition was edited to say so). request-index/<operation>.json records each published operation's sequence, generation, transaction digest and request digest; through.json names the head it is complete through; claims/<operation> is written by publish_locked before any other file of a publication. Entries are written only by a writer holding the lock after the root names the generation; published history only grows from the head, so an entry proves membership, and it is still checked against the transaction's bytes, sequence, generation and bound request digest. With the index complete through the head, a missing entry and no claim prove a request unpublished without listing; a claim without an entry (a possible unpublished branch), or a lagging, missing or foreign index, falls back to the previous full scan, so orphan branches refuse exactly as before. The writer catches the index up after each publication or recovery, walking only the missing tail; from nothing it lists transactions once to claim existing operations. Reads never write it.
+- storage/recovery.py: _published uses the index first; submit and recovery catch it up under the lock.
+- storage/files.py write_durable(staging=...) and storage/publication.py: publications make temporaries in writer-staging/ and link them into place; publication sweeps only the root's own files, pending/ and writer-staging/; explicit recovery and rebuild also sweep the history directories (history=True), where older writers left theirs.
+- Docs: doc/recovery.md (sweep and "Request index (30.09)"), doc/performance.md (30.09 gap marked fixed), doc/testing.md "Request index checks (30.09)". tests/test_storage_publication.py counts the claim's link and sync; tests/test_lock_ordering.py expects legacy temporaries beside history to survive publication and be removed by explicit recovery.
+
+Verification (progress notes 0737f90ee8f74c6e87545139c22729cb, 906126d88c9e462db612a0f7dc4a6c8c)
+- tests/test_request_index.py (5 tests): entries listed and history files opened by a new write, the latest retry and the oldest retry are the same at 10, 100 and 500 transactions; replays, body conflicts and unknown requests are identical with and without the index; a lagging index after a simulated death before indexing still replays and is caught up; a root without an index is claimed and indexed by its next write; staging temporaries are swept by publication and legacy ones only by explicit recovery.
+- Negative control (same counters, `git archive HEAD` copy): a write listed 58 / 508 / 2,508 directory entries and an oldest retry read 33 / 303 / 1,503 history files (656 ms at 500 transactions); now 10 entries and 2 files (about 1 ms) at every size. Writes are about 20 ms slower (claim and index fsyncs, constant).
+- Storage suites, including orphan-branch refusals and SIGKILL at all 38 publication checkpoints (test_storage_recovery), publication OS-error injection at every sync, link and replace (test_storage_publication), snapshots, versions, repair, integrity and legacy receipts: pass.
+- Full suite (wheel of this tree for the installed rows): the fault matrix passed (17 tests); other shards' only failures are the background signal baseline and the bootstrap/foundations 'module' entry baseline that fails identically on HEAD; test_lock_ordering (updated expectation) and test_cli_gate pass in the foreground; installed scripting rows OK.
+- check_architecture ok; validate_bundle passes; git diff --check clean.
+
+Limitations
+- A root written before 30.09 is scanned as before until its next write builds the index.
+- No Ledgislate store records were created.
+<!-- /task-completion: 30.09 cycle=9c611c07c3a8494dab3c02ed5a4e2dba 63fac7e387d005fc0bc4012b7d197955f599be7de905ee747c577f1cc2eb828d -->

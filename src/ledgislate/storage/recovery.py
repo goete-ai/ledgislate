@@ -161,7 +161,7 @@ def _remove(path, ops: FileOps) -> None:
 
 def _recover_locked(root: StateRoot, ops: FileOps, checkpoint: Checkpoint | None) -> Diagnosis:
     hit = checkpoint or (lambda point: None)
-    sweep_temporaries(root, ops)
+    sweep_temporaries(root, ops, history=True)  # Explicit recovery sweeps everywhere.
     diagnosis, intent = _diagnose(root, ops)
     hit(f"recover:{diagnosis.state}")
     if diagnosis.state == CLEAN:
@@ -217,6 +217,11 @@ def _published(root: StateRoot, operation: TypedID, ops: FileOps
     its bytes belong to the chain rooted at the published head before treating
     it as a receipt. An abandoned or noncooperating branch must never replay.
     """
+    from .request_index import find
+    head = read_root(root, ops=ops)
+    indexed = find(root, operation, head, ops)  # 30.09: no listing or chain walk.
+    if indexed != "unknown":
+        return indexed
     suffix = f"-{operation}.json"
     try:
         names = [name for name in entries(root.path / "transactions")
@@ -272,6 +277,8 @@ def _lookup_locked(root: StateRoot, operation: TypedID, body: ObjectID, ops: Fil
         if intent is not None and intent.request != body:
             raise Conflict("request ID is already bound to a different request body")
         _recover_locked(root, ops, checkpoint)
+        from .request_index import catch_up
+        catch_up(root, read_root(root, ops=ops), ops)  # A recovered publication (30.09).
     found = _published(root, operation, ops)
     if found is None:
         return None
@@ -318,4 +325,8 @@ def submit(root: StateRoot, operation: TypedID, request: bytes,
         batch.__post_init__()
         if batch.envelope.operation != operation or batch.envelope.request != body:
             raise InvalidRequest("batch envelope does not bind this request ID and body")
-        return Receipt(publish_locked(root, batch, ops=ops, checkpoint=checkpoint), False)
+        published = publish_locked(root, batch, ops=ops, checkpoint=checkpoint)
+        # Index it while still holding the lock, after the root names it (30.09).
+        from .request_index import catch_up
+        catch_up(root, published, ops)
+        return Receipt(published, False)

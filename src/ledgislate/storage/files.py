@@ -336,7 +336,8 @@ def _holds_exactly(path: Path, data: bytes, ops: FileOps) -> bool:
 
 
 def write_durable(directory: object, name: str, data: bytes, *, replace: bool = False,
-                  token: str, ops: FileOps = _OS, checkpoint: Checkpoint | None = None) -> None:
+                  token: str, ops: FileOps = _OS, checkpoint: Checkpoint | None = None,
+                  staging: object = None) -> None:
     """Write a complete synced file, then publish it under its final name.
 
     With `replace=False` the name must not exist: publication is an exclusive
@@ -349,7 +350,9 @@ def write_durable(directory: object, name: str, data: bytes, *, replace: bool = 
     temporary unique, so a temporary left by a process that died can never
     block a later attempt. On failure the temporary file is removed, the final
     name is not reported as written and an error is raised. `checkpoint` is
-    called at named points for failure injection.
+    called at named points for failure injection. `staging` (30.09) is another
+    directory of the same state root to hold the temporary, so a writer's
+    leftovers collect in one bounded place instead of beside its history.
     """
     directory, name = Path(directory), _plain_name(name)
     # Exact bytes, or (27.04) an iterable of byte chunks streamed with bounded memory.
@@ -360,7 +363,9 @@ def write_durable(directory: object, name: str, data: bytes, *, replace: bool = 
         raise InvalidRequest("temporary file token must be alphanumeric")
     hit = checkpoint or (lambda point: None)
     unique = f"{token}{os.getpid():x}{secrets.token_hex(4)}"
-    temporary, final = directory / f"{_TEMP_PREFIX}{unique}-{name}", directory / name
+    temporary = Path(staging if staging is not None else directory) / (
+        f"{_TEMP_PREFIX}{unique}-{name}")
+    final = directory / name
     try:
         descriptor = ops.open(
             temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)

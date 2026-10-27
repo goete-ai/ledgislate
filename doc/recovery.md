@@ -50,14 +50,45 @@ recovery never guesses, overwrites a contradictory root or discards altered
 content. Competing recovery workers are serialized by the writer lock; the
 loser conflicts and later finds the root clean.
 
-A writer killed mid-write leaves temporary files. Publication and recovery
-remove them anywhere under the root except `objects/` while holding the writer
-lock, since every temporary file outside `objects/` is created under that lock. A temporary file in `pending/` is never
-treated as an intent. Staging temporaries in `objects/` are left for retention.
+A writer killed mid-write leaves temporary files. Since 30.09 a publication
+makes its temporaries in `writer-staging/` and links each file into place, so
+publication sweeps only the root's own files, `pending/` and `writer-staging/`,
+none of which grows with history. Explicit recovery (and rebuild) still remove
+temporaries anywhere under the root except `objects/` while holding the writer
+lock, including any an earlier version or another locked writer left beside
+the history. A temporary file in `pending/` is never treated as an intent.
+Staging temporaries in `objects/` are left for retention.
+
+## Request index (30.09)
+
+Finding whether a request was published used to list the `transactions`
+directory and walk the chain back from the head to the request, under the
+writer lock. `storage.request_index` keeps, outside the published format, one
+file per published operation (`request-index/<operation>.json`: sequence,
+generation, transaction digest, request digest), a `through.json` naming the
+head it is complete through, and `claims/<operation>`, written by
+`publish_locked` before any other file of a publication.
+
+- Entries are written only by a writer holding the lock, after the root names
+  the generation. Published history only grows from the head, so an entry is
+  a proof of membership; it is still checked against the transaction's bytes,
+  its sequence, generation and bound request digest before a replay.
+- With the index complete through the current head, a missing entry and no
+  claim prove the request unpublished, with no listing. A claim without an
+  entry marks a publication that may exist outside the chain (an unpublished
+  branch), and the lookup falls back to the full scan, which refuses it as
+  before.
+- A writer that died between publishing and indexing leaves the index behind
+  the head; lookups then use the full scan, and the next write indexes only
+  the missing tail. A root without an index (written before 30.09) is indexed
+  by its next write, which also claims every existing transaction with one
+  listing. Reads never write the index.
+
+A new write therefore lists about ten entries, and a retry of any request reads
+its own transaction and manifest, whatever the history length.
 
 ## Limits
 
-Lookup of an operation's transaction lists the `transactions` directory;
-indexes are sequence 18 work. Recovery covers ledger state only: it never reruns
+Recovery covers ledger state only: it never reruns
 Git or any external command. Verified on one local filesystem; other platforms
 are release-matrix rows.

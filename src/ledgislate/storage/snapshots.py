@@ -241,7 +241,7 @@ def rebuild(root: StateRoot, operation: TypedID, generation: TypedID,
         if not isinstance(value, TypedID) or value.kind != kind:
             raise InvalidRequest(f"rebuild needs an {kind} ID")
     with acquire_writer_lock(root, ops=ops):
-        sweep_temporaries(root, ops)
+        sweep_temporaries(root, ops, history=True)
         if pending_intents(root):
             raise Conflict("a pending publication requires recovery before rebuild")
         request = canonical_json({"rebuild": "projections"})

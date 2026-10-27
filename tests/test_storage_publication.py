@@ -287,7 +287,9 @@ class Boundaries(Store):
         run()
         totals = {call: counter.calls.count(call)
                   for call in ("sync_file", "sync_directory", "link", "replace", "unlink")}
-        self.assertEqual((totals["replace"], totals["link"], totals["sync_file"]), (1, 6, 7))
+        # One more link and file sync than before 30.09: the publication claim
+        # (request_index.claim), whose failures are injected below as well.
+        self.assertEqual((totals["replace"], totals["link"], totals["sync_file"]), (1, 7, 8))
         for call, total in totals.items():
             for skip in range(total):
                 root = self.fresh()

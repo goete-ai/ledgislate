@@ -2919,7 +2919,7 @@ Correct retry defects a Plymux adoption review found after the evidence-scale fi
 
 <a id="todo-30-09"></a>
 
-- [ ] **30.09 — Find retry receipts and leftover temporaries without scanning history**
+- [x] **30.09 — Find retry receipts and leftover temporaries without scanning history**
 
 <!-- task: {"requires": ["09.04", "02.03", "17.02"], "after": [], "priority": 100, "unit": null, "labels": ["performance-architecture"]} -->
 
@@ -2929,7 +2929,7 @@ Correct retry defects a Plymux adoption review found after the evidence-scale fi
 
 **Verification and completion evidence:** Entry and open counts at 10/100/500 transactions for new writes, latest and oldest retries; the existing publication, recovery and crash-injection tests; a negative control on the previous code.
 
-**Dependencies and boundaries:** Builds on retry receipts (09.04), publication (02.03) and recovery (17.02). A format change: version it and migrate existing roots.
+**Dependencies and boundaries:** Builds on retry receipts (09.04), publication (02.03) and recovery (17.02). Implemented without a format change: the index is derived data outside the published format (like 30.08's case index), and roots written before it are indexed by their next write.
 
 **Design references: [performance](doc/performance.md#known-gaps-from-the-2026-10-26-audit); [recovery](doc/recovery.md); [publication](doc/publication.md).
 

@@ -222,10 +222,13 @@ class Sweeping(LockFixture):
             path = self.state / folder / ".tmp-livecapture-cap_x.json"
             path.write_bytes(b"in progress")
             live[folder] = path
-        dead = {folder: self.state / folder / f".tmp-deadwriter-{name}"
-                for folder, name in (("transactions", "t.json"), ("projections", "p.json"))}
-        dead["root"] = self.state / ".tmp-deadwriter-root.json"
-        for path in dead.values():
+        (self.state / "writer-staging").mkdir(exist_ok=True)
+        dead = {"writer-staging": self.state / "writer-staging" / ".tmp-deadwriter-s.json",
+                "root": self.state / ".tmp-deadwriter-root.json"}
+        # Beside the history, where writers before 30.09 made their temporaries.
+        legacy = {folder: self.state / folder / f".tmp-deadwriter-{name}"
+                  for folder, name in (("transactions", "t.json"), ("projections", "p.json"))}
+        for path in (*dead.values(), *legacy.values()):
             path.write_bytes(b"left by a writer that died")
         self.cli("done", *self.here(), "--gate", "review/diff", "--message", "publish",
                  "--request-id", "sweep")
@@ -233,6 +236,15 @@ class Sweeping(LockFixture):
             self.assertTrue(path.exists(), folder)  # Never touched.
         for folder, path in dead.items():
             self.assertFalse(path.exists(), folder)  # Swept under the writer lock.
+        for folder, path in legacy.items():
+            self.assertTrue(path.exists(), folder)  # Publication lists no history (30.09).
+        ledger, root = self.ledger()
+        from ledgislate.storage.recovery import recover
+        recover(root)  # Explicit recovery sweeps them, still never a live temporary.
+        for folder, path in legacy.items():
+            self.assertFalse(path.exists(), folder)
+        for folder, path in live.items():
+            self.assertTrue(path.exists(), folder)
 
 
 class Collection(LockFixture):
