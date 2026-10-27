@@ -8668,3 +8668,29 @@ Limitations
 - A root written before 30.09 is scanned as before until its next write builds the index.
 - No Ledgislate store records were created.
 <!-- /task-completion: 30.09 cycle=9c611c07c3a8494dab3c02ed5a4e2dba 63fac7e387d005fc0bc4012b7d197955f599be7de905ee747c577f1cc2eb828d -->
+
+<a id="todo-30-10"></a>
+## 30.10 — Stream candidate observation and materialization with bounded memory
+
+### Completion recorded 2026-10-27T04:26:52+00:00
+
+Canonical task: [30.10](TASKS.md#todo-30-10). Recorded at HEAD `c922138ee596be002495adeee0246717162439a9`.
+
+<!-- task-completion: 30.10 cycle=393a07a8791f44178de66010b7c62da0 f2eaf1faf2841d7fab5e0bfb8e3791e772bf968a3d781967622c87d552939acd -->
+30.10 — Stream candidate observation and materialization with bounded memory (macOS host, Darwin 25.6.0, 2026-10-26).
+
+Implementation
+- adapters/files/workspace.py: each file is hashed in 1 MiB chunks and, with a store, streamed into the object store as it is hashed (evidence._store: locked temporary linked by digest; an existing identical object is shared), never held whole. Only the first observation pass stages; the second hashes and must agree, so content is never staged twice and drift detection is unchanged.
+- adapters/files/materialize.py: every source is checked present before any byte is read (same refusals and order as before); each object is then streamed from one `cat-file --batch` session (one request, one answer) or the verified store into a private staging directory; one read of each written file checks the LFS pointer and identity and gives the receipt digest; a blob named by several paths is read once and copied; captured attributes are evaluated from the staged .gitattributes; the destination is claimed with mkdir (existing refused as before) and replaced by the staging directory only after every check, and any failure removes both.
+- Docs: doc/workspace-capture.md, doc/materialization.md, doc/performance.md (30.10 gap marked fixed), doc/testing.md "Streaming candidate checks (30.10)". tests/test_candidate_materialize.py forges blob bytes through the streaming session.
+
+Verification (run during implementation; progress note 4d704ce36db4490dab226f32ddcaccc6)
+- tests/test_streaming_candidates.py (5 tests): tracemalloc peaks under 6 MiB observing 8/32/64 MiB files with and without a store (the retained object equals the file); materializing 16/64/128 MiB candidates of one repeated 4 MiB blob, the store read once; a Git candidate with a 32 MiB blob named twice streamed from one session; a write failure partway leaving no destination or staging directory, then a successful retry; an existing destination still refused untouched.
+- Negative control (same fixtures, `git archive HEAD` copy): observation 16/64/128 MiB (32/128/256 with a store) and materialization 24.1/72.1/136.1 MiB before; 2.0 MiB and 2.3 MiB after at every size.
+- Existing suites: materialization, check isolation and candidate gate 41 OK; workspace, materialization and CLI workspace 31 OK; candidates, execution runner, integration results, invalidation gate, capture retry, evidence lifetimes and pure reads 123 OK (21 skipped: Linux-only process capture). Docs audit and links OK.
+- check_architecture ok; validate_bundle passes; git diff --check clean.
+
+Limitations
+- Private execution, which materializes inside Linux-only process capture, was not run on this macOS host; it uses the materialization path tested here.
+- Full suite not rerun; no Ledgislate store records were created.
+<!-- /task-completion: 30.10 cycle=393a07a8791f44178de66010b7c62da0 f2eaf1faf2841d7fab5e0bfb8e3791e772bf968a3d781967622c87d552939acd -->

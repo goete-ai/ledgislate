@@ -9,19 +9,18 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 3.
+**Remaining required tasks:** 2.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 171 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 3.
+**Planned pending tasks:** 2.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [30.10](TASKS.md#todo-30-10) — Stream candidate observation and materialization with bounded memory (ready now).
-2. [30.11](TASKS.md#todo-30-11) — Read Git blobs in one session and reuse normalized identities (after earlier forecast work).
-3. [30.12](TASKS.md#todo-30-12) — Design case storage whose current state is independent of history length (after earlier forecast work).
+1. [30.11](TASKS.md#todo-30-11) — Read Git blobs in one session and reuse normalized identities (ready now).
+2. [30.12](TASKS.md#todo-30-12) — Design case storage whose current state is independent of history length (after earlier forecast work).
 
 ## Deferrals
 
@@ -219,9 +218,8 @@ No remaining items.
 
 ### performance-architecture — Performance: structural work from the 2026-10-26 audit
 
-3/6 complete.
+4/6 complete.
 
-- [30.10](TASKS.md#todo-30-10) — Stream candidate observation and materialization with bounded memory
 - [30.11](TASKS.md#todo-30-11) — Read Git blobs in one session and reuse normalized identities
 - [30.12](TASKS.md#todo-30-12) — Design case storage whose current state is independent of history length
 

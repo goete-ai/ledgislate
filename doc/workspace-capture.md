@@ -33,6 +33,13 @@ level is then `immutable`, a cooperative snapshot whose retained bytes are
 exactly the bytes the identities name. Symlink targets are retained too, so
 such candidates can be [materialized](materialization.md).
 
+Since 30.10 every file is read in 1 MiB chunks and never held whole: hashed as
+it is read and, with a store, streamed into the object store as it is hashed
+(through the capture path's locked temporary, so a killed capture's leftover is
+swept like any other). Only the first observation stages; the second hashes
+again and must agree, so content is never staged twice. Memory stays at a few
+chunks whatever the file size.
+
 `verify_unchanged(candidate, base)` observes the inputs again after a check ran
 and returns every path that drifted.
 

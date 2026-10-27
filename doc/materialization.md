@@ -15,10 +15,24 @@ is read from the state root's object store, so only candidates captured with a
 store (cooperative snapshots, which also retain symlink targets) can be
 materialized.
 
-Before anything is written, every byte string is checked against its captured
-identity (Git blob hash for commits, SHA-256 otherwise). Afterwards every entry
-is read back; the receipt lists each path, type, mode and the SHA-256 of the
-bytes actually present, which are the effective bytes a check will see.
+Every byte string is checked against its captured identity (Git blob hash for
+commits, SHA-256 otherwise), and every entry is read back; the receipt lists
+each path, type, mode and the SHA-256 of the bytes actually present, which are
+the effective bytes a check will see.
+
+Since 30.10 materialization streams with bounded memory. Every source is first
+checked present (`cat-file --batch-check`, or the stored object's file), so an
+unavailable object is refused before any byte is read, as before. Each object
+is then streamed in 1 MiB chunks, from one `cat-file --batch` session that
+answers one request at a time or from the verified store, into a private
+staging directory beside the destination. One read of each written file checks
+the LFS pointer and the captured identity and gives the receipt digest; a blob
+named by several paths is read from its source once and copied. Captured
+attributes are evaluated from the staged `.gitattributes` files. The
+destination is claimed with `mkdir` first (an existing one is refused, as
+before), and only after every check passes does the staging directory replace
+that empty claim; any failure removes both, so a refused or failed
+materialization leaves no destination.
 
 ## Explicit inability to qualify
 

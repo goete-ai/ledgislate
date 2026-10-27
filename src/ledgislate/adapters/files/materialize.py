@@ -20,9 +20,8 @@ import tempfile
 
 from ledgislate.domain.candidates import GIT_BLOB_KINDS, CapturedCandidate, retained_git_blobs
 from ledgislate.domain.errors import InvalidRequest, UnsupportedCapability
-from ledgislate.domain.identity import verify_bytes
 from ledgislate.storage.evidence import colliding
-from ledgislate.storage.files import StateRoot, read_regular
+from ledgislate.storage.files import StateRoot
 
 from ..git.discovery import run_git
 
@@ -41,25 +40,68 @@ class Receipt:
     entries: tuple[tuple[bytes, str, str, str], ...]  # path, type, mode, sha256 of bytes
 
 
-def _git_blobs(repository: Path, oids: list[str]) -> dict[str, bytes]:
-    """Read blobs with `git cat-file --batch`; a missing object is refused."""
-    if not oids:
-        return {}
-    raw = run_git(("cat-file", "--batch"), repository,
-                  stdin=b"".join(oid.encode() + b"\n" for oid in oids)).stdout
-    blobs, position = {}, 0
-    for oid in oids:
-        end = raw.index(b"\n", position)
-        header = raw[position:end].decode()
-        position = end + 1
-        if header.endswith(" missing"):
+CHUNK = 1 << 20
+
+
+class _GitBlobs:
+    """One `git cat-file --batch` session, streaming a blob per request (30.10).
+
+    Each request writes one object ID and reads that object's answer before
+    the next is asked for, so requests and answers cannot fall out of step
+    and Git never blocks on a full pipe; each body is read in bounded chunks.
+    """
+
+    def __init__(self, repository: Path, oids: list[str]):
+        from ..git.discovery import git_environment
+        self.process = subprocess.Popen(
+            ("git", "cat-file", "--batch"), cwd=repository, env=git_environment(None),
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+
+    def chunks(self, oid: str):
+        self.process.stdin.write(oid.encode() + b"\n")
+        self.process.stdin.flush()
+        header = self.process.stdout.readline().decode().rstrip("\n")
+        if not header or header.endswith(" missing"):
             raise UnsupportedCapability(f"object {oid} is unavailable; cannot materialize")
         name, kind, size = header.split(" ")
         if kind != "blob":
             raise UnsupportedCapability(f"object {oid} is a {kind}, not a blob")
-        blobs[name] = raw[position:position + int(size)]
-        position += int(size) + 1
-    return blobs
+        remaining = int(size)
+        while remaining:
+            piece = self.process.stdout.read(min(CHUNK, remaining))
+            if not piece:
+                raise UnsupportedCapability(f"object {oid} was truncated; cannot materialize")
+            remaining -= len(piece)
+            yield piece
+        self.process.stdout.read(1)  # The newline after each body.
+
+    def close(self) -> None:
+        for stream in (self.process.stdin, self.process.stdout):
+            try:
+                stream.close()
+            except OSError:
+                pass
+        self.process.kill()
+        self.process.wait()
+
+
+def _git_missing(repository: Path, oids: list[str]) -> None:
+    """Refuse an unavailable blob before reading any bytes, as reading them all did."""
+    if not oids:
+        return
+    listed = run_git(("cat-file", "--batch-check"), repository,
+                     stdin=b"".join(oid.encode() + b"\n" for oid in oids)).stdout
+    for oid, row in zip(oids, listed.decode().splitlines()):
+        if row.endswith(" missing"):
+            raise UnsupportedCapability(f"object {oid} is unavailable; cannot materialize")
+        if row.split(" ")[1] != "blob":
+            raise UnsupportedCapability(f"object {oid} is a {row.split(' ')[1]}, not a blob")
+
+
+def _file_chunks(path: Path):
+    with open(path, "rb") as stream:
+        while piece := stream.read(CHUNK):
+            yield piece
 
 
 def _attributes(paths: list[bytes], attributes: dict[bytes, bytes], *,
@@ -117,8 +159,14 @@ def _attributes(paths: list[bytes], attributes: dict[bytes, bytes], *,
     return found
 
 
-def _source(candidate: CapturedCandidate, store: StateRoot | None, repository: Path | None
-            ) -> dict[bytes, bytes]:
+def _sources(candidate: CapturedCandidate, store: StateRoot | None,
+             repository: Path | None):
+    """Check every source is present, then return a reader of each entry's chunks.
+
+    Presence is checked for every entry before any byte is read, so the same
+    refusal comes first as when all content was read up front. Bytes are then
+    streamed one object at a time (30.10).
+    """
     entries = [e for e in candidate.inventory.entries if e.type in ("file", "symlink")]
     gitlinks = [e.path for e in candidate.inventory.entries if e.type == "gitlink"]
     if gitlinks:
@@ -129,40 +177,131 @@ def _source(candidate: CapturedCandidate, store: StateRoot | None, repository: P
             if store is None:
                 raise UnsupportedCapability("retained commit blobs need their owning state root")
             owned = dict(retained_git_blobs(candidate))
-            data = {}
             for entry in entries:
                 digest = owned[entry.identity]
-                path = store.path / "objects" / digest.algorithm / digest.hex
-                if not path.exists():
+                if not (store.path / "objects" / digest.algorithm / digest.hex).exists():
                     raise UnsupportedCapability(f"retained commit blob {digest} is unavailable")
-                body = read_regular(path)
-                verify_bytes(digest, body)
-                data[entry.path] = body
-            return data
+
+            def owned_chunks(entry):
+                from ledgislate.storage.representations import iter_object
+                digest = owned[entry.identity]
+                # Loose or packed, verified against the owned digest as it streams.
+                return iter_object(store, digest)
+            return owned_chunks, None
         if repository is None:
             raise InvalidRequest(f"a {candidate.kind} candidate is materialized from its "
                                  "repository or its retained blobs")
-        blobs = _git_blobs(repository, sorted({e.identity.split(":", 1)[1] for e in entries}))
-        return {e.path: blobs[e.identity.split(":", 1)[1]] for e in entries}
+        oids = [e.identity.split(":", 1)[1] for e in entries]
+        _git_missing(repository, sorted(set(oids)))
+        session = _GitBlobs(repository, oids)
+        return (lambda entry: session.chunks(entry.identity.split(":", 1)[1])), session
     if store is None:
         raise UnsupportedCapability(
             f"{candidate.kind} content was observed, not retained; capture it with a store")
-    data = {}
     for entry in entries:
         algorithm, digest = entry.identity.split(":", 1)
-        path = store.path / "objects" / algorithm / digest
-        if not path.exists():
+        if not (store.path / "objects" / algorithm / digest).exists():
             raise UnsupportedCapability(f"content of {os.fsdecode(entry.path)} is unavailable")
-        data[entry.path] = read_regular(path)
-    return data
+    return (lambda entry: _file_chunks(store.path / "objects" / entry.identity.replace(":", "/", 1))), None
 
 
-def _object_id(candidate: CapturedCandidate, data: bytes) -> str:
+def _hasher(candidate: CapturedCandidate, size: int):
+    """The identity hash of `size` bytes, fed incrementally (30.10)."""
     algorithm = candidate.inventory.entries[0].identity.split(":", 1)[0] if \
         candidate.inventory.entries else "sha256"
     if candidate.kind in GIT_BLOB_KINDS:
-        return f"{algorithm}:" + _HASH[algorithm](b"blob %d\0" % len(data) + data).hexdigest()
-    return "sha256:" + hashlib.sha256(data).hexdigest()
+        hasher = _HASH[algorithm]()
+        hasher.update(b"blob %d\0" % size)
+        return algorithm, hasher
+    return "sha256", hashlib.sha256()
+
+
+def _write(target: bytes, chunks, mode: int) -> None:
+    descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, mode)
+    with os.fdopen(descriptor, "wb") as stream:
+        for piece in chunks:
+            stream.write(piece)
+
+
+def _verify(candidate: CapturedCandidate, entry, target: bytes) -> str:
+    """Check a staged file's identity and return the SHA-256 of its bytes.
+
+    One streamed read of what was written: the LFS pointer check, the
+    captured identity and the receipt digest all come from it.
+    """
+    size = os.lstat(target).st_size
+    _, identity = _hasher(candidate, size)
+    receipt = hashlib.sha256()
+    first = True
+    with open(target, "rb") as stream:
+        while piece := stream.read(CHUNK):
+            if first and entry.type == "file" and piece.startswith(LFS_POINTER):
+                raise UnsupportedCapability(
+                    f"{os.fsdecode(entry.path)} is a Git LFS pointer; its content is not available")
+            first = False
+            identity.update(piece)
+            receipt.update(piece)
+    algorithm = entry.identity.split(":", 1)[0]
+    if f"{algorithm}:{identity.hexdigest()}" != entry.identity:
+        raise UnsupportedCapability(f"content of {os.fsdecode(entry.path)} does not match its identity")
+    return "sha256:" + receipt.hexdigest()
+
+
+def _stage(candidate: CapturedCandidate, staging: Path, chunks_of) -> list:
+    root = os.fsencode(staging)
+    written: dict[str, bytes] = {}  # Identity -> a file already holding its bytes.
+    digests: dict[bytes, str] = {}
+    for entry in candidate.inventory.entries:
+        if entry.type not in ("file", "symlink"):
+            continue
+        target = os.path.join(root, entry.path)
+        os.makedirs(os.path.dirname(target), mode=0o700, exist_ok=True)
+        mode = 0o700 if entry.mode == "100755" else 0o600
+        if entry.type == "symlink":
+            data = b"".join(chunks_of(entry))  # A link target: small by nature.
+            _, identity = _hasher(candidate, len(data))
+            identity.update(data)
+            if f"{entry.identity.split(':', 1)[0]}:{identity.hexdigest()}" != entry.identity:
+                raise UnsupportedCapability(
+                    f"content of {os.fsdecode(entry.path)} does not match its identity")
+            os.symlink(data, target)
+            continue
+        if written.get(entry.identity):
+            # The same blob for another path: copy what is already verified.
+            _write(target, _file_chunks(written[entry.identity]), mode)
+        else:
+            _write(target, chunks_of(entry), mode)
+        digests[entry.path] = _verify(candidate, entry, target)
+        written[entry.identity] = target
+    if candidate.kind in GIT_BLOB_KINDS:
+        paths = [entry.path for entry in candidate.inventory.entries if entry.type == "file"]
+        attributes = {path: b"".join(_file_chunks(os.path.join(root, path))) for path in paths
+                      if path.rsplit(b"/", 1)[-1] == b".gitattributes"}
+        conflicting = _attributes(paths, attributes, temporary_parent=staging.parent)
+        if conflicting:
+            path, attribute = sorted(conflicting.items())[0]
+            raise UnsupportedCapability(
+                f"{os.fsdecode(path)} has captured attribute {attribute}; the raw profile cannot "
+                "apply filters or text conversion")
+    rows = []
+    for entry in candidate.inventory.entries:
+        if entry.type == "absent":
+            if os.path.lexists(os.path.join(root, entry.path)):
+                raise UnsupportedCapability(f"{os.fsdecode(entry.path)} should be absent")
+            continue
+        if entry.type not in ("file", "symlink"):
+            continue
+        target = os.path.join(root, entry.path)
+        if entry.type == "symlink":
+            written_target = os.readlink(target)
+            mode, digest = "120000", "sha256:" + hashlib.sha256(written_target).hexdigest()
+        else:
+            mode = "100755" if os.stat(target).st_mode & 0o100 else "100644"
+            digest = digests[entry.path]
+        if mode != entry.mode:
+            raise UnsupportedCapability(f"{os.fsdecode(entry.path)} did not materialize exactly")
+        rows.append((entry.path, entry.type, mode, digest))
+    return rows
 
 
 def materialize(candidate: CapturedCandidate, destination: object, *,
@@ -188,54 +327,26 @@ def materialize(candidate: CapturedCandidate, destination: object, *,
     if clashes:
         raise UnsupportedCapability("paths collide on a case- or normalization-insensitive "
                                     "destination: " + ", ".join(os.fsdecode(p) for p in clashes[0]))
-    content = _source(candidate, store, repository)
-    by_path = {e.path: e for e in candidate.inventory.entries}  # Once, not per path (30.03).
-    for path, data in content.items():
-        entry = by_path[path]
-        if entry.type == "file" and data.startswith(LFS_POINTER):
-            raise UnsupportedCapability(
-                f"{os.fsdecode(path)} is a Git LFS pointer; its content is not available")
-        if _object_id(candidate, data) != entry.identity:
-            raise UnsupportedCapability(f"content of {os.fsdecode(path)} does not match its identity")
-    if candidate.kind in GIT_BLOB_KINDS:
-        paths = [entry.path for entry in candidate.inventory.entries if entry.type == "file"]
-        attributes = {path: content[path] for path in paths
-                      if path.rsplit(b"/", 1)[-1] == b".gitattributes"}
-        conflicting = _attributes(paths, attributes, temporary_parent=resolved.parent)
-        if conflicting:
-            path, attribute = sorted(conflicting.items())[0]
-            raise UnsupportedCapability(
-                f"{os.fsdecode(path)} has captured attribute {attribute}; the raw profile cannot "
-                "apply filters or text conversion")
-    os.mkdir(destination, 0o700)
-    root = os.fsencode(destination)
-    for entry in candidate.inventory.entries:
-        if entry.type == "absent":
-            continue
-        target = os.path.join(root, entry.path)
-        os.makedirs(os.path.dirname(target), mode=0o700, exist_ok=True)
-        if entry.type == "symlink":
-            os.symlink(content[entry.path], target)
-        else:
-            descriptor = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
-                                 0o700 if entry.mode == "100755" else 0o600)
-            with os.fdopen(descriptor, "wb") as stream:
-                stream.write(content[entry.path])
-    rows = []
-    for entry in candidate.inventory.entries:
-        if entry.type == "absent":
-            if os.path.lexists(os.path.join(root, entry.path)):
-                raise UnsupportedCapability(f"{os.fsdecode(entry.path)} should be absent")
-            continue
-        target = os.path.join(root, entry.path)
-        if entry.type == "symlink":
-            written = os.readlink(target)
-            mode = "120000"
-        else:
-            with open(target, "rb") as stream:
-                written = stream.read()
-            mode = "100755" if os.stat(target).st_mode & 0o100 else "100644"
-        if written != content[entry.path] or mode != entry.mode:
-            raise UnsupportedCapability(f"{os.fsdecode(entry.path)} did not materialize exactly")
-        rows.append((entry.path, entry.type, mode, "sha256:" + hashlib.sha256(written).hexdigest()))
+    # Each object is streamed into a private staging directory beside the
+    # destination, checked there, and the directory becomes the destination only
+    # after every check passed (30.10): memory stays bounded by one chunk, and a
+    # refused candidate publishes no destination.
+    chunks_of, session = _sources(candidate, store, repository)
+    try:
+        os.mkdir(destination, 0o700)  # Claimed, as before: an existing one is refused.
+        try:
+            staging = Path(tempfile.mkdtemp(prefix=".ledgislate-materialize-",
+                                            dir=resolved.parent))
+            try:
+                rows = _stage(candidate, staging, chunks_of)
+                os.rename(staging, destination)  # Replaces only the empty claim.
+            except BaseException:
+                shutil.rmtree(staging, ignore_errors=True)
+                raise
+        except BaseException:
+            shutil.rmtree(destination, ignore_errors=True)
+            raise
+    finally:
+        if session is not None:
+            session.close()
     return Receipt(str(candidate.id), profile, str(destination), tuple(rows))

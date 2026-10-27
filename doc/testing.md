@@ -940,6 +940,26 @@ retention modules and `test_cli_input.py`. On a real store it covers:
 - a budget unreachable because of pins and an open case;
 - a concurrent writer started during the run that completes after it.
 
+## Streaming candidate checks (30.10)
+
+Run `test_streaming_candidates.py` with `test_candidate_materialize.py`,
+`test_candidate_workspace.py`, `test_cli_workspace.py`,
+`test_check_isolation.py` and `test_candidate_gate.py`. It covers:
+
+- traced peak memory under 6 MiB while observing 8, 32 and 64 MiB files, with
+  and without a store, and the retained object equal to the observed file;
+- the same bound while materializing 16, 64 and 128 MiB store-backed
+  candidates made of one repeated 4 MiB blob, read from the store once;
+- a Git candidate with a 32 MiB blob named twice, streamed from one
+  `cat-file --batch` session;
+- a write failure partway through leaving no destination and no staging
+  directory, and a later attempt succeeding;
+- an existing destination still refused, untouched.
+
+`test_candidate_materialize.py` forges blob bytes through the streaming
+session now. Private execution, which materializes inside Linux process
+capture, is skipped on macOS.
+
 ## Request index checks (30.09)
 
 Run `test_request_index.py` with `test_storage_recovery.py`,

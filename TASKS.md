@@ -2935,7 +2935,7 @@ Correct retry defects a Plymux adoption review found after the evidence-scale fi
 
 <a id="todo-30-10"></a>
 
-- [ ] **30.10 — Stream candidate observation and materialization with bounded memory**
+- [x] **30.10 — Stream candidate observation and materialization with bounded memory**
 
 <!-- task: {"requires": ["03.04", "03.05", "27.04", "30.03"], "after": [], "priority": 100, "unit": null, "labels": ["performance-architecture"]} -->
 

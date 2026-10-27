@@ -5,7 +5,8 @@ observes it twice and compares content, type, mode and inode change times; any
 difference, unreadable entry or special file makes the inventory incomplete
 with the reason, so dependent checks are `unknown` rather than `unchanged`.
 Without a store the result is an `observation`. With a state root, every file's
-bytes are also copied into the object store as they are hashed, and the result
+bytes are also streamed into the object store as they are hashed, in bounded
+chunks and once (the second pass only hashes), and the result
 is an `immutable` cooperative snapshot: the retained bytes are exactly the bytes
 the identities name. A change made and fully undone between the two passes
 without changing an inode's change time cannot be detected; nothing claims it can.
@@ -16,6 +17,7 @@ import hashlib
 import os
 from pathlib import Path
 import stat
+import sys
 
 from ledgislate.adapters.git.discovery import discover, run_git
 from ledgislate.domain.candidates import (CapturedCandidate, Inventory, InventoryEntry,
@@ -37,26 +39,51 @@ class _Seen:
     problem: str | None = None
 
 
+CHUNK = 1 << 20
+
+
 def _read(path: bytes, before: os.stat_result, store: StateRoot | None) -> tuple[str, str | None]:
+    """Hash one file in bounded chunks; with a store, stream it into the store too (30.10).
+
+    The bytes are read once and never held whole: hashed as they are read,
+    and, when retained, written into the object store as they are hashed.
+    """
     flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC
     descriptor = os.open(path, flags)
+    failed: list[OSError] = []
+
+    def read(size: int) -> bytes:
+        try:
+            return os.read(descriptor, size)
+        except OSError as error:  # Reported as this file's problem, as before.
+            failed.append(error)
+            return b""
+
     try:
         opened = os.fstat(descriptor)
         if (opened.st_ino, opened.st_dev) != (before.st_ino, before.st_dev):
             return "", "replaced while being read"
-        chunks = []
-        while chunk := os.read(descriptor, 1 << 20):
-            chunks.append(chunk)
+        if store is not None:
+            from ledgislate.storage.evidence import _store
+            from ledgislate.storage.files import _OS
+            identity, size = _store(store, "cap_workspace", "file", read, limit=sys.maxsize,
+                                    allow_empty=True, text=False, ops=_OS)
+            digest = str(identity)
+        else:
+            hasher, size = hashlib.sha256(), 0
+            while chunk := read(CHUNK):
+                hasher.update(chunk)
+                size += len(chunk)
+            digest = "sha256:" + hasher.hexdigest()
         after = os.fstat(descriptor)
     finally:
         os.close(descriptor)
-    data = b"".join(chunks)
+    if failed:
+        raise failed[0]
     if (after.st_size, after.st_mtime_ns, after.st_ctime_ns) != (
-            len(data), opened.st_mtime_ns, opened.st_ctime_ns):
+            size, opened.st_mtime_ns, opened.st_ctime_ns):
         return "", "changed while being read"
-    if store is not None:
-        stage_object(store, data, token="capture")
-    return "sha256:" + hashlib.sha256(data).hexdigest(), None
+    return digest, None
 
 
 def _observe(base: bytes, relative: bytes, store: StateRoot | None) -> _Seen:
@@ -140,6 +167,11 @@ def observe(base: object, includes: tuple, *, externals: tuple = (),
         raise InvalidRequest("declare the inputs to capture explicitly")
     if store is not None and not isinstance(store, StateRoot):
         raise InvalidRequest("a snapshot store is an admitted state root")
+    if store is not None:
+        # Admit the store and create its object directories before streaming.
+        from ledgislate.storage.evidence import _staging
+        from ledgislate.storage.files import _OS
+        _staging(store, _OS)
     root = os.fsencode(os.path.realpath(base))
     declared = tuple(_relative(item) for item in includes)
     named = []
@@ -151,7 +183,10 @@ def observe(base: object, includes: tuple, *, externals: tuple = (),
     if len({name for name, _ in named}) != len(named):
         raise InvalidRequest("duplicate external input name")
     first = _pass(root, _walk(root, declared), tuple(named), store)
-    second = _pass(root, _walk(root, declared), tuple(named), store)
+    # The second pass confirms the first; it stages nothing again (30.10). A
+    # capture is complete only if both agree, and then every retained byte is
+    # what the first pass staged under the identity both observed.
+    second = _pass(root, _walk(root, declared), tuple(named), None)
     unknown = []
     for path in sorted(first.seen.keys() | second.seen.keys()):
         label = os.fsdecode(path)

@@ -255,13 +255,14 @@ class Materialize(GitFixture):
     def test_content_not_matching_its_identity_is_refused(self):
         path = self.staged_repo()
         candidate = capture_staged(CID, path)
-        original = module._git_blobs
-        module._git_blobs = lambda repository, oids: {o: b"forged" for o in oids}
+        original = module._GitBlobs.chunks
+        # Since 30.10 blobs stream from one Git session: forge what it yields.
+        module._GitBlobs.chunks = lambda session, oid: iter((b"forged",))
         try:
             with self.assertRaisesRegex(UnsupportedCapability, "does not match its identity"):
                 materialize(candidate, self.base / "out", repository=path)
         finally:
-            module._git_blobs = original
+            module._GitBlobs.chunks = original
         self.assertFalse((self.base / "out").exists())
 
 
