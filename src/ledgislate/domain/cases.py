@@ -256,9 +256,23 @@ class CaseBook:
         name = context_name(context)
         return tuple(c for c in self.cases if c.context == name and (archived or not c.archived))
 
+    def current_id(self, context: ContextKey | str) -> TypedID | None:
+        """The ID of the context's current case, without reading the case (31.08)."""
+        chosen = dict(self.selected).get(context_name(context))
+        return chosen
+
     def has(self, case_id: TypedID) -> bool:
         """Whether the book holds a case with this ID."""
         return any(c.id == case_id for c in self.cases)
+
+    def view(self, case_id: TypedID) -> Case:
+        """The case for reading its current state (31.08).
+
+        A stored book may return a partial case holding only the rows current
+        state reads; readiness, satisfaction, clearing captures and the weight
+        limit report assess it exactly as the whole case. Never write it back.
+        """
+        return self.get(case_id)
 
     def summaries(self, context: ContextKey | str | None = None, *,
                   archived: bool = True) -> tuple[dict, ...]:
@@ -350,11 +364,25 @@ class LazyCaseBook(CaseBook):
     def has(self, case_id: TypedID) -> bool:
         return str(case_id) in self._overlay or str(case_id) in self._source.names()
 
+    def view(self, case_id: TypedID) -> Case:
+        name = str(case_id)
+        if name in self._overlay or not hasattr(self._source, "view"):
+            return self.get(case_id)
+        if name not in self._source.names():
+            raise InvalidRequest(f"unknown case: {case_id}")
+        return self._source.view(name)
+
     def current(self, context: ContextKey | str) -> Case | None:
         if self._selected is not None:
             return CaseBook.current(self, context)
         chosen = self._source.current(context_name(context))
         return None if chosen is None else self.get(parse_id(chosen, "qualification"))
+
+    def current_id(self, context: ContextKey | str) -> TypedID | None:
+        if self._selected is not None:
+            return CaseBook.current_id(self, context)
+        chosen = self._source.current(context_name(context))
+        return None if chosen is None else parse_id(chosen, "qualification")
 
     def summaries(self, context: ContextKey | str | None = None, *,
                   archived: bool = True) -> tuple[dict, ...]:

@@ -195,6 +195,51 @@ class Layout(Entries):
         self.assertEqual(again.get(parse_id(self.case, "qualification")), earlier)
 
 
+class CurrentState(Entries):
+    """`check` reads a schema-2 case without its history (31.08)."""
+
+    def full_check(self):
+        """`check` with every view replaced by the whole case: the oracle."""
+        with mock.patch.object(stored.StoredCases, "view", stored.StoredCases.load):
+            stored._DECODED.clear()
+            return self.any("check", *self.here())
+
+    def test_check_reads_the_same_files_however_long_the_history(self):
+        counts = {}
+        done = 0
+        for target in (5, 30):
+            self.history(target - done, start=done)
+            done = target
+            counts[target] = self.work("check", *self.here(), expect=1)
+        self.assertEqual(counts[5], counts[30])
+        self.assertLessEqual(counts[30]["history"], 4, counts)
+        with mock.patch.object(stored.StoredCases, "view", stored.StoredCases.load):
+            whole = self.work("check", *self.here(), expect=1)
+        self.assertGreater(whole["history"], 30, whole)  # Every batch, without 31.08.
+
+    def test_check_output_equals_the_whole_cases(self):
+        self.history(3)
+        self.cli("done", *self.here(), "--gate", "test/unit", "--message", "unit",
+                 "--request-id", "unit")
+        self.cli("reset", *self.here(), "--gate", "review/diff", "--reason", "again",
+                 "--request-id", "reset")
+        for step in range(3):
+            stored._DECODED.clear()
+            self.assertEqual(self.any("check", *self.here()), self.full_check(), step)
+            self.history(1, start=10 + step)
+
+    def test_the_partial_case_holds_only_current_rows(self):
+        self.history(12)
+        stored._DECODED.clear()
+        book = stored.load_cases(self.root)
+        case_id = parse_id(self.case, "qualification")
+        part, whole = book.view(case_id), book.get(case_id)
+        self.assertEqual(len(whole.tickets), 12)
+        self.assertEqual((len(part.tickets), len(part.qualification.results), len(part.evidence)),
+                         (0, 1, 1))
+        self.assertEqual(part.qualification.gates, whole.qualification.gates)
+
+
 class Recovery(Entries):
     def change(self, book):
         case = book.get(parse_id(self.case, "qualification"))

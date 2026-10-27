@@ -1,7 +1,7 @@
 # Case storage whose current state does not grow with history (design, 30.12)
 
 Status: design, reviewed in task 30.12; implementation is tracked as the
-`case-storage` sequence (31.01–31.08). Task 31.01 implements the storage
+`case-storage` sequence (31.01–31.09). Task 31.01 implements the storage
 layout ([as implemented](#as-implemented-3101)); storage format 2, which
 writes it, is not admitted until its migration ships (31.02).
 
@@ -175,10 +175,50 @@ suites with every root at format 2, child processes included, and checks every
 write against its schema-1 value. Until 31.07, `verify`, `diagnose`, `rebuild`,
 export and backups there report schema-2 projections as an unknown schema.
 
-Per-gate readiness locations, the derived `attempts:` and `predicate:` keys
-and history-free reads of current state are 31.08: `check` still decodes the
-whole case. Whether to store a write's new nodes in one file is measured in
-31.06.
+Whether to store a write's new nodes in one file is measured in 31.06.
+
+## Reading current state (31.08)
+
+`domain.current.current_rows` names, from the whole case at each write, the
+rows its current state reads:
+
+- each gate's selected result, and the evidence rows of it and of the results
+  it consumes;
+- the decisions of each gate's current epoch and their revocations;
+- the newest predicate fresh for each gate's inputs;
+- the latest candidate and rules;
+- under a weight limit, the executions its report samples and each checked
+  gate's newest timed run, with the tickets, candidates and reports those
+  name.
+
+The schema-2 record keeps their locations under `current`. They come from the
+write itself, the previous record, the row map, or, only for an older row
+with no identity that has just become current, one walk of the log.
+`StoredCases.view` (and `CaseBook.view`) decodes a partial case of exactly
+those rows through the ordinary constructors, and `check` reads it. A case is
+resolved by context to its ID without being decoded (`CaseBook.current_id`).
+
+On the storage fixture `check` then reads the record, the shared policy and
+candidate and one batch, the same files at every history length, where
+decoding the whole case read every batch (macOS, 2026-10-27):
+
+| Results | `check`: history files, bytes read (history + record) | Decoding the whole case |
+| ---: | ---: | ---: |
+| 10 | 4, 14.3 KB | 13, 36.6 KB |
+| 100 | 4, 14.3 KB | 105, 226 KB |
+| 500 | 4, 14.3 KB | 511, 1.07 MB |
+
+That is about 5 KB more than the model's 9.6 KB, which left out the shared
+candidate and the record's locations and collection counts. Readiness, satisfaction, clearing
+captures, the weight limit report and the latest candidate and rules of the
+partial case equal the whole case's. `case_entries_oracle.py` checks that on
+every write of the suites it runs, under two clocks and two evidence states.
+
+Writes still decode the whole case, so located rows are simply recomputed;
+the derived `attempts:` and `predicate:` keys above are needed only once writes
+stop decoding history. `status` also derives each gate's weight with every
+excluded run, gate revisions and expectations from the whole case; its output
+contract and reads are 31.09.
 
 ## Worked size and work model
 
@@ -331,7 +371,8 @@ is visible, and records with measurements whether any compaction is needed.
 | Task | Scope |
 | --- | --- |
 | 31.01 | Entries, batches, the log, the row map and schema-2 current records: write and read paths, version chains for replaced rows, lookups by ID, transaction references, publication and recovery, lazy replay, and the full-decode oracle; written only at the new format version |
-| 31.08 | Per-gate readiness locations, derived keys, and `check`, `status` and readiness over the located rows without decoding history |
+| 31.08 | Located current rows in the record, and `check` and readiness over a partial case without decoding history |
+| 31.09 | `status` without decoding history, with its per-gate weight detail bounded |
 | 31.07 | `verify`, `diagnose`, `rebuild`, export, import, both backups, restore, the snapshot API and views over schema-2 cases, whole-root readers and the explicit sweep, so that every storage operation handles the new layout before any root uses it |
 | 31.02 | Format version and `migrate-cases`: resumable, idempotent, oracle-checked migration of existing roots |
 | 31.03 | Paged history and evidence from the log, CLI and Python API |

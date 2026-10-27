@@ -8828,3 +8828,44 @@ Limitations, tracked as later tasks:
 - format 2 is not admitted until migration (31.02);
 - node bundling and file counts are measured in 31.06.
 <!-- /task-completion: 31.01 cycle=4d4190d03d3642ccacc9f533f46061e7 ac87dd669939a40ae9733b5e4fc48bab1e3518d67ed995fd8441455c24211e3c -->
+
+<a id="todo-31-08"></a>
+## 31.08 — Read check's current case state without decoding history
+
+### Completion recorded 2026-10-27T17:55:01+00:00
+
+Canonical task: [31.08](TASKS.md#todo-31-08). Recorded at HEAD `4056031e24d0200520b2e6c2fe4d893adc8faf8e`.
+
+<!-- task-completion: 31.08 cycle=da57a3e2e59e451c9dad3069b296201c 264ec5e2c4ff4a9afd201aefb582c98b2a45dbb0d06b712e306b44a482fca412 -->
+Read check's current case state without decoding history.
+
+Implementation:
+- domain/current.py `current_rows` names, from the whole case at each write, the rows current state reads:
+  - each gate's selected result, and the evidence rows of it and of the results it consumes;
+  - the decisions of each gate's current epoch and their revocations;
+  - the newest fresh predicate per gate;
+  - the latest candidate and rules;
+  - under a weight limit, the executions its report samples and each checked gate's newest timed run, with their tickets, candidates and reports.
+- storage/case_entries.py: the schema-2 record's `current` keeps each located row's [position, batch, index]. It comes from the write itself, the previous record, the row map, or one log walk for an older unkeyed row. `current_value` decodes only those rows.
+- StoredCases.view and CaseBook.view return a partial case through the ordinary constructors, and `check` assesses it.
+- CaseBook.current_id resolves a context to its case without decoding it.
+- A schema-2 record cache revalidated by file identity (_RECORDS), so one read serves the header lookup, the full decode and the writer's extension. Without it, `done` read the record 4 times instead of the scoping test's limit of 3.
+- Docs: "Reading current state (31.08)" in doc/case-storage-design.md, with measurements.
+- Scope: `status` moved to new task 31.09, because its per-gate weight output lists every excluded run and needs an output contract decision.
+
+Checks run:
+- check reads, measured on the storage fixture (macOS, 2026-10-27): 4 history files and about 14.3 KB (history plus record) at 10, 100 and 500 results. Decoding the whole case reads 13 / 105 / 511 files and 36.6 KB / 226 KB / 1.07 MB. The 14.3 KB is about 5 KB above the design's 9.6 KB model, which left out the shared candidate and the record's locations and collection counts. Measured before the record cache, which only removes repeated reads within a process.
+- tests/test_case_entries.py: 12 tests OK. They include:
+  - constant check opens at 5 versus 30 results, against over 30 history files for the whole case;
+  - check output equal to the whole case's across waiver, reset and new results;
+  - a partial case holding only current rows.
+- Oracle at storage format 2 (tests/case_entries_oracle.py, 187 modules, child processes patched) compares the partial case with the whole on every write: assessment under 2 clocks × 2 evidence states, clearing captures, the weight limit report with latest executions, and the latest candidate and rules. Rerun after the record cache: 6,495 writes, 0 problems. Failures per shard are identical to the 31.01 baseline: verify, backup and export in 31.07 scope, isolated-child digests, and environment baselines.
+- Format 1: test_cli_recording, test_cli_inspection, test_cli_envelopes, test_qualification_cases, test_api_v1, test_batch_requests, test_case_entries, test_storage_performance and test_case_scoping, 69 tests. The only failure is the known background SIGINT envelope test.
+- Negative control: dropping located decisions makes the oracle report "assessment differs" on 3 writes of the CLI recording and inspection suites.
+- Documentation audit, architecture links/imports and check_architecture OK; git diff --check clean.
+
+Limitations:
+- Writes still decode the whole case and recompute located rows; the design's derived attempts:/predicate: keys are only needed once writes stop doing that.
+- status still decodes the whole case (31.09).
+- Format 2 is not admitted until 31.02.
+<!-- /task-completion: 31.08 cycle=da57a3e2e59e451c9dad3069b296201c 264ec5e2c4ff4a9afd201aefb582c98b2a45dbb0d06b712e306b44a482fca412 -->

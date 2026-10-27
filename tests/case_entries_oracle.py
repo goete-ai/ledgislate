@@ -39,12 +39,15 @@ def enable(log: str) -> None:
     def version(root, *, ops=formats._OS):
         return max(original_version(root, ops=ops), formats.ENTRIES)
 
-    def encode(files, value, prior_value, prior):
-        record = original_encode(files, value, prior_value, prior)
+    def encode(files, value, prior_value, prior, located=None):
+        record = original_encode(files, value, prior_value, prior, located)
         from ledgislate.domain.identity import parse_canonical
         try:
             rebuilt = case_entries.rebuild(files, parse_canonical(record))
             problem = None if rebuilt == value else "rebuilt value differs"
+            if problem is None:
+                problem = current_differs(case_entries.current_value(
+                    files, parse_canonical(record)), value)
         except Exception as error:  # Reported, never hidden.
             problem = f"{type(error).__name__}: {error}"
         with open(log, "a", encoding="utf-8") as out:
@@ -54,6 +57,39 @@ def enable(log: str) -> None:
     formats.CURRENT = formats.ENTRIES
     formats.storage_version = version
     case_entries.encode = encode
+
+
+def current_differs(partial: dict | None, value: dict) -> str | None:
+    """Whether the partial case of located rows assesses unlike the whole (31.08).
+
+    Compared: readiness under two clocks and two evidence states, satisfaction,
+    clearing captures, the weight limit report with its latest executions, and
+    the latest candidate and rules.
+    """
+    if partial is None:
+        return "no located rows"
+    from dataclasses import asdict
+    from ledgislate.domain.cases import CaseBook
+    from ledgislate.domain.readiness import assess, clearing_captures
+    from ledgislate.domain.weights import case_weight_limit, latest_executions
+    from ledgislate.storage.cases import _decode_cases
+    whole = _decode_cases(((value["id"], value),)).cases[0]
+    part = _decode_cases(((value["id"], partial),)).cases[0]
+    if clearing_captures(part) != clearing_captures(whole):
+        return "clearing captures differ"
+    withdrawn = {capture: "withdrawn" for capture in clearing_captures(whole)}
+    for now in (0, 2 ** 40):
+        for evidence in ({}, withdrawn):
+            if (assess(CaseBook((part,)), part.id, now=now, evidence=evidence)
+                    != assess(CaseBook((whole,)), whole.id, now=now, evidence=evidence)):
+                return f"assessment differs (now={now}, evidence={bool(evidence)})"
+    report = case_weight_limit(whole)
+    if (asdict(case_weight_limit(part)), latest_executions(part, case_weight_limit(part))) != (
+            asdict(report), latest_executions(whole, report)):
+        return "weight limit report differs"
+    if (part.candidates[-1:], part.rules[-1:]) != (whole.candidates[-1:], whole.rules[-1:]):
+        return "latest candidate or rules differ"
+    return None
 
 
 def main(modules: list[str]) -> int:

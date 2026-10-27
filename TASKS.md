@@ -3109,7 +3109,7 @@ Address the 2026-10-26 performance audit's structural findings: a pre-commit hoo
 
 <a id="todo-31-08"></a>
 
-- [ ] **31.08 — Read check's current case state without decoding history**
+- [x] **31.08 — Read check's current case state without decoding history**
 
 <!-- task: {"requires": ["31.01"], "after": [], "priority": 100, "unit": null, "labels": ["case-storage"]} -->
 

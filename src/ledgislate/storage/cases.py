@@ -135,7 +135,8 @@ class StoredCases:
     verified exactly as a full load verifies it.
     """
 
-    __slots__ = ("root", "generation", "manifest", "persist", "_names", "_cases", "_index")
+    __slots__ = ("root", "generation", "manifest", "persist", "_names", "_cases", "_index",
+                 "_records")
 
     def __init__(self, root: StateRoot, generation: str, manifest: dict, *,
                  persist: bool = False) -> None:
@@ -144,17 +145,48 @@ class StoredCases:
         self._names = frozenset(manifest["projections"])
         self._cases: dict[str, tuple[Case, tuple[str, ...]]] = {}
         self._index = None
+        self._records: dict[str, dict | None] = {}
+
+    def _record(self, name: str) -> dict | None:
+        if name not in self._records:
+            self._records[name] = _record(self.root, name, self.manifest["projections"][name])
+        return self._records[name]
 
     def names(self) -> frozenset[str]:
         return self._names
 
     def _decoded(self, name: str) -> tuple[Case, tuple[str, ...]]:
         if name not in self._cases:
-            self._cases[name] = _projection(self.root, name, self.manifest["projections"][name])
+            record = self._records.get(name)
+            if record is not None:  # Already read for its header: rebuild, don't reread.
+                try:
+                    value = case_entries.rebuild(case_entries.Files(self.root), record)
+                except (IntegrityFailure, InvalidRequest) as error:
+                    raise IntegrityFailure(
+                        f"cannot read cases: case {name}: {error.message}") from None
+                book = _decode_cases(((name, value),))
+                self._cases[name] = (book.cases[0], tuple(c for c, _ in book.selected))
+            else:
+                self._cases[name] = _projection(self.root, name,
+                                                self.manifest["projections"][name])
         return self._cases[name]
 
     def load(self, name: str) -> Case:
         return self._decoded(name)[0]
+
+    def view(self, name: str) -> Case:
+        """The case's current state (31.08): from a schema-2 record, a partial case
+        of only the rows current state reads, decoded without its history."""
+        if name in self._cases:
+            return self._cases[name][0]
+        value = self._record(name)
+        if value is None:
+            return self.load(name)
+        try:
+            partial = case_entries.current_value(case_entries.Files(self.root), value)
+        except (IntegrityFailure, InvalidRequest) as error:
+            raise IntegrityFailure(f"cannot read cases: case {name}: {error.message}") from None
+        return self.load(name) if partial is None else _decode_cases(((name, partial),)).cases[0]
 
     def index(self):
         if self._index is None:
@@ -163,9 +195,18 @@ class StoredCases:
                                      lambda name, _: self._decoded(name), persist=self.persist)
         return self._index
 
+    def _selected_in(self, name: str) -> tuple[str, ...]:
+        """The contexts a case is selected in, from its schema-2 record's header
+        without its history (31.08), or from the decoded schema-1 case."""
+        if name not in self._cases:
+            value = self._record(name)
+            if value is not None:
+                return tuple(value["selected_in"])
+        return self._decoded(name)[1]
+
     def current(self, context: str) -> str | None:
         name = self.index().selection(context)
-        if name is not None and context not in self._decoded(name)[1]:
+        if name is not None and context not in self._selected_in(name):
             # The index is derived data: its answer must match the case itself.
             raise IntegrityFailure(f"cannot read cases: the case index names {name} as the "
                                    f"current case of {context}, but its projection does not")
@@ -211,13 +252,17 @@ def _projection(root: StateRoot, name: str, text: str) -> tuple[Case, tuple[str,
     cached = _DECODED.get(text)
     if cached is not None and cached[0] == signature and str(cached[1].id) == name:
         return cached[1], cached[2]
-    try:
-        data = read_regular(path)
-        verify_bytes(digest, data)
-        value = parse_canonical(data)
-    except (IntegrityFailure, InvalidRequest) as error:
-        raise IntegrityFailure(f"cannot read cases: corrupt projection {name}: "
-                               f"{error.message}") from None
+    record = _RECORDS.get(text)
+    if record is not None and record[0] == signature:
+        value = record[1]  # Read already for its header (31.08); verified then.
+    else:
+        try:
+            data = read_regular(path)
+            verify_bytes(digest, data)
+            value = parse_canonical(data)
+        except (IntegrityFailure, InvalidRequest) as error:
+            raise IntegrityFailure(f"cannot read cases: corrupt projection {name}: "
+                                   f"{error.message}") from None
     if type(value) is dict and value.get("schema") == case_entries.SCHEMA:
         try:
             value = case_entries.rebuild(case_entries.Files(root), value)
@@ -229,6 +274,45 @@ def _projection(root: StateRoot, name: str, text: str) -> tuple[Case, tuple[str,
         _DECODED.clear()
     _DECODED[text] = (signature, case, contexts)
     return case, contexts
+
+
+# Schema-2 records by digest, revalidated by file identity as `_DECODED` is: one
+# read serves a header lookup, the full decode and the writer's extension (31.08).
+_RECORDS: dict[str, tuple[tuple, dict]] = {}
+
+
+def _signature(path) -> tuple | None:
+    import os
+    try:
+        info = os.lstat(path)
+    except FileNotFoundError:
+        return None
+    return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_mode)
+
+
+def _record(root: StateRoot, name: str, text: str) -> dict | None:
+    """The case's schema-2 record, verified, or None for a schema-1 projection."""
+    digest = parse_digest(text)
+    path = root.path / "projections" / f"{digest.hex}.json"
+    signature = _signature(path)
+    cached = _RECORDS.get(text)
+    if signature is not None and cached is not None and cached[0] == signature:
+        return cached[1]
+    try:
+        data = read_regular(path)
+        verify_bytes(digest, data)
+        value = parse_canonical(data)
+    except FileNotFoundError:
+        raise IntegrityFailure(f"cannot read cases: missing projection {name}") from None
+    except (IntegrityFailure, InvalidRequest) as error:
+        raise IntegrityFailure(f"cannot read cases: corrupt projection {name}: "
+                               f"{error.message}") from None
+    if type(value) is dict and value.get("schema") == case_entries.SCHEMA:
+        if len(_RECORDS) >= _DECODED_LIMIT:
+            _RECORDS.clear()
+        _RECORDS[text] = (signature, value)
+        return value
+    return None
 
 
 def _decode_cases(projections) -> CaseBook:
@@ -275,14 +359,16 @@ def _load_cases_at(root: StateRoot, pointer: RootPointer) -> CaseBook:
 
 
 def _stored_form(root: StateRoot, head: RootPointer | None, changed: list,
-                 priors: dict) -> tuple[list, tuple[bytes, ...]]:
+                 priors: dict, cases: dict) -> tuple[list, tuple[bytes, ...]]:
     """The projections to publish for `changed` (name, schema-1 bytes) cases.
 
     Below storage format `ENTRIES` they are the schema-1 bytes. At it, each is
     a schema-2 record extending the case's previous record, if it has one, with
     only the new entries (31.01). `priors[name]` is the schema-1 bytes of the
-    case before the change, or None for a new case.
+    case before the change, or None for a new case. `cases[name]` is the case
+    itself, whose current-state rows the record locates (31.08).
     """
+    from ledgislate.domain.current import current_rows
     from . import format as formats
     if not changed or formats.storage_version(root) < formats.ENTRIES:
         return changed, ()
@@ -292,15 +378,11 @@ def _stored_form(root: StateRoot, head: RootPointer | None, changed: list,
     for name, data in changed:
         prior = None
         if priors.get(name) is not None and name in stored:
-            digest = parse_digest(stored[name])
-            current = read_regular(root.path / "projections" / f"{digest.hex}.json")
-            verify_bytes(digest, current)
-            value = parse_canonical(current)
-            if type(value) is dict and value.get("schema") == case_entries.SCHEMA:
-                prior = value
+            prior = _record(root, name, stored[name])
         out.append((name, case_entries.encode(
             files, parse_canonical(data),
-            None if prior is None else parse_canonical(priors[name]), prior)))
+            None if prior is None else parse_canonical(priors[name]), prior,
+            current_rows(cases[name]))))
     return out, tuple(files.added[digest] for digest in sorted(files.added))
 
 
@@ -361,11 +443,12 @@ def save_cases(root: StateRoot, before: CaseBook, after: CaseBook, *, operation:
             changed.append((str(case.id), data))
             references[str(case.id)] = _execution_references(case, prior_cases.get(case.id))
     priors = {str(case_id): data for case_id, data in earlier.items()}
+    current = {str(case.id): case for case in after.cases}
 
     def build(head: RootPointer | None) -> Batch:
         if load_cases(root) != before:
             raise InvalidRequest("cases changed since this request was computed; recompute it")
-        projections, history = _stored_form(root, head, changed, priors)
+        projections, history = _stored_form(root, head, changed, priors, current)
         # One record per changed case and generation; record IDs never repeat.
         records = tuple(Record("qualification", f"{name}/{generation}",
                                {"case": name, "projection": str(digest_bytes(data))},
@@ -452,7 +535,7 @@ def transact(root: StateRoot, operation: TypedID, request: bytes,
             prior_cases = {case.id: case for case in before.cases}
         changed = []
         references = {}
-        priors = {}
+        priors, current = {}, {}
         for case in candidates:
             prior = prior_cases.get(case.id)
             selection = tuple(new_selected.get(case.id, ()))
@@ -466,8 +549,9 @@ def transact(root: StateRoot, operation: TypedID, request: bytes,
             if old != data:
                 changed.append((str(case.id), data))
                 priors[str(case.id)] = old
+                current[str(case.id)] = case
                 references[str(case.id)] = _execution_references(case, prior_cases.get(case.id))
-        changed, history = _stored_form(root, head, changed, priors)
+        changed, history = _stored_form(root, head, changed, priors, current)
         # An import may declare payloads its archive left out (17.03); those are
         # recorded as absent in its receipt instead of as required references.
         records = tuple(Record("qualification", f"{name}/{generation}",

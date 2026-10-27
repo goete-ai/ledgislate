@@ -239,12 +239,14 @@ def _entry(files: Files, location: list) -> list:
     return entries[location[1]]
 
 
-def encode(files: Files, value: dict, prior_value: dict | None, prior: dict | None) -> bytes:
+def encode(files: Files, value: dict, prior_value: dict | None, prior: dict | None,
+           located: dict[str, tuple[int, ...]] | None = None) -> bytes:
     """The schema-2 record of schema-1 `value`, adding its new files to `files`.
 
     `prior_value` is the schema-1 value of the case before the change and
     `prior` its schema-2 record, if it had one; without one, every row is
-    written as new.
+    written as new. `located` names, per collection, the positions of the rows
+    the case's current state reads (31.08); the record keeps their locations.
     """
     if prior is not None and prior_value is None:
         raise InvalidRequest("a schema-2 record is extended from its previous value")
@@ -305,7 +307,59 @@ def encode(files: Files, value: dict, prior_value: dict | None, prior: dict | No
                   {"schema": 1, "kind": "shared", "value": policy}),
               "collections": {name: shape[name] for name in COLLECTIONS},
               "log": log, "map": map_root}
+    if located is not None:
+        written = {}
+        if stored:
+            written = {(entry[0], entry[1], entry[2]): [batch, index]
+                       for index, entry in enumerate(stored)}
+        record["current"] = _locations(files, record, located, written, prior, new_rows,
+                                       old_rows)
     return canonical_json(record)
+
+
+def _locations(files: Files, record: dict, located: dict, written: dict, prior: dict | None,
+               new_rows: dict, old_rows: dict) -> dict:
+    """`[position, batch, index]` of each located row's current version.
+
+    From this write's entries, the previous record's locations of unchanged
+    rows, or the row map; only a row found none of those ways (an older row
+    newly needed, with no identity) costs a walk of the log.
+    """
+    shape = record["collections"]
+    earlier = {}
+    if prior is not None:
+        for name, rows in (prior.get("current") or {}).items():
+            epoch = prior["collections"][name][0]
+            for position, batch, index in rows:
+                earlier[(name, epoch, position)] = [batch, index]
+    walked = None
+    found = {}
+    for name in sorted(located):
+        epoch, count = shape[name]
+        rows = []
+        for position in sorted(set(located[name])):
+            if not 0 <= position < count:
+                raise InvalidRequest(f"a located {name} row is outside the collection")
+            here = written.get((name, epoch, position))
+            unchanged = (old_rows.get(name, [])[position:position + 1]
+                         == new_rows[name][position:position + 1])
+            if here is None and unchanged:
+                here = earlier.get((name, epoch, position))
+            key = identity(name, new_rows[name][position])
+            if here is None and key is not None:
+                at = map_get(files, record["map"], f"{name}:{key}")
+                if at is not None and _entry(files, at)[:3] == [name, epoch, position]:
+                    here = at
+            if here is None:
+                if walked is None:
+                    walked = {}
+                    for digest in log_items(files, record["log"]):
+                        for index, entry in enumerate(files.get(digest, "batch")["entries"]):
+                            walked[(entry[0], entry[1], entry[2])] = [digest, index]
+                here = walked[(name, epoch, position)]
+            rows.append([position, *here])
+        found[name] = rows
+    return found
 
 
 # --- reading a case ------------------------------------------------------------------
@@ -313,8 +367,8 @@ def encode(files: Files, value: dict, prior_value: dict | None, prior: dict | No
 
 def _admit(record: object) -> dict:
     if (type(record) is not dict or record.get("schema") != SCHEMA
-            or set(record) != set(HEADER) | {"schema", "qualification", "policy",
-                                             "collections", "log", "map"}
+            or set(record) - {"current"} != set(HEADER) | {
+                "schema", "qualification", "policy", "collections", "log", "map"}
             or type(record["collections"]) is not dict
             or set(record["collections"]) != set(COLLECTIONS)):
         raise IntegrityFailure("cannot read cases: malformed schema-2 case record")
@@ -360,6 +414,41 @@ def rebuild(files: Files, record: dict) -> dict:
     return value
 
 
+def current_value(files: Files, record: dict) -> dict | None:
+    """The schema-1 value of only the rows the current state reads (31.08).
+
+    Every other collection is empty, so the value decodes to a partial case
+    that assesses exactly as the whole one. None for a record without them.
+    """
+    record = _admit(record)
+    located = record.get("current")
+    if located is None:
+        return None
+    lists = {name: [] for name in COLLECTIONS}
+    for name, rows in located.items():
+        if name not in lists:
+            raise IntegrityFailure("cannot read cases: a located row names no collection")
+        epoch = record["collections"][name][0]
+        for position, batch, index in rows:
+            entry = _entry(files, [batch, index])
+            if entry[:3] != [name, epoch, position]:
+                raise IntegrityFailure(f"cannot read cases: a located {name} row moved")
+            row = entry[3]
+            if name in SHARED:
+                row = files.get(row["$shared"], "shared")["value"]
+            lists[name].append(row)
+    value: dict = {"schema": 1, **{k: record[k] for k in HEADER}}
+    for name in CASE_COLLECTIONS:
+        if name not in OPTIONAL or lists[name]:
+            value[name] = lists[name]
+    qualification = dict(record["qualification"])
+    qualification.update({n: lists[f"qualification.{n}"] for n in QUALIFICATION_COLLECTIONS})
+    qualification["policy"] = (None if record["policy"] is None
+                               else files.get(record["policy"], "shared")["value"])
+    value["qualification"] = qualification
+    return value
+
+
 def find(files: Files, record: dict, collection: str, key: str) -> object | None:
     """The current row with this identity, reading one map path and one batch."""
     record = _admit(record)
@@ -390,5 +479,5 @@ def write(root: StateRoot, files: dict[str, bytes], *, put, ops=_OS) -> None:
         put(path.parent, path.name, data)
 
 
-__all__ = ["COLLECTIONS", "FOLDER", "Files", "SCHEMA", "encode", "find", "identity",
+__all__ = ["COLLECTIONS", "FOLDER", "Files", "SCHEMA", "current_value", "encode", "find", "identity",
            "log_append", "log_items", "map_get", "map_update", "path_of", "rebuild", "write"]

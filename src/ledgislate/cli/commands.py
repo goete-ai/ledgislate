@@ -591,14 +591,15 @@ def _case_id(args, ledger, root, book) -> TypedID:
     """The named case, or the current case of an explicitly named context."""
     if args.qualification is not None:
         case_id = parse_id(args.qualification, "qualification")
-        book.get(case_id)
+        if not book.has(case_id):
+            raise InvalidRequest(f"unknown case: {case_id}")
     elif args.repository is None and args.context is None:
         raise InvalidRequest("name --qualification, or a --repository/--context with a current case")
     else:
-        chosen = book.current(context_of(args, ledger, root))
-        if chosen is None:
+        # The ID only (31.08): whatever runs next reads as much of the case as it needs.
+        case_id = book.current_id(context_of(args, ledger, root))
+        if case_id is None:
             raise InvalidRequest("that context has no current case; name --qualification")
-        case_id = chosen.id
     running = _RUNNING[-1] if _RUNNING else None
     if running not in _READS_CASE and str(case_id) in ledger.imported_cases(root):
         raise InvalidRequest(
@@ -758,9 +759,10 @@ def run_recording(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     case_id = _case_id(args, ledger, root, book)
 
     if command == "check":
-        case = book.get(case_id)
+        # Current state only (31.08): a schema-2 case is read without its history.
+        case = book.view(case_id)
         # Only clearing evidence can change readiness (18.02; equal to all captures).
-        result = assess(book, case_id, now=ledger.now(),
+        result = assess(CaseBook((case,)), case_id, now=ledger.now(),
                         evidence=ledger.evidence_status(root, clearing_captures(case)))
         return {"qualification": str(case_id), "ready": result.ready,
                 "missing_runtime": list(result.missing_runtime),

@@ -56,6 +56,7 @@ class Counted:
             return real(path, flags, mode, *args, **kwargs)
 
         stored._DECODED.clear()
+        stored._RECORDS.clear()
         files.FileOps.open = staticmethod(opened)
         return self.counts
 
