@@ -110,7 +110,8 @@ class Layout(Entries):
         self.assertLessEqual(abs(rows[40]["record"] - rows[10]["record"]), 8, rows)
         self.assertLess(rows[40]["written"], 2 * rows[10]["written"], rows)
         self.assertGreater(rows[40]["schema_1"], rows[10]["schema_1"] + 30 * 1500, rows)
-        self.assertLess(rows[40]["written"], rows[40]["schema_1"] / 4, rows)
+        # Position keys for paged history (31.03) add to the map writes.
+        self.assertLess(rows[40]["written"], rows[40]["schema_1"] / 3, rows)
 
     def test_every_case_decodes_as_its_schema_1_value(self):
         self.history(3)
@@ -617,6 +618,113 @@ class Migration(PerformanceFixture):
             status, refused = self.at(self.state, "check", *self.here())
         self.assertNotEqual(status, 0)
         self.assertEqual(refused["error"]["code"], "unsupported_capability", refused)
+
+
+class Pages(Entries):
+    """`history` and `evidence` pages read their own rows (31.03)."""
+
+    def whole(self, *argv):
+        """The listing with paging disabled: the whole-case oracle."""
+        from ledgislate.wiring import FileLedger
+        with mock.patch.object(FileLedger, "history_page", lambda *a, **k: None), \
+                mock.patch.object(FileLedger, "evidence_page", lambda *a, **k: None):
+            stored._DECODED.clear()
+            return self.any(*argv)
+
+    def varied(self):
+        from ledgislate.domain.satisfaction import Decision, decide
+        from ledgislate.wiring import FileLedger
+        self.history(4)
+        self.cli("done", *self.here(), "--gate", "test/unit", "--message", "unit",
+                 "--request-id", "unit")
+        self.cli("reset", *self.here(), "--gate", "review/diff", "--reason", "again",
+                 "--request-id", "reset")
+        ledger = FileLedger()
+        case_id = parse_id(self.case, "qualification")
+        policy = ledger.load_cases(self.root).get(case_id).qualification.policy_id
+        ledger.transact(self.root, ledger.new_id("operation"), b'{"waive":1}',
+                        lambda book: decide(book, case_id, Decision(
+                            "w", "waiver", "review/diff", 1, policy, "later", "agent")))
+        self.history(3, start=4)
+        capture = self.cli("evidence", *self.here())["result"]["evidence"][0]["capture"]
+        preview = self.cli("evidence", "withdraw", "--capture", capture, "--reason", "wrong",
+                           "--dry-run")["result"]
+        self.cli("evidence", "withdraw", "--capture", capture, "--reason", "wrong",
+                 "--expect-preview", preview["fingerprint"], "--request-id", "withdraw")
+
+    def test_every_page_and_kind_equals_the_whole_listing(self):
+        self.varied()
+        total = self.whole("history", *self.here())[1]["result"]["total"]
+        kinds = ([], ["result"], ["ticket", "attempt"], ["evidence_withdrawal", "decision"],
+                 ["selection", "closure", "case"])
+        for kind in kinds:
+            options = [o for k in kind for o in ("--kind", k)]
+            for offset, limit in ((0, 5), (3, 7), (total - 4, 10), (total + 2, 5)):
+                argv = ("history", *self.here(), *options, "--offset", str(offset),
+                        "--limit", str(limit))
+                with self.subTest(kind=kind, offset=offset):
+                    status, paged = self.any(*argv)
+                    self.assertEqual(paged["result"].pop("read"), "page")
+                    expected = self.whole(*argv)[1]
+                    self.assertEqual(expected["result"].pop("read"), "whole case")
+                    self.assertEqual(paged, expected)
+        for offset, limit in ((0, 3), (2, 4), (9, 50)):
+            argv = ("evidence", *self.here(), "--offset", str(offset), "--limit", str(limit))
+            with self.subTest(evidence=offset):
+                paged, expected = self.any(*argv)[1], self.whole(*argv)[1]
+                self.assertEqual(paged["result"].pop("read"), "page")
+                expected["result"].pop("read")
+                self.assertEqual(paged, expected)
+        # A filter that must see every row is exact, and says it read the whole case.
+        gated = self.any("history", *self.here(), "--gate", "test/unit")[1]["result"]
+        self.assertEqual(gated["read"], "whole case")
+
+    def test_python_api_pages_equal_its_whole_history(self):
+        from ledgislate.api import v1 as api
+        self.varied()
+        public = api.Ledger.open(str(self.state)).qualification(self.case)
+        full = public.history()
+        for kinds in ((), ("result",), ("evidence_withdrawal", "selection")):
+            every = [e for e in full if not kinds or e.kind in kinds]
+            for offset in (0, 3, max(0, len(every) - 2)):
+                with self.subTest(kinds=kinds, offset=offset):
+                    self.assertEqual(public.history_page(offset=offset, limit=4, kinds=kinds),
+                                     (tuple(every[offset:offset + 4]), len(every)))
+
+    def test_a_page_reads_the_same_files_however_long_the_history(self):
+        # A page reads the position-tree nodes over its rows and their batches.
+        # The trees gain a level at 16 and 256 rows; 20 and 60 results share one.
+        from test_storage_performance import Counted
+        counts = {}
+        done = 0
+        pages = (("first", ("history", "--limit", "5")),
+                 ("results", ("history", "--kind", "result", "--offset", "3", "--limit", "5")),
+                 ("evidence", ("evidence", "--offset", "3", "--limit", "5")))
+        for target in (20, 60):
+            self.history(target - done, start=done)
+            done = target
+            for name, argv in pages:
+                with Counted(self.state) as opened:
+                    self.cli(argv[0], *self.here(), *argv[1:])
+                counts[(target, name)] = opened["history"]
+        for name, _ in pages:
+            self.assertEqual(counts[(20, name)], counts[(60, name)], counts)
+            self.assertLessEqual(counts[(60, name)], 15, counts)
+        with Counted(self.state) as opened:
+            self.whole("history", *self.here(), "--limit", "5")
+        self.assertGreater(opened["history"], 60)
+
+    def test_a_record_from_before_pages_is_listed_whole_then_paged_after_a_write(self):
+        self.history(3)
+        record = self.record()
+        legacy = {k: v for k, v in record.items() if k not in ("positions", "pages")}
+        self.assertEqual(case_entries.rebuild(case_entries.Files(self.root), legacy),
+                         case_entries.rebuild(case_entries.Files(self.root), record))
+        files = case_entries.Files(self.root)
+        value = self.case_value()
+        upgraded = parse_canonical(case_entries.encode(files, value, value, legacy))
+        self.assertIn("positions", upgraded)
+        self.assertEqual(case_entries.check(files, upgraded)[1], [])
 
 
 class Recovery(Entries):

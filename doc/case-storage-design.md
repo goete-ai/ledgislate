@@ -264,6 +264,52 @@ every size. The index entry is rewritten with each write of its case, so that
 write grows by about the same 50 bytes per capture; it is a cache, replaced
 in place, not retained history.
 
+## Paged history and evidence (31.03)
+
+Each collection keeps a position tree: an append-only 16-ary tree whose
+leaves list, by position in the collection's current epoch, where each row's
+newest version is. An evidence row's item also carries the count of evidence
+items before it and its result's gate; a result's item carries the position
+of its evidence row. Interior items carry the evidence count before their
+first row, so an item offset is found by descending the tree. The row map
+lists the evidence rows citing each capture (`capture:<id>`). An evidence row
+replaced in place rewrites its collection, so the counts stay exact; a
+result whose evidence row is appended later has its item updated.
+
+`storage.case_pages` builds a page from the rows it shows with the same
+per-collection event functions as the whole listing
+(`domain.history.SEGMENTS`); totals come from the record's counts, and
+withdrawal events from the captures the store withdrew. `history`,
+`evidence` and the Python API's `history_page` use it. A filter that must see
+every row (`--gate`, `--capture`, `--availability`) decodes the whole case,
+and the response says which it did (`read`). A record from before 31.03 has
+no `positions`: it is listed whole until its next write indexes every row
+once.
+
+A page reads the position-tree nodes over its rows and each row's batch. On
+the storage fixture (macOS, 2026-10-27), history files read by a 50-row page:
+
+| Results | First 50 events | 50 results from mid-history | 50 evidence items from mid-history | Whole case |
+| ---: | ---: | ---: | ---: | ---: |
+| 10 | 20 | 11 | 10 | 17 |
+| 100 | 58 | 64 | 59 | 109 |
+| 500 | 59 | 68 | 61 | 515 |
+
+A page costs about one batch per row it shows; the trees add a level at 16
+and 256 rows, so a page reads one more node at those sizes. Measured again
+with everything since 31.01 (located rows and kept derivations in the record,
+position trees and capture keys):
+
+| Results | Current record | Written by one `done` | Retained (history + projections) | History files |
+| ---: | ---: | ---: | ---: | ---: |
+| 10 | 8,016 B | 16,803 B (10 files) | 0.16 MB | 105 |
+| 100 | 8,029 B | 24,144 B (20 files) | 2.2 MB | 1,739 |
+| 500 | 8,031 B | 32,671 B (24 files) | 13.5 MB | 10,556 |
+
+against 928 KB written and 235 MB retained at 500 results with schema 1. The
+record stays constant, and a write grows only with the depth of the log, the
+row map and the position trees.
+
 Writes still decode the whole case, so located rows are simply recomputed;
 the derived `attempts:` and `predicate:` keys above are needed only once writes
 stop decoding history.

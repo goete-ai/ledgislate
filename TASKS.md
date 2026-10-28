@@ -3029,7 +3029,7 @@ Address the 2026-10-26 performance audit's structural findings: a pre-commit hoo
 
 <a id="todo-31-03"></a>
 
-- [ ] **31.03 — Page case history and evidence from entries**
+- [x] **31.03 — Page case history and evidence from entries**
 
 <!-- task: {"requires": ["31.01"], "after": [], "priority": 100, "unit": null, "labels": ["case-storage"]} -->
 

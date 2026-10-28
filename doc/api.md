@@ -19,6 +19,9 @@ Task 09.01 adds the ledger scripting surface to `ledgislate.api.v1`.
   - `qualification(id)` returns a query handle with `snapshot()`, `history()`
     and `evidence()`; task 22.01 adds `weight(gate_id, environment_id=...)`, and
     task 22.02 adds `weight_limit()` for the complete required population.
+    Task 31.03 adds `history_page(offset=, limit=, kinds=)`, which returns one
+    page of `history()` and the number of events it pages through, reading only
+    that page's rows from a case stored as history entries.
 - Writes:
   - `capture_message` and `capture_file` stage evidence; this is a visible
     write that returns an `EvidenceHandle`.

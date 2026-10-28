@@ -108,6 +108,11 @@ and each reports `total`, `matched` and `displayed` counts.
   through recorded events (default 50, at most 1000). A result shows
   `clearance: current` only while it clears its gate now; a pass from before a
   reset, or one whose evidence was withdrawn, stays visible as `historical`.
+  Since 31.03 a case stored as history entries reads only the events a page
+  shows (`"read": "page"`); a `--gate` filter, which must look at every
+  event to count matches, decodes the whole case (`"read": "whole case"`),
+  as does every listing of a schema-1 case. `evidence` pages the same way,
+  except with `--gate`, `--availability` or `--capture`.
 - `evidence [--gate G]... [--availability A]... [--capture C]` lists each
   capture with the result and gate it supports, its recorded and current
   availability (`owned_original`, `withdrawn` with the reason,

@@ -547,6 +547,15 @@ class FileLedger:
         return rebuild_projections(root, operation, restore_earlier=restore,
                                    accept_loss=accept_loss, wait=_writer_wait())
 
+    def history_page(self, book, case_id, case, withdrawals, *, offset, limit, kinds=()):
+        from ledgislate.storage.case_pages import history_page
+        return history_page(book, case_id, case, withdrawals, offset=offset, limit=limit,
+                            kinds=kinds)
+
+    def evidence_page(self, book, case_id, *, offset, limit):
+        from ledgislate.storage.case_pages import evidence_page
+        return evidence_page(book, case_id, offset=offset, limit=limit)
+
     def upgrade_format(self, root, operation):
         from ledgislate.storage.versions import upgrade
         return upgrade(root, operation)

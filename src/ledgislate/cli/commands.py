@@ -1101,6 +1101,15 @@ def _paging(parser) -> None:
     parser.add_argument("--limit", type=int, default=LIMIT)
 
 
+def _history_row(event, clearing) -> dict:
+    row = {"kind": event.kind, "subject": event.subject, "basis": event.basis,
+           "revision": event.revision, "facts": [list(pair) for pair in event.facts]}
+    if event.kind == "result":
+        row["clearance"] = ("current" if clearing.get(dict(event.facts)["gate"]) == event.subject
+                            else "historical")
+    return row
+
+
 def _window(rows: list, args) -> tuple[list, dict]:
     if args.offset < 0 or not 1 <= args.limit <= MAX_LIMIT:
         raise InvalidRequest(f"--offset is nonnegative and --limit is 1 to {MAX_LIMIT}")
@@ -1272,8 +1281,8 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     root = ledger.admit_root(state_root(args.state_root))
     book = ledger.load_cases(root)
     case_id = _case_id(args, ledger, root, book)
-    # `status` reads current state only (31.09); history and evidence list the case.
-    case = book.view(case_id) if command == "status" else book.get(case_id)
+    # Current state only (31.09); a history or evidence page reads its own rows (31.03).
+    case = book.view(case_id)
     q = case.qualification
     names = {g.instance_id for g in q.policy.gates}
     unknown = sorted(set(args.gate) - names)
@@ -1341,6 +1350,18 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
 
     if command == "history":
         from ledgislate.services.withdrawals import with_withdrawals
+        _window([], args)  # Validate the window before reading anything.
+        paged = None if args.gate else ledger.history_page(
+            book, case_id, case, ledger.withdrawals(root), offset=args.offset,
+            limit=args.limit, kinds=tuple(args.kind))
+        if paged is not None:
+            events, total, matched = paged
+            shown = [_history_row(event, clearing) for event in events]
+            return {**header, "total": total, "matched": matched, "offset": args.offset,
+                    "limit": args.limit, "displayed": len(shown), "read": "page",
+                    "events": shown}, 0
+        # A gate filter must see every event to count matches exactly.
+        case = book.get(case_id)
         events = with_withdrawals(history(case), case, ledger.withdrawals(root))
         rows = []
         for event in events:
@@ -1350,30 +1371,19 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
             if args.gate and facts.get("gate", event.subject if event.kind == "selection"
                                        else None) not in args.gate:
                 continue
-            row = {"kind": event.kind, "subject": event.subject, "basis": event.basis,
-                   "revision": event.revision, "facts": [list(pair) for pair in event.facts]}
-            if event.kind == "result":
-                row["clearance"] = ("current" if clearing.get(facts["gate"]) == event.subject
-                                    else "historical")
-            rows.append(row)
+            rows.append(_history_row(event, clearing))
         shown, window = _window(rows, args)
         return {**header, "total": len(events), "matched": len(rows), **window,
-                "events": shown}, 0
+                "read": "whole case", "events": shown}, 0
 
     # evidence
-    results = {r.id: r for r in q.results}
-    rows = []
-    for row in case.evidence:
-        gate = results[row.result_id].gate_id if row.result_id in results else None
-        for item in row.evidence:
-            rows.append({"capture": item.capture, "kind": item.kind, "result": row.result_id,
-                         "gate": gate, "provenance": row.origin.kind,
-                         "recorded_availability": item.availability,
-                         "clearance": "current" if gate and clearing.get(gate) == row.result_id
-                         else "historical"})
-    total = len(rows)
-    rows = [r for r in rows if (not args.gate or r["gate"] in args.gate)
-            and (args.capture is None or r["capture"] == args.capture)]
+    def listed(row, item, gate):
+        return {"capture": item.capture, "kind": item.kind, "result": row.result_id,
+                "gate": gate, "provenance": row.origin.kind,
+                "recorded_availability": item.availability,
+                "clearance": "current" if gate and clearing.get(gate) == row.result_id
+                else "historical"}
+
     missing = {"availability": "missing", "detail": "", "ownership": "unknown",
                "withdrawal": None, "derived_from": None}
 
@@ -1383,13 +1393,34 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         found = ledger.inspect_evidence(root, tuple(sorted({r["capture"] for r in selection})))
         return [{**r, **found.get(r["capture"], missing)} for r in selection]
 
+    _window([], args)
+    paged = (None if args.gate or args.capture is not None or args.availability
+             else ledger.evidence_page(book, case_id, offset=args.offset, limit=args.limit))
+    if paged is not None:
+        items, total = paged
+        shown = detailed([listed(row, row.evidence[index], gate) for row, index, gate in items])
+        return {**header, "total": total, "matched": total, "offset": args.offset,
+                "limit": args.limit, "displayed": len(shown), "read": "page",
+                "evidence": shown}, 0
+    # A gate, capture or availability filter must see every row to count exactly.
+    case = book.get(case_id)
+    results = {r.id: r for r in case.qualification.results}
+    rows = []
+    for row in case.evidence:
+        gate = results[row.result_id].gate_id if row.result_id in results else None
+        rows += [listed(row, item, gate) for item in row.evidence]
+    total = len(rows)
+    rows = [r for r in rows if (not args.gate or r["gate"] in args.gate)
+            and (args.capture is None or r["capture"] == args.capture)]
+
     if args.availability:
         rows = [r for r in detailed(rows) if r["availability"] in args.availability]
         shown, window = _window(rows, args)
     else:
         shown, window = _window(rows, args)
         shown = detailed(shown)
-    result = {**header, "total": total, "matched": len(rows), **window, "evidence": shown}
+    result = {**header, "total": total, "matched": len(rows), **window, "read": "whole case",
+              "evidence": shown}
     if args.capture is not None:
         if not rows:
             raise InvalidRequest(f"this case records no evidence {args.capture}")

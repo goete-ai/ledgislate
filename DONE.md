@@ -9016,3 +9016,54 @@ Limitations:
 - New roots start at format 1; moving to format 2 is explicit (`migrate-cases`).
 - The self-hosted store itself was not migrated, only a copy.
 <!-- /task-completion: 31.02 cycle=2aaaf8fae8ab4cba8ea9e12ad977acdb 0af11ce0ac778bd5c4c912601789a0b30c52c866621ea5fd874e475d3f7fab88 -->
+
+<a id="todo-31-03"></a>
+## 31.03 — Page case history and evidence from entries
+
+### Completion recorded 2026-10-28T06:44:00+00:00
+
+Canonical task: [31.03](TASKS.md#todo-31-03). Recorded at HEAD `eb73df35a57b6fb6e78333658450267cbbcaa93d`.
+
+<!-- task-completion: 31.03 cycle=d5c45c574e7746e0ab96eebb0f2b6a51 2149225c6b6407da943a61d9bc89dc255e47468756225994caac0c2cdf0190f8 -->
+Page case history and evidence from entries.
+
+Implementation:
+- storage/case_entries.py: one append-only 16-ary position tree per collection (record `positions`), whose leaves name each row's newest version by position in the current epoch:
+  - evidence items also carry the evidence items before them and their result's gate;
+  - result items carry their evidence row's position, updated when evidence is appended later;
+  - interior items carry the evidence count before their first row, so an item offset is found by descending the tree;
+  - an evidence row replaced in place rewrites its collection, so counts stay exact;
+  - the row map lists the evidence rows citing each capture (`capture:<id>`);
+  - a record from before 31.03 is indexed on its next write;
+  - `check` validates every tree against the history, and `reachable` includes tree nodes, so backups copy them.
+- domain/history.py: history() is built from per-collection event functions (SEGMENTS, result_event, case_event, closing_events), shared by full and paged listings.
+- storage/case_pages.py: history_page and evidence_page read only the rows shown, through the trees; totals come from the record's counts. The CLI and API reach them through FileLedger.history_page and evidence_page, since they may not import storage.
+- CLI `history` and `evidence` page this way and report `read`: "page", or "whole case" for --gate, --capture, --availability and schema-1 cases, which must see every row.
+- Python API Qualification.history_page(offset=, limit=, kinds=) returns (events, total).
+- Docs: cli.md, api.md, case-storage-design.md ("Paged history and evidence (31.03)", with measurements).
+
+Checks run:
+- History files read by a 50-row page at 10 / 100 / 500 results (storage fixture, macOS, 2026-10-27):
+  - first events: 20 / 58 / 59;
+  - results from mid-history: 11 / 64 / 68;
+  - evidence from mid-history: 10 / 59 / 61;
+  - the whole case: 17 / 109 / 515.
+  A page costs about one batch per row shown, plus a tree node at the 16 and 256 row levels.
+- tests/test_case_entries.py Pages, 4 tests OK:
+  - every page offset (0, 3, near and past the end) and kind filter equals the whole listing on a case with resets, a waiver and a withdrawal;
+  - evidence pages are equal too, and a gate filter reports "whole case";
+  - Python API pages equal history() slices with totals;
+  - 5-row page reads are exactly equal at 20 and 60 results (at most 15 files), while the whole case reads more than 60;
+  - a pre-31.03 record lists whole, then becomes paged and passes `check`.
+- All 31 test_case_entries tests pass. Layout's write bound was relaxed from 1/4 to 1/3 of the schema-1 projection.
+- Writes with the trees: record 8,016 / 8,029 / 8,031 B; per done 16,803 / 24,144 / 32,671 B; retained 0.16 / 2.2 / 13.5 MB; oracle ok. Schema 1 costs 928 KB and 235 MB at 500.
+- Format-2 oracle with patched children, 187 modules: 7,178 writes, 0 problems. Failures equal the 31.07 baseline, except the migrate-cases envelope row: under the harness every root is already schema 2, so nothing is published. It is a harness artifact; the test passes at format 1.
+- Format 1: test_qualification_history, test_cli_inspection, test_evidence_withdrawal and test_case_entries pass.
+- Negative control: an off-by-one in the page window fails 13 equality subtests (CLI and API).
+- Documentation audit, architecture links/imports and check_architecture OK; git diff --check clean.
+
+Limitations:
+- Filters that must see every row decode the whole case.
+- A page reads one more tree node each time a collection passes 16 or 256 rows.
+- Position trees make each write larger (32.7 KB at 500 results, against 19 KB without them).
+<!-- /task-completion: 31.03 cycle=d5c45c574e7746e0ab96eebb0f2b6a51 2149225c6b6407da943a61d9bc89dc255e47468756225994caac0c2cdf0190f8 -->

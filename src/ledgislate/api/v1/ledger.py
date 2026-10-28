@@ -398,6 +398,31 @@ class Qualification:
         return tuple(Event(e.kind, e.subject, tuple(e.facts), e.basis, e.revision)
                      for e in events)
 
+    def history_page(self, *, offset: int = 0, limit: int = 50, kinds: tuple[str, ...] = ()
+                     ) -> tuple[tuple[Event, ...], int]:
+        """One page of `history()` and the number of events it pages through (31.03).
+
+        A schema-2 case reads only the rows the page shows; otherwise the page
+        is a slice of the whole history. `kinds` keeps only those event kinds.
+        """
+        if type(offset) is not int or type(limit) is not int or offset < 0 or limit < 1:
+            raise InvalidRequest("offset is nonnegative and limit is positive")
+        ledger = self._ledger
+        book = ledger._book()
+        case_id = parse_id(self.id, "qualification")
+        withdrawals_of = ledger._engine.withdrawals(ledger._root)
+        paged = ledger._engine.history_page(book, case_id, book.view(case_id), withdrawals_of,
+                                            offset=offset, limit=limit, kinds=tuple(kinds))
+        if paged is not None:
+            events, _, found = paged
+        else:
+            case = book.get(case_id)
+            every = [e for e in withdrawals.with_withdrawals(history(case), case, withdrawals_of)
+                     if not kinds or e.kind in kinds]
+            events, found = every[offset:offset + limit], len(every)
+        return tuple(Event(e.kind, e.subject, tuple(e.facts), e.basis, e.revision)
+                     for e in events), found
+
     def weight(self, gate_id: str, *, environment_id: str | None = None) -> GateWeight:
         """Read one gate's cost and provenance, optionally selecting a reported cohort.
 

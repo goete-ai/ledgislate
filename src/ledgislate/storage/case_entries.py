@@ -55,6 +55,9 @@ COLLECTIONS = CASE_COLLECTIONS + tuple(f"qualification.{n}" for n in QUALIFICATI
 HEADER = ("id", "context", "state", "archived", "origin", "closing", "selected_in")
 # Rows stored once by digest and named from their entries.
 SHARED = frozenset({"candidates"})
+# Collections whose rows a page counts in items (31.03): each row's running item
+# total is kept with its position, so a replaced row rewrites the collection.
+CUMULATIVE = frozenset({"evidence"})
 # Where a row's identity is, for lookups by ID; other collections have none.
 IDENTITY = {"candidates": ("id",), "tickets": ("id",), "evidence": ("result_id",),
             "decisions": ("id",), "preparations": ("action_id",), "executions": ("ticket", "id"),
@@ -310,7 +313,8 @@ def encode(files: Files, value: dict, prior_value: dict | None, prior: dict | No
             if old[position] == new[position]:
                 continue
             key = identity(name, new[position])
-            found = (None if rewrite or key is None or identity(name, old[position]) != key
+            found = (None if rewrite or key is None or name in CUMULATIVE
+                     or identity(name, old[position]) != key
                      else map_get(files, map_root, f"{name}:{key}"))
             entry = None if found is None else _entry(files, found)
             if entry is None or entry[:3] != [name, epoch, position]:
@@ -334,12 +338,74 @@ def encode(files: Files, value: dict, prior_value: dict | None, prior: dict | No
         stored.append([entry[0], entry[1], entry[2], row, entry[4]])
         keyed.append(identity(name, entry[3]))
     log = list(prior["log"]) if prior is not None else [None, 0, 0]
+    positions = dict(prior["positions"]) if prior is not None and "positions" in prior else None
+    pages = dict(prior["pages"]) if positions is not None else {"evidence_items": 0}
+    updates: dict[str, list] = {}
     if stored:
         batch = files.put({"schema": 1, "kind": "batch", "case": value["id"], "entries": stored})
         log = log_append(files, log, batch)
-        map_root = map_update(files, map_root, {
-            f"{entry[0]}:{key}": [batch, index]
-            for index, (entry, key) in enumerate(zip(stored, keyed)) if key is not None})
+        updates.update({f"{entry[0]}:{key}": [batch, index]
+                        for index, (entry, key) in enumerate(zip(stored, keyed))
+                        if key is not None})
+    cited: dict[str, list] = {}
+
+    links = _links(new_rows)
+
+    def item(name, epoch, position, location):
+        """A position tree item. An evidence row also carries the items before it
+        and its result's gate; a result, the position of its evidence row."""
+        if name == "qualification.results":
+            return [*location, links["evidence_of"].get(new_rows[name][position]["id"])]
+        if name != "evidence":
+            return list(location)
+        row = new_rows["evidence"][position]
+        before = pages["evidence_items"]
+        pages["evidence_items"] += len(row["evidence"])
+        for cited_item in row["evidence"]:
+            cited.setdefault(cited_item["capture"], []).append([epoch, position])
+        return [*location, before, links["gate_of"].get(row["result_id"])]
+
+    if positions is None:
+        # A record from before 31.03 (or a new case): index every current row once.
+        walked = _walk(files, log)
+        positions = {name: tree_build(files, [
+            item(name, shape[name][0], position, walked[(name, shape[name][0], position)])
+            for position in range(shape[name][1])]) for name in COLLECTIONS}
+    else:
+        added = {}
+        for index, entry in enumerate(stored):
+            added.setdefault(entry[0], []).append((entry[2], [batch, index]))
+        for name in COLLECTIONS:
+            epoch = shape[name][0]
+            if epoch != prior["collections"][name][0]:
+                if name == "evidence":
+                    pages["evidence_items"] = 0  # Rewritten: counted again.
+                positions[name] = tree_build(files, [item(name, epoch, position, location)
+                                                     for position, location in added[name]]
+                                             if name in added else [])
+                continue
+            for position, location in added.get(name, ()):
+                if position < positions[name][1]:  # A row replaced in place.
+                    positions[name] = tree_set(files, positions[name], position,
+                                               item(name, epoch, position, location))
+                else:
+                    positions[name] = tree_append(files, positions[name],
+                                                  item(name, epoch, position, location))
+        # A result whose evidence row was appended now names it (31.03).
+        results = "qualification.results"
+        if shape[results][0] == prior["collections"][results][0]:
+            moved = {position for position, _ in added.get(results, ())}
+            for position, _ in added.get("evidence", ()):
+                result = links["result_at"].get(new_rows["evidence"][position]["result_id"])
+                if result is not None and result not in moved and result < positions[results][1]:
+                    old = tree_items(files, positions[results], result, result + 1)[0]
+                    positions[results] = tree_set(files, positions[results], result,
+                                                  [*old[:2], position])
+    for capture, places in cited.items():
+        key = f"capture:{capture}"
+        earlier = updates.get(key) or map_get(files, map_root, key) or []
+        updates[key] = [list(p) for p in sorted({tuple(p) for p in earlier + places})]
+    map_root = map_update(files, map_root, updates)
     qualification = {k: v for k, v in value["qualification"].items()
                      if k not in QUALIFICATION_COLLECTIONS and k != "policy"}
     policy = value["qualification"].get("policy")
@@ -348,7 +414,7 @@ def encode(files: Files, value: dict, prior_value: dict | None, prior: dict | No
               "policy": None if policy is None else files.put(
                   {"schema": 1, "kind": "shared", "value": policy}),
               "collections": {name: shape[name] for name in COLLECTIONS},
-              "log": log, "map": map_root}
+              "log": log, "map": map_root, "positions": positions, "pages": pages}
     if _omitted(value):  # Only an old projection omits a collection (31.02).
         record["omitted"] = _omitted(value)
     if located is not None:
@@ -361,6 +427,139 @@ def encode(files: Files, value: dict, prior_value: dict | None, prior: dict | No
     if derived is not None:
         record["derived"] = derived
     return canonical_json(record)
+
+
+def _links(rows: dict) -> dict:
+    """Each result's gate and position, and its (last) evidence row's position."""
+    results = rows["qualification.results"]
+    return {"gate_of": {r["id"]: r["gate_id"] for r in results},
+            "result_at": {r["id"]: i for i, r in enumerate(results)},
+            "evidence_of": {row["result_id"]: i for i, row in enumerate(rows["evidence"])}}
+
+
+def _walk(files: Files, log: list) -> dict[tuple, list]:
+    """The newest location of every (collection, epoch, position) in a log."""
+    found = {}
+    for digest in log_items(files, log):
+        for index, entry in enumerate(files.get(digest, "batch")["entries"]):
+            found[(entry[0], entry[1], entry[2])] = [digest, index]
+    return found
+
+
+# --- position trees (31.03) ------------------------------------------------------
+#
+# One append-only 16-ary tree per collection lists the location of each row's
+# newest version by position, so consecutive rows share a leaf and a page reads
+# one or two leaves. Interior items are `[child, before]`, where `before` is the
+# evidence item count before the child's first row (None outside evidence).
+
+
+TREE_FANOUT = 16  # Small leaves: a write rewrites one per collection it appends to.
+
+
+def _node(files: Files, height: int, items: list) -> str:
+    return files.put({"schema": 1, "kind": "positions", "height": height, "items": items})
+
+
+def _before(item: list):
+    return item[2] if len(item) > 2 else None
+
+
+def tree_build(files: Files, items: list) -> list:
+    """`[root, length, height]` of a tree holding `items` in order."""
+    if not items:
+        return [None, 0, 0]
+    level, height = [(_node(files, 0, items[i:i + TREE_FANOUT]), _before(items[i]))
+                     for i in range(0, len(items), TREE_FANOUT)], 0
+    while len(level) > 1:
+        height += 1
+        level = [(_node(files, height, [list(p) for p in level[i:i + TREE_FANOUT]]),
+                  level[i][1]) for i in range(0, len(level), TREE_FANOUT)]
+    return [level[0][0], len(items), height]
+
+
+def tree_append(files: Files, tree: list, item: list) -> list:
+    root, length, height = tree
+    if root is None:
+        return [_node(files, 0, [item]), 1, 0]
+    if length == TREE_FANOUT ** (height + 1):
+        first = files.get(root, "positions")["items"][0]
+        root = _node(files, height + 1, [[root, first[1] if height else _before(first)]])
+        height += 1
+    return [_tree_append(files, root, height, length, item), length + 1, height]
+
+
+def _tree_append(files: Files, digest: str, height: int, length: int, item: list) -> str:
+    items = list(files.get(digest, "positions")["items"])
+    if height == 0:
+        items.append(item)
+    else:
+        capacity = TREE_FANOUT ** height
+        if length % capacity == 0:
+            child = _node(files, 0, [item])
+            for level in range(1, height):
+                child = _node(files, level, [[child, _before(item)]])
+            items.append([child, _before(item)])
+        else:
+            last = items[-1]
+            items[-1] = [_tree_append(files, last[0], height - 1, length % capacity, item),
+                         last[1]]
+    return _node(files, height, items)
+
+
+def tree_set(files: Files, tree: list, position: int, item: list) -> list:
+    """The tree with the item at `position` replaced (its `before` must not change)."""
+    root, length, height = tree
+
+    def walk(digest, level, offset):
+        items = list(files.get(digest, "positions")["items"])
+        if level == 0:
+            items[offset] = item
+        else:
+            capacity = TREE_FANOUT ** level
+            child = items[offset // capacity]
+            items[offset // capacity] = [walk(child[0], level - 1, offset % capacity),
+                                         child[1]]
+        return _node(files, level, items)
+
+    return [walk(root, height, position), length, height]
+
+
+def tree_items(files: Files, tree: list, start: int = 0, stop: int | None = None) -> list:
+    """Items `start..stop-1` (all by default), reading only the nodes that hold them."""
+    root, length, height = tree
+    stop = length if stop is None else min(stop, length)
+    found: list = []
+
+    def walk(digest, level, offset):  # `offset` is the position of the node's first item.
+        node = files.get(digest, "positions")
+        if node.get("height") != level:
+            raise IntegrityFailure(f"cannot read cases: position node {digest} is misplaced")
+        capacity = TREE_FANOUT ** level
+        for index, child in enumerate(node["items"]):
+            first = offset + index * capacity
+            if first + capacity <= start or first >= stop:
+                continue
+            if level == 0:
+                found.append(child)
+            else:
+                walk(child[0], level - 1, first)
+
+    if root is not None and start < stop:
+        walk(root, height, 0)
+    return found
+
+
+def tree_seek(files: Files, tree: list, offset: int) -> int:
+    """The position of the last evidence row whose items start at or before `offset`."""
+    root, length, height = tree
+    digest, position = root, 0
+    for level in range(height, 0, -1):
+        items = files.get(digest, "positions")["items"]
+        index = max(i for i, child in enumerate(items) if i == 0 or child[1] <= offset)
+        digest, position = items[index][0], position + index * TREE_FANOUT ** level
+    items = files.get(digest, "positions")["items"]
+    return position + max(i for i, it in enumerate(items) if i == 0 or it[2] <= offset)
 
 
 def _locations(files: Files, record: dict, located: dict, written: dict, prior: dict | None,
@@ -413,7 +612,7 @@ def _locations(files: Files, record: dict, located: dict, written: dict, prior: 
 
 def _admit(record: object) -> dict:
     if (type(record) is not dict or record.get("schema") != SCHEMA
-            or set(record) - {"current", "derived", "omitted"} != set(HEADER) | {
+            or set(record) - {"current", "derived", "omitted", "positions", "pages"} != set(HEADER) | {
                 "schema", "qualification", "policy", "collections", "log", "map"}
             or type(record["collections"]) is not dict
             or set(record["collections"]) != set(COLLECTIONS)):
@@ -608,8 +807,11 @@ def check(files: Files, record: object) -> tuple[dict | None, list[tuple[str, st
 
     if record["map"] is not None:
         walk_map(record["map"], 0)
-    if not problems and mapped != newest:
+    identities = {k: v for k, v in mapped.items() if not k.startswith(("#", "capture:"))}
+    if not problems and identities != newest:
         problems.append(("corrupt", "the row map does not name each row's newest version"))
+    if not problems and "positions" in record:
+        problems += _check_pages(files, record, mapped, seen, rows)
     for name, located in (record.get("current") or {}).items():
         if name not in shape or type(located) is not list:
             problems.append(("corrupt", "the record locates rows of no collection"))
@@ -659,7 +861,115 @@ def reachable(files: Files, record: dict) -> set[str]:
     if record["policy"] is not None:
         files.get(record["policy"], "shared")
         found.add(record["policy"])
+
+    def positions(digest, level):
+        found.add(digest)
+        if level:
+            for child in files.get(digest, "positions")["items"]:
+                positions(child[0], level - 1)
+
+    for root, _, height in (record.get("positions") or {}).values():
+        if root is not None:
+            positions(root, height)
     return found
+
+
+def _check_pages(files: Files, record: dict, mapped: dict, seen: dict, rows: dict) -> list:
+    """Position trees and capture keys of a paged record (31.03) against its history."""
+    shape, items, cited = record["collections"], 0, {}
+    links = _links({name: [rows[name][p] for p in range(shape[name][1])]
+                    for name in ("evidence", "qualification.results")})
+    for name in COLLECTIONS:
+        epoch, count = shape[name]
+        tree = record["positions"].get(name)
+        try:
+            listed = tree_items(files, tree) if type(tree) is list and len(tree) == 3 else None
+        except (IntegrityFailure, InvalidRequest, KeyError, TypeError) as error:
+            return [("corrupt", f"the position tree of {name} does not read: {error}")]
+        if listed is None or tree[1] != count or len(listed) != count:
+            return [("corrupt", f"the position tree of {name} holds the wrong rows")]
+        for position, value in enumerate(listed):
+            if type(value) is not list or value[:2] != seen.get((name, epoch, position)):
+                return [("corrupt", f"the position tree does not locate {name} row {position}")]
+            if name == "qualification.results":
+                if value[2:] != [links["evidence_of"].get(rows[name][position]["id"])]:
+                    return [("corrupt", f"result {position} names the wrong evidence row")]
+            if name == "evidence":
+                gate = links["gate_of"].get(rows[name][position]["result_id"])
+                if value[2:] != [items, gate]:
+                    return [("corrupt", f"evidence row {position} counts the wrong items")]
+                items += len(rows[name][position]["evidence"])
+                for item in rows[name][position]["evidence"]:
+                    cited.setdefault(item["capture"], set()).add((epoch, position))
+    if record["pages"] != {"evidence_items": items}:
+        return [("corrupt", "the record counts the wrong evidence items")]
+    for capture, places in cited.items():
+        listed = {tuple(p) for p in mapped.get(f"capture:{capture}") or []}
+        if not places <= listed:
+            return [("corrupt", f"the row map does not list every row citing {capture}")]
+    return []
+
+
+def rows_at(files: Files, record: dict, collection: str, start: int, stop: int,
+            *, items: bool = False) -> list:
+    """The current rows at positions start..stop-1 of a paged record (31.03),
+    with their position-tree items when asked.
+
+    Reads the position-tree nodes that hold them and each row's batch.
+    """
+    record = _admit(record)
+    epoch, count = record["collections"][collection]
+    found = []
+    for offset, location in enumerate(tree_items(files, record["positions"][collection],
+                                                 start, stop)):
+        entry = _entry(files, location[:2])
+        if entry[:3] != [collection, epoch, start + offset]:
+            raise IntegrityFailure(f"cannot read cases: {collection} row {start + offset} moved")
+        row = entry[3]
+        if collection in SHARED:
+            row = files.get(row["$shared"], "shared")["value"]
+        found.append((row, location) if items else row)
+    return found
+
+
+def row_at(files: Files, record: dict, collection: str, position: int) -> object:
+    """The current row at one position of a paged record (31.03)."""
+    if not 0 <= position < _admit(record)["collections"][collection][1]:
+        raise InvalidRequest(f"{collection} has no row {position}")
+    return rows_at(files, record, collection, position, position + 1)[0]
+
+
+def evidence_window(files: Files, record: dict, offset: int, limit: int) -> list:
+    """`(position, row, item index, gate)` for evidence items offset..offset+limit-1, in
+    order, descending the position tree's item counts to the first one."""
+    record = _admit(record)
+    epoch, count = record["collections"]["evidence"]
+    if offset >= record["pages"]["evidence_items"] or count == 0:
+        return []
+    tree = record["positions"]["evidence"]
+    position = tree_seek(files, tree, offset)
+    skip = offset - tree_items(files, tree, position, position + 1)[0][2]
+    found = []
+    while len(found) < limit and position < count:
+        chunk = rows_at(files, record, "evidence", position,
+                        min(count, position + max(1, limit - len(found))), items=True)
+        for row, location in chunk:
+            for index in range(skip, len(row["evidence"])):
+                if len(found) == limit:
+                    break
+                found.append((position, row, index, location[3]))
+            position, skip = position + 1, 0
+            if len(found) == limit:
+                break
+    return found
+
+
+def citing(files: Files, record: dict, capture: str) -> list[int]:
+    """Positions of the current evidence rows that cite a capture (31.03)."""
+    record = _admit(record)
+    epoch = record["collections"]["evidence"][0]
+    places = map_get(files, record["map"], f"capture:{capture}") or []
+    return sorted({p for e, p in places if e == epoch})
 
 
 def find(files: Files, record: dict, collection: str, key: str) -> object | None:
@@ -692,5 +1002,6 @@ def write(root: StateRoot, files: dict[str, bytes], *, put, ops=_OS) -> None:
         put(path.parent, path.name, data)
 
 
-__all__ = ["COLLECTIONS", "FOLDER", "Files", "SCHEMA", "check", "current_value", "encode", "find", "reachable", "identity",
+__all__ = ["COLLECTIONS", "FOLDER", "Files", "SCHEMA", "check", "citing", "current_value", "encode", "evidence_window", "find", "reachable",
+           "row_at", "rows_at", "tree_build", "tree_items", "identity",
            "log_append", "log_items", "map_get", "map_update", "path_of", "rebuild", "write"]

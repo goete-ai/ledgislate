@@ -26,86 +26,162 @@ class Event:
     revision: int | None = None  # qualification revision, when it was recorded
 
 
+def _candidate(c):
+    return Event("candidate", str(c.id), (("kind", c.kind), ("content", str(c.content_id)),
+                                          ("complete", str(c.inventory.complete).lower())))
+
+
+def _ticket(t):
+    return Event("ticket", str(t.id), (("gate", t.gate), ("epoch", str(t.epoch)),
+                                       ("candidate", t.candidate)))
+
+
+def _attempt(row):
+    ticket, event, detail = row
+    return Event("attempt", ticket, (("event", event),) + ((("detail", detail),) if detail
+                                                           else ()))
+
+
+def _execution(run):
+    return Event("execution", str(run.ticket.id), (
+        ("state", run.state), ("request", run.request),
+        ("candidate", run.ticket.candidate), ("epoch", str(run.ticket.epoch)),
+        ("returncode", str(run.returncode)), ("consistency", run.inputs.consistency),
+        ("source_binding", run.source_binding), ("output_capture", run.output_capture)))
+
+
+def _report(r):
+    return Event("report_validation", r.id, (("ticket", str(r.ticket)),
+                 ("status", r.check.status), ("provenance", r.origin.kind)))
+
+
+def _evaluation(e):
+    return Event("outcome_evaluation", e.id, (("ticket", str(e.ticket)),
+                 ("source", e.source), ("source_id", e.source_id),
+                 ("rule", e.rule or "none"), ("outcome", e.outcome or "uninterpreted"),
+                 ("reasons", "; ".join(e.reasons))))
+
+
+def _choice(c):
+    return Event("result_choice", c.result, (("gate", c.gate), ("epoch", str(c.epoch))),
+                 revision=c.revision)
+
+
+def result_event(result, row) -> Event:
+    """A result's event; `row` is its evidence row, or None (31.03: shared by pages)."""
+    facts = [("gate", result.gate_id), ("candidate", result.candidate_id),
+             ("epoch", str(result.epoch)), ("outcome", result.outcome),
+             ("provenance", row.origin.kind if row else "unknown")]
+    if row:
+        facts.append(("evidence", ",".join(item.capture for item in row.evidence)))
+    return Event("result", result.id, tuple(facts))
+
+
+def _link(link):
+    return Event("link", link.result, (("gate", link.gate), ("source_case", link.source_case),
+                 ("source_result", link.source_result),
+                 ("source_candidate", link.source_candidate),
+                 ("source_epoch", str(link.source_epoch)), ("request", link.request)))
+
+
+def _adoption(item):
+    return Event("adoption", item.result, (
+        ("gate", item.gate), ("source_case", item.source_case),
+        ("source_result", item.source_result), ("source_candidate", item.source_candidate),
+        ("source_epoch", str(item.source_epoch)), ("request", item.request)))
+
+
+def _rules(item):  # 26.01: each tracked rule set put in force
+    return Event("rules", item.request, (
+        ("path", item.path), ("blob", item.blob), ("candidate", item.candidate),
+        ("reason", item.reason), ("narrowings", ",".join(item.narrowings))))
+
+
+def _handoff(h):
+    return Event("merge_handoff", h.action, (("state", h.state), ("source_tip", h.source_tip),
+                 ("destination_ref", h.destination_ref),
+                 ("destination_tip", h.destination_tip),
+                 ("conflicts", ",".join(h.conflicts)), ("request", h.request))
+                 + ((("reason", h.reason),) if h.reason else ()))
+
+
+def _reset(r):
+    return Event("reset", f"reset@{r.revision}", (("reason", r.reason), ("epochs", ",".join(
+        f"{gate}={epoch}" for gate, epoch in r.epochs))), revision=r.revision)
+
+
+def _refresh(p):
+    return Event("policy_refresh", f"refresh@{p.revision}", (
+        ("reason", p.reason), ("from", p.previous.id), ("to", p.change.new_id)),
+        revision=p.revision)
+
+
+def _decision(d):
+    return Event("decision", d.id, (("kind", d.kind), ("gate", d.gate),
+                                    ("epoch", str(d.epoch)), ("actor", d.actor),
+                                    ("reason", d.reason)))
+
+
+def _revocation(row):
+    decision, reason = row
+    return Event("revocation", decision, (("reason", reason),))
+
+
+def _withdrawal(result_id):
+    return Event("withdrawal", result_id, ())
+
+
+def _action_use(row):
+    action, results = row
+    return Event("action_use", action, (("results", ",".join(results)),))
+
+
+# The recorded part of a history, in order: each kind lists one stored collection
+# in its recorded order (31.03: a page reads only the rows it shows). Results
+# are listed by `result_event`, which also needs each result's evidence row.
+SEGMENTS = (("candidates", _candidate), ("tickets", _ticket), ("attempts", _attempt),
+            ("executions", _execution), ("reports", _report), ("evaluations", _evaluation),
+            ("result_choices", _choice), ("qualification.results", None),
+            ("links", _link), ("adoptions", _adoption), ("rules", _rules),
+            ("handoffs", _handoff), ("qualification.reset_events", _reset),
+            ("qualification.policy_events", _refresh), ("decisions", _decision),
+            ("revocations", _revocation), ("qualification.withdrawn", _withdrawal),
+            ("action_uses", _action_use))
+
+
+def case_event(case: Case) -> Event:
+    return Event("case", str(case.id), (("context", case.context),) + (
+        (("origin", str(case.origin)),) if case.origin else ()))
+
+
+def closing_events(case: Case) -> tuple[Event, ...]:
+    """The closure, if any, then the derived selections: what follows the segments."""
+    events = [Event("closure", case.state, case.closing)] if case.state != "open" else []
+    events += [Event("selection", gate.id, (("result", gate.selected),), basis="derived")
+               for gate in case.qualification.gates if gate.selected is not None]
+    return tuple(events)
+
+
+def collection(case: Case, name: str) -> tuple:
+    """A case's stored collection by its storage name."""
+    if name.startswith("qualification."):
+        return getattr(case.qualification, name.split(".", 1)[1])
+    return getattr(case, name)
+
+
 def history(case: Case) -> tuple[Event, ...]:
     """Every recorded event of a case, grouped by kind in recorded order."""
     if not isinstance(case, Case):
         raise InvalidRequest("history is read from a Case")
-    q = case.qualification
-    events = [Event("case", str(case.id), (("context", case.context),) + (
-        (("origin", str(case.origin)),) if case.origin else ()))]
-    events += [Event("candidate", str(c.id), (("kind", c.kind), ("content", str(c.content_id)),
-                                              ("complete", str(c.inventory.complete).lower())))
-               for c in case.candidates]
-    events += [Event("ticket", str(t.id), (("gate", t.gate), ("epoch", str(t.epoch)),
-                                           ("candidate", t.candidate)))
-               for t in case.tickets]
-    events += [Event("attempt", ticket, (("event", event),) + ((("detail", detail),) if detail
-                                                               else ()))
-               for ticket, event, detail in case.attempts]
-    for run in case.executions:
-        events.append(Event("execution", str(run.ticket.id), (
-            ("state", run.state), ("request", run.request),
-            ("candidate", run.ticket.candidate), ("epoch", str(run.ticket.epoch)),
-            ("returncode", str(run.returncode)), ("consistency", run.inputs.consistency),
-            ("source_binding", run.source_binding), ("output_capture", run.output_capture))))
-    events += [Event("report_validation", r.id, (("ticket", str(r.ticket)),
-               ("status", r.check.status), ("provenance", r.origin.kind))) for r in case.reports]
-    events += [Event("outcome_evaluation", e.id, (("ticket", str(e.ticket)),
-               ("source", e.source), ("source_id", e.source_id),
-               ("rule", e.rule or "none"), ("outcome", e.outcome or "uninterpreted"),
-               ("reasons", "; ".join(e.reasons)))) for e in case.evaluations]
-    events += [Event("result_choice", c.result, (("gate", c.gate), ("epoch", str(c.epoch))),
-                     revision=c.revision) for c in case.result_choices]
     provenance = {row.result_id: row for row in case.evidence}
-    for result in q.results:
-        row = provenance.get(result.id)
-        origin = row.origin.kind if row else "unknown"
-        facts = [("gate", result.gate_id), ("candidate", result.candidate_id),
-                 ("epoch", str(result.epoch)), ("outcome", result.outcome),
-                 ("provenance", origin)]
-        if row:
-            facts.append(("evidence", ",".join(item.capture for item in row.evidence)))
-        events.append(Event("result", result.id, tuple(facts)))
-    events += [Event("link", link.result, (("gate", link.gate), ("source_case", link.source_case),
-                     ("source_result", link.source_result),
-                     ("source_candidate", link.source_candidate),
-                     ("source_epoch", str(link.source_epoch)), ("request", link.request)))
-               for link in case.links]
-    events += [Event("adoption", item.result, (
-        ("gate", item.gate), ("source_case", item.source_case),
-        ("source_result", item.source_result), ("source_candidate", item.source_candidate),
-        ("source_epoch", str(item.source_epoch)), ("request", item.request)))
-               for item in case.adoptions]
-    events += [Event("rules", item.request, (
-        ("path", item.path), ("blob", item.blob), ("candidate", item.candidate),
-        ("reason", item.reason), ("narrowings", ",".join(item.narrowings))))
-               for item in case.rules]  # 26.01: each tracked rule set put in force
-    events += [Event("merge_handoff", h.action, (("state", h.state), ("source_tip", h.source_tip),
-                     ("destination_ref", h.destination_ref),
-                     ("destination_tip", h.destination_tip),
-                     ("conflicts", ",".join(h.conflicts)), ("request", h.request))
-                     + ((("reason", h.reason),) if h.reason else ()))
-               for h in case.handoffs]
-    events += [Event("reset", f"reset@{r.revision}", (("reason", r.reason), ("epochs", ",".join(
-        f"{gate}={epoch}" for gate, epoch in r.epochs))), revision=r.revision)
-               for r in q.reset_events]
-    events += [Event("policy_refresh", f"refresh@{p.revision}", (
-        ("reason", p.reason), ("from", p.previous.id), ("to", p.change.new_id)),
-        revision=p.revision) for p in q.policy_events]
-    events += [Event("decision", d.id, (("kind", d.kind), ("gate", d.gate),
-                                        ("epoch", str(d.epoch)), ("actor", d.actor),
-                                        ("reason", d.reason)))
-               for d in case.decisions]
-    events += [Event("revocation", decision, (("reason", reason),))
-               for decision, reason in case.revocations]
-    events += [Event("withdrawal", result_id, ()) for result_id in q.withdrawn]
-    events += [Event("action_use", action, (("results", ",".join(results)),))
-               for action, results in case.action_uses]
-    if case.state != "open":
-        events.append(Event("closure", case.state, case.closing))
-    events += [Event("selection", gate.id, (("result", gate.selected),), basis="derived")
-               for gate in q.gates if gate.selected is not None]
-    return tuple(events)
+    events = [case_event(case)]
+    for name, event in SEGMENTS:
+        if event is None:
+            events += [result_event(r, provenance.get(r.id))
+                       for r in case.qualification.results]
+        else:
+            events += [event(row) for row in collection(case, name)]
+    return tuple(events) + closing_events(case)
 
 
 def page(events: tuple[Event, ...], *, offset: int = 0, limit: int = 50) -> tuple[Event, ...]:
