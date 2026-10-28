@@ -361,6 +361,8 @@ def _run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         return run_verify(argv, ledger)
     if command in ("diagnose", "recover", "rebuild"):
         return run_repair(command, argv, ledger)
+    if command == "migrate-cases":
+        return run_migrate_cases(argv, ledger)
     if command in ("export", "import"):
         from .portable import run_export, run_import
         return (run_export if command == "export" else run_import)(argv, ledger)
@@ -2143,7 +2145,7 @@ def run_policy(argv: list[str], ledger) -> tuple[dict, int]:
 
 COMMANDS = COMMANDS + ("link", "hooks", "rewrite", "retention", "maintenance", "verify",
                          "diagnose", "recover", "rebuild", "export", "import",
-                         "backup", "restore", "rebind")
+                         "backup", "restore", "rebind", "migrate-cases")
 
 
 def run_link(argv: list[str], ledger) -> tuple[dict, int]:
@@ -2234,6 +2236,24 @@ def run_repair(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     result = ledger.rebuild_projections(root, operation_for("rebuild:" + request), restore,
                                         args.accept_loss)
     return {"request_id": request, **result}, 0
+
+
+def run_migrate_cases(argv: list[str], ledger) -> tuple[dict, int]:
+    """Upgrade the root to case history entries and migrate its cases (31.02).
+
+    Both steps are explicit and repeatable under the same request ID: the
+    format upgrade changes no recorded byte, and the migration is one ordinary
+    publication, refused unless every case rebuilds to its schema-1 value.
+    """
+    parser = _parser("migrate-cases")
+    parser.add_argument("--request-id")
+    args = parser.parse_args(argv)
+    root = ledger.admit_root(state_root(args.state_root))
+    request = _request(args, ledger)
+    version = ledger.upgrade_format(root, operation_for("upgrade:" + request))
+    result = ledger.migrate_cases(root, operation_for("migrate-cases:" + request))
+    return {"request_id": request, "format": version.version,
+            "format_replayed": version.replayed, **result}, 0
 
 
 __all__ = ["COMMANDS", "run"]

@@ -7,11 +7,11 @@ from .files import FileOps, StateRoot, _OS, read_regular
 
 FORMAT_NAME = "format.json"
 OLDEST_SUPPORTED = 1
-CURRENT = 1
-# Case history as entries with a compact current record (31.01). Written only at
-# this format, which no root reaches until its migration ships (31.02); until
-# then `CURRENT` stays 1 and admission refuses it.
+# Case history as entries with a compact current record (31.01). A root reaches
+# it only through an explicit upgrade, then `migrate-cases` (31.02); a root
+# without `format.json` is format 1 and keeps writing schema-1 projections.
 ENTRIES = 2
+CURRENT = ENTRIES
 
 
 class UnsupportedVersion(UnsupportedCapability):

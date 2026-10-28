@@ -7,10 +7,12 @@ Task 02.06 implements `storage.format` and `storage.versions`.
 The storage format version is independent of the API, catalogue, record and
 policy schemas. A root without `format.json` is format 1, the layout first
 shipped; otherwise `format.json` is `{"schema":1,"storage":N}`. Format 1 is
-currently both the oldest supported and the current format, and no migration is
-shipped. Format 2 (`format.ENTRIES`, 31.01) stores cases as
-[history entries](case-storage-design.md#as-implemented-3101); the code reads
-and writes it, but admission refuses it until its migration ships (31.02).
+the oldest supported format. Format 2 (`format.ENTRIES`, current since 31.02)
+stores cases as [history entries](case-storage-design.md#as-implemented-3101).
+A root reaches it only explicitly: the shipped `1 -> 2` upgrade step changes no
+file and only declares the format, and `migrate-cases` then moves existing
+cases ([migration](#migrating-cases-3102)). A root without `format.json` stays
+format 1 and keeps writing schema-1 projections.
 
 Every read and write admits the format first. A root declaring a newer format
 is refused with `UnsupportedVersion` (`unsupported_capability`) by `read_root`,
@@ -56,3 +58,26 @@ Superseded projections of earlier generations are not copied either: history is
 the transactions, and projections can be [rebuilt](snapshots.md).
 
 Export to an interchange format and restore workflows belong to 17.03–17.04.
+
+## Migrating cases (31.02)
+
+```sh
+ledgislate migrate-cases --state-root /absolute/state [--request-id ID]
+```
+
+`migrate-cases` first runs `upgrade` to format 2 (a no-op once there), then
+`storage.migration.migrate_cases`: one ordinary publication that re-encodes
+every current schema-1 case as a schema-2 record over history entries. Each
+record is rebuilt before publishing and must equal the case's schema-1 value
+byte for byte and decode to the same case; any difference refuses the whole
+migration and publishes nothing. The receipt (`batch_receipt`, workflow
+`migrate-cases`) names each migrated case's schema-1 projection digest and the
+comparison. The same request ID replays that receipt; a migration killed at
+any point resumes through the ordinary pending-intent protocol; a later
+request finds nothing to migrate.
+
+Earlier generations keep their schema-1 projections, which history still
+reads. A backup taken before migration restores as a format-1 root. A binary
+that only knows format 1 refuses a migrated root by its format version.
+`tests/migration_oracle.py` migrates a copy of every root the named suites
+leave behind and compares every decoded case and `verify` outcome.

@@ -49,8 +49,15 @@ class Step:
     apply: Callable[[StateRoot, Callable[[str], None], Checkpoint], None]
 
 
-# No transition is shipped: format 1 is both the oldest and the current format.
-STEPS: tuple[Step, ...] = ()
+def _declare_entries(root: StateRoot, retain, checkpoint) -> None:
+    """Format 1 -> 2 (31.02) changes no file: it only declares that case
+    projections may now be schema-2 records over history entries. Existing
+    cases move with `migrate-cases`, an ordinary publication."""
+
+
+STEPS: tuple[Step, ...] = (
+    Step(1, 2, "case history as entries with a compact current record (31.01); "
+               "existing cases move with migrate-cases", _declare_entries),)
 
 
 @dataclass(frozen=True, slots=True)

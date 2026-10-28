@@ -2,8 +2,9 @@
 
 Status: design, reviewed in task 30.12; implementation is tracked as the
 `case-storage` sequence (31.01–31.09). Task 31.01 implements the storage
-layout ([as implemented](#as-implemented-3101)); storage format 2, which
-writes it, is not admitted until its migration ships (31.02).
+layout ([as implemented](#as-implemented-3101)); since 31.02 storage format 2,
+which writes it, is current, and `migrate-cases` moves an existing root to it
+([migrating cases](storage-versions.md#migrating-cases-3102)).
 
 ## The problem, measured
 
@@ -123,9 +124,9 @@ tuple order, since replacement keeps a row's position. `withdrawn` and
 ## As implemented (31.01)
 
 `storage.case_entries` writes and reads the layout above at storage format
-`ENTRIES` (2). Admission still refuses that format (`format.CURRENT` is 1)
-until 31.02 ships its migration, after 31.07 has taught every other storage
-operation the layout; format-1 roots are written exactly as before.
+`ENTRIES` (2). Admission refused that format until 31.02 shipped its
+migration, after 31.07 had taught every other storage operation the layout;
+format-1 roots are written exactly as before.
 
 - **Entries** are `[collection, epoch, position, row, previous]`. Every
   collection, including the qualification's `results`, `reset_events`,
@@ -389,7 +390,9 @@ it. That work is 31.07, and 31.02, which enables the format, requires it.
    whichever schema a generation names.
 
 A root with no publication after migration is unchanged in meaning; a backup
-taken before migration restores as a schema-1 root.
+taken before migration restores as a schema-1 root. Implemented in 31.02 as
+`ledgislate migrate-cases`
+([migrating cases](storage-versions.md#migrating-cases-3102)).
 
 ## Accounting of retained metadata
 

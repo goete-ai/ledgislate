@@ -34,11 +34,12 @@ COMMAND_IDS = ("init", "begin", "select", "cases", "attempt.start", "attempt.fin
                "request.resolve", "apply", "stage", "policy.refresh", "link", "hooks.status",
                "rewrite.import", "retention.holds", "maintenance.plan", "verify",
                "diagnose", "recover", "rebuild", "export", "import", "backup", "restore",
-               "rebind", "close",
+               "rebind", "close", "migrate-cases",
                "git.commit")
 MUTATIONS = {"begin", "select", "attempt.start", "attempt.finish", "record", "done",
              "refresh", "reset", "apply", "run", "import-report", "result.evaluate", "result.select",
-             "link", "rewrite.import", "git.commit", "import", "restore", "close"}
+             "link", "rewrite.import", "git.commit", "import", "restore", "close",
+             "migrate-cases"}
 
 
 class FailingStream(io.StringIO):
@@ -146,6 +147,7 @@ class Envelopes(RecordingFixture):
             "restore": ("restore", "--backup", str(self.base / "enveloped-backup")),
             "rebind": ("rebind", *here),
             "close": ("close", "--qualification", "qual_" + "c" * 32, "--reason", "enveloped"),
+            "migrate-cases": ("migrate-cases", "--request-id", "migrated"),
             "git.commit": ("git", "commit", *here, "--request-id", "wrapped", "--",
                            "--quiet", "-m", "enveloped"),
         }

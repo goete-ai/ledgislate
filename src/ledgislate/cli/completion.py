@@ -75,6 +75,7 @@ OPTIONS: dict[str, tuple[str, ...]] = {
     "diagnose": ("--payloads", "--grace"),
     "recover": ("--reclaim-staging", "--grace"),
     "rebuild": ("--restore-earlier", "--accept-loss", "--dry-run", "--request-id"),
+    "migrate-cases": ("--request-id",),
     "export": ("--qualification", "--all", "--metadata-only", "--output"),
     "import": ("--archive", "--attach", "--repository", "--index", "--context", "--request-id"),
     "backup": ("--output",),

@@ -81,18 +81,26 @@ class Store(unittest.TestCase):
 
 
 class Admission(Store):
-    def test_shipped_format_is_one_and_has_no_migrations(self):
-        self.assertEqual((OLDEST_SUPPORTED, CURRENT, STEPS), (1, 1, ()))
+    def test_shipped_formats_and_the_entries_declaration(self):
+        # Format 2 (31.02) declares case history entries; its step changes no file.
+        self.assertEqual((OLDEST_SUPPORTED, CURRENT), (1, 2))
+        self.assertEqual([(s.source, s.target) for s in STEPS], [(1, 2)])
         root = self.store()
         self.assertEqual((storage_version(root), admit_version(root)), (1, 1))
         self.mark(root, {"schema": 1, "storage": 1})
         self.assertEqual(admit_version(root), 1)
-        self.assertEqual(preview_upgrade(root).steps, ())
-        self.assertEqual(upgrade(root, ident("operation", 70)), UpgradeReceipt(1, False))
+        self.assertEqual([step[:2] for step in preview_upgrade(root).steps], [(1, 2)])
+        before = {row[0]: row for row in listing(root.path) if row[0] != "format.json"}
+        self.assertEqual(upgrade(root, ident("operation", 70)), UpgradeReceipt(2, False))
+        after = {row[0]: row for row in listing(root.path)}
+        self.assertEqual({k: v for k, v in after.items() if k in before}, before)
+        self.assertEqual(sorted(set(after) - set(before)),
+                         ["collect.lock", "format.json", "upgrades", "upgrades/1-2.json"])
+        self.assertEqual(upgrade(root, ident("operation", 70)), UpgradeReceipt(2, True))
 
     def test_newer_format_refuses_reads_and_writes_without_changing_anything(self):
         root = self.store()
-        self.mark(root, {"schema": 1, "storage": 2})
+        self.mark(root, {"schema": 1, "storage": 3})
         before = listing(root.path)
         calls = (lambda: read_root(root), lambda: load(root), lambda: snapshot(root),
                  lambda: transactions(root), lambda: diagnose(root) and read_root(root),
@@ -102,7 +110,7 @@ class Admission(Store):
                  lambda: upgrade(root, ident("operation", 70)))
         for index, call in enumerate(calls):
             with self.subTest(call=index):
-                with self.assertRaisesRegex(UnsupportedVersion, "storage format 2") as caught:
+                with self.assertRaisesRegex(UnsupportedVersion, "storage format 3") as caught:
                     call()
                 self.assertEqual(caught.exception.code, "unsupported_capability")
         self.assertEqual(listing(root.path), before)
@@ -133,7 +141,7 @@ class Upgrades(Store):
                                       (2, 3, "rewrite the operation index")))
         self.assertEqual(listing(root.path), before)
         with self.assertRaisesRegex(UnsupportedVersion, "no upgrade from storage format 1"):
-            preview_upgrade(root, target=2)
+            preview_upgrade(root, target=2, steps=())
         with self.assertRaisesRegex(UnsupportedVersion, "no upgrade from storage format 2"):
             preview_upgrade(root, target=3, steps=test_steps()[:1])
         with self.assertRaises(InvalidRequest):

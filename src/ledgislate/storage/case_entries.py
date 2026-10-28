@@ -258,9 +258,17 @@ def map_get(files: Files, root: str | None, key: str) -> list | None:
 
 def _collections(value: dict) -> dict[str, list]:
     rows = {name: value.get(name, []) for name in CASE_COLLECTIONS}
-    rows.update({f"qualification.{n}": value["qualification"][n]
+    rows.update({f"qualification.{n}": value["qualification"].get(n, [])
                  for n in QUALIFICATION_COLLECTIONS})
     return rows
+
+
+def _omitted(value: dict) -> list[str]:
+    """Collections a schema-1 value leaves out, as projections written before
+    they existed do; rebuilding leaves them out again, so it is byte-exact."""
+    return ([n for n in CASE_COLLECTIONS if n not in OPTIONAL and n not in value]
+            + [f"qualification.{n}" for n in QUALIFICATION_COLLECTIONS
+               if n not in value["qualification"]])
 
 
 def _entry(files: Files, location: list) -> list:
@@ -341,6 +349,8 @@ def encode(files: Files, value: dict, prior_value: dict | None, prior: dict | No
                   {"schema": 1, "kind": "shared", "value": policy}),
               "collections": {name: shape[name] for name in COLLECTIONS},
               "log": log, "map": map_root}
+    if _omitted(value):  # Only an old projection omits a collection (31.02).
+        record["omitted"] = _omitted(value)
     if located is not None:
         written = {}
         if stored:
@@ -403,7 +413,7 @@ def _locations(files: Files, record: dict, located: dict, written: dict, prior: 
 
 def _admit(record: object) -> dict:
     if (type(record) is not dict or record.get("schema") != SCHEMA
-            or set(record) - {"current", "derived"} != set(HEADER) | {
+            or set(record) - {"current", "derived", "omitted"} != set(HEADER) | {
                 "schema", "qualification", "policy", "collections", "log", "map"}
             or type(record["collections"]) is not dict
             or set(record["collections"]) != set(COLLECTIONS)):
@@ -437,11 +447,13 @@ def rebuild(files: Files, record: dict) -> dict:
         if name in SHARED:
             items = [files.get(item["$shared"], "shared")["value"] for item in items]
         lists[name] = items
+    omitted = set(record.get("omitted", ()))
     for name in CASE_COLLECTIONS:
-        if name not in OPTIONAL or lists[name]:
+        if (name not in OPTIONAL or lists[name]) and name not in omitted:
             value[name] = lists[name]
     qualification = dict(record["qualification"])
-    qualification.update({n: lists[f"qualification.{n}"] for n in QUALIFICATION_COLLECTIONS})
+    qualification.update({n: lists[f"qualification.{n}"] for n in QUALIFICATION_COLLECTIONS
+                          if f"qualification.{n}" not in omitted})
     if record["policy"] is not None:
         qualification["policy"] = files.get(record["policy"], "shared")["value"]
     else:
@@ -474,11 +486,13 @@ def current_value(files: Files, record: dict) -> dict | None:
                 row = files.get(row["$shared"], "shared")["value"]
             lists[name].append(row)
     value: dict = {"schema": 1, **{k: record[k] for k in HEADER}}
+    omitted = set(record.get("omitted", ()))
     for name in CASE_COLLECTIONS:
-        if name not in OPTIONAL or lists[name]:
+        if (name not in OPTIONAL or lists[name]) and name not in omitted:
             value[name] = lists[name]
     qualification = dict(record["qualification"])
-    qualification.update({n: lists[f"qualification.{n}"] for n in QUALIFICATION_COLLECTIONS})
+    qualification.update({n: lists[f"qualification.{n}"] for n in QUALIFICATION_COLLECTIONS
+                          if f"qualification.{n}" not in omitted})
     qualification["policy"] = (None if record["policy"] is None
                                else files.get(record["policy"], "shared")["value"])
     value["qualification"] = qualification
@@ -572,6 +586,9 @@ def check(files: Files, record: object) -> tuple[dict | None, list[tuple[str, st
     for name in COLLECTIONS:
         if sorted(rows[name]) != list(range(shape[name][1])):
             problems.append(("corrupt", f"case history of {name} is incomplete"))
+    omitted = record.get("omitted", [])
+    if type(omitted) is not list or any(n not in shape or shape[n][1] for n in omitted):
+        problems.append(("corrupt", "the record omits a collection that is not empty"))
     mapped: dict[str, list] = {}
 
     def walk_map(digest, depth):

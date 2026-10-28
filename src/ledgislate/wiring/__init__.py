@@ -547,6 +547,19 @@ class FileLedger:
         return rebuild_projections(root, operation, restore_earlier=restore,
                                    accept_loss=accept_loss, wait=_writer_wait())
 
+    def upgrade_format(self, root, operation):
+        from ledgislate.storage.versions import upgrade
+        return upgrade(root, operation)
+
+    def migrate_cases(self, root, operation):
+        from ledgislate.storage.migration import migrate_cases
+        result = migrate_cases(root, operation, wait=_writer_wait())
+        if result["generation"] is not None:
+            self.publications.append({"state": "replayed" if result["replayed"] else "published",
+                                      "generation": result["generation"],
+                                      "sequence": result["sequence"]})
+        return result
+
     def verify_integrity(self, root, payloads):
         from ledgislate.storage.integrity import verify
         return verify(root, payloads=payloads)

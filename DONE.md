@@ -8959,3 +8959,60 @@ Limitations:
 - verify, and so diagnose, reads every history file by definition.
 - Format 2 is admitted only once 31.02 ships.
 <!-- /task-completion: 31.07 cycle=e1223d96958c43a0a3f589bff31c290c f49b147612dcd0e9c6dafd0a0a64a83c9956ed45eb29ddda9442b661281c39b1 -->
+
+<a id="todo-31-02"></a>
+## 31.02 — Migrate existing roots to entry-based case storage
+
+### Completion recorded 2026-10-28T04:06:34+00:00
+
+Canonical task: [31.02](TASKS.md#todo-31-02). Recorded at HEAD `95d10585f7cd6151c3df92871fd579f0bdb63acb`.
+
+<!-- task-completion: 31.02 cycle=2aaaf8fae8ab4cba8ea9e12ad977acdb 0af11ce0ac778bd5c4c912601789a0b30c52c866621ea5fd874e475d3f7fab88 -->
+Migrate existing roots to entry-based case storage.
+
+Implementation:
+- Format and upgrade:
+  - storage format 2 (format.ENTRIES) is current;
+  - the shipped 1 -> 2 upgrade step changes no file and only declares the format;
+  - a root without format.json stays format 1 and keeps writing schema-1 projections.
+- storage/migration.py `migrate_cases` is one ordinary publication through submit that re-encodes every current schema-1 case as a schema-2 record, with located rows and kept derivations:
+  - each record is rebuilt first and must equal the case's schema-1 value byte for byte and decode to the same Case; any difference refuses the whole migration and publishes nothing;
+  - the receipt (batch_receipt, workflow migrate-cases) names each migrated case's schema-1 projection digest and the comparison;
+  - the same request ID replays, a crash resumes through the pending-intent protocol, and a later request finds nothing to migrate;
+  - earlier generations keep their schema-1 projections.
+- CLI `ledgislate migrate-cases [--request-id ID]`: upgrade, then migrate. Its envelope reports the publication (the CLI observer wraps migrate_cases). It has shell completion and is excluded from automatic maintenance.
+- Defect found by migrating the real store, and fixed: projections written before six collections existed omit those keys, so a rebuild added empty lists and the oracle refused. Records now note `omitted` collections, rebuild omits them again, case_entries.check requires them empty, and a later full write drops the note.
+- tests/migration_oracle.py migrates a copy of every clean state root the named suites leave behind and compares decoded cases and verify.
+- Docs:
+  - storage-versions.md ("Migrating cases (31.02)");
+  - cli.md;
+  - case-storage-design.md.
+
+Checks run:
+- Copy-on-write clone of the self-hosted evidence store (~/.local/state/ledgislate/self, 3.1 GB, 116 cases; the original untouched):
+  - verify was clean before migration;
+  - after upgrade and migrate-cases, all 116 cases migrated with every comparison equal, and they decode equal to the pre-migration decode;
+  - every current record is schema 2, and verify is clean (470 history files);
+  - the same request replayed; 108 s.
+  - The first attempt, before the omitted fix, refused one old case and published nothing.
+- tests/migration_oracle.py over all 187 suite modules in four shards: 780 fixture roots migrated, 0 differences; 275 not clean before migration (tests damage roots on purpose), 12 empty.
+- tests/test_case_entries.py: 27 tests OK. They include:
+  - Migration: one publication; replay with no files written; nothing left to migrate; ordinary writes continuing at schema 2; earlier generations still schema 1;
+  - a backup taken before migration restoring as format 1 with schema-1 projections;
+  - a crash at every publication point, then recover and retry, equal to the uninterrupted migration;
+  - a difference refusing with nothing published;
+  - refusal by a format-1-only reader;
+  - the old-projection byte-exact rebuild, and a newer format refused.
+- tests/test_storage_versions.py: 16 tests OK, including the shipped 1 -> 2 step changing no recorded file.
+- test_cli_envelopes every-public-command test OK, with migrate-cases covered.
+- Format 1, the same shard runs unpatched with CURRENT = 2. Beyond the known baselines (installed rows without LEDGISLATE_INSTALLED_PYTHON, background SIGINT and git-wrapper interrupt, cli_gate), every failure passes when rerun without the harness and parallel load:
+  - hooks pre-commit, git-wrapper reentry and rewrite checkout: 9 tests OK;
+  - hooks gate, lineage gate and pure-reads sentinels: 6 tests OK;
+  - git mode matrix and acceptance gate: 26 tests OK;
+  - reference-transaction lock ordering: passed.
+- Documentation audit, check_architecture and git diff --check OK.
+
+Limitations:
+- New roots start at format 1; moving to format 2 is explicit (`migrate-cases`).
+- The self-hosted store itself was not migrated, only a copy.
+<!-- /task-completion: 31.02 cycle=2aaaf8fae8ab4cba8ea9e12ad977acdb 0af11ce0ac778bd5c4c912601789a0b30c52c866621ea5fd874e475d3f7fab88 -->

@@ -254,6 +254,18 @@ class _Observed:
         self.published.extend(after[before:] or [{"state": "published"}])
         return book
 
+    def migrate_cases(self, root, operation):
+        """A migration publishes outside `transact` (31.02); report it the same way."""
+        before = len(getattr(self._ledger, "publications", ()))
+        self.started += 1
+        result = self._ledger.migrate_cases(root, operation)
+        after = getattr(self._ledger, "publications", ())[before:]
+        if after:
+            self.published.extend(after)
+        else:
+            self.started -= 1  # Nothing to migrate: nothing was published.
+        return result
+
     def lookup_request(self, root, operation, request):
         self._remember_request(request)
         self.started += 1
@@ -431,7 +443,7 @@ def _ledger_command(args: list[str], ledger, json_output: bool) -> int:
 # Maintenance-family and inspection commands never start automatic maintenance.
 _NO_AUTOMATIC = frozenset({"maintenance", "retention", "recover", "rebuild", "restore",
                            "backup", "export", "import", "verify", "diagnose", "hooks", "init",
-                           "completion", "rebind"})
+                           "completion", "rebind", "migrate-cases"})
 
 
 def _writes(command: str | None, observed) -> bool:

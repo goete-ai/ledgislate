@@ -10,7 +10,8 @@ history entries, a log and a row map. These tests hold, on real state roots:
 - a row replaced in place names its exact previous version;
 - a publication killed at any point recovers to the uninterrupted outcome;
 - damage is refused for the case it reaches; reads write nothing;
-- format-1 roots are unchanged, and format 2 is refused until 31.02 admits it.
+- format-1 roots are unchanged, and a newer format is refused;
+- `migrate-cases` moves a format-1 root to entries (31.02).
 
 `tests/case_entries_oracle.py` runs the other suites with every root at
 format ENTRIES and checks every write against the same oracle.
@@ -60,9 +61,6 @@ class Entries(PerformanceFixture):
 
     def setUp(self):
         super().setUp()
-        admitted = mock.patch.object(formats, "CURRENT", formats.ENTRIES)
-        admitted.start()
-        self.addCleanup(admitted.stop)
         (self.state / "format.json").write_bytes(
             canonical_json({"schema": 1, "storage": formats.ENTRIES}))
         self.root = admit_root(self.state)
@@ -168,6 +166,23 @@ class Layout(Entries):
                          [after["collections"]["attempts"][0] + 1, len(removed["attempts"])])
         self.assertEqual(case_entries.rebuild(files, later), removed)
 
+    def test_a_projection_from_before_a_collection_existed_rebuilds_byte_exactly(self):
+        # Projections written before 13.01-era collections existed leave them out;
+        # the record notes that, and a later write with every key extends it (31.02).
+        self.history(2)
+        full = self.case_value()
+        old = {k: v for k, v in full.items()
+               if k not in ("executions", "reports", "evaluations", "result_choices")}
+        files = case_entries.Files(self.root)
+        record = parse_canonical(case_entries.encode(files, old, None, None))
+        self.assertEqual(record["omitted"], ["executions", "reports", "evaluations",
+                                             "result_choices"])
+        self.assertEqual(case_entries.rebuild(files, record), old)
+        self.assertEqual(case_entries.check(files, record)[1], [])
+        later = parse_canonical(case_entries.encode(files, full, old, record))
+        self.assertNotIn("omitted", later)
+        self.assertEqual(case_entries.rebuild(files, later), full)
+
     def test_reads_write_nothing_and_damage_is_refused_for_that_case(self):
         self.history(3)
         before = sorted(p.relative_to(self.state).as_posix() for p in self.state.rglob("*"))
@@ -250,9 +265,6 @@ class StatusState(ExecutionFixture):
 
     def setUp(self):
         super().setUp()
-        admitted = mock.patch.object(formats, "CURRENT", formats.ENTRIES)
-        admitted.start()
-        self.addCleanup(admitted.stop)
         (self.root.path / "format.json").write_bytes(
             canonical_json({"schema": 1, "storage": formats.ENTRIES}))
         _, self.candidate = self.snapshot()
@@ -470,6 +482,143 @@ class SchemaTwoOperations(Entries):
                             for p in problems), problems)
 
 
+class Migration(PerformanceFixture):
+    """`migrate-cases` moves an existing format-1 root to history entries (31.02)."""
+
+    at = SchemaTwoOperations.at
+
+    def setUp(self):
+        super().setUp()
+        self.history(3)
+        self.cli("done", *self.here(), "--gate", "test/unit", "--message", "unit",
+                 "--request-id", "unit")
+        self.cli("reset", *self.here(), "--gate", "review/diff", "--reason", "again",
+                 "--request-id", "reset")
+        self.history(2, start=3)
+        self.root = admit_root(self.state)
+
+    def decoded(self, root=None):
+        stored._DECODED.clear()
+        stored._RECORDS.clear()
+        return {str(c.id): c for c in stored.load_every_case(root or self.root).cases}
+
+    def schemas(self, root=None):
+        root = root or self.root
+        manifest = _manifest(root, read_root(root), stored._OS)
+        return {name: parse_canonical((root.path / "projections" / (
+                    text.split(":", 1)[1] + ".json")).read_bytes())["schema"]
+                for name, text in manifest["projections"].items()}
+
+    def migrate(self, request="migrate", state=None):
+        return self.at(state or self.state, "migrate-cases", "--request-id", request)
+
+    def test_migration_publishes_once_keeps_every_case_and_replays(self):
+        before, first = self.decoded(), read_root(self.root)
+        self.assertEqual(set(self.schemas().values()), {1})
+        status, result = self.migrate()
+        self.assertEqual(status, 0, result)
+        migrated = result["result"]
+        self.assertEqual((migrated["format"], migrated["replayed"]), (2, False))
+        self.assertEqual(sorted(migrated["migrated"]), sorted(before))
+        self.assertTrue(all(row["equal"] for row in migrated["migrated"].values()))
+        self.assertEqual(set(self.schemas().values()), {2})
+        self.assertEqual(self.decoded(), before)
+        self.assertEqual(self.at(self.state, "verify", "--payloads")[0], 0)
+        # Earlier generations keep their schema-1 projections.
+        self.assertEqual(stored._load_cases_at(self.root, first).get(
+            parse_id(self.case, "qualification")), before[self.case])
+        after = sorted(p.relative_to(self.state).as_posix() for p in self.state.rglob("*"))
+        status, again = self.migrate()
+        self.assertEqual((status, again["result"]["replayed"]), (0, True))
+        self.assertEqual(again["result"]["migrated"], migrated["migrated"])
+        self.assertEqual(sorted(p.relative_to(self.state).as_posix()
+                                for p in self.state.rglob("*")), after)
+        status, nothing = self.migrate("another")
+        self.assertEqual((status, nothing["result"]["migrated"]), (0, {}))
+        # Ordinary work continues in the new format.
+        self.history(1, start=20)
+        self.assertEqual(set(self.schemas().values()), {2})
+
+    def test_a_backup_taken_before_migration_restores_as_schema_1(self):
+        self.assertEqual(self.at(self.state, "backup", "--output",
+                                 str(self.base / "before"))[0], 0)
+        self.assertEqual(self.migrate()[0], 0)
+        target = self.base / "restored"
+        status, restored = self.at(target, "restore", "--backup", str(self.base / "before"))
+        self.assertEqual(status, 0, restored)
+        root = admit_root(target)
+        self.assertEqual(formats.storage_version(root), 1)
+        self.assertEqual(set(self.schemas(root).values()), {1})
+        self.assertEqual(self.decoded(root), self.decoded())
+
+    def test_a_migration_killed_at_any_point_recovers_to_the_uninterrupted_outcome(self):
+        from ledgislate.storage.migration import migrate_cases
+        from ledgislate.storage.versions import upgrade
+        operation = TypedID("operation", "00112233445566778899aabbccddeeff")
+        upgrade(self.root, TypedID("operation", "ffeeddccbbaa99887766554433221100"))
+        clean = self.state.parent / "clean"
+        shutil.copytree(self.state, clean, symlinks=True)
+        names = []
+        from ledgislate.storage import recovery
+        real = recovery.submit
+
+        def recorded(*args, **kwargs):
+            return real(*args, **{**kwargs, "checkpoint": names.append})
+
+        with mock.patch("ledgislate.storage.migration.submit", recorded):
+            expected = migrate_cases(admit_root(clean), operation)
+        expected_cases = self.decoded(admit_root(clean))
+        self.assertTrue(any(name.startswith("history:") for name in names), names)
+        for index, point in enumerate(names):
+            with self.subTest(point=point):
+                state = self.state.parent / f"migration-fault-{index}"
+                shutil.copytree(self.state, state, symlinks=True)
+                root = admit_root(state)
+                seen = []
+
+                def fault(name):
+                    seen.append(name)
+                    if len(seen) - 1 == index:
+                        raise Fault(name)
+
+                def faulty(*args, **kwargs):
+                    return real(*args, **{**kwargs, "checkpoint": fault})
+
+                with mock.patch("ledgislate.storage.migration.submit", faulty), \
+                        self.assertRaises(Fault):
+                    migrate_cases(root, operation)
+                recover(root)
+                result = migrate_cases(root, operation)
+                self.assertEqual(result["migrated"], expected["migrated"])
+                self.assertEqual(self.decoded(root), expected_cases)
+                self.assertEqual(set(self.schemas(root).values()), {2})
+
+    def test_a_difference_refuses_the_migration_and_publishes_nothing(self):
+        from ledgislate.storage.migration import migrate_cases
+        from ledgislate.storage.versions import upgrade
+        upgrade(self.root, TypedID("operation", "ffeeddccbbaa99887766554433221100"))
+        head = read_root(self.root)
+        real = case_entries.rebuild
+
+        def wrong(files, record):
+            value = real(files, record)
+            value["tickets"] = value["tickets"][:-1]
+            return value
+
+        with mock.patch.object(case_entries, "rebuild", wrong), \
+                self.assertRaisesRegex(IntegrityFailure, "does not rebuild"):
+            migrate_cases(self.root, TypedID("operation", "00112233445566778899aabbccddeeff"))
+        self.assertEqual(read_root(self.root), head)
+        self.assertEqual(set(self.schemas().values()), {1})
+
+    def test_an_older_reader_refuses_the_migrated_root(self):
+        self.assertEqual(self.migrate()[0], 0)
+        with mock.patch.object(formats, "CURRENT", 1):
+            status, refused = self.at(self.state, "check", *self.here())
+        self.assertNotEqual(status, 0)
+        self.assertEqual(refused["error"]["code"], "unsupported_capability", refused)
+
+
 class Recovery(Entries):
     def change(self, book):
         case = book.get(parse_id(self.case, "qualification"))
@@ -522,9 +671,9 @@ class Format(PerformanceFixture):
         for path in (self.state / "projections").iterdir():
             self.assertEqual(parse_canonical(path.read_bytes())["schema"], 1)
 
-    def test_format_2_is_refused_until_its_migration_admits_it(self):
+    def test_a_newer_format_than_entries_is_refused(self):
         (self.state / "format.json").write_bytes(
-            canonical_json({"schema": 1, "storage": formats.ENTRIES}))
+            canonical_json({"schema": 1, "storage": formats.ENTRIES + 1}))
         status, out = self.any("check", *self.here())
         self.assertNotEqual(status, 0)
         self.assertEqual(out["error"]["code"], "unsupported_capability", out)

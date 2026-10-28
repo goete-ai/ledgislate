@@ -235,6 +235,10 @@ publications, packs and, with `--reclaim-staging`, abandoned staging) and
 `rebuild` (republishes the projections records derive; a lost projection needs
 `--restore-earlier CASE --accept-loss`). See
 [diagnosis, recovery and rebuild](storage-and-recovery.md#diagnosis-recovery-and-rebuild-1702).
+Task 31.02 adds `migrate-cases [--request-id ID]`, which upgrades the root to
+storage format 2 and moves its cases to history entries as one repeatable,
+oracle-checked publication ([migrating cases](storage-versions.md#migrating-cases-3102)).
+
 Task 17.01 adds `verify [--payloads]`, a read-only structural integrity check
 that also reads every retained payload with `--payloads`. It exits 1 with
 outcome `integrity_problems` when anything does not hold. It is never test
@@ -347,6 +351,7 @@ command, subcommand and option the documentation shows exists.
 | `rewrite import/reuse/suggest/lineage/reconcile` | Record provided lineage mappings, never automatic passing results. |
 | `retention ...` / `maintenance plan/apply/runs` | Explicit staged compaction and deletion; opt-in automatic budget runs. |
 | `verify` / `diagnose` / `recover` / `rebuild` | Integrity checking, read-only diagnosis and explicit recognized recovery. |
+| `migrate-cases` | Move a root to storage format 2 (case history entries). |
 | `export` / `import` / `backup` / `restore` / `rebind` | Explicit local interchange and preservation. |
 
 Global options include explicit `--state-root`, repository/worktree selection,
