@@ -77,7 +77,16 @@ def verify(root: StateRoot, *, payloads: bool = False, ops: FileOps = _OS) -> di
     result = {"schema": 1, "generation": None if head is None else str(head.generation),
               "sequence": 0 if head is None else head.sequence,
               "pending": list(pending_intents(root))}
-    if result["pending"] and writer_active(root, ops=ops):
+    from ledgislate.domain.errors import NeedsRecovery
+    from .files import LOCK_NAME, lock_missing
+    missing = lock_missing(root, ops=ops)
+    if isinstance(missing, NeedsRecovery):
+        # No lock to probe: a pending intent cannot be shown to be a live
+        # writer's, so it stays pending (32.01).
+        report.problem("missing", "lock", LOCK_NAME,
+                       f"the writer lock is missing, so every writer refuses; run: "
+                       f"{missing.repair}")
+    elif result["pending"] and writer_active(root, ops=ops):
         # A live writer's intent is not an interruption; its result is checked
         # by verifying again once it finishes (G18.1).
         result["in_flight"], result["pending"] = result["pending"], []

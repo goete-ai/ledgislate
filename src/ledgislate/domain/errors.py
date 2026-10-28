@@ -53,3 +53,18 @@ class StorageFailure(LedgislateError):
     """The local filesystem refused or could not complete a state operation."""
 
     code = "storage_failure"
+
+
+class NeedsRecovery(StorageFailure):
+    """An initialized state root is in a recognized state that needs explicit recovery.
+
+    `state` names the state and `repair` the exact command (32.01); both are
+    stable fields of the error, beside its code.
+    """
+
+    code = "needs_recovery"
+
+    def __init__(self, message: str, *, state: str, repair: str) -> None:
+        super().__init__(message)
+        self.state, self.repair = state, repair
+        self.details = {"state": state, "repair": repair}

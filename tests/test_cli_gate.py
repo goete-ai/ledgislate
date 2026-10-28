@@ -245,6 +245,14 @@ class Gate(GitFixture):
         rows["integrity_failure"] = self.call("status", "--qualification", case, expect=3)
         self.state = self.base / "missing-state"
         rows["storage_failure"] = self.call("status", "--qualification", case, expect=3)
+        # An initialized root whose writer lock was removed (32.01).
+        lockless = self.base / "lockless-state"
+        shutil.copytree(state, lockless)
+        (lockless / "lock").unlink()
+        self.state = lockless
+        rows["needs_recovery"] = self.call("done", *self.here, "--gate", "test/unit",
+                                           "--message", "ok", "--request-id", "n", expect=3)
+        self.assertEqual(rows["needs_recovery"]["error"]["state"], "missing_lock")
         self.state = state
         self.assertFalse((self.base / "missing-state").exists())
         return rows
@@ -255,7 +263,8 @@ class Gate(GitFixture):
             with self.subTest(entry=kind):
                 if self.state.exists():
                     shutil.rmtree(self.state)
-                for extra in ("pending-state", "integrity-state", "reports"):
+                for extra in ("pending-state", "integrity-state", "lockless-state",
+                              "reports"):
                     if (self.base / extra).exists():
                         shutil.rmtree(self.base / extra)
                 self.git(self.repo_path, "checkout", "--", ".")
@@ -277,6 +286,7 @@ class Gate(GitFixture):
                     "pending_recovery": ("failed", "pending_recovery"),
                     "integrity_failure": ("failed", "integrity_failure"),
                     "storage_failure": ("failed", "storage_failure"),
+                    "needs_recovery": ("failed", "needs_recovery"),
                 })
                 executed.append(kind)
         self.assertEqual(executed, [kind for kind, _ in entries()])

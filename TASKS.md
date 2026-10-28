@@ -3173,7 +3173,7 @@ Make a lost lock file a recognized, recoverable storage state instead of a repor
 
 <a id="todo-32-01"></a>
 
-- [ ] **32.01 — Report a missing lock on an initialized root as a recoverable storage state**
+- [x] **32.01 — Report a missing lock on an initialized root as a recoverable storage state**
 
 <!-- task: {"requires": ["02.02", "08.05", "17.02", "18.03"], "after": [], "priority": 100, "unit": null, "labels": ["lock-resilience"]} -->
 

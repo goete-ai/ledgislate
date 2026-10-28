@@ -17,7 +17,8 @@ from pathlib import Path
 import stat
 import sys
 
-from ledgislate.domain.errors import Conflict, InvalidRequest, LedgislateError, StorageFailure
+from ledgislate.domain.errors import (Conflict, InvalidRequest, LedgislateError, NeedsRecovery,
+                                      StorageFailure)
 
 LOCK_NAME = "lock"
 _TEMP_PREFIX = ".tmp-"
@@ -465,25 +466,68 @@ def writer_wait_seconds() -> float:
     return value
 
 
+# A root is initialized when any of these exist, whatever happened to its lock
+# (32.01): `root.json` once anything was published, and the configuration
+# and format files where present.
+INITIALIZED = ("root.json", "ledgislate.toml", "format.json")
+MISSING_LOCK = "missing_lock"
+
+
+def initialized(root: StateRoot, *, ops: FileOps = _OS) -> bool:
+    """Whether the root was initialized, judged without its lock files."""
+    for name in INITIALIZED:
+        try:
+            ops.lstat(root.path / name)
+            return True
+        except FileNotFoundError:
+            continue
+        except OSError as error:
+            raise _failure("inspect state root", root.path / name, error) from None
+    return False
+
+
+def lock_missing(root: StateRoot, *, ops: FileOps = _OS) -> LedgislateError | None:
+    """The typed error for a root without its writer lock, or None while it exists.
+
+    An initialized root whose lock is gone needs recovery (32.01): a storage
+    failure naming the state and the repair. A path that was never initialized
+    stays an invalid request. Nothing is created either way.
+    """
+    path = root.path / LOCK_NAME
+    try:
+        ops.lstat(path)
+        return None
+    except FileNotFoundError:
+        pass
+    except OSError as error:
+        raise _failure("inspect lock", path, error) from None
+    if not initialized(root, ops=ops):
+        return InvalidRequest(f"state root {root.path} has no lock; it is not initialized")
+    import shlex
+    repair = f"ledgislate recover --state-root {shlex.quote(str(root.path))}"
+    return NeedsRecovery(
+        f"state root {root.path} is initialized but its writer lock '{LOCK_NAME}' is missing; "
+        f"nothing was changed. Writers refuse until it is recovered; run: {repair}",
+        state=MISSING_LOCK, repair=repair)
+
+
 def acquire_writer_lock(root: StateRoot, *, ops: FileOps = _OS,
                         wait: float = 0.0) -> WriterLock:
     """Take the exclusive writer lock, waiting up to `wait` seconds; never create it.
 
     With the default `wait` of 0 a held lock is an immediate typed conflict.
-    A missing lock means the root was not initialized; it is reported, not
-    created. The lock file must be a regular file that is still the same inode
+    A missing lock is reported, never created: `needs_recovery` on an
+    initialized root, `invalid_request` on a path that was never initialized
+    (32.01). The lock file must be a regular file that is still the same inode
     under its name after the lock is taken.
     """
     import time
     if not isinstance(root, StateRoot):
         raise InvalidRequest("locking requires an admitted state root")
     path = root.path / LOCK_NAME
-    try:
-        ops.lstat(path)
-    except FileNotFoundError:
-        raise InvalidRequest(f"state root {root.path} has no lock; it is not initialized") from None
-    except OSError as error:
-        raise _failure("inspect lock", path, error) from None
+    missing = lock_missing(root, ops=ops)
+    if missing is not None:
+        raise missing
     descriptor, opened = _open_same(path, os.O_RDWR, ops, "open lock")
     deadline = time.monotonic() + wait
     try:
@@ -517,7 +561,9 @@ def writer_active(root: StateRoot, *, ops: FileOps = _OS) -> bool:
     A nonblocking shared probe on a read-only descriptor, released at once: it
     writes nothing and never waits. Inspection uses it only to tell a live
     writer's pending intent from an interrupted publication; the answer can be
-    stale as soon as it is returned.
+    stale as soon as it is returned. A missing lock on an initialized root is
+    not "no writer": it raises `needs_recovery` (32.01), since a writer may
+    still hold the removed inode, and callers report it.
     """
     if not isinstance(root, StateRoot):
         raise InvalidRequest("locking requires an admitted state root")
@@ -525,6 +571,9 @@ def writer_active(root: StateRoot, *, ops: FileOps = _OS) -> bool:
     try:
         descriptor = ops.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
     except FileNotFoundError:
+        missing = lock_missing(root, ops=ops)
+        if isinstance(missing, NeedsRecovery):
+            raise missing from None
         return False
     except OSError as error:
         raise _failure("open lock", path, error) from None
@@ -562,6 +611,12 @@ class collection_guard:
 
     def __enter__(self):
         import time
+        # The guard is created on first use (roots never had it at creation);
+        # but not on a root whose writer lock is gone, which needs recovery
+        # first (32.01), so nothing is changed there.
+        missing = lock_missing(self.root, ops=self.ops)
+        if missing is not None:
+            raise missing
         try:
             self.descriptor = self.ops.open(self.root.path / GUARD_NAME,
                                             os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o600)

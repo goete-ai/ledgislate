@@ -48,11 +48,27 @@ failure injection. Descriptors are closed on every path.
 ## Writer lock
 
 `acquire_writer_lock(root)` takes an exclusive, non-waiting `flock` on the
-existing lock file. A missing lock means the root is not initialized and is
-reported, never created. A FIFO, device or symbolic link in its place is
+existing lock file. A FIFO, device or symbolic link in its place is
 rejected without blocking. After locking, the name must still refer to the
 locked inode, otherwise the stale lock is refused. Releasing closes the
 descriptor; the lock file is never unlinked, so its identity stays stable.
+
+**A missing lock (32.01).** A missing lock is reported, never created.
+Whether the root was initialized is decided by its other files, not by the
+lock: `root.json`, `ledgislate.toml` or `format.json` (`files.INITIALIZED`).
+
+- **Initialized root.** Every writer raises `NeedsRecovery`, a
+  `StorageFailure` with code `needs_recovery`, `state` `missing_lock` and
+  `repair` `ledgislate recover --state-root PATH`. This covers the writer
+  lock, `collection_guard` and `writer_active`. Nothing is changed: no
+  capture is stored and no lock or guard is created.
+- **No such file.** A path with none of those files, such as a fresh
+  `create_root` directory, still raises `InvalidRequest` (not initialized).
+
+Nothing in Ledgislate removes either lock file, and backups do not copy them.
+On 2026-10-27 a consumer's root lost both after 1,003 publications, and the
+deleter was not found. Recreating the lock is recovery's step (32.02).
+`tests/test_missing_lock.py` holds every entry point to this.
 
 ## Guarantees and limits
 

@@ -38,6 +38,12 @@ operation concerned, a detail and the safe next action:
 | `contradictory` | root is neither the intent's `before` nor its `after` | refused |
 | `ambiguous` | more than one pending intent | refused |
 
+A root whose writer lock is missing (32.01) is a separate recognized state.
+`ledgislate diagnose` reports it as `missing_lock` with `repair: ledgislate
+recover`, and `verify` reports it as a `missing` problem with subject `lock`.
+Writers refuse with `needs_recovery` until it is repaired. `recover` needs
+the lock too, so until 32.02 lets it recreate one it refuses the same way.
+
 ## Recovery
 
 `recover(root)` takes the writer lock and acts only on `roll_forward`,

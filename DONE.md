@@ -9189,3 +9189,46 @@ Checks run:
 
 Limitation: test_pure_reads' sentinel positive control times out on `git status` after 60 s in this environment, run alone too. It fails identically on the pre-31.05 source, so it is not caused by this change; the suite's other 9 tests pass.
 <!-- /task-completion: 31.06 cycle=4dccc09a3c584737bbd09938c564c5e3 6aebde9f6ccd4829868277daba7f5fbffb9e4098b64f12a3fdd01864ff60b7d8 -->
+
+<a id="todo-32-01"></a>
+## 32.01 — Report a missing lock on an initialized root as a recoverable storage state
+
+### Completion recorded 2026-10-28T14:13:10+00:00
+
+Canonical task: [32.01](TASKS.md#todo-32-01). Recorded at HEAD `5a0bae92f72732ac64d56bc212062ab5d89c5cb4`.
+
+<!-- task-completion: 32.01 cycle=eaee4162e42d405baec4a0474999c0f2 af0b2677002cde7e157f0c4c68bf81522c5cffe7ef410325cf8b120e503ec909 -->
+A missing writer lock on an initialized state root is now reported as a recoverable storage state, never as an uninitialized root.
+
+Implementation:
+- domain.errors.NeedsRecovery is a StorageFailure with code `needs_recovery`, exit 3. It carries `state` and `repair`, which the CLI envelope's error object includes.
+- storage.files decides initialization by root.json, ledgislate.toml or format.json (INITIALIZED), never by the lock.
+- lock_missing(root) returns NeedsRecovery (state `missing_lock`, repair `ledgislate recover --state-root PATH`) on an initialized root without `lock`, and InvalidRequest on a path never initialized.
+  - acquire_writer_lock raises it.
+  - writer_active raises it instead of answering False.
+  - collection_guard raises it before creating collect.lock.
+- verify reports a `missing` problem with subject `lock` and does not probe; a pending intent stays pending.
+- diagnose reports a recognized `missing_lock` finding with `repair: ledgislate recover` and publication_in_flight false. Neither takes a lock.
+- Decision: collection_guard still creates collect.lock on first use (create_root never made it), but only while the writer lock exists. Documented in storage-and-recovery.md.
+- The API export inventory is unchanged: NeedsRecovery is caught as StorageFailure.
+- Docs: cli.md (exit codes and error fields), api.md, cli-gate.md, state-files.md, storage-and-recovery.md, recovery.md.
+- Recreating the lock is left to 32.02. Until then `recover` refuses with the same error, as the acceptance requires.
+
+Checks run (inputs: HEAD 7db6f7d plus this change):
+- tests/test_missing_lock.py: all 6 tests pass. The setup removes `lock` and `collect.lock` after a publication.
+  - CLI: begin (which also registers a repository), done, done --file, retention pin, hooks install, recover, rebuild and maintenance apply each give needs_recovery, exit 3, state and repair, and an unchanged tree.
+  - API: capture_message, capture_file, stage, batch record and reset, withdraw, close, start_attempt and select_result each raise NeedsRecovery and leave the tree unchanged.
+  - verify and diagnose, with and without a pending intent, call no flock.
+  - A never-initialized path gives invalid_request with exit 2.
+  - A present lock works as before.
+- Negative control on HEAD:
+  - every CLI writer gave invalid_request with exit 2;
+  - verify reported no problem;
+  - API writers raised InvalidRequest, and capture_message raised nothing.
+- test_cli_gate: passes, producing the new needs_recovery family through real processes (source entry point; no installed environment was configured).
+- 18.03 and 19.04 lock tests, unchanged:
+  - test_storage_files and test_lock_ordering pass (46 tests with the new module);
+  - test_fault_matrix: all 17 pass, 11 in one run and 6 in a separate detached run after the 2 h limit under a load average of about 19.
+- test_storage_integrity, test_storage_repair, test_storage_recovery, test_cli_envelopes, test_storage_representations, test_storage_backups, test_retention_maintenance, test_integrity_gate, test_hardening_gate and test_documentation_audit all pass.
+- check_architecture is ok and `git diff --check` is clean.
+<!-- /task-completion: 32.01 cycle=eaee4162e42d405baec4a0474999c0f2 af0b2677002cde7e157f0c4c68bf81522c5cffe7ef410325cf8b120e503ec909 -->

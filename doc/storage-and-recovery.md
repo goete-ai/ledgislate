@@ -392,6 +392,21 @@ never removed.
 | `lock` (writer) | exclusive | the short critical section of every publication and of every save of registrations, pins and the hook manifest; recovery, rebuild, deletion, packing and reclamation | CLI writes wait up to `LEDGISLATE_WRITER_WAIT` seconds (default 30; 0 fails at once), then fail with a typed `conflict` that is safe to retry with the same request. Library callers fail at once unless they pass a wait. |
 | `collect.lock` (collection guard) | shared for captures, staging holds, imports and backups; exclusive for `maintenance apply` and format upgrades | storing bytes and recording their use, and destructive collection | Polls for up to 600 seconds, then fails with a typed `conflict`. |
 
+- **A missing lock (32.01).** On an initialized root whose `lock` is gone,
+  every writer, the collection guard and the writer probe raise
+  `needs_recovery` (exit 3), naming the state and the repair, and change
+  nothing. `verify` reports a `missing` problem with subject `lock`, and
+  `diagnose` a recognized `missing_lock` finding (`repair: ledgislate
+  recover`); both take no lock. A pending intent on such a root is reported
+  as interrupted, never as a live writer's, since no probe is possible
+  ([state files](state-files.md#writer-lock)).
+- **The collection guard is still created on first use.** `create_root`
+  never made `collect.lock`, so every root depends on its lazy creation.
+  Since 32.01 it is created only while the writer lock exists. A root
+  without its writer lock needs recovery first, so a capture there stores
+  nothing and creates no guard. A lost guard alone is harmless and is
+  recreated by the next capture. Whether a replaced guard can split
+  maintenance from a capture is left with the writer-lock re-checks (32.02).
 - **Order.** When both locks are needed, the collection guard is taken first
   and the writer lock second, as maintenance does. Nothing takes the guard
   while it holds the writer lock. Waits are bounded, so even a violation
