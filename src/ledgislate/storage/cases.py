@@ -466,7 +466,10 @@ def save_cases(root: StateRoot, before: CaseBook, after: CaseBook, *, operation:
                             None if head is None else head.transaction, records)
         return Batch(envelope, tuple(projections), history=history)
 
-    return submit(root, operation, request, build, wait=wait)
+    published = submit(root, operation, request, build, wait=wait)
+    if not published.replayed:
+        _store_facts(root, published.pointer, after, [name for name, _ in changed])
+    return published
 
 
 def imported_cases(root: StateRoot) -> frozenset[str]:
@@ -557,6 +560,7 @@ def transact(root: StateRoot, operation: TypedID, request: bytes,
                 priors[str(case.id)] = old
                 current[str(case.id)] = case
                 references[str(case.id)] = _execution_references(case, prior_cases.get(case.id))
+        result["changed"] = [name for name, _ in changed]
         changed, history = _stored_form(root, head, changed, priors, current)
         # An import may declare payloads its archive left out (17.03); those are
         # recorded as absent in its receipt instead of as required references.
@@ -574,7 +578,21 @@ def transact(root: StateRoot, operation: TypedID, request: bytes,
 
     published = submit(root, operation, request, build, checkpoint=checkpoint, wait=wait)
     _store_index(root, published.pointer)
+    if "book" in result:
+        _store_facts(root, published.pointer, result["book"], result.get("changed", ()))
     return published, result.get("book") or _load_cases_at(root, published.pointer)
+
+
+def _store_facts(root: StateRoot, pointer: RootPointer, book: CaseBook, names) -> None:
+    """Keep the capture index entries of the cases this writer published (31.07)."""
+    try:
+        from ledgislate.domain.holds import case_facts
+        from .capture_index import store
+        projections = _manifest(root, pointer, _OS)["projections"]
+        store(root, {name: (projections[name], case_facts(book.get(parse_id(
+            name, "qualification")))) for name in names if name in projections})
+    except Exception:  # A cache: failing to keep it changes nothing.
+        pass
 
 
 def _store_index(root: StateRoot, pointer: RootPointer) -> None:

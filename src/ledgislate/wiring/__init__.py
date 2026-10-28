@@ -415,8 +415,10 @@ class FileLedger:
         """Cases with their generation, attachments, leases and pins (16.02)."""
         from ledgislate.storage.cases import load_cases_snapshot
         from ledgislate.storage.retention import load_attachments, load_leases, load_pins
+        from ledgislate.storage.capture_index import facts_of
         book, generation = load_cases_snapshot(root)
-        return (book, generation, load_attachments(root), load_leases(root),
+        # Every case's reference facts, from the capture index (31.07).
+        return (facts_of(root, book), generation, load_attachments(root), load_leases(root),
                 load_pins(root)[0])
 
     def retention_attachments(self, root):
@@ -595,9 +597,10 @@ class FileLedger:
                 if folder.is_dir() else set())
 
     def purge_metadata(self, root, capture):
-        from ledgislate.domain.holds import case_references
+        from ledgislate.domain.holds import references_from
+        from ledgislate.storage.capture_index import current_facts
         from ledgislate.storage.deletion import purge_metadata
-        referenced = set(case_references(self.load_cases(root)))
+        referenced = set(references_from(current_facts(root)))
         return purge_metadata(root, capture, referenced=referenced)
 
     def pack_objects(self, root, digests, pack):

@@ -8903,3 +8903,59 @@ Limitations:
 - Weight scenarios with real timed executions are skipped on this host (execution capture unsupported). No Linux row was run, because the local Lima VMs belong to other projects. The kept weights are computed by the same gate_weight function from the whole case at write time.
 - Format 2 is not admitted until 31.02.
 <!-- /task-completion: 31.09 cycle=36721bae06ac4265be2c61de0523e411 82a23beae8c85d26fe5125ce569ae80122e71f4731c282bb8c7c5e4d47b7c84d -->
+
+<a id="todo-31-07"></a>
+## 31.07 — Verify, rebuild, export and back up entry-based cases
+
+### Completion recorded 2026-10-28T01:12:04+00:00
+
+Canonical task: [31.07](TASKS.md#todo-31-07). Recorded at HEAD `4925555eed8ac3004e97b03e6b6ddb8da0117958`.
+
+<!-- task-completion: 31.07 cycle=e1223d96958c43a0a3f589bff31c290c f49b147612dcd0e9c6dafd0a0a64a83c9956ed45eb29ddda9442b661281c39b1 -->
+Verify, rebuild, export and back up entry-based cases.
+
+Implementation:
+- storage/case_entries.py:
+  - `check` verifies everything a schema-2 record reaches: digests and schemas of every history file; log heights and length; batch ownership and entries; that a replacing entry names its prior version; complete current-epoch rows; that the row map names each identity's newest entry; and the located rows;
+  - `Files.probe` classifies missing, corrupt, unreadable and unknown_schema;
+  - `reachable` lists every history file a record reaches.
+- verify (integrity.py): at storage format >= 2, schema-2 projections are checked with `check`, and their located rows and kept derivations are compared with the decoded case. Problems are reported against the case's projection, so `diagnose` reports them and `rebuild` treats them as that projection's loss. Below format 2 a schema-2 projection is an unknown schema.
+- rebuild (repair.py): a schema-2 record is intact only when everything it reaches verifies, so `--restore-earlier` steps back to the newest such record.
+- snapshot: `Projection.value()` is the rebuilt schema-1 value (`Projection.full`), so views and the snapshot API are unchanged.
+- export writes that schema-1 value, so no new archive format was needed: an archive of a schema-2 root equals the equivalent schema-1 root's. import publishes through the ordinary writer, in the destination's format. The task definition records this decision.
+- Both backups (backups.create_backup and versions.backup) copy every reachable history file.
+- The upgrade's authoritative digest covers history/, and the upgrade's whole-root sweep skips it.
+- Capture index (storage/capture_index.py):
+  - domain.holds is split into the pure `case_facts` and `references_from`, which decides clock- and case-dependent holds when read;
+  - the writer keeps capture-index/<case>.json tagged with the projection digest;
+  - reclamation, diagnose's orphan staging, metadata purge and retention proposals read it, deriving any stale or missing entry from the decoded case in memory; reads never write.
+- Oracle harness (tests/case_entries_oracle.py): child processes are now patched through a chained sitecustomize, since a virtual environment never loads usercustomize. Earlier runs had checked in-process writes only; correction notes are on 31.01, 31.08 and 31.09.
+- Tests adapted:
+  - tests/test_failure_order.py uses the facts form of `_closed_after`;
+  - an integrity-test forgery uses schema 99, since schema 2 is real.
+- Docs: storage-and-recovery.md and case-storage-design.md, with measurements; performance.md row.
+
+Checks run:
+- tests/test_case_entries.py SchemaTwoOperations: 7 tests OK. They cover:
+  - a clean root verifies and diagnoses clean;
+  - damage to each of current record, batch, log node, map node and shared value is found by verify and diagnose and refused by rebuild without a decision;
+  - `--restore-earlier` restores the newest intact record, with the acknowledged loss listed;
+  - export equals the schema-1 value and imports into format 1 and format 2 roots that verify clean;
+  - both backups and restore verify and equal the source;
+  - whole-root readers open the capture index and no history file at 5 and 20 results, with references equal to the full walk;
+  - schema 2 is unknown below format 2, and the upgrade authority covers history files.
+- Capture index on the storage fixture (macOS, 2026-10-27): one index file of 1.1 / 5.7 / 26.1 KB at 10 / 100 / 500 results, against 13 / 105 / 511 history files for the full walk; references are equal at every size.
+- Oracle at format 2 with patched children over 187 modules: 7,178 writes, 0 problems. Every verify, diagnose, rebuild, backup, restore, export and import failure of the 31.01 baseline is gone. The remaining 10 failures:
+  - harness artifacts: completion-import, and the closed-stdout test's isolated (-I) child;
+  - environment: three installed rows without LEDGISLATE_INSTALLED_PYTHON;
+  - background baselines: the git wrapper interrupt, cli_envelopes SIGINT, and cli_gate, which passes in the foreground under the oracle.
+- Fault matrix at format 2 with patched children: 17 tests OK in 15,709 s, 8,113 child writes checked, 0 problems. Every kill boundary passes verify --payloads.
+- Format 1: integrity, repair, portable, backups, snapshots, versions, retention, lifetimes, maintenance, recovery, publication, handoff, end-to-end and lock-ordering suites, 201 tests OK. test_failure_order OK.
+- Negative controls: ignoring the capture index fails the whole-root-reader test; skipping history in backups fails the backup test.
+- Documentation audit, architecture links/imports and check_architecture OK; git diff --check clean.
+
+Limitations:
+- The capture-index entry is rewritten with each write of its case and grows by about 50 B per capture. It is a replaced cache, not retained history.
+- verify, and so diagnose, reads every history file by definition.
+- Format 2 is admitted only once 31.02 ships.
+<!-- /task-completion: 31.07 cycle=e1223d96958c43a0a3f589bff31c290c f49b147612dcd0e9c6dafd0a0a64a83c9956ed45eb29ddda9442b661281c39b1 -->

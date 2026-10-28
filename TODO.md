@@ -9,26 +9,26 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 11.
+**Remaining required tasks:** 10.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 185 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 11.
+**Planned pending tasks:** 10.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [31.07](TASKS.md#todo-31-07) — Verify, rebuild, export and back up entry-based cases (ready now).
-2. [31.02](TASKS.md#todo-31-02) — Migrate existing roots to entry-based case storage (after earlier forecast work).
-3. [31.03](TASKS.md#todo-31-03) — Page case history and evidence from entries (after earlier forecast work).
-4. [31.04](TASKS.md#todo-31-04) — Bound the decoded-projection cache by bytes (after earlier forecast work).
-5. [31.05](TASKS.md#todo-31-05) — Stream metadata into backups and restores (after earlier forecast work).
-6. [31.06](TASKS.md#todo-31-06) — Account for case metadata beside the evidence budget (after earlier forecast work).
-7. [32.01](TASKS.md#todo-32-01) — Report a missing lock on an initialized root as a recoverable storage state (ready now).
-8. [32.02](TASKS.md#todo-32-02) — Recreate a lost lock in recovery and refuse to publish through a replaced one (after earlier forecast work).
-9. [32.03](TASKS.md#todo-32-03) — Lock the state root through something that cannot be deleted on its own (after earlier forecast work).
-10. [32.04](TASKS.md#todo-32-04) — Verify and diagnose large roots with bounded memory and reported progress (after earlier forecast work).
+1. [31.02](TASKS.md#todo-31-02) — Migrate existing roots to entry-based case storage (ready now).
+2. [31.03](TASKS.md#todo-31-03) — Page case history and evidence from entries (after earlier forecast work).
+3. [31.04](TASKS.md#todo-31-04) — Bound the decoded-projection cache by bytes (after earlier forecast work).
+4. [31.05](TASKS.md#todo-31-05) — Stream metadata into backups and restores (after earlier forecast work).
+5. [31.06](TASKS.md#todo-31-06) — Account for case metadata beside the evidence budget (after earlier forecast work).
+6. [32.01](TASKS.md#todo-32-01) — Report a missing lock on an initialized root as a recoverable storage state (ready now).
+7. [32.02](TASKS.md#todo-32-02) — Recreate a lost lock in recovery and refuse to publish through a replaced one (after earlier forecast work).
+8. [32.03](TASKS.md#todo-32-03) — Lock the state root through something that cannot be deleted on its own (after earlier forecast work).
+9. [32.04](TASKS.md#todo-32-04) — Verify and diagnose large roots with bounded memory and reported progress (after earlier forecast work).
+10. [32.05](TASKS.md#todo-32-05) — Let consumers pin a released Ledgislate and check root compatibility at startup (ready now).
 
 ## Deferrals
 
@@ -232,9 +232,8 @@ No remaining items.
 
 ### case-storage — Case storage independent of history length
 
-3/9 complete.
+4/9 complete.
 
-- [31.07](TASKS.md#todo-31-07) — Verify, rebuild, export and back up entry-based cases
 - [31.02](TASKS.md#todo-31-02) — Migrate existing roots to entry-based case storage
 - [31.03](TASKS.md#todo-31-03) — Page case history and evidence from entries
 - [31.04](TASKS.md#todo-31-04) — Bound the decoded-projection cache by bytes

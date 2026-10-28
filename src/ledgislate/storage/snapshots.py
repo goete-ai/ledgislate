@@ -44,12 +44,18 @@ class Projection:
     qualification: str
     digest: ObjectID
     data: bytes | None
+    # For a schema-2 record (31.07): the schema-1 value it stands for, rebuilt
+    # from its history when the snapshot was read, so `value()` is the whole case.
+    full: bytes | None = None
 
     def value(self) -> object:
-        """A fresh parsed copy; changing it cannot affect the snapshot."""
+        """A fresh parsed copy; changing it cannot affect the snapshot.
+
+        Always the schema-1 projection value: a schema-2 record's whole case.
+        """
         if self.data is None:
             raise IntegrityFailure(f"projection of {self.qualification} is unavailable")
-        return parse_canonical(self.data)
+        return parse_canonical(self.full if self.full is not None else self.data)
 
 
 @dataclass(frozen=True, slots=True)
@@ -189,11 +195,25 @@ def snapshot(root: StateRoot, *, history: bool = True, verify_objects: bool = Tr
     manifest = _manifest(root, pointer, ops)
     problems: list[Problem] = []
     projections = []
+    from . import case_entries
+    entry_files = case_entries.Files(root, ops=ops)
     for name, text in sorted(manifest["projections"].items()):
         digest = parse_digest(text)
-        projections.append(Projection(name, digest, _content(
-            root.path / "projections" / f"{digest.hex}.json", digest, "projection", name, ops,
-            problems)))
+        data = _content(root.path / "projections" / f"{digest.hex}.json", digest,
+                        "projection", name, ops, problems)
+        full = None
+        if data is not None:
+            record = parse_canonical(data)
+            if type(record) is dict and record.get("schema") == case_entries.SCHEMA:
+                value, found = case_entries.check(entry_files, record)
+                for kind, detail in found:
+                    problems.append(Problem("corrupt" if kind == "unknown_schema" else kind,
+                                            "projection", name, f"{text}: {detail}"))
+                if value is None:
+                    data = None
+                else:
+                    full = canonical_json(value)
+        projections.append(Projection(name, digest, data, full))
     policies = []
     for text in manifest["policies"]:
         digest = parse_digest(text)

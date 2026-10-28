@@ -332,7 +332,8 @@ def sweep_temporaries(root: StateRoot, ops: FileOps = _OS, *, everything: bool =
         try:
             for folder, names, files in os.walk(root.path):
                 if folder == str(root.path):
-                    names[:] = [name for name in names if name != "objects"]
+                    # History files are written only through writer staging (31.07).
+                    names[:] = [name for name in names if name not in ("objects", "history")]
                 for name in files:
                     if name.startswith(TEMP_PREFIX):
                         try:

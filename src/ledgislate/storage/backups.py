@@ -132,6 +132,8 @@ def _copy_generation(root, head, copied, ops) -> None:
         first = report.problems[0] if report.problems else {"detail": "history has a gap"}
         raise IntegrityFailure(f"backup refused: the history is not intact ({first['detail']})")
     from .publication import _transaction_name
+    from .case_entries import Files
+    files = Files(root, ops=ops)  # Shared: a case's versions share their history.
     for envelope, manifest in zip(envelopes, manifests):
         name = _transaction_name(envelope.sequence, envelope.operation)
         copied[f"transactions/{name}"] = read_regular(root.path / "transactions" / name, ops=ops)
@@ -139,8 +141,27 @@ def _copy_generation(root, head, copied, ops) -> None:
             root.path / "generations" / f"{manifest['generation']}.json", ops=ops)
         for text in manifest["projections"].values():
             _verified(root, "projections", parse_digest(text), copied, ops)
+            _copy_history(root, copied[f"projections/{parse_digest(text).hex}.json"], copied,
+                          files, ops)
         for text in manifest["policies"]:
             _verified(root, "policy", parse_digest(text), copied, ops)
+
+
+def _copy_history(root, data, copied, files, ops) -> None:
+    """Every history file a schema-2 projection reaches (31.07), verified."""
+    from . import case_entries
+    value = parse_canonical(data)
+    if type(value) is not dict or value.get("schema") != case_entries.SCHEMA:
+        return
+    try:
+        reached = case_entries.reachable(files, value)
+    except LedgislateError as error:
+        raise IntegrityFailure(f"backup refused: {error.message}") from None
+    for digest in sorted(reached):
+        hexed = parse_digest(digest).hex
+        key = f"{case_entries.FOLDER}/{hexed[:2]}/{hexed}.json"
+        if key not in copied:
+            copied[key] = read_regular(case_entries.path_of(root, digest), ops=ops)
 
 
 def _verified(root, folder, digest, copied, ops) -> None:

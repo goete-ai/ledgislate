@@ -235,6 +235,11 @@ def _projections(root, manifests, report, ops, acknowledged=None) -> dict[str, o
     """
     values: dict[str, object] = {}
     acknowledged = acknowledged or {}
+    from . import case_entries
+    history = case_entries.Files(root, ops=ops)  # Shared: versions share their history.
+    from .format import ENTRIES, storage_version
+    # Schema-2 records exist only at their storage format; below it they are unknown.
+    entries_admitted = storage_version(root, ops=ops) >= ENTRIES
     for manifest in manifests:
         for name, text in manifest["projections"].items():
             if text in values:
@@ -262,7 +267,12 @@ def _projections(root, manifests, report, ops, acknowledged=None) -> dict[str, o
             except LedgislateError as error:
                 report.problem("corrupt", "projection", name, error.message)
                 continue
-            if type(value) is not dict or value.get("schema") != 1:
+            if (type(value) is dict and value.get("schema") == case_entries.SCHEMA
+                    and entries_admitted):
+                value = _entries_value(history, name, text, value, report)
+                if value is None:
+                    continue
+            elif type(value) is not dict or value.get("schema") != 1:
                 report.problem("unknown_schema", "projection", name,
                                f"{text} has schema {value.get('schema') if type(value) is dict else None!r}"
                                "; it is not interpreted")
@@ -281,6 +291,39 @@ def _projections(root, manifests, report, ops, acknowledged=None) -> dict[str, o
             elif digest_bytes(read_regular(path, ops=ops)) != digest:
                 report.problem("corrupt", "policy", text, "content differs from its digest")
     return values
+
+
+def _entries_value(history, name, text, record, report):
+    """A schema-2 record's schema-1 value, once everything it reaches verifies (31.07).
+
+    Its history files are checked, and the locations and derivations it keeps
+    must be the ones the whole case gives. A problem is reported against the
+    case's projection, so `rebuild` treats it as that projection's loss.
+    """
+    from . import case_entries
+    before = history.reads
+    value, problems = case_entries.check(history, record)
+    report.count("history_files", history.reads - before)
+    for kind, detail in problems:
+        report.problem(kind, "projection", name, f"{text}: {detail}")
+    if value is None:
+        return None
+    from ledgislate.domain.current import current_rows, summary
+    try:
+        from .cases import _decode_cases
+        case = _decode_cases(((name, value),)).cases[0]
+    except (LedgislateError, KeyError, TypeError, ValueError, RecursionError):
+        return value  # Reported as undecodable by the case checks.
+    located = {key: [row[0] for row in rows]
+               for key, rows in (record.get("current") or {}).items()}
+    expected = {key: list(rows) for key, rows in current_rows(case).items()}
+    if "current" in record and located != expected:
+        report.problem("corrupt", "projection", name,
+                       f"{text}: its located rows are not the case's current rows")
+    if "derived" in record and record["derived"] != summary(case):
+        report.problem("corrupt", "projection", name,
+                       f"{text}: its kept derivations are not the case's")
+    return value
 
 
 def _decode(name, value, report, decoded):

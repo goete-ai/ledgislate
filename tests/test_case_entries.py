@@ -326,6 +326,150 @@ class StatusState(ExecutionFixture):
                          ["result"]["gates"][0]["weight"])
 
 
+class SchemaTwoOperations(Entries):
+    """verify, diagnose, rebuild, export, import, backups and whole-root readers (31.07)."""
+
+    def at(self, state, *argv):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            status = main([*argv, "--state-root", str(state), "--json"])
+        return status, json.loads(out.getvalue() or err.getvalue())
+
+    def damage(self, path):
+        os.chmod(path, 0o600)
+        path.write_bytes(path.read_bytes()[:-2] + b"!}")
+        stored._DECODED.clear()
+        stored._RECORDS.clear()
+
+    def history_files(self):
+        """One file of each new kind the current record reaches, by kind."""
+        files, record = case_entries.Files(self.root), self.record()
+        batches = case_entries.log_items(files, record["log"])
+        return {"current record": self.state / "projections" / (
+                    _manifest(self.root, read_root(self.root), stored._OS)["projections"][
+                        self.case].split(":", 1)[1] + ".json"),
+                "batch": case_entries.path_of(self.root, batches[0]),
+                "log node": case_entries.path_of(self.root, record["log"][0]),
+                "map node": case_entries.path_of(self.root, record["map"]),
+                "shared value": case_entries.path_of(self.root, record["policy"])}
+
+    def test_a_clean_schema_2_root_verifies_and_diagnoses_clean(self):
+        self.history(4)
+        status, report = self.at(self.state, "verify", "--payloads")
+        self.assertEqual(status, 0, report)
+        self.assertGreater(report["result"]["scope"]["history_files"], 4)
+        self.assertEqual(self.at(self.state, "diagnose")[0], 0)
+
+    def test_damage_to_every_new_file_kind_is_found_and_never_rebuilt_silently(self):
+        self.history(4)
+        clean = self.state.parent / "clean"
+        shutil.copytree(self.state, clean, symlinks=True)
+        for kind in ("current record", "batch", "log node", "map node", "shared value"):
+            with self.subTest(kind=kind):
+                shutil.rmtree(self.state)
+                shutil.copytree(clean, self.state, symlinks=True)
+                self.damage(self.history_files()[kind])
+                status, report = self.at(self.state, "verify")
+                self.assertEqual(status, 1, report)
+                self.assertTrue(any(p["subject"] == "projection" and p["name"] == self.case
+                                    for p in report["result"]["problems"]), report)
+                self.assertEqual(self.at(self.state, "diagnose")[0], 1)
+                status, refused = self.at(self.state, "rebuild", "--request-id", f"r-{kind[:3]}")
+                self.assertNotEqual(status, 0, refused)  # Never without a decision.
+
+    def test_restore_earlier_steps_back_to_the_newest_intact_record(self):
+        self.history(4)
+        before = self.record()
+        self.history(1, start=10)
+        self.damage(self.history_files()["current record"])
+        status, rebuilt = self.at(self.state, "rebuild", "--restore-earlier", self.case,
+                                  "--accept-loss", "--request-id", "restore")
+        self.assertEqual(status, 0, rebuilt)
+        self.assertEqual(self.record(), before)
+        status, report = self.at(self.state, "verify")
+        self.assertEqual(status, 0, report)
+        self.assertEqual(len(report["result"]["acknowledged_losses"]), 1)
+
+    def test_export_is_independent_of_the_storage_format_and_imports_into_both(self):
+        self.history(3)
+        archive = self.base / "entries.tar"
+        status, exported = self.at(self.state, "export", "--all", "--output", str(archive))
+        self.assertEqual(status, 0, exported)
+        # The member is the case's schema-1 value, which is what format 1 publishes.
+        import tarfile
+        with tarfile.open(archive) as tar:
+            member = tar.extractfile(f"cases/{self.case}.json").read()
+        self.assertEqual(parse_canonical(member), self.case_value())
+        for name, entries in (("one", False), ("two", True)):
+            with self.subTest(target=name):
+                dest = self.base / f"dest-{name}"
+                self.at(dest, "init", "--state-root", str(dest))
+                if entries:
+                    (dest / "format.json").write_bytes(
+                        canonical_json({"schema": 1, "storage": formats.ENTRIES}))
+                status, imported = self.at(dest, "import", "--archive", str(archive))
+                self.assertEqual(status, 0, imported)
+                root = admit_root(dest)
+                stored._DECODED.clear()
+                case = stored.load_cases(root).get(parse_id(self.case, "qualification"))
+                original = stored.load_cases(self.root).get(parse_id(self.case, "qualification"))
+                self.assertEqual((case.qualification, case.tickets, case.evidence),
+                                 (original.qualification, original.tickets, original.evidence))
+                digest = _manifest(root, read_root(root), stored._OS)["projections"][self.case]
+                value = parse_canonical((dest / "projections" / (
+                    digest.split(":", 1)[1] + ".json")).read_bytes())
+                self.assertEqual(value["schema"], 2 if entries else 1)
+                self.assertEqual(self.at(dest, "verify", "--payloads")[0], 0)
+
+    def test_both_backups_copy_and_restore_every_reachable_history_file(self):
+        self.history(3)
+        status, made = self.at(self.state, "backup", "--output", str(self.base / "backup"))
+        self.assertEqual(status, 0, made)
+        target = self.base / "restored"
+        status, restored = self.at(target, "restore", "--backup", str(self.base / "backup"))
+        self.assertEqual(status, 0, restored)
+        self.assertEqual(self.at(target, "verify", "--payloads")[0], 0)
+        stored._DECODED.clear()
+        self.assertEqual(stored.load_cases(admit_root(target)).get(
+            parse_id(self.case, "qualification")), stored.load_cases(self.root).get(
+            parse_id(self.case, "qualification")))
+        from ledgislate.storage.versions import backup
+        copy = backup(self.root, self.base / "generation-copy")
+        self.assertEqual(stored.load_cases(copy).get(parse_id(self.case, "qualification")),
+                         stored.load_cases(self.root).get(parse_id(self.case, "qualification")))
+
+    def test_whole_root_readers_read_the_capture_index_not_history(self):
+        from ledgislate.domain.holds import case_references, references_from
+        from ledgislate.storage.capture_index import current_facts
+        from test_storage_performance import Counted
+        counts = {}
+        done = 0
+        for target in (5, 20):
+            self.history(target - done, start=done)
+            done = target
+            with Counted(self.state) as opened:
+                facts = current_facts(self.root)
+            counts[target] = dict(opened)
+            stored._DECODED.clear()
+            self.assertEqual(references_from(facts), case_references(
+                stored.load_every_case(self.root)))
+        self.assertEqual(counts[5], counts[20])
+        self.assertNotIn("history", counts[20])
+
+    def test_schema_2_records_are_unknown_below_format_2_and_upgrades_cover_history(self):
+        from ledgislate.storage.versions import _authority
+        self.history(2)
+        before = _authority(self.root, stored._OS)
+        path = self.history_files()["batch"]
+        self.damage(path)
+        self.assertNotEqual(_authority(self.root, stored._OS), before)
+        (self.state / "format.json").write_bytes(canonical_json({"schema": 1, "storage": 1}))
+        from ledgislate.storage.integrity import verify
+        problems = verify(self.root)["problems"]
+        self.assertTrue(any(p["kind"] == "unknown_schema" and p["subject"] == "projection"
+                            for p in problems), problems)
+
+
 class Recovery(Entries):
     def change(self, book):
         case = book.get(parse_id(self.case, "qualification"))

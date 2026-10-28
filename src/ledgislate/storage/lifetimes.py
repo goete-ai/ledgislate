@@ -144,9 +144,9 @@ def _listing(directory) -> list[str]:
 
 
 def _case_captures(root: StateRoot) -> set[str]:
-    from ledgislate.domain.holds import case_references
-    from .cases import load_cases
-    return set(case_references(load_cases(root)))
+    from ledgislate.domain.holds import references_from
+    from .capture_index import current_facts
+    return set(references_from(current_facts(root)))  # Not every case's history (31.07).
 
 
 def reclaim(root: StateRoot, *, now: float | None = None, grace: float = DEFAULT_GRACE,

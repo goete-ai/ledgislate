@@ -393,10 +393,11 @@ class OneDamageAtATime(IntegrityFixture):
                                                 "projection": str(digest_bytes(data))}, ()),),
             state=state)
         self.assert_detected(state, "corrupt", "record")
-        # An unknown projection schema is reported, never guessed at.
+        # An unknown projection schema is reported, never guessed at. (Schema 2
+        # is the case-entries record since 31.01; 99 is unknown at every format.)
         state = self.copy("schema")
         other = str(fresh("qualification"))
-        self.publish(((other, canonical_json({"schema": 2, "id": other})),), state=state)
+        self.publish(((other, canonical_json({"schema": 99, "id": other})),), state=state)
         result = self.assert_detected(state, "unknown_schema", "projection")
         self.assertIn("not interpreted", next(p["detail"] for p in result["problems"]
                                                if p["kind"] == "unknown_schema"))

@@ -161,13 +161,13 @@ def _spool(root, ops) -> list[dict]:
 def orphan_staging(root: StateRoot, *, now: int, grace: int = DEFAULT_GRACE,
                    ops: FileOps = _OS) -> list[dict]:
     """Capture records nothing names, holds or derives, older than `grace` seconds."""
-    from ledgislate.domain.holds import case_references
-    from .cases import load_cases
+    from ledgislate.domain.holds import references_from
+    from .capture_index import current_facts
     folder = root.path / "staging"
     if not folder.is_dir():
         return []
     try:
-        named = set(case_references(load_cases(root)))
+        named = set(references_from(current_facts(root)))
     except LedgislateError:
         return []
     held = set()
@@ -222,7 +222,17 @@ def _intact(root, digest, ops) -> bytes | None:
         value = parse_canonical(data)
     except LedgislateError:
         return None
-    return data if type(value) is dict and value.get("schema") == 1 else None
+    if type(value) is dict and value.get("schema") == 1:
+        return data
+    from . import case_entries
+    from .format import ENTRIES, storage_version
+    if (type(value) is dict and value.get("schema") == case_entries.SCHEMA
+            and storage_version(root, ops=ops) >= ENTRIES):
+        # Intact only if everything it reaches verifies (31.07): a record whose
+        # history lost a batch or node cannot be republished as it is.
+        _, problems = case_entries.check(case_entries.Files(root, ops=ops), value)
+        return None if problems else data
+    return None
 
 
 def rebuild_plan(root: StateRoot, *, restore_earlier=(), accept_loss: bool = False,

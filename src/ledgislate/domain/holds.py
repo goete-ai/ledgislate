@@ -60,33 +60,58 @@ class Lease:
 
 def case_references(book) -> dict[str, list[Reference]]:
     """Every case's references to captures, as 16.01 reference facts."""
+    return references_from({str(case.id): case_facts(case) for case in book.cases})
+
+
+def case_facts(case) -> dict:
+    """The raw facts of one case that its references depend on, as JSON (31.07).
+
+    Pure and clock-free: holds that depend on time or on other cases are
+    decided from these facts when references are read (`references_from`), so
+    a store can keep them per case instead of decoding every case's history.
+    """
+    closed_at, holds = _closure(case)
+    selected = {g.selected for g in case.qualification.gates if g.selected is not None}
+    outcomes = {r.id: r.outcome for r in case.qualification.results if r.id in selected}
+    return {
+        "state": case.state, "context": case.context,
+        "captures": {capture: sorted(classes)
+                     for capture, classes in sorted(_case_captures(case).items())},
+        "closed_at": closed_at, "closure_holds": list(holds),
+        "sequence": _sequence(case),
+        "unresolved": [g for g in dict(case.closing).get("unresolved", "").split(",") if g],
+        "outcomes": {g.id: outcomes.get(g.selected) for g in case.qualification.gates},
+        "used_at": max((p.prepared_at for p in case.preparations), default=None),
+        "pinned": sorted({item.capture for row in case.evidence if row.result_id in selected
+                          for item in row.evidence}),
+        "unsettled": any(r.state not in SETTLED for r in case.actions),
+        "active": any(p.state == "active" for p in case.preparations),
+    }
+
+
+def references_from(facts: dict[str, dict]) -> dict[str, list[Reference]]:
+    """References from every case's `case_facts`, keyed by case ID."""
     found: dict[str, list[Reference]] = {}
-    for case in book.cases:
-        captures = _case_captures(case)
-        if not captures:
+    for name, case in facts.items():
+        if not case["captures"]:
             continue
-        closed_at, holds = _closure(case)
-        if _unresolved(book, case, closed_at):
+        holds = tuple(case["closure_holds"])
+        if _unresolved(facts, name, case):
             holds += ("unresolved_failure",)
-        used = [p.prepared_at for p in case.preparations]
-        used_at = max(used) if used else None
-        selected = {g.selected for g in case.qualification.gates if g.selected is not None}
-        pinned = {item.capture for row in case.evidence if row.result_id in selected
-                  for item in row.evidence}
-        unsettled = [r for r in case.actions if r.state not in SETTLED]
-        active = [p for p in case.preparations if p.state == "active"]
-        for capture, classes in captures.items():
+        pinned = set(case["pinned"])
+        for capture, classes in case["captures"].items():
             reasons = list(holds)
-            if unsettled and capture in pinned:
+            if case["unsettled"] and capture in pinned:
                 reasons.append("unresolved_action")
-            if active and capture in pinned:
+            if case["active"] and capture in pinned:
                 reasons.append("prepared_action")
             # One reference per class (28.03): evaluation applies the least lossy
             # due stage across all of them, so no obligation is dropped.
-            for retention_class in sorted(classes):
+            for retention_class in classes:
                 found.setdefault(capture, []).append(Reference(
-                    str(case.id), case.state == "open", retention_class,
-                    None if case.state == "open" else closed_at, used_at, tuple(reasons)))
+                    name, case["state"] == "open", retention_class,
+                    None if case["state"] == "open" else case["closed_at"],
+                    case["used_at"], tuple(reasons)))
     return found
 
 
@@ -136,8 +161,8 @@ def _sequence(case) -> int | None:
     return int(value) if value.isdigit() else None
 
 
-def _closed_after(other, case, closed_at: int) -> bool:
-    """Whether `other` was closed strictly after `case` (28.02).
+def _closed_after(other: dict, case: dict) -> bool:
+    """Whether `other` was closed strictly after `case` (28.02), from their facts.
 
     Closes recorded by `close` carry a strict `close_sequence`. Without one on
     both sides (a finalized case, or a close recorded before 28.02), only a
@@ -146,32 +171,29 @@ def _closed_after(other, case, closed_at: int) -> bool:
     A close that has a sequence was published after every close that lacks
     one, because sequences were introduced later.
     """
-    mine, theirs = _sequence(case), _sequence(other)
+    mine, theirs = case["sequence"], other["sequence"]
     if mine is not None and theirs is not None:
         return theirs > mine
     if theirs is not None:
         return True
-    later, _ = _closure(other)
-    return later > closed_at
+    return other["closed_at"] > case["closed_at"]
 
 
-def _unresolved(book, case, closed_at: int) -> bool:
+def _unresolved(facts: dict[str, dict], name: str, case: dict) -> bool:
     """Whether a closed case's failed required gates still await a passing successor.
 
     `close` records them as `unresolved` (27.06). They are resolved once another
     case of the same context, closed after this one in recorded order, has each
     of those gates passing (28.02).
     """
-    gates = [g for g in dict(case.closing).get("unresolved", "").split(",") if g]
-    if not gates or case.state == "open":
+    gates = case["unresolved"]
+    if not gates or case["state"] == "open":
         return False
-    for other in book.cases:
-        if other.id == case.id or other.context != case.context or other.state == "open":
+    for other_name, other in facts.items():
+        if other_name == name or other["context"] != case["context"] or other["state"] == "open":
             continue
-        results = {r.id: r.outcome for r in other.qualification.results}
-        selected = {g.id: g.selected for g in other.qualification.gates}
-        if (_closed_after(other, case, closed_at)
-                and all(results.get(selected.get(g)) == "passed" for g in gates)):
+        if _closed_after(other, case) and all(other["outcomes"].get(g) == "passed"
+                                              for g in gates):
             return False
     return True
 
@@ -179,10 +201,13 @@ def _unresolved(book, case, closed_at: int) -> bool:
 def propose(book, generation: str, attachments: tuple[Attachment, ...],
             leases: tuple[Lease, ...], pins: dict[str, str], policy: RetentionPolicy | None,
             *, now: int) -> dict:
-    """A reachability-based retention proposal for one generation; applies nothing."""
+    """A reachability-based retention proposal for one generation; applies nothing.
+
+    `book` is a case book, or every case's `case_facts` by case ID (31.07).
+    """
     if type(now) is not int or now < 0:
         raise InvalidRequest("the injected clock gives nonnegative UTC seconds")
-    references = case_references(book)
+    references = references_from(book) if isinstance(book, dict) else case_references(book)
     by_capture = {a.capture: a for a in attachments}
     # Every capture a case references is part of the graph, even if its record
     # is not supplied: its objects are then unknown, which is reported.
@@ -459,5 +484,5 @@ def blocking(proposal: dict, attachment: Attachment | None) -> str:
     return "; ".join(found) or "no longer collectible"
 
 
-__all__ = ["Attachment", "Lease", "blocking", "budget_steps", "case_references", "pack_bound",
-           "maintenance_steps", "proposal_objects", "propose"]
+__all__ = ["Attachment", "Lease", "blocking", "budget_steps", "case_facts", "case_references",
+           "maintenance_steps", "pack_bound", "proposal_objects", "propose", "references_from"]

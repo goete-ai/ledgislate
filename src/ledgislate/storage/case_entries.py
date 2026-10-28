@@ -120,6 +120,38 @@ class Files:
             raise IntegrityFailure(f"cannot read cases: history file {digest} is not a {kind}")
         return value
 
+    def probe(self, digest: str, kind: str) -> tuple[dict | None, tuple[str, str] | None]:
+        """`get` for integrity checks: the value, or a problem kind and detail."""
+        from ledgislate.domain.errors import LedgislateError
+        try:
+            parse_digest(digest)
+            path = path_of(self.root, digest)
+        except (LedgislateError, TypeError, AttributeError):
+            return None, ("corrupt", f"{digest!r} is not a history file digest")
+        if digest not in self._read:
+            try:
+                data = read_regular(path, ops=self.ops)
+            except FileNotFoundError:
+                return None, ("missing", f"history file {digest} does not exist")
+            except LedgislateError as error:
+                return None, ("unreadable", f"history file {digest}: {error.message}")
+            if str(digest_bytes(data)) != digest:
+                return None, ("corrupt", f"history file {digest} differs from its digest")
+            try:
+                self._read[digest] = parse_canonical(data)
+            except LedgislateError as error:
+                return None, ("corrupt", f"history file {digest}: {error.message}")
+            self.reads += 1
+        value = self._read[digest]
+        if type(value) is not dict or type(value.get("schema")) is not int:
+            return None, ("corrupt", f"history file {digest} is not a history record")
+        if value["schema"] != 1:
+            return None, ("unknown_schema", f"history file {digest} has schema "
+                                            f"{value['schema']}; it is not interpreted")
+        if value.get("kind") != kind:
+            return None, ("corrupt", f"history file {digest} is not a {kind}")
+        return value, None
+
 
 # --- the log -------------------------------------------------------------------------
 
@@ -453,6 +485,166 @@ def current_value(files: Files, record: dict) -> dict | None:
     return value
 
 
+def check(files: Files, record: object) -> tuple[dict | None, list[tuple[str, str]]]:
+    """Verify everything a schema-2 record reaches (31.07): its value, or problems.
+
+    Each problem is a kind (`missing`, `corrupt`, `unreadable`, `unknown_schema`)
+    and a detail naming the file. Checked: every file's digest and schema; the
+    log's heights and length; each batch's case and entries; that a replacing
+    entry's `previous` names an earlier version of the same row; complete,
+    contiguous rows of each collection's current epoch; that the row map holds
+    exactly each identity's newest entry; and that the located rows are the
+    newest versions of rows of their collection's current epoch.
+    """
+    problems: list[tuple[str, str]] = []
+    try:
+        record = _admit(record)
+    except IntegrityFailure as error:
+        return None, [("corrupt", error.message)]
+    shape = record["collections"]
+    if any(type(v) is not list or len(v) != 2 or any(type(n) is not int or n < 0 for n in v)
+           for v in shape.values()):
+        return None, [("corrupt", "a collection's epoch or count is malformed")]
+
+    def get(digest, kind):
+        value, problem = files.probe(digest, kind)
+        if problem is not None:
+            problems.append(problem)
+        return value
+
+    log = record["log"]
+    if type(log) is not list or len(log) != 3:
+        return None, [("corrupt", "the record's log is malformed")]
+    batches: list[str] = []
+
+    def walk(digest, level):
+        node = get(digest, "log")
+        if node is None:
+            return False
+        if node.get("height") != level or type(node.get("items")) is not list or not (
+                0 < len(node["items"]) <= LOG_FANOUT):
+            problems.append(("corrupt", f"log node {digest} is malformed"))
+            return False
+        for item in node["items"]:
+            if level == 0:
+                batches.append(item)
+            elif not walk(item, level - 1):
+                return False
+        return True
+
+    if log[0] is not None and not walk(log[0], log[2]):
+        return None, problems
+    if len(batches) != log[1]:
+        return None, problems + [("corrupt", f"the log lists {len(batches)} batches, "
+                                             f"its record {log[1]}")]
+    seen: dict[tuple, list] = {}  # (collection, epoch, position) -> newest location
+    newest: dict[str, list] = {}  # map key -> newest location
+    rows: dict[str, dict[int, object]] = {name: {} for name in COLLECTIONS}
+    for digest in batches:
+        batch = get(digest, "batch")
+        if batch is None:
+            continue
+        if batch.get("case") != record["id"] or type(batch.get("entries")) is not list:
+            problems.append(("corrupt", f"batch {digest} belongs to another case or is malformed"))
+            continue
+        for index, entry in enumerate(batch["entries"]):
+            if (type(entry) is not list or len(entry) != 5 or entry[0] not in shape
+                    or type(entry[1]) is not int or type(entry[2]) is not int):
+                problems.append(("corrupt", f"batch {digest} entry {index} is malformed"))
+                continue
+            name, epoch, position, row, previous = entry
+            here = (name, epoch, position)
+            if previous is not None and seen.get(here) != previous:
+                problems.append(("corrupt", f"batch {digest} entry {index} names a previous "
+                                            "version that is not this row's latest"))
+            seen[here] = [digest, index]
+            if name in SHARED:
+                if type(row) is not dict or set(row) != {"$shared"}:
+                    problems.append(("corrupt", f"batch {digest} entry {index} is malformed"))
+                    continue
+                shared = get(row["$shared"], "shared")
+                row = None if shared is None else shared["value"]
+            key = identity(name, row) if row is not None else None
+            if key is not None:
+                newest[f"{name}:{key}"] = [digest, index]
+            if epoch == shape[name][0]:
+                rows[name][position] = row
+    for name in COLLECTIONS:
+        if sorted(rows[name]) != list(range(shape[name][1])):
+            problems.append(("corrupt", f"case history of {name} is incomplete"))
+    mapped: dict[str, list] = {}
+
+    def walk_map(digest, depth):
+        node = get(digest, "map")
+        if node is None:
+            return
+        if "children" in node:
+            if type(node["children"]) is not dict:
+                problems.append(("corrupt", f"map node {digest} is malformed"))
+                return
+            for char, child in sorted(node["children"].items()):
+                walk_map(child, depth + 1)
+        elif type(node.get("keys")) is dict:
+            mapped.update(node["keys"])
+        else:
+            problems.append(("corrupt", f"map node {digest} is malformed"))
+
+    if record["map"] is not None:
+        walk_map(record["map"], 0)
+    if not problems and mapped != newest:
+        problems.append(("corrupt", "the row map does not name each row's newest version"))
+    for name, located in (record.get("current") or {}).items():
+        if name not in shape or type(located) is not list:
+            problems.append(("corrupt", "the record locates rows of no collection"))
+            continue
+        for row in located:
+            if (type(row) is not list or len(row) != 3
+                    or seen.get((name, shape[name][0], row[0])) != row[1:]):
+                problems.append(("corrupt", f"a located {name} row is not its newest version"))
+                break
+    if record["policy"] is not None:
+        get(record["policy"], "shared")
+    if problems:
+        return None, problems
+    return rebuild(files, record), []
+
+
+def reachable(files: Files, record: dict) -> set[str]:
+    """Digests of every history file a schema-2 record reaches (31.07), for copies.
+
+    Reading them verifies each; a missing or altered one raises.
+    """
+    record = _admit(record)
+    found: set[str] = set()
+
+    def log(digest, level):
+        found.add(digest)
+        for item in files.get(digest, "log")["items"]:
+            if level == 0:
+                found.add(item)
+                for entry in files.get(item, "batch")["entries"]:
+                    if entry[0] in SHARED:
+                        found.add(entry[3]["$shared"])
+                        files.get(entry[3]["$shared"], "shared")
+            else:
+                log(item, level - 1)
+
+    def rows(digest):
+        found.add(digest)
+        node = files.get(digest, "map")
+        for child in (node.get("children") or {}).values():
+            rows(child)
+
+    if record["log"][0] is not None:
+        log(record["log"][0], record["log"][2])
+    if record["map"] is not None:
+        rows(record["map"])
+    if record["policy"] is not None:
+        files.get(record["policy"], "shared")
+        found.add(record["policy"])
+    return found
+
+
 def find(files: Files, record: dict, collection: str, key: str) -> object | None:
     """The current row with this identity, reading one map path and one batch."""
     record = _admit(record)
@@ -483,5 +675,5 @@ def write(root: StateRoot, files: dict[str, bytes], *, put, ops=_OS) -> None:
         put(path.parent, path.name, data)
 
 
-__all__ = ["COLLECTIONS", "FOLDER", "Files", "SCHEMA", "current_value", "encode", "find", "identity",
+__all__ = ["COLLECTIONS", "FOLDER", "Files", "SCHEMA", "check", "current_value", "encode", "find", "reachable", "identity",
            "log_append", "log_items", "map_get", "map_update", "path_of", "rebuild", "write"]

@@ -161,7 +161,10 @@ def _export(root: StateRoot, cases, metadata_only: bool, sink, ops: FileOps) -> 
         if projection.data is None:
             raise IntegrityFailure(f"case {name} has no intact projection; run 'ledgislate "
                                    "diagnose'")
-        members[f"cases/{name}.json"] = projection.data
+        # The case's schema-1 value, whatever the root stores (31.07): a schema-2
+        # record is exported as the whole case it stands for, so an archive does
+        # not depend on the source's storage format.
+        members[f"cases/{name}.json"] = projection.full or projection.data
     work = sorted({c for n in names
                    for c in case_references(CaseBook((known[n],), ()))})
     captures = set()
@@ -215,7 +218,7 @@ def _export(root: StateRoot, cases, metadata_only: bool, sink, ops: FileOps) -> 
         "source": {"store": str(first.generation), "generation": str(head.generation),
                    "sequence": head.sequence},
         "scope": {"cases": names, "payloads": "metadata_only" if metadata_only else "full"},
-        "cases": {n: {"projection": str(projections[n].digest), "context": known[n].context,
+        "cases": {n: {"projection": str(digest_bytes(members[f"cases/{n}.json"])), "context": known[n].context,
                       "state": known[n].state} for n in names},
         "captures": sorted(captures), "absent_payloads": dict(sorted(absent.items())),
         "inventory": {name: ({"sha256": data.digest.hex, "size": data.size}

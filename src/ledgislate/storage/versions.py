@@ -22,7 +22,7 @@ from pathlib import Path
 from ledgislate.domain.errors import (Conflict, IntegrityFailure, InvalidRequest,
                                       StorageFailure)
 from ledgislate.domain.identity import (ObjectID, TypedID, canonical_json, digest_bytes,
-                                        parse_canonical)
+                                        parse_canonical, parse_digest)
 
 from .files import (Checkpoint, FileOps, StateRoot, _OS, acquire_writer_lock,
                     admit_root, create_root, read_regular, stream_regular, sync_directory,
@@ -106,7 +106,15 @@ def _authority(root: StateRoot, ops: FileOps) -> ObjectID:
     """Digest of everything an upgrade must not change."""
     head = root.path / ROOT_NAME
     rows = [str(digest_bytes(read_regular(head, ops=ops))) if _exists(head, ops) else None]
-    for folder in ("transactions", "generations", "projections", "policy", "objects/sha256"):
+    folders = ["transactions", "generations", "projections", "policy", "objects/sha256"]
+    try:  # Case history files (31.07), fanned out by digest prefix; absent below format 2.
+        folders += sorted(f"history/{name}" for name in os.listdir(root.path / "history")
+                          if not name.startswith("."))
+    except FileNotFoundError:
+        pass
+    except OSError as error:
+        raise StorageFailure(f"cannot list {root.path / 'history'}: {error.strerror}") from None
+    for folder in folders:
         directory = root.path / folder
         try:
             names = sorted(os.listdir(directory))
@@ -268,10 +276,19 @@ def backup(root: StateRoot, destination: object, *, ops: FileOps = _OS) -> State
                 name = f"{receipt.generation}.json"
                 _copy(root.path / "generations" / name, target.path / "generations" / name,
                       receipt.manifest, ops)
+            from . import case_entries
+            history = case_entries.Files(root, ops=ops)
             for item in view.projections:
                 name = f"{item.digest.hex}.json"
                 _copy(root.path / "projections" / name, target.path / "projections" / name,
                       item.digest, ops)
+                if item.full is not None:  # A schema-2 record and its history (31.07).
+                    for digest in sorted(case_entries.reachable(
+                            history, parse_canonical(item.data))):
+                        source = case_entries.path_of(root, digest)
+                        copy = case_entries.path_of(target, digest)
+                        copy.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                        _copy(source, copy, parse_digest(digest), ops)
             for digest, _ in view.policies:
                 name = f"{digest.hex}.json"
                 _copy(root.path / "policy" / name, target.path / "policy" / name, digest, ops)

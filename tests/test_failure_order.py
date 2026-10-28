@@ -11,7 +11,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
 
-from ledgislate.domain.holds import _closed_after
+from ledgislate.domain.holds import _closed_after, _closure, _sequence
 from ledgislate.domain.retention import DAY
 from ledgislate.cli import main
 from ledgislate.wiring import FileLedger
@@ -110,20 +110,26 @@ def finalized(at):
                   (Record("finalized", (("finalized_at", str(at)),)),))
 
 
+def after(other, case, closed_at):
+    """`_closed_after` on the facts `case_facts` keeps (31.07), with `case` closed at `closed_at`."""
+    return _closed_after({"sequence": _sequence(other), "closed_at": _closure(other)[0]},
+                         {"sequence": _sequence(case), "closed_at": closed_at})
+
+
 class Rules(unittest.TestCase):
     def test_sequences_order_closes_and_times_are_conservative(self):
         failure = closed(100, sequence=5)
-        self.assertTrue(_closed_after(closed(100, sequence=6), failure, 100))
-        self.assertFalse(_closed_after(closed(100, sequence=4), failure, 100))
+        self.assertTrue(after(closed(100, sequence=6), failure, 100))
+        self.assertFalse(after(closed(100, sequence=4), failure, 100))
         # A finalized case has no sequence: only a strictly later time counts.
-        self.assertFalse(_closed_after(finalized(100), failure, 100))
-        self.assertTrue(_closed_after(finalized(101), failure, 100))
+        self.assertFalse(after(finalized(100), failure, 100))
+        self.assertTrue(after(finalized(101), failure, 100))
         # A close recorded before 28.02 has no sequence either.
         legacy = closed(100)
-        self.assertFalse(_closed_after(closed(100), legacy, 100))
-        self.assertTrue(_closed_after(closed(101), legacy, 100))
+        self.assertFalse(after(closed(100), legacy, 100))
+        self.assertTrue(after(closed(101), legacy, 100))
         # A sequenced close was published after every unsequenced one.
-        self.assertTrue(_closed_after(closed(100, sequence=1), legacy, 100))
+        self.assertTrue(after(closed(100, sequence=1), legacy, 100))
 
 
 if __name__ == "__main__":

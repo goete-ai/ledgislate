@@ -129,7 +129,13 @@ exact file, record or capture.
 - **Projections and policy revisions.** Every projection that any generation
   names is checked against its digest, not only the current ones. So is every
   retained policy revision. A projection with an unknown schema is reported
-  as `unknown_schema` and is not interpreted.
+  as `unknown_schema` and is not interpreted. At storage format 2 a schema-2
+  projection is checked with everything it reaches (31.07): every history
+  file's digest and schema, the log, entry version chains, complete rows,
+  the row map naming each row's newest version, and the located rows and kept
+  derivations against the decoded case. Damage to any of these is reported
+  against the case's projection, so `rebuild` treats it as that projection's
+  loss. Below format 2 a schema-2 projection is an unknown schema.
 - **Cases.** Every current case decodes through the shared domain types. Values
   the domain refuses are reported as undecodable: for example a selection of
   an unrecorded result, or a policy snapshot that differs from `policy_id`.
@@ -250,6 +256,9 @@ The members are the exact case projections, capture records, tombstones and
 derivation records (with their originals), payload objects (including
 directory members, candidate Git blobs and execution or report output) and
 retained policy revisions. `export` creates a new file and never overwrites.
+A schema-2 case (31.07) is exported as the schema-1 value it stands for, so an
+archive is the same whatever the source's storage format, and `import`
+publishes in the destination's format.
 
 `import` validates the whole archive in memory before writing anything:
 
@@ -301,6 +310,7 @@ publications continue. It reads `root.json` once and copies:
 
 - every transaction and generation manifest back to the first;
 - every projection any generation names, and the retained policy revisions;
+- every case history file those projections reach (31.07);
 - the capture records and append-only annotations (`staging`, `tombstones`,
   `derivations`, `withdrawals`, `references`, `imports`);
 - the hook `spool`;
@@ -461,6 +471,19 @@ be refused forever by what the dead process left behind:
 With these, every killed publication, wrapped commit, deletion, pin and
 maintenance step in the matrix recovers and retries to exactly the
 uninterrupted outcome. Git runs at most once.
+
+## Whole-root readers and the capture index (31.07)
+
+Reclamation (`lifetimes.reclaim`), orphan staging in `diagnose`, metadata
+purge and retention proposals (`maintenance plan`, `retention holds`) need
+every case's references to captures. They read
+`capture-index/<case>.json`, which the writer keeps after each publication:
+the case's raw reference facts (`domain.holds.case_facts`) beside the digest
+of the projection they came from. An entry is used only while that digest is
+the one the generation names; anything else is decoded in memory. Holds that
+depend on the clock or on other cases are decided when read
+(`references_from`). The index is derived data outside the published format,
+and reads never write it.
 
 ## External action boundary
 

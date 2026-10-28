@@ -6,18 +6,24 @@ Every root is treated as format `ENTRIES`, so every case write publishes a
 schema-2 record. Each write is checked against the full-decode oracle: the
 record and the new history files must rebuild exactly the schema-1 value the
 write started from. Child processes apply the same patches through a
-generated `usercustomize` whose directory is added to every child's
-`PYTHONPATH`, even where a test builds the child's environment itself (as the
-fault matrix does, with its own `sitecustomize`). Isolated children
-(`python -I`) are not patched. Every checked write is logged; the run fails if
-any write mismatched or if none was written.
+generated `sitecustomize` whose directory is put first on every child's
+`PYTHONPATH`, even where a test builds the child's environment itself; it then
+runs the next `sitecustomize` on the path, such as the fault matrix's own.
+(`usercustomize` would not do: a virtual environment never loads it.)
+Isolated children (`python -I`) are not patched. Every checked write is
+logged; the run fails if any write mismatched or if none was written.
 
-The suites' own results need classifying, not just counting. Until 31.07,
-`verify`, `diagnose`, `rebuild`, export, import and backups report schema-2
-projections as an unknown schema, so tests that end with them fail at those
-calls; a test that compares an isolated child's digests with its own fails
-because the child stays at format 1. Any other difference from an ordinary run
-is a defect of the layout.
+The suites' own results need classifying, not just counting. Expected
+differences from an ordinary run, all from the harness itself:
+
+- a test that compares an isolated child's digests with its own fails,
+  because the child stays at format 1;
+- a test asserting that a child imports no storage module fails, because the
+  generated `sitecustomize` imports storage.
+
+Any other difference is a defect of the layout. (Before 31.07, `verify`,
+`diagnose`, `rebuild`, export, import and backups also reported schema-2
+projections as an unknown schema.)
 """
 
 import json
@@ -105,12 +111,20 @@ def main(modules: list[str]) -> int:
     work = Path(tempfile.mkdtemp(prefix="entries-oracle-"))
     log = work / "writes.jsonl"
     log.touch()
-    (work / "usercustomize.py").write_text(
-        f"import sys\nsys.path.insert(0, {str(ROOT / 'tests')!r})\n"
-        f"import case_entries_oracle\ncase_entries_oracle.enable({str(log)!r})\n")
+    (work / "sitecustomize.py").write_text(
+        "import importlib.machinery, importlib.util, os, sys\n"
+        f"sys.path.insert(0, {str(ROOT / 'tests')!r})\n"
+        f"import case_entries_oracle\ncase_entries_oracle.enable({str(log)!r})\n"
+        "here = os.path.dirname(os.path.abspath(__file__))\n"
+        "others = [p for p in sys.path if os.path.abspath(p or '.') != here]\n"
+        "spec = importlib.machinery.PathFinder.find_spec('sitecustomize', others)\n"
+        "if spec is not None:\n"
+        "    spec.loader.exec_module(importlib.util.module_from_spec(spec))\n")
+
     def with_patches(environment):
-        paths = [p for p in environment.get("PYTHONPATH", "").split(os.pathsep) if p]
-        return {**environment, "PYTHONPATH": os.pathsep.join(paths + [str(work)])}
+        paths = [p for p in environment.get("PYTHONPATH", "").split(os.pathsep)
+                 if p and p != str(work)]
+        return {**environment, "PYTHONPATH": os.pathsep.join([str(work)] + paths)}
 
     os.environ.update(with_patches(os.environ))
     import subprocess

@@ -172,8 +172,9 @@ map path and one batch, version chains and epoch rewrites, recovery after a
 crash at every publication point, damage, pure reads, earlier schema-1
 generations and format admission. `tests/case_entries_oracle.py` reruns other
 suites with every root at format 2, child processes included, and checks every
-write against its schema-1 value. Until 31.07, `verify`, `diagnose`, `rebuild`,
-export and backups there report schema-2 projections as an unknown schema.
+write against its schema-1 value. (Child processes are patched through a
+chained `sitecustomize` since 31.07; the earlier `usercustomize` never loaded
+in a virtual environment, so before then only in-process writes were checked.)
 
 Whether to store a write's new nodes in one file is measured in 31.06.
 
@@ -231,6 +232,36 @@ On the storage fixture (macOS, 2026-10-27) `status` reads 4 history files and
 about 15.9 KB (8.9 KB of history, a 7.0 KB record with its derivations) at
 10, 100 and 500 results, where decoding the whole case read 13, 105 and 511
 history files (26 KB, 215 KB and 1.06 MB of history).
+
+## Storage operations over schema 2 (31.07)
+
+- `verify` checks everything a schema-2 record reaches with
+  `case_entries.check` and reports problems against the case's projection;
+  `diagnose` reports them.
+- `rebuild` treats a record as intact only when everything it reaches
+  verifies, so `--restore-earlier` steps back to the newest such record.
+- Since `snapshot`'s `Projection.value()` is the rebuilt schema-1 value, views
+  and the snapshot API need no other change.
+- `export` writes that schema-1 value, so no new archive format is needed:
+  an archive of a schema-2 root equals one of the equivalent schema-1 root.
+  `import` publishes through the ordinary writer, in the destination's
+  format.
+- Both backups copy every history file the records they copy reach.
+- An upgrade's authoritative digest covers `history/`.
+- The upgrade's whole-root sweep skips `history/`, which only writer staging
+  feeds; the explicit recovery sweep never listed it.
+- Whole-root readers use the capture index
+  ([storage and recovery](storage-and-recovery.md#whole-root-readers-and-the-capture-index-3107)).
+  `verify`, and therefore `diagnose`, still read every history file, by
+  definition.
+
+On the storage fixture (macOS, 2026-10-27) the whole-root readers' facts come
+from one index file per case: 1.1 KB, 5.7 KB and 26.1 KB at 10, 100 and 500
+results, about 50 bytes per capture. Decoding every case instead read 13, 105
+and 511 history files. The references they give equal the full walk's at
+every size. The index entry is rewritten with each write of its case, so that
+write grows by about the same 50 bytes per capture; it is a cache, replaced
+in place, not retained history.
 
 Writes still decode the whole case, so located rows are simply recomputed;
 the derived `attempts:` and `predicate:` keys above are needed only once writes
