@@ -48,6 +48,7 @@ from .retention import _clock, _policy
 SUBCOMMANDS = ("plan", "apply", "runs")
 _FIELDS = {"schema", "plan_id", "generation", "policy", "now", "delete", "pack", "derive",
            "budget"}
+_REPORTED = {"metadata"}  # Reported beside the plan's steps, not applied (31.06).
 
 
 def run_maintenance(argv: list[str], ledger) -> tuple[dict, int]:
@@ -106,11 +107,12 @@ def _plan(ledger, root, now) -> dict:
     proposal, _, steps = _steps(ledger, root, policy, now)
     plan = {"schema": 1, "generation": proposal["generation"], "policy": proposal["policy"],
             "now": now, **steps}
-    return {**plan, "plan_id": _identify(plan)}
+    return {**plan, "plan_id": _identify(plan), "metadata": ledger.metadata_usage(root)}
 
 
 def _identify(plan: dict) -> str:
-    return digest_bytes(canonical_json({k: v for k, v in plan.items() if k != "plan_id"})).hex
+    return digest_bytes(canonical_json({k: v for k, v in plan.items()
+                                        if k != "plan_id" and k not in _REPORTED})).hex
 
 
 def _load(raw: bytes) -> dict:
@@ -120,6 +122,8 @@ def _load(raw: bytes) -> dict:
         raise InvalidRequest("--plan is the UTF-8 JSON written by 'maintenance plan'") from None
     if type(value) is dict and type(value.get("result")) is dict:
         value = value["result"]  # A saved --json envelope.
+    if type(value) is dict:
+        value = {k: v for k, v in value.items() if k not in _REPORTED}
     if (type(value) is not dict or set(value) != _FIELDS or value["schema"] != 1
             or type(value["now"]) is not int
             or any(type(value[k]) is not list or any(type(i) is not str for i in value[k])

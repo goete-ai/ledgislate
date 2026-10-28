@@ -9151,3 +9151,41 @@ Limitations:
 - versions.backup (02.06) is unchanged.
 - The rest of 32.04 (verify and diagnose at scale, progress output) stays open; a note on it records the overlap.
 <!-- /task-completion: 31.05 cycle=186a3752dc0d49f6837d7e9b2028617b 6678d6e6ddbd0f14fcdfa5a324eb9c64a2c4e79597b2140d4604f6e1200d5e5a -->
+
+<a id="todo-31-06"></a>
+## 31.06 — Account for case metadata beside the evidence budget
+
+### Completion recorded 2026-10-28T09:29:06+00:00
+
+Canonical task: [31.06](TASKS.md#todo-31-06). Recorded at HEAD `70546bf99611c4d4102b4571a6aedf283abe8b27`.
+
+<!-- task-completion: 31.06 cycle=4dccc09a3c584737bbd09938c564c5e3 6aebde9f6ccd4829868277daba7f5fbffb9e4098b64f12a3fdd01864ff60b7d8 -->
+Case metadata is now reported beside the evidence budget, and the node-file and compaction decisions are recorded with measurements.
+
+Implementation:
+- storage.metadata.usage counts metadata files and bytes, in total and by kind:
+  - transactions;
+  - manifests;
+  - current_projections (what the head manifest names);
+  - superseded_projections;
+  - history;
+  - policies.
+  It works from directory listings and sizes, opening only root.json and the head manifest.
+- It is exposed through the ledger port as metadata_usage. `status` always reports `metadata`. `maintenance plan` reports it outside the plan_id, and apply ignores it, so older saved plans still apply.
+- tools/measure_metadata.py measures growth against an independent os.walk count, and models storing a write's log and row-map nodes in one file.
+- Docs: retention.md (Case metadata beside the budget, 31.06), case-storage-design.md (measurements and decisions), run-evidence.md (budget scope), performance.md.
+
+Measurements (tools/measure_metadata.py, formats 1 and 2, at 10/100/500 results; the reported figures equal the direct count at every checkpoint):
+- Format 1: 33/303/1,503 files, 208 KB/10.3 MB/235 MB.
+- Format 2: 138/2,030/12,067 files, 168 KB/2.3 MB/14.0 MB, about 28 KB per write at 500 results.
+- One file per write for log and row-map nodes: those files per write fall from 10.3 to 1 at 500 results, but a row-map lookup reads 38,772 bytes instead of 3,597, and listing the log 108,063 instead of 38,006. Rejected.
+- Compaction: at 500 results the head reaches 925 history files (1.5 MB) and one 7.8 KB record. 9,639 history files (8.0 MB) and 3.9 MB of superseded current records are needed only by earlier generations. Every generation is retained and these files cannot be rebuilt from transactions, so nothing is compacted or removed. Only a future explicit operation that stops retaining generations could reclaim them.
+
+Checks run:
+- tests/test_metadata_accounting.py: all 5 tests pass. They check the figures against a direct count at format 1, at format 2, after migrate-cases and after a restore, per-write growth, and that counting opens only the head and writes nothing. They also check that the plan reports metadata and applies with or without it.
+- Budget, maintenance, CLI, performance and documentation suites: 72 tests pass. The documentation audit passed again after the docs named the new module.
+- Case scoping, retention reads, scripting equivalence and case entries: 42 tests pass.
+- The architecture check and `git diff --check` are clean.
+
+Limitation: test_pure_reads' sentinel positive control times out on `git status` after 60 s in this environment, run alone too. It fails identically on the pre-31.05 source, so it is not caused by this change; the suite's other 9 tests pass.
+<!-- /task-completion: 31.06 cycle=4dccc09a3c584737bbd09938c564c5e3 6aebde9f6ccd4829868277daba7f5fbffb9e4098b64f12a3fdd01864ff60b7d8 -->

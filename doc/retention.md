@@ -521,6 +521,72 @@ or exit status, and a check that cannot run reports nothing.
 Disk exhaustion is unrelated: a write that cannot store its bytes fails with a
 storage error and captures nothing.
 
+## Case metadata beside the budget (31.06)
+
+Retention reclaims evidence payloads only, and `max_bytes` counts only them
+([budget scope](run-evidence.md#budget-scope)). The metadata that records
+cases and generations is never reclaimed, so its growth is reported beside
+the budget. `status` always reports `metadata`, and so does
+`maintenance plan`; there it is outside the `plan_id` and is ignored by
+`apply`, so a plan saved without it still applies. The report gives `files`
+and `bytes` in total and by kind:
+
+- `transactions` (`transactions/`) and `manifests` (`generations/`), one each
+  per publication;
+- `current_projections`: the projections the head generation names, which
+  are schema-1 projections or schema-2 current records;
+- `superseded_projections`: every other projection file, kept for the
+  earlier generation that names it;
+- `history`: schema-2 history files (batches, log, row-map, position and
+  shared nodes);
+- `policies`: retained policy revisions.
+
+The figures come from directory listings and file sizes alone. Only
+`root.json` and the head manifest are opened, and temporary files are not
+counted. `storage.metadata.usage` computes them; `tests/test_metadata_accounting.py`
+checks them against an independent count at format 1, at format 2, after
+`migrate-cases` and after a restore.
+
+**Measured growth.** `tools/measure_metadata.py` records results one at a
+time into a fresh root and reports these figures, next to an independent
+count, after 10, 100 and 500 results:
+
+| Results | Format 1 | Format 2 |
+| --- | --- | --- |
+| 10 | 33 files, 208 KB | 138 files, 168 KB |
+| 100 | 303 files, 10.3 MB | 2,030 files, 2.3 MB |
+| 500 | 1,503 files, 235 MB | 12,067 files, 14.0 MB |
+
+At format 2 a write adds about 28 KB at 500 results:
+
+- its batch;
+- about 20 log, row-map and position nodes; with the batch, about 19 KB;
+- a 7.8 KB current record, which the next write supersedes;
+- a transaction and a manifest, together about 1 KB.
+
+The full measurements, including storing a write's nodes in one file, are in
+the [case storage design](case-storage-design.md#accounting-of-retained-metadata).
+
+**No compaction (31.06).** Of the 14.0 MB at 500 results, the head
+generation reaches 1.5 MB of history (925 files) and one 7.8 KB current
+record. The rest is needed only to read and verify earlier generations:
+
+- 8.0 MB of history (9,639 files): superseded right edges of the log, row-map
+  paths and position trees;
+- 3.9 MB of superseded current records.
+
+Every generation is retained: `verify`, backups, `history` over earlier
+generations and `rebuild --restore-earlier` read them. Superseded current
+records and nodes cannot be rebuilt from transactions. Compacting them would
+therefore remove what a retained generation needs, so no compaction is done.
+Growth is linear, about 28 KB per write, instead of quadratic at format 1,
+where `migrate-cases` is the remedy. Reclaiming earlier generations would
+need a separate, explicit operation that stops retaining them, like
+`purge-metadata` ([16.05](#payload-deletion-and-metadata-purge-1605)),
+naming what is lost. It would reach about 85% of this root's metadata. No
+such operation exists. The reported figures show when one would be worth
+designing.
+
 ## Required acceptance cases
 
 Advance an injected clock through at least two different compaction stages and

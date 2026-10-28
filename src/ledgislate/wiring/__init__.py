@@ -597,6 +597,11 @@ class FileLedger:
         from ledgislate.storage.maintenance import clear_intent
         return clear_intent(root, plan)
 
+    def metadata_usage(self, root):
+        """Metadata files and bytes by kind; reads no file but the head manifest (31.06)."""
+        from ledgislate.storage.metadata import usage
+        return usage(root)
+
     def object_storage(self, root, digests):
         """Representation and stored bytes from metadata; no payload is read (27.02)."""
         from ledgislate.storage.representations import storage_sizes

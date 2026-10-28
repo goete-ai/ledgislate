@@ -181,6 +181,9 @@ class Ledger(Protocol):
     def clear_maintenance_intent(self, root: object, plan: str) -> None:
         """Remove a maintenance intent once its receipt is published."""
 
+    def metadata_usage(self, root: object) -> dict:
+        """Case and generation metadata files and bytes by kind, from sizes alone (31.06)."""
+
     def object_storage(self, root: object, digests: list) -> dict:
         """Representation and stored bytes of each object, from metadata alone (27.02)."""
 

@@ -139,7 +139,9 @@ store and cases reference: a loose object's file, or a packed object's member.
 It does not count:
 
 - retained candidate source blobs (source copies);
-- capture records, transactions, projections and other metadata;
+- capture records, transactions, projections and other metadata, which
+  `status` and `maintenance plan` report separately since 31.06
+  ([case metadata](retention.md#case-metadata-beside-the-budget-3106));
 - backups and exports, which live outside the state root;
 - temporary files.
 

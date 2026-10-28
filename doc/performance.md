@@ -145,8 +145,11 @@ lands, these describe current behaviour.
 The last gap contradicts "per-case projections hold current state and
 references, not duplicated history" above. That metadata is not evidence:
 retention never reclaims it and the `max_bytes` budget does not count it
-([budget scope](run-evidence.md#budget-scope)). Every fix keeps the
-guarantees the audit itself names: full-snapshot coherence, exact provenance,
+([budget scope](run-evidence.md#budget-scope)). Since 31.06 `status` and
+`maintenance plan` report it by kind, and `tools/measure_metadata.py`
+measures its growth
+([case metadata](retention.md#case-metadata-beside-the-budget-3106)). Every
+fix keeps the guarantees the audit itself names: full-snapshot coherence, exact provenance,
 byte-level integrity checks, race detection, publication order and recovery,
 each with an independent oracle and a negative control on the previous code.
 

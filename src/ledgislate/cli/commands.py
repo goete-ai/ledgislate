@@ -1195,6 +1195,18 @@ def budget_fields(ledger, root) -> dict:
     return {"budget": budget}
 
 
+def metadata_fields(ledger, root) -> dict:
+    """Case and generation metadata on disk (31.06), beside the evidence budget.
+
+    Retention never reclaims it and `max_bytes` does not count it, so its
+    files and bytes by kind are shown, from file sizes alone.
+    """
+    try:
+        return {"metadata": ledger.metadata_usage(root)}
+    except Exception:  # An unreadable root is reported by the commands that need it.
+        return {}
+
+
 def capture_limit_fields(ledger, root) -> dict:
     """The capture size limit in force (27.01), shown when [evidence] configures it."""
     config = _config(ledger, root)
@@ -1344,7 +1356,7 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
                 **weight_fields(case), **imported_fields(ledger, root, case_id),
                 **tracked_fields(ledger, root, case), **maintenance_fields(ledger, root),
                 **capture_limit_fields(ledger, root), **budget_fields(ledger, root),
-                "missing_runtime": list(assessment.missing_runtime),
+                **metadata_fields(ledger, root), "missing_runtime": list(assessment.missing_runtime),
                 "total": len(rows), "matched": len(matched), "displayed": len(matched),
                 "gates": matched}, 0
 

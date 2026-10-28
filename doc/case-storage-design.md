@@ -177,7 +177,8 @@ write against its schema-1 value. (Child processes are patched through a
 chained `sitecustomize` since 31.07; the earlier `usercustomize` never loaded
 in a virtual environment, so before then only in-process writes were checked.)
 
-Whether to store a write's new nodes in one file is measured in 31.06.
+Storing a write's new nodes in one file was measured and rejected in 31.06
+([accounting](#accounting-of-retained-metadata)).
 
 ## Reading current state (31.08)
 
@@ -342,9 +343,10 @@ case index and evidence are written and read the same way in both layouts.
 - **Files:** about 12 per write (one batch, log and row-map nodes, one
   current record) instead of one projection: 6,157 files at 500 results
   instead of about 500. `history/` fans out by the first two digest hex
-  digits. 31.01 measures storing a write's new nodes together in one file
-  (fewer files, larger lookup reads) against separate nodes, and 31.06
-  reports file counts beside bytes.
+  digits. 31.06 reports file counts beside bytes and measured storing a
+  write's log and row-map nodes in one file: fewer files, but lookups read
+  about ten times as many bytes, so nodes stay separate
+  ([accounting](#accounting-of-retained-metadata)).
 - **Reads:** the current record (4.3 KB), the frozen policy (3.1 KB) and one
   batch per location (one 2.2 KB batch in the fixture), so `check` is
   constant in H. A history page reads the log nodes
@@ -446,10 +448,43 @@ Superseded current records and log and row-map nodes cannot be rebuilt from
 transactions, which name only each case's projection; epochs, selections and
 events live in the case files alone. So, like today's projections, they are
 retained with their generations and never reclaimed. With this layout they
-grow as O(H log H) instead of O(H²). Task 31.06 reports metadata bytes
-(history files, current records, projections, transactions and manifests)
-beside the evidence budget in `status` and `maintenance plan`, so the growth
-is visible, and records with measurements whether any compaction is needed.
+grow as O(H log H) instead of O(H²). Since 31.06, `status` and
+`maintenance plan` report metadata files and bytes by kind beside the
+evidence budget ([case metadata](retention.md#case-metadata-beside-the-budget-3106)).
+The kinds are transactions, manifests, current and superseded projections,
+history files and policies.
+
+Measured with `tools/measure_metadata.py` (one case, `done` results recorded
+one at a time, format 2):
+
+| Results | Files | Bytes | History | Superseded records | Transactions and manifests |
+| --- | --- | --- | --- | --- | --- |
+| 10 | 138 | 168 KB | 105 files, 70 KB | 10, 79 KB | 22, 11 KB |
+| 100 | 2,030 | 2.3 MB | 1,727 files, 1.4 MB | 100, 0.78 MB | 202, 107 KB |
+| 500 | 12,067 | 14.0 MB | 10,564 files, 9.5 MB | 500, 3.9 MB | 1,002, 531 KB |
+
+**One file per write for log and row-map nodes (31.06): rejected.** A write
+adds about 1.9 log nodes and 8.4 row-map nodes at 500 results, beside its
+batch and about 9.8 position-tree nodes. Storing a write's log and row-map
+nodes in one file would cut its files from about 21 to about 12, but every
+read of a node would read the file of the write that made it:
+
+| Results | Log and row-map files per write | Bytes per row-map lookup | Bytes to list the log |
+| --- | --- | --- | --- |
+| 10 | 5.2 → 1 | 1,575 → 5,487 | 786 → 3,439 |
+| 100 | 8.8 → 1 | 2,706 → 24,619 | 7,686 → 22,075 |
+| 500 | 10.3 → 1 | 3,597 → 38,772 | 38,006 → 108,063 |
+
+The lookups that make `check` constant in H would read about ten times as
+many bytes, and the ratio grows with H. Files stay one per node.
+
+**Compaction (31.06): none.** At 500 results the head generation reaches
+925 history files (1.5 MB) and its 7.8 KB current record. The other 9,639
+history files (8.0 MB) and 3.9 MB of superseded current records are needed
+only by earlier generations. Every generation is retained and they cannot
+be rebuilt from transactions, so nothing is compacted. The reasons and what
+a future operation would need are in
+[retention](retention.md#case-metadata-beside-the-budget-3106).
 
 ## Related changes
 

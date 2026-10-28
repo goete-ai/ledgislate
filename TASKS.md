@@ -3077,7 +3077,7 @@ Address the 2026-10-26 performance audit's structural findings: a pre-commit hoo
 
 <a id="todo-31-06"></a>
 
-- [ ] **31.06 — Account for case metadata beside the evidence budget**
+- [x] **31.06 — Account for case metadata beside the evidence budget**
 
 <!-- task: {"requires": ["31.01", "31.02", "25.01", "29.03"], "after": [], "priority": 100, "unit": null, "labels": ["case-storage"]} -->
 
