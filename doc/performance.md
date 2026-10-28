@@ -84,7 +84,13 @@ Changes:
 - **Each projection is decoded once per process.** A decode cache keyed by
   projection digest is revalidated on every use against the file's device,
   inode, size, modification time and mode. A file changed or replaced since it
-  was decoded is read and verified again, never served from memory.
+  was decoded is read and verified again, never served from memory. Since
+  31.04 the cache is bounded by bytes (`storage.cases.DecodeCache`, 32 MiB of
+  the canonical JSON its cases stand for, and 8 MiB of schema-2 records): it
+  keeps one version per case and evicts the least recently used entries one at
+  a time. Reading 100 versions of four cases in one process traced about 1 MiB
+  retained, where the earlier cache, which kept every version, traced 53 MiB;
+  `tests/test_decode_cache.py` holds those bounds.
 - **Unchanged cases are neither re-encoded nor rewritten.** A publication
   writes only the projections that changed.
 

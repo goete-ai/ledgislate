@@ -230,11 +230,62 @@ class StoredCases:
         return tuple((name, index.entries[name]["archived"]) for name in index.of_context(context))
 
 
-# Decoded projections by digest, revalidated by file identity on every use (18.02).
-# Projections are content-addressed and immutable; a file changed or replaced since
-# it was decoded no longer matches and is read and verified again.
-_DECODED: dict[str, tuple[tuple, Case, tuple[str, ...]]] = {}
-_DECODED_LIMIT = 4096
+class DecodeCache:
+    """Values by projection digest, bounded by bytes (31.04).
+
+    An entry is `(signature, value)` with a size in bytes; a hit is used only
+    while the file's identity still equals its signature (18.02), so a file
+    changed or replaced since it was decoded is read and verified again. A new
+    version of a case drops the case's earlier versions, and the least recently
+    used entries are evicted one at a time until the total fits the budget; an
+    entry larger than the whole budget is not kept.
+    """
+
+    def __init__(self, budget: int) -> None:
+        from collections import OrderedDict
+        self.budget, self.size = budget, 0
+        self._entries: "OrderedDict[str, tuple]" = OrderedDict()  # key -> (name, size, entry)
+        self._names: dict[str, str] = {}  # case -> key of its kept version
+
+    def get(self, key: str):
+        found = self._entries.get(key)
+        if found is None:
+            return None
+        self._entries.move_to_end(key)
+        return found[2]
+
+    def put(self, key: str, name: str, entry: tuple, size: int) -> None:
+        self._drop(self._names.get(name))
+        self._drop(key)
+        if size > self.budget:
+            return
+        self._entries[key] = (name, size, entry)
+        self._names[name] = key
+        self.size += size
+        while self.size > self.budget:
+            self._drop(next(iter(self._entries)))
+
+    def _drop(self, key: str | None) -> None:
+        found = self._entries.pop(key, None) if key is not None else None
+        if found is not None:
+            self.size -= found[1]
+            if self._names.get(found[0]) == key:
+                del self._names[found[0]]
+
+    def clear(self) -> None:
+        self._entries.clear()
+        self._names.clear()
+        self.size = 0
+
+    def __len__(self) -> int:
+        return len(self._entries)
+
+
+# Decoded cases and schema-2 records, bounded by the canonical JSON bytes they
+# stand for (31.04): a decoded schema-2 case counts its whole rebuilt value.
+DECODED_BUDGET = 32 << 20
+RECORDS_BUDGET = 8 << 20
+_DECODED = DecodeCache(DECODED_BUDGET)
 
 
 def _book(root: StateRoot, manifest: dict) -> CaseBook:
@@ -258,6 +309,7 @@ def _projection(root: StateRoot, name: str, text: str) -> tuple[Case, tuple[str,
     cached = _DECODED.get(text)
     if cached is not None and cached[0] == signature and str(cached[1].id) == name:
         return cached[1], cached[2]
+    size = info.st_size
     record = _RECORDS.get(text)
     if record is not None and record[0] == signature:
         value = record[1]  # Read already for its header (31.08); verified then.
@@ -274,17 +326,16 @@ def _projection(root: StateRoot, name: str, text: str) -> tuple[Case, tuple[str,
             value = case_entries.rebuild(case_entries.Files(root), value)
         except (IntegrityFailure, InvalidRequest) as error:
             raise IntegrityFailure(f"cannot read cases: case {name}: {error.message}") from None
+        size = len(canonical_json(value))  # The whole case it stands for.
     book = _decode_cases(((name, value),))
     case, contexts = book.cases[0], tuple(context for context, _ in book.selected)
-    if len(_DECODED) >= _DECODED_LIMIT:
-        _DECODED.clear()
-    _DECODED[text] = (signature, case, contexts)
+    _DECODED.put(text, name, (signature, case, contexts), size)
     return case, contexts
 
 
 # Schema-2 records by digest, revalidated by file identity as `_DECODED` is: one
 # read serves a header lookup, the full decode and the writer's extension (31.08).
-_RECORDS: dict[str, tuple[tuple, dict]] = {}
+_RECORDS = DecodeCache(RECORDS_BUDGET)
 
 
 def _signature(path) -> tuple | None:
@@ -314,9 +365,7 @@ def _record(root: StateRoot, name: str, text: str) -> dict | None:
         raise IntegrityFailure(f"cannot read cases: corrupt projection {name}: "
                                f"{error.message}") from None
     if type(value) is dict and value.get("schema") == case_entries.SCHEMA:
-        if len(_RECORDS) >= _DECODED_LIMIT:
-            _RECORDS.clear()
-        _RECORDS[text] = (signature, value)
+        _RECORDS.put(text, name, (signature, value), len(data))
         return value
     return None
 

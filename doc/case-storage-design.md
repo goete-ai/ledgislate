@@ -453,9 +453,10 @@ is visible, and records with measurements whether any compaction is needed.
 
 ## Related changes
 
-- **Bounded decode cache.** The process-local decoded-projection cache holds
-  up to 4,096 entries regardless of size and clears wholesale; it should be
-  bounded by bytes and evict per entry (31.04).
+- **Bounded decode cache.** The process-local decoded-projection cache held
+  up to 4,096 entries regardless of size and cleared wholesale. Since 31.04 it
+  is bounded by bytes, keeps one version per case and evicts per entry
+  ([performance](performance.md#measured-work-1802)).
 - **Backups.** `create_backup` keeps every copied metadata file's bytes in
   memory until its inventory is written; it should stream files and keep only
   digests (31.05).

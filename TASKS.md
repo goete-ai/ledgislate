@@ -3045,7 +3045,7 @@ Address the 2026-10-26 performance audit's structural findings: a pre-commit hoo
 
 <a id="todo-31-04"></a>
 
-- [ ] **31.04 — Bound the decoded-projection cache by bytes**
+- [x] **31.04 — Bound the decoded-projection cache by bytes**
 
 <!-- task: {"requires": ["30.08"], "after": [], "priority": 100, "unit": null, "labels": ["case-storage"]} -->
 

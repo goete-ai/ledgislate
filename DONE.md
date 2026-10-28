@@ -9067,3 +9067,40 @@ Limitations:
 - A page reads one more tree node each time a collection passes 16 or 256 rows.
 - Position trees make each write larger (32.7 KB at 500 results, against 19 KB without them).
 <!-- /task-completion: 31.03 cycle=d5c45c574e7746e0ab96eebb0f2b6a51 2149225c6b6407da943a61d9bc89dc255e47468756225994caac0c2cdf0190f8 -->
+
+<a id="todo-31-04"></a>
+## 31.04 — Bound the decoded-projection cache by bytes
+
+### Completion recorded 2026-10-28T07:54:16+00:00
+
+Canonical task: [31.04](TASKS.md#todo-31-04). Recorded at HEAD `627926189118b1c54bfb1e7158e19985d5ae33a8`.
+
+<!-- task-completion: 31.04 cycle=22f4f924dea74199acb0c0c0dfac9818 4c840c5714777acf60d93ca5caebba018255d60847795298a3e2cd172ed62331 -->
+Bounded the decoded-projection cache by bytes.
+
+Implementation:
+- storage.cases.DecodeCache replaces the 4,096-entry dicts that were cleared wholesale when full and kept every superseded version.
+  - It is keyed by projection digest, and each entry has a size in bytes.
+  - `put` drops the case's earlier version, then evicts least recently used entries one at a time until the total fits the budget. An entry larger than the budget is not kept.
+  - `get` makes a hit the most recently used entry.
+- _DECODED has a 32 MiB budget, counted in canonical JSON bytes; a schema-2 case counts its whole rebuilt value. _RECORDS has an 8 MiB budget of schema-2 record bytes.
+- Hits are still used only while the file's identity matches (18.02).
+- Docs: doc/performance.md and the related-changes entry in doc/case-storage-design.md.
+
+Checks run (at head 6279261 plus this change):
+- tests/test_decode_cache.py: all 5 tests pass. They cover:
+  - per-entry LRU eviction;
+  - a new version dropping the old one, and oversized entries not being kept;
+  - the cache staying under a 64 KiB budget over 30 versions of four cases, with at most one version per case;
+  - traced memory against the pre-31.04 behaviour;
+  - an in-place rewrite of a projection being read again, with results equal to an uncached decode.
+- Traced memory, four cases in one process, at 25, 50 and 100 versions:
+  - bounded: 842, 940 and 1,122 KiB (4 entries);
+  - unbounded: 10,601, 22,882 and 53,841 KiB (104 entries at 100 versions).
+- Existing cache-invalidation and cache-user tests pass: test_storage_performance, test_case_scoping, test_case_entries, test_operation_traces (5 tests) and test_hardening_gate (5 tests).
+- test_pure_reads: 9 of 10 pass. The sentinel test timed out on `git status` (60 s limit) under machine load, and passes when run alone (34 s). This is a known load timeout, not a cache defect.
+- Negative control: a cache that keeps superseded versions fails 3 of the 5 tests.
+- The documentation audit, architecture links and `git diff --check` are clean.
+
+Limitations: the budgets are fixed constants, not configurable. Sizes are approximated by canonical JSON bytes rather than the in-memory size of the objects.
+<!-- /task-completion: 31.04 cycle=22f4f924dea74199acb0c0c0dfac9818 4c840c5714777acf60d93ca5caebba018255d60847795298a3e2cd172ed62331 -->
