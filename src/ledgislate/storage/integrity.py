@@ -81,28 +81,27 @@ def verify(root: StateRoot, *, payloads: bool = False, ops: FileOps = _OS) -> di
         # A live writer's intent is not an interruption; its result is checked
         # by verifying again once it finishes (G18.1).
         result["in_flight"], result["pending"] = result["pending"], []
-    envelopes, manifests = (), ()
-    if head is not None:
-        envelopes, manifests = _generations(root, head, report, ops)
-    _records(envelopes, manifests, report)
+    history = _History(root, head, report, ops)
+    _records(history, report)
     from .repair import acknowledged_losses
-    acknowledged = acknowledged_losses(envelopes)
-    projections = _projections(root, manifests, report, ops, acknowledged)
+    acknowledged = acknowledged_losses(history.envelopes())
+    cases = _Cases(len(history))
+    _projections(root, history.manifests(), report, ops, acknowledged, cases)
     captures = _capture_records(root, report, ops)
     tombstoned = _tombstones(root, report, ops)
     _derivations(root, captures, report, ops)
-    _cases(projections, manifests, captures, report)
+    cases.report(history.last, captures, report)
     from .portable import import_provenance
-    provenance = import_provenance(envelopes)
-    _imports(root, manifests, provenance, report)
-    deleted, awaiting = _evidence(root, envelopes, captures, tombstoned, payloads, report, ops,
-                                  provenance["absent_payloads"])
+    provenance = import_provenance(history.envelopes())
+    _imports(root, history.last, provenance, report)
+    deleted, awaiting = _evidence(root, history.envelopes(), captures, tombstoned, payloads,
+                                  report, ops, provenance["absent_payloads"])
     if payloads:
         _all_payloads(root, report, ops)
-    complete = payloads and len(envelopes) == result["sequence"]
+    complete = payloads and len(history) == result["sequence"]
     result.update(
         ok=not report.problems and not result["pending"],
-        scope={"history": "complete" if len(envelopes) == result["sequence"] else "partial",
+        scope={"history": "complete" if len(history) == result["sequence"] else "partial",
                "payloads": "all retained representations read" if payloads
                else "presence only", "complete": complete, **report.counts},
         problems=report.problems, acknowledged_losses=report.losses,
@@ -116,12 +115,52 @@ def verify(root: StateRoot, *, payloads: bool = False, ops: FileOps = _OS) -> di
 
 # --- generations, transactions and manifests -----------------------------------
 
-def _generations(root, head, report, ops):
-    """Every envelope and manifest, oldest first, with their bindings checked."""
+class _History:
+    """The generation chain, checked once and then read again, oldest first, per pass.
+
+    Only each generation's root pointer is kept (31.05): every envelope and
+    manifest at once would grow with the history, and a manifest names every
+    case. Each pass reads them again and verifies them against their digests.
+    """
+
+    def __init__(self, root, head, report, ops):
+        self.root, self.ops, self.pointers, self.last = root, ops, [], None
+        if head is not None:
+            for pointer, _, manifest in _walk(root, head, report, ops):
+                self.pointers.append(pointer)
+                self.last = self.last or manifest  # The head's manifest.
+            self.pointers.reverse()
+
+    def __len__(self) -> int:
+        return len(self.pointers)
+
+    def __iter__(self):
+        from ledgislate.domain.errors import IntegrityFailure
+        from ledgislate.domain.records import decode_envelope
+        from .publication import _transaction_name
+        for pointer in self.pointers:
+            name = _transaction_name(pointer.sequence, pointer.operation)
+            data = read_regular(self.root.path / "transactions" / name, ops=self.ops)
+            if digest_bytes(data) != pointer.transaction:
+                raise IntegrityFailure(f"transaction {name} changed while it was checked")
+            yield decode_envelope(data), _manifest(self.root, pointer, self.ops)
+
+    def envelopes(self):
+        return (envelope for envelope, _ in self)
+
+    def manifests(self):
+        return (manifest for _, manifest in self)
+
+
+def _walk(root, head, report, ops):
+    """`(pointer, envelope, manifest)` from the head back, one at a time (31.05).
+
+    A broken binding is reported and ends the walk; so does reaching the first
+    generation, after which a history that ends early is reported too.
+    """
     from ledgislate.domain.records import decode_envelope
     from .publication import RootPointer, _transaction_name
-    envelopes, manifests = [], []
-    pointer, following = head, None
+    pointer, following, walked, last = head, None, 0, None
     while pointer is not None:
         name = _transaction_name(pointer.sequence, pointer.operation)
         path = root.path / "transactions" / name
@@ -157,8 +196,8 @@ def _generations(root, head, report, ops):
                                     else str(envelope.previous_generation)):
             report.problem("corrupt", "manifest", f"{pointer.generation}.json",
                            "names a different previous generation than its transaction")
-        envelopes.append(envelope)
-        manifests.append(manifest)
+        yield pointer, envelope, manifest
+        walked, last = walked + 1, envelope
         report.count("generations")
         following = envelope
         if envelope.previous_generation is None:
@@ -174,20 +213,19 @@ def _generations(root, head, report, ops):
             report.problem("missing" if not _exists(previous, ops) else "corrupt", "manifest",
                            previous.name, getattr(error, "message", str(error)))
             break
-    if envelopes and envelopes[-1].previous_generation is None and envelopes[-1].sequence != 1:
-        report.problem("corrupt", "transaction", str(envelopes[-1].operation),
+    if last is not None and last.previous_generation is None and last.sequence != 1:
+        report.problem("corrupt", "transaction", str(last.operation),
                        "the first generation is not sequence 1")
-    if len(envelopes) != head.sequence and not report.problems:
+    if walked != head.sequence and not report.problems:
         report.problem("missing", "transaction", "history",
                        "history ends before the first generation")
-    return tuple(reversed(envelopes)), tuple(reversed(manifests))
 
 
-def _records(envelopes, manifests, report) -> None:
+def _records(history, report) -> None:
     """Record identities, references and qualification records against manifests."""
     known: dict[tuple[str, str], object] = {}
     previous_policies: set = set()
-    for envelope, manifest in zip(envelopes, manifests):
+    for envelope, manifest in history:
         label = f"{envelope.sequence}:{envelope.operation}"
         policies = set(manifest["policies"])
         if not previous_policies <= policies:
@@ -227,73 +265,85 @@ def _records(envelopes, manifests, report) -> None:
 
 # --- projections and cases -------------------------------------------------------
 
-def _projections(root, manifests, report, ops, acknowledged=None) -> dict[str, object]:
-    """Every projection any generation names, read once: digest -> value or None.
+def _projections(root, manifests, report, ops, acknowledged, cases) -> set:
+    """Every projection any generation names, read once; returns their digests.
 
     A projection a recorded repair decision accepted as lost (17.02) is listed
-    as an acknowledged loss, not as an open problem.
+    as an acknowledged loss, not as an open problem. Each readable projection
+    is handed to `cases` and then dropped, so the check holds one projection
+    at a time, never every version (31.05).
     """
-    values: dict[str, object] = {}
+    seen: set = set()
     acknowledged = acknowledged or {}
     from . import case_entries
-    history = case_entries.Files(root, ops=ops)  # Shared: versions share their history.
+    # Shared, so versions share their history, but bounded (31.05).
+    history = case_entries.Files(root, ops=ops, budget=HISTORY_BUDGET)
     from .format import ENTRIES, storage_version
     # Schema-2 records exist only at their storage format; below it they are unknown.
     entries_admitted = storage_version(root, ops=ops) >= ENTRIES
-    for manifest in manifests:
-        for name, text in manifest["projections"].items():
-            if text in values:
-                continue
-            values[text] = None
-            report.count("projections")
-            if text in acknowledged:
-                report.losses.append({"case": acknowledged[text], "projection": text})
-                continue
-            digest = parse_digest(text)
-            path = root.path / "projections" / f"{digest.hex}.json"
-            try:
-                if not _exists(path, ops):
-                    report.problem("missing", "projection", name, f"{text} does not exist")
-                    continue
-                data = read_regular(path, ops=ops)
-            except LedgislateError as error:
-                report.problem("unreadable", "projection", name, error.message)
-                continue
-            if digest_bytes(data) != digest:
-                report.problem("corrupt", "projection", name, f"{text} differs from its digest")
-                continue
-            try:
-                value = parse_canonical(data)
-            except LedgislateError as error:
-                report.problem("corrupt", "projection", name, error.message)
-                continue
-            if (type(value) is dict and value.get("schema") == case_entries.SCHEMA
-                    and entries_admitted):
-                value = _entries_value(history, name, text, value, report)
-                if value is None:
-                    continue
-            elif type(value) is not dict or value.get("schema") != 1:
-                report.problem("unknown_schema", "projection", name,
-                               f"{text} has schema {value.get('schema') if type(value) is dict else None!r}"
-                               "; it is not interpreted")
-                continue
-            values[text] = (name, value)
-    for manifest in manifests:
-        for text in manifest["policies"]:
-            if f"policy:{text}" in values:
-                continue
-            values[f"policy:{text}"] = None
-            report.count("policies")
-            digest = parse_digest(text)
-            path = root.path / "policy" / f"{digest.hex}.json"
+
+    def read(name, text, quiet=False):
+        """The projection's schema-1 value, or None with its problem reported."""
+        problem = (lambda *row: None) if quiet else report.problem
+        digest = parse_digest(text)
+        path = root.path / "projections" / f"{digest.hex}.json"
+        try:
             if not _exists(path, ops):
-                report.problem("missing", "policy", text, "policy revision does not exist")
-            elif digest_bytes(read_regular(path, ops=ops)) != digest:
-                report.problem("corrupt", "policy", text, "content differs from its digest")
-    return values
+                problem("missing", "projection", name, f"{text} does not exist")
+                return None
+            data = read_regular(path, ops=ops)
+        except LedgislateError as error:
+            problem("unreadable", "projection", name, error.message)
+            return None
+        if digest_bytes(data) != digest:
+            problem("corrupt", "projection", name, f"{text} differs from its digest")
+            return None
+        try:
+            value = parse_canonical(data)
+        except LedgislateError as error:
+            problem("corrupt", "projection", name, error.message)
+            return None
+        if (type(value) is dict and value.get("schema") == case_entries.SCHEMA
+                and entries_admitted):
+            return _entries_value(history, name, text, value, report, quiet)
+        if type(value) is not dict or value.get("schema") != 1:
+            problem("unknown_schema", "projection", name,
+                    f"{text} has schema {value.get('schema') if type(value) is dict else None!r}"
+                    "; it is not interpreted")
+            return None
+        return value
+
+    cases.reread = lambda name, text: read(name, text, quiet=True)
+    policies: dict[str, None] = {}  # Every revision any generation keeps, in order.
+    for index, manifest in enumerate(manifests):
+        policies.update(dict.fromkeys(manifest["policies"]))
+        for name, text in sorted(manifest["projections"].items()):
+            if text not in seen:
+                seen.add(text)
+                report.count("projections")
+                if text in acknowledged:
+                    report.losses.append({"case": acknowledged[text], "projection": text})
+                else:
+                    value = read(name, text)
+                    if value is not None:
+                        cases.first(name, text, value)
+            cases.at(index, manifest, name, text)
+    for text in policies:
+        report.count("policies")
+        digest = parse_digest(text)
+        path = root.path / "policy" / f"{digest.hex}.json"
+        if not _exists(path, ops):
+            report.problem("missing", "policy", text, "policy revision does not exist")
+        elif digest_bytes(read_regular(path, ops=ops)) != digest:
+            report.problem("corrupt", "policy", text, "content differs from its digest")
+    return seen
 
 
-def _entries_value(history, name, text, record, report):
+# Decoded history files kept while checking a schema-2 root (31.05).
+HISTORY_BUDGET = 16 << 20
+
+
+def _entries_value(history, name, text, record, report, quiet=False):
     """A schema-2 record's schema-1 value, once everything it reaches verifies (31.07).
 
     Its history files are checked, and the locations and derivations it keeps
@@ -301,9 +351,11 @@ def _entries_value(history, name, text, record, report):
     case's projection, so `rebuild` treats it as that projection's loss.
     """
     from . import case_entries
-    before = history.reads
+    before = len(history.distinct)  # Files reread after eviction count once (31.05).
     value, problems = case_entries.check(history, record)
-    report.count("history_files", history.reads - before)
+    if quiet:  # Read again for a case's checks; counted and reported the first time.
+        return value
+    report.count("history_files", len(history.distinct) - before)
     for kind, detail in problems:
         report.problem(kind, "projection", name, f"{text}: {detail}")
     if value is None:
@@ -326,65 +378,91 @@ def _entries_value(history, name, text, record, report):
     return value
 
 
-def _decode(name, value, report, decoded):
-    from .cases import _decode_cases
-    key = id(value)
-    if key not in decoded:
+class _Cases:
+    """Case checks fed one projection at a time, in generation order (31.05).
+
+    For each version only its marks (revision, gate epochs and selection
+    revisions, policy refresh receipts) are kept, and each case's latest
+    decoded version. Problems are reported in the order checking every
+    decoded version after the evidence would report them.
+    """
+
+    def __init__(self, generations: int):
+        self.last = generations - 1
+        self.marks: dict[str, tuple | None] = {}  # projection -> marks, None if undecodable
+        self.latest: dict[str, tuple] = {}  # case -> (projection, case)
+        self.history: dict[str, tuple] = {}  # case -> marks of its latest version
+        self.deferred: list[tuple] = []
+        self.reread = None
+
+    def first(self, name, text, value) -> None:
+        case = self._decode(name, value)
+        self.marks[text] = None if case is None else _marks(case)
+        if case is not None:
+            self.latest[name] = (text, case)
+
+    def _decode(self, name, value):
+        from .cases import _decode_cases
         try:
-            decoded[key] = _decode_cases(((name, value),)).cases[0]
+            return _decode_cases(((name, value),)).cases[0]
         except (LedgislateError, KeyError, TypeError, ValueError, RecursionError) as error:
-            report.problem("corrupt", "projection", name,
-                           f"does not decode: {getattr(error, 'message', error)}")
-            decoded[key] = None
-    return decoded[key]
+            self.deferred.append(("corrupt", "projection", name,
+                                  f"does not decode: {getattr(error, 'message', error)}"))
+            return None
 
-
-def _cases(projections, manifests, captures, report) -> None:
-    decoded: dict = {}
-    history: dict[str, tuple] = {}
-    for manifest in manifests:
-        for name, text in sorted(manifest["projections"].items()):
-            entry = projections.get(text)
-            if entry is None:
-                continue
-            case = _decode(name, entry[1], report, decoded)
+    def at(self, index, manifest, name, text) -> None:
+        marks = self.marks.get(text)
+        if marks is None:
+            return
+        if index == self.last and self.latest.get(name, (None,))[0] != text:
+            # A version seen earlier came back; read it again for the bindings.
+            value = self.reread(name, text)
+            case = None if value is None else self._decode(name, value)
             if case is None:
+                self.marks[text] = None
+                return
+            self.latest[name] = (text, case)
+        before = self.history.get(name)
+        if before is not None:
+            generation = manifest["generation"]
+            if marks[0] < before[0]:
+                self.deferred.append(("corrupt", "case", name,
+                                      f"revision decreased from {before[0]} to {marks[0]} at "
+                                      f"generation {generation}"))
+            for gate, (epoch, selection) in marks[1].items():
+                if gate not in before[1]:
+                    continue
+                if epoch < before[1][gate][0]:
+                    self.deferred.append(("corrupt", "case", f"{name} {gate}",
+                                          f"epoch decreased from {before[1][gate][0]} to "
+                                          f"{epoch} at generation {generation}"))
+                if selection < before[1][gate][1]:
+                    self.deferred.append(("corrupt", "case", f"{name} {gate}",
+                                          "selection revision decreased at generation "
+                                          f"{generation}"))
+            if marks[2][:len(before[2])] != before[2]:
+                self.deferred.append(("corrupt", "policy", name,
+                                      "earlier policy refresh receipts changed or disappeared "
+                                      f"at generation {generation}"))
+        self.history[name] = marks
+
+    def report(self, last, captures, report) -> None:
+        for row in self.deferred:
+            report.problem(*row)
+        if last is None:
+            return
+        for name, text in sorted(last["projections"].items()):
+            if self.marks.get(text) is None:
                 continue
-            marks = (case.qualification.revision,
-                     {g.id: (g.epoch, g.selection_revision) for g in case.qualification.gates},
-                     tuple((e.revision, e.previous.id, e.change.new_id)
-                           for e in case.qualification.policy_events))
-            before = history.get(name)
-            if before is not None:
-                if marks[0] < before[0]:
-                    report.problem("corrupt", "case", name,
-                                   f"revision decreased from {before[0]} to {marks[0]} at "
-                                   f"generation {manifest['generation']}")
-                for gate, (epoch, selection) in marks[1].items():
-                    if gate not in before[1]:
-                        continue
-                    if epoch < before[1][gate][0]:
-                        report.problem("corrupt", "case", f"{name} {gate}",
-                                       f"epoch decreased from {before[1][gate][0]} to {epoch} "
-                                       f"at generation {manifest['generation']}")
-                    if selection < before[1][gate][1]:
-                        report.problem("corrupt", "case", f"{name} {gate}",
-                                       "selection revision decreased at generation "
-                                       f"{manifest['generation']}")
-                if marks[2][:len(before[2])] != before[2]:
-                    report.problem("corrupt", "policy", name,
-                                   "earlier policy refresh receipts changed or disappeared at "
-                                   f"generation {manifest['generation']}")
-            history[name] = marks
-    if not manifests:
-        return
-    for name, text in sorted(manifests[-1]["projections"].items()):
-        entry = projections.get(text)
-        case = None if entry is None else _decode(name, entry[1], report, decoded)
-        if case is None:
-            continue
-        report.count("cases")
-        _bindings(name, case, captures, report)
+            report.count("cases")
+            _bindings(name, self.latest[name][1], captures, report)
+
+
+def _marks(case) -> tuple:
+    return (case.qualification.revision,
+            {g.id: (g.epoch, g.selection_revision) for g in case.qualification.gates},
+            tuple((e.revision, e.previous.id, e.change.new_id)
+                  for e in case.qualification.policy_events))
 
 
 def _bindings(name, case, captures, report) -> None:
@@ -514,11 +592,11 @@ def _derivations(root, captures, report, ops) -> None:
                            f"derivative {capture} names no retained original capture record")
 
 
-def _imports(root, manifests, provenance, report) -> None:
+def _imports(root, last, provenance, report) -> None:
     """Import markers (read-only enforcement) agree with recorded import receipts (17.03)."""
     from .cases import imported_cases
     markers = imported_cases(root)
-    current = set(manifests[-1]["projections"]) if manifests else set()
+    current = set(last["projections"]) if last else set()
     for name in sorted(set(provenance["cases"]) - markers):
         report.problem("missing", "import", name,
                        "an imported case lost its import marker, so local changes would "

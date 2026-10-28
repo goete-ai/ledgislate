@@ -457,9 +457,12 @@ is visible, and records with measurements whether any compaction is needed.
   up to 4,096 entries regardless of size and cleared wholesale. Since 31.04 it
   is bounded by bytes, keeps one version per case and evicts per entry
   ([performance](performance.md#measured-work-1802)).
-- **Backups.** `create_backup` keeps every copied metadata file's bytes in
-  memory until its inventory is written; it should stream files and keep only
-  digests (31.05).
+- **Backups.** `create_backup` kept every copied metadata file's bytes in
+  memory until its inventory was written, and the `verify` that backup and
+  restore both run kept every version of every case. Since 31.05 a backup
+  streams each file and keeps only its name, digest and size, reading each
+  history file once, and `verify` holds one projection at a time
+  ([memory](storage-and-recovery.md#backups-restore-and-rebinding-1704)).
 - **History pages.** `history` and the Python API should page through the log
   with exact counts (31.03), instead of decoding the whole case and slicing.
 

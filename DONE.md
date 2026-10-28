@@ -9104,3 +9104,50 @@ Checks run (at head 6279261 plus this change):
 
 Limitations: the budgets are fixed constants, not configurable. Sizes are approximated by canonical JSON bytes rather than the in-memory size of the objects.
 <!-- /task-completion: 31.04 cycle=22f4f924dea74199acb0c0c0dfac9818 4c840c5714777acf60d93ca5caebba018255d60847795298a3e2cd172ed62331 -->
+
+<a id="todo-31-05"></a>
+## 31.05 — Stream metadata into backups and restores
+
+### Completion recorded 2026-10-28T09:13:13+00:00
+
+Canonical task: [31.05](TASKS.md#todo-31-05). Recorded at HEAD `7db6f7d91f65b38deaaf1ecd157be142208e229a`.
+
+<!-- task-completion: 31.05 cycle=186a3752dc0d49f6837d7e9b2028617b 6678d6e6ddbd0f14fcdfa5a324eb9c64a2c4e79597b2140d4604f6e1200d5e5a -->
+Backups and restores now stream metadata and keep only its inventory.
+
+Implementation:
+- create_backup walks the generations one at a time and streams each file into the copy while hashing it.
+  - Transactions, manifests, projections, policy revisions and history files must match their digests, or the backup is refused.
+  - The inventory keeps only each file's name, SHA-256 and size.
+  - A history file is read once, however many versions reach it (case_entries.reachable with `known`; Files with no retention).
+- The verify that backup and restore both run no longer holds every version and manifest:
+  - it keeps one projection at a time, with per-version marks and each case's latest version;
+  - it keeps each generation's root pointer and rereads transactions and manifests, verified, for each pass;
+  - its decoded history cache is bounded by HISTORY_BUDGET (16 MiB of canonical JSON);
+  - its reports are unchanged, problem order included, and history_files counts distinct files.
+- Restore already hashed and streamed files in chunks.
+
+Checks run (at HEAD 7db6f7d plus this change; HEAD was the "before" side):
+- Traced peak memory, backup / restore, at 10 / 100 / 500 results:
+  - format 1 (228 KB / 10 MB / 236 MB of metadata): 2,489 / 51,914 / 1,165,953 KiB and 1,876 / 42,138 / 937,640 KiB before; 1,682 / 2,513 / 11,580 KiB and 1,282 / 2,685 / 12,588 KiB after;
+  - format 2 (0.2 / 2.7 / 16.4 MB): 2,270 / 13,361 / 206,687 KiB and 1,807 / 12,707 / 202,733 KiB before; 2,041 / 7,541 / 39,781 KiB and 1,668 / 8,613 / 46,188 KiB after.
+- New tests/test_backup_streaming.py: all 8 tests pass. They cover:
+  - memory growth;
+  - the inventory equal to a direct hash of every copied file;
+  - an altered file refusing the backup;
+  - each history file read once;
+  - an identical verify report with no history cache.
+- Negative control: on HEAD both memory tests fail.
+- Existing suites pass:
+  - backup, integrity, repair and integrity gate (33 tests);
+  - case entries, storage performance, decode cache and case scoping (49);
+  - portable records, snapshots, versions, archive verify and recovery (71);
+  - the documentation audit (17).
+- The architecture check and `git diff --check` are clean.
+
+Limitations:
+- Peak memory still grows with the largest case, which any whole-case decode holds.
+- verify keeps small per-generation pointers and per-version marks.
+- versions.backup (02.06) is unchanged.
+- The rest of 32.04 (verify and diagnose at scale, progress output) stays open; a note on it records the overlap.
+<!-- /task-completion: 31.05 cycle=186a3752dc0d49f6837d7e9b2028617b 6678d6e6ddbd0f14fcdfa5a324eb9c64a2c4e79597b2140d4604f6e1200d5e5a -->

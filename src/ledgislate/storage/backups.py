@@ -81,14 +81,12 @@ def create_backup(root: StateRoot, destination, *, now: int, ops: FileOps = _OS,
             raise InvalidRequest("an empty store has nothing to back up")
         target = create_root(destination, ops=ops)
         try:
-            copied: dict[str, bytes] = {}
-            _copy_generation(root, head, copied, ops)
+            copy = _Copy(root, target, ops)
+            needed, absent = _copy_generation(root, head, copy, ops)
             hit("after:generation")
-            _copy_annotations(root, copied, ops)
-            _copy_objects(root, head, copied, ops)
+            _copy_annotations(root, copy, needed, ops)
+            _copy_objects(root, copy, needed, absent, ops)
             hit("after:objects")
-            for name, data in sorted(copied.items()):
-                _write(target, name, data, ops)
             write_durable(target.path, ROOT_NAME, canonical_json(head.encoded()),
                           token="backup", ops=ops)
             report = verify(admit_root(target.path, ops=ops), payloads=True, ops=ops)
@@ -102,16 +100,16 @@ def create_backup(root: StateRoot, destination, *, now: int, ops: FileOps = _OS,
                        "intents": list(pending_intents(root)),
                        "packs": _listing(root.path / "packs", ".intent.json"),
                        "maintenance": _listing(root.path / "maintenance", ".json")}
-            copied[ROOT_NAME] = canonical_json(head.encoded())
+            pointer = canonical_json(head.encoded())
+            copy.inventory[ROOT_NAME] = {"sha256": digest_bytes(pointer).hex,
+                                         "size": len(pointer)}
             manifest = {
                 "schema": 1, "format": FORMAT,
                 "source": {"store": _first_generation(root, ops), "path": str(root.path),
                            "generation": str(head.generation), "sequence": head.sequence,
                            "backed_up_at": now},
                 "pending_at_backup": pending, "excluded": EXCLUDED,
-                "inventory": {name: (data.inventory() if isinstance(data, _Object) else
-                                     {"sha256": digest_bytes(data).hex, "size": len(data)})
-                              for name, data in sorted(copied.items())},
+                "inventory": dict(sorted(copy.inventory.items())),
                 "note": "a coherent backup of one generation; ordinary live file copies "
                         "are not backups"}
             write_durable(target.path, BACKUP, canonical_json(manifest), token="backup",
@@ -124,94 +122,132 @@ def create_backup(root: StateRoot, destination, *, now: int, ops: FileOps = _OS,
             "excluded": EXCLUDED, "integrity": report["scope"]}
 
 
-def _copy_generation(root, head, copied, ops) -> None:
-    from .integrity import _generations, _Report
-    report = _Report()
-    envelopes, manifests = _generations(root, head, report, ops)
-    if report.problems or len(envelopes) != head.sequence:
-        first = report.problems[0] if report.problems else {"detail": "history has a gap"}
-        raise IntegrityFailure(f"backup refused: the history is not intact ({first['detail']})")
+class _Copy:
+    """Files copied into a backup one at a time, with only their inventory kept (31.05).
+
+    Each file is streamed from the source into the copy while it is hashed;
+    a file with a known digest must match it. What remains in memory is each
+    copied file's name, SHA-256 and size.
+    """
+
+    def __init__(self, root: StateRoot, target: StateRoot, ops):
+        self.root, self.target, self.ops = root, target, ops
+        self.inventory: dict[str, dict] = {}
+
+    def file(self, name: str, digest=None, *, keep: bool = False) -> bytes | None:
+        """Copy `name`; with `keep`, also return its bytes (one file, to read it)."""
+        if name in self.inventory:
+            return None
+        hasher, kept, size = hashlib.sha256(), [], 0
+
+        def chunks():
+            nonlocal size
+            for chunk in stream_regular(self.root.path / name, ops=self.ops):
+                hasher.update(chunk)
+                size += len(chunk)
+                if keep:
+                    kept.append(chunk)
+                yield chunk
+
+        try:
+            _write(self.target, name, chunks(), self.ops)
+        except FileNotFoundError:
+            raise IntegrityFailure(f"backup refused: {name} is missing") from None
+        if digest is not None and hasher.hexdigest() != digest.hex:
+            raise IntegrityFailure(f"backup refused: {name} differs from its digest")
+        self.inventory[name] = {"sha256": hasher.hexdigest(), "size": size}
+        return b"".join(kept) if keep else None
+
+    def object(self, digest, size: int) -> None:
+        name = f"objects/sha256/{digest.hex}"
+        _write(self.target, name, _Object(self.root, digest, size), self.ops)
+        self.inventory[name] = {"sha256": digest.hex, "size": size}
+
+
+def _copy_generation(root, head, copy, ops) -> tuple[set, set]:
+    """Every generation back to the first, walked one at a time.
+
+    Returns the objects the copied records reference and the payloads imports
+    declared absent (17.03).
+    """
+    from .integrity import _walk, _Report
+    from .portable import import_provenance
     from .publication import _transaction_name
     from .case_entries import Files
-    files = Files(root, ops=ops)  # Shared: a case's versions share their history.
-    for envelope, manifest in zip(envelopes, manifests):
-        name = _transaction_name(envelope.sequence, envelope.operation)
-        copied[f"transactions/{name}"] = read_regular(root.path / "transactions" / name, ops=ops)
-        copied[f"generations/{manifest['generation']}.json"] = read_regular(
-            root.path / "generations" / f"{manifest['generation']}.json", ops=ops)
+    report = _Report()
+    # Nothing decoded is kept: a node copied already is not walked again (31.05).
+    files, history = Files(root, ops=ops, budget=0), set()
+    needed, absent, walked = set(), set(), 0
+    for pointer, envelope, manifest in _walk(root, head, report, ops):
+        copy.file(f"transactions/{_transaction_name(envelope.sequence, envelope.operation)}",
+                  pointer.transaction)
+        copy.file(f"generations/{manifest['generation']}.json", pointer.manifest)
         for text in manifest["projections"].values():
-            _verified(root, "projections", parse_digest(text), copied, ops)
-            _copy_history(root, copied[f"projections/{parse_digest(text).hex}.json"], copied,
-                          files, ops)
+            digest = parse_digest(text)
+            data = copy.file(f"projections/{digest.hex}.json", digest, keep=True)
+            if data is not None:
+                _copy_history(root, data, copy, files, history)
         for text in manifest["policies"]:
-            _verified(root, "policy", parse_digest(text), copied, ops)
+            copy.file(f"policy/{parse_digest(text).hex}.json", parse_digest(text))
+        for record in envelope.records:
+            needed |= {r.digest for r in record.references if r.kind == "object"}
+        absent |= set(import_provenance((envelope,))["absent_payloads"])
+        walked += 1
+    if report.problems or walked != head.sequence:
+        first = report.problems[0] if report.problems else {"detail": "history has a gap"}
+        raise IntegrityFailure(f"backup refused: the history is not intact ({first['detail']})")
+    return needed, absent
 
 
-def _copy_history(root, data, copied, files, ops) -> None:
-    """Every history file a schema-2 projection reaches (31.07), verified."""
+def _copy_history(root, data, copy, files, history) -> None:
+    """Every history file a schema-2 projection reaches (31.07), verified.
+
+    `history` holds the digests copied already; each comes with everything
+    it reaches, so it is not walked again.
+    """
     from . import case_entries
     value = parse_canonical(data)
     if type(value) is not dict or value.get("schema") != case_entries.SCHEMA:
         return
     try:
-        reached = case_entries.reachable(files, value)
+        reached = case_entries.reachable(files, value, history)
     except LedgislateError as error:
         raise IntegrityFailure(f"backup refused: {error.message}") from None
     for digest in sorted(reached):
         hexed = parse_digest(digest).hex
-        key = f"{case_entries.FOLDER}/{hexed[:2]}/{hexed}.json"
-        if key not in copied:
-            copied[key] = read_regular(case_entries.path_of(root, digest), ops=ops)
+        copy.file(f"{case_entries.FOLDER}/{hexed[:2]}/{hexed}.json", parse_digest(digest))
+    history |= reached
 
 
-def _verified(root, folder, digest, copied, ops) -> None:
-    key = f"{folder}/{digest.hex}.json"
-    if key in copied:
-        return
-    path = root.path / folder / f"{digest.hex}.json"
-    if not _exists(path, ops):
-        raise IntegrityFailure(f"backup refused: {key} is missing")
-    data = read_regular(path, ops=ops)
-    if digest_bytes(data) != digest:
-        raise IntegrityFailure(f"backup refused: {key} differs from its digest")
-    copied[key] = data
-
-
-def _copy_annotations(root, copied, ops) -> None:
-    for folder in ANNOTATIONS:
-        for name in _listing(root.path / folder, ".json"):
-            copied[f"{folder}/{name}"] = read_regular(root.path / folder / name, ops=ops)
-    for name in CONFIG:
-        if _exists(root.path / name, ops):
-            copied[name] = read_regular(root.path / name, ops=ops)
-
-
-def _copy_objects(root, head, copied, ops) -> None:
-    """Every payload a retained capture or published record needs, as original bytes."""
+def _copy_annotations(root, copy, needed, ops) -> None:
+    """Capture records, annotations and configuration; adds what live captures need."""
     from .evidence import parse_capture_record
     from .representations import read_object
-    from .snapshots import transactions
-    needed = set()
-    for name in list(copied):
-        if name.startswith("staging/"):
-            capture = name[8:-5]
-            if f"tombstones/{capture}.json" in copied:
-                continue
-            from ledgislate.domain.identity import parse_id
-            record = parse_capture_record(copied[name], parse_id(capture, "capture"))
-            needed.add(record.object)
-            if record.kind == "directory":
-                data = read_object(root, record.object, ops=ops)
-                if data is None:
-                    raise IntegrityFailure(f"backup refused: the manifest of {capture} is "
-                                           "missing")
-                needed |= {parse_digest(e[3]) for e in parse_canonical(data)["entries"]
-                           if e[1] == "file"}
-    for envelope in transactions(root, ops=ops):
-        for record in envelope.records:
-            needed |= {r.digest for r in record.references if r.kind == "object"}
-    from .portable import import_provenance
-    absent = import_provenance(transactions(root, ops=ops))["absent_payloads"]
+    from ledgislate.domain.identity import parse_id
+    for folder in ANNOTATIONS:
+        for name in _listing(root.path / folder, ".json"):
+            copy.file(f"{folder}/{name}")
+    for name in CONFIG:
+        if _exists(root.path / name, ops):
+            copy.file(name)
+    for name in _listing(copy.target.path / "staging", ".json"):
+        capture = name[:-5]
+        if f"tombstones/{capture}.json" in copy.inventory:
+            continue
+        record = parse_capture_record(read_regular(copy.target.path / "staging" / name, ops=ops),
+                                      parse_id(capture, "capture"))
+        needed.add(record.object)
+        if record.kind == "directory":
+            data = read_object(root, record.object, ops=ops)
+            if data is None:
+                raise IntegrityFailure(f"backup refused: the manifest of {capture} is "
+                                       "missing")
+            needed |= {parse_digest(e[3]) for e in parse_canonical(data)["entries"]
+                       if e[1] == "file"}
+
+
+def _copy_objects(root, copy, needed, absent, ops) -> None:
+    """Every payload a retained capture or published record needs, as original bytes."""
     from .representations import representation, verify_object
     for digest in sorted(needed, key=str):
         if representation(root, digest, ops=ops) is None:
@@ -224,7 +260,7 @@ def _copy_objects(root, head, copied, ops) -> None:
         except LedgislateError as error:
             raise IntegrityFailure(f"backup refused: object {digest} is damaged: "
                                    f"{error.message}") from None
-        copied[f"objects/sha256/{digest.hex}"] = _Object(root, digest, size)
+        copy.object(digest, size)
 
 
 class _Object:

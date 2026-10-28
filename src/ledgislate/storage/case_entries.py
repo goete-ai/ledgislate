@@ -89,21 +89,35 @@ class Files:
     """History files of one state root, plus those a pending write adds.
 
     Reads verify each file against its digest; a file decoded once is kept
-    for the life of this object, since history files are immutable.
+    for the life of this object, since history files are immutable. With a
+    `budget` (31.05), decoded files are kept up to that many bytes, least
+    recently used first out, so a walk over a whole root's history holds a
+    bounded amount of it.
     """
 
-    def __init__(self, root: StateRoot, *, ops=_OS) -> None:
+    def __init__(self, root: StateRoot, *, ops=_OS, budget: int | None = None) -> None:
         self.root, self.ops = root, ops
         self.added: dict[str, bytes] = {}
-        self._read: dict[str, object] = {}
+        if budget is None:
+            self._read: dict[str, object] = {}
+        else:
+            from .cases import DecodeCache
+            self._read = DecodeCache(budget)
         self.reads = 0  # Files read from disk, for work counts.
+        self.distinct: set[str] = set()  # Digests read from disk, each counted once.
+
+    def _keep(self, digest: str, value, size: int) -> None:
+        if isinstance(self._read, dict):
+            self._read[digest] = value
+        else:
+            self._read.put(digest, digest, value, size)
 
     def put(self, value: dict) -> str:
         data = canonical_json(value)
         digest = str(digest_bytes(data))
-        if digest not in self._read:
+        if self._read.get(digest) is None:
             self.added.setdefault(digest, data)
-            self._read[digest] = value
+            self._keep(digest, value, len(data))
         return digest
 
     def get(self, digest: str, kind: str) -> dict:
@@ -118,7 +132,8 @@ class Files:
                 raise IntegrityFailure(f"cannot read cases: corrupt history file {digest}")
             value = parse_canonical(data)
             self.reads += 1
-            self._read[digest] = value
+            self.distinct.add(digest)
+            self._keep(digest, value, len(data))
         if type(value) is not dict or value.get("schema") != 1 or value.get("kind") != kind:
             raise IntegrityFailure(f"cannot read cases: history file {digest} is not a {kind}")
         return value
@@ -131,7 +146,8 @@ class Files:
             path = path_of(self.root, digest)
         except (LedgislateError, TypeError, AttributeError):
             return None, ("corrupt", f"{digest!r} is not a history file digest")
-        if digest not in self._read:
+        value = self._read.get(digest)
+        if value is None:
             try:
                 data = read_regular(path, ops=self.ops)
             except FileNotFoundError:
@@ -141,11 +157,12 @@ class Files:
             if str(digest_bytes(data)) != digest:
                 return None, ("corrupt", f"history file {digest} differs from its digest")
             try:
-                self._read[digest] = parse_canonical(data)
+                value = parse_canonical(data)
             except LedgislateError as error:
                 return None, ("corrupt", f"history file {digest}: {error.message}")
             self.reads += 1
-        value = self._read[digest]
+            self.distinct.add(digest)
+            self._keep(digest, value, len(data))
         if type(value) is not dict or type(value.get("schema")) is not int:
             return None, ("corrupt", f"history file {digest} is not a history record")
         if value["schema"] != 1:
@@ -828,27 +845,35 @@ def check(files: Files, record: object) -> tuple[dict | None, list[tuple[str, st
     return rebuild(files, record), []
 
 
-def reachable(files: Files, record: dict) -> set[str]:
+def reachable(files: Files, record: dict, known=frozenset()) -> set[str]:
     """Digests of every history file a schema-2 record reaches (31.07), for copies.
 
-    Reading them verifies each; a missing or altered one raises.
+    Reading them verifies each; a missing or altered one raises. A node in
+    `known` was copied already with everything below it (31.05): it and its
+    subtree are not read again or returned.
     """
     record = _admit(record)
     found: set[str] = set()
 
     def log(digest, level):
+        if digest in known:
+            return
         found.add(digest)
         for item in files.get(digest, "log")["items"]:
             if level == 0:
+                if item in known:
+                    continue
                 found.add(item)
                 for entry in files.get(item, "batch")["entries"]:
-                    if entry[0] in SHARED:
+                    if entry[0] in SHARED and entry[3]["$shared"] not in known:
                         found.add(entry[3]["$shared"])
                         files.get(entry[3]["$shared"], "shared")
             else:
                 log(item, level - 1)
 
     def rows(digest):
+        if digest in known:
+            return
         found.add(digest)
         node = files.get(digest, "map")
         for child in (node.get("children") or {}).values():
@@ -858,11 +883,13 @@ def reachable(files: Files, record: dict) -> set[str]:
         log(record["log"][0], record["log"][2])
     if record["map"] is not None:
         rows(record["map"])
-    if record["policy"] is not None:
+    if record["policy"] is not None and record["policy"] not in known:
         files.get(record["policy"], "shared")
         found.add(record["policy"])
 
     def positions(digest, level):
+        if digest in known:
+            return
         found.add(digest)
         if level:
             for child in files.get(digest, "positions")["items"]:

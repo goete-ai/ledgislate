@@ -139,6 +139,7 @@ lands, these describe current behaviour.
 | Fixed by 30.09: each write listed every transaction name under the writer lock, and an old retry walked every later transaction. A derived request index and a bounded writer staging directory replace both | 500 transactions: 2,029 entries listed per write. On macOS a write listed 2,508 entries and an oldest retry read 1,503 history files (656 ms) before; 10 entries and 2 files (1 ms) after, at 10–500 transactions | 30.09 |
 | Fixed by 30.10: workspace observation and materialization held whole files and candidates in memory; both now stream in 1 MiB chunks | 64 MiB file: 256 MiB peak. On macOS observation 16 / 64 / 128 MiB (32 / 128 / 256 with a store) and materialization 24 / 72 / 136 MiB before; about 2 MiB after, at every size | 30.10 |
 | Fixed by 30.11: each Git blob read spawned three processes and normalized identities were not reused; a request now reads through one Git session and reuses identities in memory | 300 files: 900 processes, 1.6 s. On macOS 900 processes and 16.1 s before, 1 process and 83 ms after | 30.11 |
+| Fixed by 31.05: `create_backup` held every copied metadata file, and the `verify` that backup and restore run held every version of every case and every generation's manifest. Now each file is streamed into the copy and only its name, digest and size are kept, each history file is read once, and `verify` keeps one projection at a time ([memory](storage-and-recovery.md#backups-restore-and-rebinding-1704)) | Traced peak, backup / restore, at 10 / 100 / 500 results. Format 1 (228 KB / 10 MB / 236 MB copied): 2.4 / 51 / 1,139 MiB and 1.8 / 41 / 916 MiB before; 1.6 / 2.5 / 11.3 MiB and 1.3 / 2.6 / 12.3 MiB after. Format 2 (0.2 / 2.7 / 16 MB copied): 2.2 / 13 / 202 MiB and 1.8 / 12 / 198 MiB before; 2.0 / 7.4 / 39 MiB and 1.6 / 8.4 / 45 MiB after, most of it one whole-case decode and the `verify` history cache (16 MiB of canonical JSON at most). `tests/test_backup_streaming.py` | 31.05 |
 | A changed case is re-encoded whole, with all its history, and every version is retained. Designed in 30.12 ([case storage](case-storage-design.md)): immutable history batches, a row map and a compact current record; implementation is the `case-storage` sequence (31.01–31.09) | 500 tiny results: 926 KB current projection, 223 MiB retained, for 4.9 KB of messages; modeled at 4.3 KB and 8.8 MB | 30.12 (design), 31.01–31.09 |
 
 The last gap contradicts "per-case projections hold current state and
@@ -154,8 +155,11 @@ projection files, 21 GB, the largest 90 MB): presence-only `verify` reads,
 hashes, canonically re-parses and decodes every projection any generation
 names and retains each parsed value, so it ran for over 70 minutes with
 memory still growing before it was stopped, and `diagnose` ran for 26
-minutes before it was interrupted; neither reports progress. Owning task:
-32.04.
+minutes before it was interrupted; neither reports progress. Since 31.05,
+`verify` keeps one parsed projection at a time, plus each version's marks
+and each generation's root pointer (see the backup row above). The reading,
+hashing and re-encoding of every projection, progress and `diagnose` remain.
+Owning task: 32.04.
 
 ## Measurement
 

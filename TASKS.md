@@ -3061,7 +3061,7 @@ Address the 2026-10-26 performance audit's structural findings: a pre-commit hoo
 
 <a id="todo-31-05"></a>
 
-- [ ] **31.05 — Stream metadata into backups and restores**
+- [x] **31.05 — Stream metadata into backups and restores**
 
 <!-- task: {"requires": ["30.08"], "after": [], "priority": 100, "unit": null, "labels": ["case-storage"]} -->
 

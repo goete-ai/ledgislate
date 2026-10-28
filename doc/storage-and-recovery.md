@@ -327,6 +327,20 @@ views, pending intents, pack intents and maintenance intents are excluded.
 Any failure, including an object removed while copying, deletes the partial
 copy.
 
+**Memory (31.05).** Backup walks the generations one at a time and streams
+each file into the copy while hashing it. A transaction, manifest,
+projection, policy revision or history file must match the digest that names
+it; otherwise the backup is refused. Only each file's name, SHA-256 and size
+are kept for the inventory. A history file is read once, however many
+versions reach it. Restore hashes and copies each file in chunks. Both then
+run `verify`, which keeps one projection at a time: per case version, only
+its revision, gate epochs, selection revisions and policy refresh receipts;
+each generation's root pointer, rereading transactions and manifests for
+each pass; and a bounded cache of decoded history files (`HISTORY_BUDGET`).
+Peak memory therefore follows the largest case, which any whole-case read
+decodes, not the number of versions or the bytes of metadata history.
+Inventories and verification are unchanged.
+
 **`restore --backup DIR`.** The destination is the new state root given by
 `--state-root`, and it must not exist. Restore accepts only a directory whose
 files exactly match its `BACKUP.json` inventory (no missing, unlisted or
