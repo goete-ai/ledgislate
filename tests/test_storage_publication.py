@@ -226,7 +226,8 @@ class Boundaries(Store):
                                   "root", "cleanup"])
         self.assertEqual(seen[-2:], ["before:cleanup", "after:cleanup"])
         self.assertEqual(seen.count("projection:after:file-sync"), 2)
-        self.assertEqual(len(seen), 6 * 7 + 2)
+        self.assertEqual(seen.count("root:before:lock-check"), 1)  # 32.02
+        self.assertEqual(len(seen), 7 * 7 + 2)  # 7 writes of 7 checkpoints, and cleanup.
 
     def test_reader_at_every_checkpoint_sees_exactly_old_or_new(self):
         root = self.fresh()

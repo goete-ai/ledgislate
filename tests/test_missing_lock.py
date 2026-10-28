@@ -95,7 +95,6 @@ class MissingLock(RecordingFixture):
                               "--reason", "keep"),
             "hooks install": ("hooks", "install", *self.here(), "--scope", "common",
                               "--hook", "pre-commit"),
-            "recover": ("recover",),
             "rebuild": ("rebuild",),
             "maintenance apply": ("maintenance", "apply", "--plan", str(plan)),
         }

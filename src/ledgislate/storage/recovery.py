@@ -210,6 +210,49 @@ def recover(root: StateRoot, *, ops: FileOps = _OS,
         return _recover_locked(root, ops, checkpoint)
 
 
+RECOVERIES = "recoveries"
+
+
+def recreate_lost_locks(root: StateRoot, *, now: int, ops: FileOps = _OS) -> dict | None:
+    """Recreate a root's lost lock files and record that it was done (32.02).
+
+    Only on an initialized root whose writer lock is missing (32.01); else
+    None and nothing is touched. The files are made exactly as `create_root`
+    makes them. A writer still holding the removed inode can no longer publish:
+    every durable write it makes under its lock re-checks the lock's inode
+    first and refuses on a mismatch. The record is written under the new lock
+    to `recoveries/`, one file per recreation, and `verify` lists it. It
+    publishes nothing, so the generation chain is unchanged.
+    """
+    from ledgislate.domain.errors import NeedsRecovery
+    from .files import lock_missing, recreate_locks
+    if not isinstance(lock_missing(root, ops=ops), NeedsRecovery):
+        return None
+    created = recreate_locks(root, ops=ops)
+    with acquire_writer_lock(root, ops=ops):
+        head = read_root(root, ops=ops)
+        record = {"schema": 1, "kind": "lock_recreated", "files": created, "at": now,
+                  "generation": None if head is None else str(head.generation),
+                  "sequence": 0 if head is None else head.sequence}
+        folder = root.path / RECOVERIES
+        try:
+            os.mkdir(folder, 0o700)
+        except FileExistsError:
+            pass
+        name = f"{now:012d}-{digest_bytes(canonical_json(record)).hex[:16]}.json"
+        write_durable(folder, name, canonical_json(record), token="recover", ops=ops)
+    return record
+
+
+def lock_recreations(root: StateRoot, *, ops: FileOps = _OS) -> list[dict]:
+    """Every recorded lock recreation, oldest first."""
+    folder = root.path / RECOVERIES
+    if not folder.is_dir():
+        return []
+    return [parse_canonical(read_regular(folder / name, ops=ops))
+            for name in sorted(entries(folder)) if name.endswith(".json")]
+
+
 @dataclass(frozen=True, slots=True)
 class Receipt:
     """The published generation of a request; `replayed` marks a recognized retry."""

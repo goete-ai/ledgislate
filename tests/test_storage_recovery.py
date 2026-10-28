@@ -343,7 +343,9 @@ class Recovery(Store):
 class KilledProcesses(Store):
     def test_sigkill_at_every_publication_boundary_then_retry_publishes_exactly_once(self):
         names = self.checkpoints()
-        self.assertEqual(len(names), 38)
+        # 38, and since 32.02 a lock re-check before each of the 6 durable writes.
+        self.assertEqual(len(names), 44)
+        self.assertEqual(sum(n.endswith(":before:lock-check") for n in names), 6)
         switch = names.index("root:after:publish")
         staged = names.index("manifest:after:publish")
         for index, point in enumerate(names):

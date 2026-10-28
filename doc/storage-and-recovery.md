@@ -405,8 +405,15 @@ never removed.
   Since 32.01 it is created only while the writer lock exists. A root
   without its writer lock needs recovery first, so a capture there stores
   nothing and creates no guard. A lost guard alone is harmless and is
-  recreated by the next capture. Whether a replaced guard can split
-  maintenance from a capture is left with the writer-lock re-checks (32.02).
+  recreated by the next capture. `recover` recreates it together with a
+  lost writer lock (32.02). Unlike the writer lock, a held guard is not
+  re-checked against its name, so a guard replaced while maintenance holds
+  it could let a capture run beside a deletion. That is 32.06.
+- **A replaced writer lock (32.02).** `recover` recreates a lost lock. Every
+  durable write under the writer lock re-checks, with one `lstat`, that the
+  name still holds the locked inode, and refuses with `conflict` otherwise,
+  so a writer on the removed inode can never publish beside a recovered one
+  ([recovery](recovery.md#recovery)).
 - **Order.** When both locks are needed, the collection guard is taken first
   and the writer lock second, as maintenance does. Nothing takes the guard
   while it holds the writer lock. Waits are bounded, so even a violation

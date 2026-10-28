@@ -16,6 +16,7 @@ import secrets
 from pathlib import Path
 import stat
 import sys
+import threading
 
 from ledgislate.domain.errors import (Conflict, InvalidRequest, LedgislateError, NeedsRecovery,
                                       StorageFailure)
@@ -393,6 +394,7 @@ def write_durable(directory: object, name: str, data: bytes, *, replace: bool = 
             raise _failure("write", temporary, error) from None
         finally:
             _close(ops, descriptor)
+        _check_held(directory, hit)  # Under the writer lock: still its inode? (32.02)
         hit("before:publish")
         try:
             if replace:
@@ -438,7 +440,29 @@ class WriterLock:
         """Unlock by closing; the lock file itself is never removed."""
         if self._descriptor >= 0:
             descriptor, self._descriptor = self._descriptor, -1
+            if hasattr(_HELD, "locks"):
+                _HELD.locks = [other for other in _HELD.locks if other is not self]
             _close(self._ops, descriptor)
+
+    def check(self) -> None:
+        """Refuse to write on if the lock name no longer names the held inode (32.02).
+
+        The lock file may have been removed and recreated by `recover` while
+        this writer held the old inode; another writer may then hold the new
+        one. One `lstat`; a mismatch is a typed conflict, and the caller writes
+        nothing further, leaving any pending intent for `recover`.
+        """
+        try:
+            current = self._ops.lstat(self.path)
+            same = (current.st_dev, current.st_ino) == (self.device, self.inode)
+        except FileNotFoundError:
+            same = False
+        except OSError as error:
+            raise _failure("inspect lock", self.path, error) from None
+        if not same:
+            raise Conflict(f"the writer lock {self.path} was removed or replaced while held; "
+                           "nothing more was written. Run 'ledgislate diagnose', then "
+                           "'ledgislate recover' if it reports pending work")
 
     def __enter__(self) -> "WriterLock":
         return self
@@ -552,7 +576,59 @@ def acquire_writer_lock(root: StateRoot, *, ops: FileOps = _OS,
     except BaseException:
         _close(ops, descriptor)
         raise
-    return WriterLock(path, opened.st_dev, opened.st_ino, descriptor, ops)
+    held = WriterLock(path, opened.st_dev, opened.st_ino, descriptor, ops)
+    if not hasattr(_HELD, "locks"):
+        _HELD.locks = []
+    _HELD.locks.append(held)
+    return held
+
+
+# Writer locks this thread holds, so every durable write under one re-checks it.
+_HELD = threading.local()
+
+
+def _check_held(directory: Path, hit) -> None:
+    """Re-check the writer lock this thread holds on the root `directory` is in (32.02).
+
+    Its checkpoint, `before:lock-check`, fires only for a write under the lock.
+    """
+    for held in getattr(_HELD, "locks", ()):
+        if directory == held.path.parent or held.path.parent in directory.parents:
+            hit("before:lock-check")
+            held.check()
+            return
+
+
+def recreate_locks(root: StateRoot, *, ops: FileOps = _OS) -> list[str]:
+    """Recreate a missing writer lock and collection guard, as `create_root` makes them.
+
+    Only explicit recovery calls this (32.02), and only on an initialized root
+    (32.01): exclusive creation without following links, mode 0600, the file
+    and then the directory synced. An existing file is never replaced.
+    Returns the names created.
+    """
+    if not initialized(root, ops=ops):
+        raise InvalidRequest(f"state root {root.path} is not initialized; nothing to recover")
+    created = []
+    for name in (LOCK_NAME, GUARD_NAME):
+        path = root.path / name
+        try:
+            descriptor = ops.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+                                  | os.O_CLOEXEC, 0o600)
+        except FileExistsError:
+            continue
+        except OSError as error:
+            raise _failure("create lock", path, error) from None
+        try:
+            ops.sync_file(descriptor)
+        except OSError as error:
+            raise _failure("sync lock", path, error) from None
+        finally:
+            _close(ops, descriptor)
+        created.append(name)
+    if created:
+        sync_directory(root.path, ops=ops)
+    return created
 
 
 def writer_active(root: StateRoot, *, ops: FileOps = _OS) -> bool:

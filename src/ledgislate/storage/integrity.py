@@ -114,12 +114,22 @@ def verify(root: StateRoot, *, payloads: bool = False, ops: FileOps = _OS) -> di
                "payloads": "all retained representations read" if payloads
                else "presence only", "complete": complete, **report.counts},
         problems=report.problems, acknowledged_losses=report.losses,
+        lock_recreations=_lock_recreations(root, ops),
         declared_absent=dict(sorted(report.absent.items())),
         deleted_by_policy=sorted(deleted),
         awaiting_reclamation=sorted(awaiting), note=NOTE)
     if not complete:
         result["partial"] = PARTIAL if not payloads else "the generation history is incomplete"
     return result
+
+
+def _lock_recreations(root, ops) -> list[dict]:
+    """Lost lock files that `recover` recreated (32.02): listed, not problems."""
+    from .recovery import lock_recreations
+    try:
+        return lock_recreations(root, ops=ops)
+    except LedgislateError:
+        return []
 
 
 # --- generations, transactions and manifests -----------------------------------

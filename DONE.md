@@ -9232,3 +9232,46 @@ Checks run (inputs: HEAD 7db6f7d plus this change):
 - test_storage_integrity, test_storage_repair, test_storage_recovery, test_cli_envelopes, test_storage_representations, test_storage_backups, test_retention_maintenance, test_integrity_gate, test_hardening_gate and test_documentation_audit all pass.
 - check_architecture is ok and `git diff --check` is clean.
 <!-- /task-completion: 32.01 cycle=eaee4162e42d405baec4a0474999c0f2 af0b2677002cde7e157f0c4c68bf81522c5cffe7ef410325cf8b120e503ec909 -->
+
+<a id="todo-32-02"></a>
+## 32.02 — Recreate a lost lock in recovery and refuse to publish through a replaced one
+
+### Completion recorded 2026-10-28T16:42:53+00:00
+
+Canonical task: [32.02](TASKS.md#todo-32-02). Recorded at HEAD `089dc65ab709ac15799d77fb39c159ee6e3ded3c`.
+
+<!-- task-completion: 32.02 cycle=edd6a86888d343f180c76b4ad706ee9f 4133e78a759b651073763b9f0109ce6408af6662e752887f3a137c79fb694711 -->
+`recover` now recreates a lost writer lock, and a writer holding the removed inode can no longer publish.
+
+Implementation:
+- files.recreate_locks recreates `lock` and `collect.lock` as create_root does (O_CREAT|O_EXCL|O_NOFOLLOW, 0600, file and directory fsync), only on an initialized root.
+- recovery.recreate_lost_locks runs from the ledger and CLI `recover`, then ordinary recovery continues under the new lock.
+  - It records the recreation under the new lock in `recoveries/` and publishes nothing, so the generation chain is unchanged.
+  - verify lists the records as `lock_recreations`, and backups copy them.
+- acquire_writer_lock and every other path still never recreate (32.01).
+- WriterLock.check() compares the lock name's (st_dev, st_ino) with the held inode in one lstat.
+  - write_durable calls it, at the new checkpoint `before:lock-check`, immediately before linking or renaming any file written under a lock this thread holds. That covers every publication file, the root.json replace, and the saves of registrations, pins and the hook manifest.
+  - A mismatch raises `conflict`, writes nothing further and leaves any pending intent for recover.
+- Docs: recovery.md, state-files.md, storage-and-recovery.md.
+- New follow-up task 32.06: the collection guard is not re-checked against its name.
+
+Checks run (the 32.01 commit plus this change):
+- tests/test_lock_recreation.py: all 6 tests pass. They cover:
+  - each save, and a publication, under a lock replaced after acquisition: conflict, target unchanged;
+  - lock lstat count equal to durable publishes in publish_locked;
+  - the recreation record and mode, with nothing published;
+  - no recreation outside recover;
+  - a two-process race at intent:before:file-sync and at manifest:after:directory-sync: the stale writer gets conflict and the recovered writer's publish stands;
+  - CLI recover, then verify ok listing the record, then begin and the Git commit wrapper finalized, with an unchanged chain.
+- Negative control on the 32.01 commit: with the stale writer paused at manifest:after:directory-sync, the recovered writer published sequence 3 and the stale writer then replaced root.json with its own sequence 2. Both published; the recovered publication was lost.
+- Crash points: test_storage_recovery's SIGKILL-at-every-checkpoint test now covers 44 points, including the 6 new lock checks. Each leaves a state recover recognizes and an exact retry publishes once.
+- Storage and crash-point suites pass, all 20 modules:
+  - test_lock_recreation, test_missing_lock, test_storage_files, test_storage_publication, test_storage_recovery;
+  - test_lock_ordering (the 18.03 tracer: no process and no guard under the writer lock);
+  - test_storage_integrity, test_storage_repair, test_storage_backups, test_storage_versions, test_storage_snapshots, test_storage_gate, test_storage_representations;
+  - test_cli_envelopes, test_retention_maintenance, test_request_index;
+  - test_integrity_gate, test_hardening_gate, test_git_commit_wrapper, test_documentation_audit.
+- test_fault_matrix (19.04): all 17 tests pass in 8,264 s, run detached at a load average of about 13-16.
+
+Limitation: a window remains between the re-check's lstat and the rename that follows it.
+<!-- /task-completion: 32.02 cycle=edd6a86888d343f180c76b4ad706ee9f 4133e78a759b651073763b9f0109ce6408af6662e752887f3a137c79fb694711 -->

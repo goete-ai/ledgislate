@@ -519,10 +519,13 @@ class FileLedger:
 
     def recover_state(self, root, reclaim_staging, grace):
         from ledgislate.storage.lifetimes import reclaim
-        from ledgislate.storage.recovery import recover
+        from ledgislate.storage.recovery import recover, recreate_lost_locks
         from ledgislate.storage.representations import recover_packs
+        # A lost lock is recreated only here, by explicit recovery (32.02).
+        recreated = recreate_lost_locks(root, now=self.now())
         acted = recover(root, wait=_writer_wait())
-        result = {"publication": {"state": acted.state, "operation": acted.operation,
+        result = {"locks_recreated": recreated,
+                  "publication": {"state": acted.state, "operation": acted.operation,
                                   "detail": acted.detail},
                   "packs": recover_packs(root, wait=_writer_wait()), "staging": None,
                   "not_touched": "external actions, maintenance applies and anything "

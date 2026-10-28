@@ -3189,7 +3189,7 @@ Make a lost lock file a recognized, recoverable storage state instead of a repor
 
 <a id="todo-32-02"></a>
 
-- [ ] **32.02 — Recreate a lost lock in recovery and refuse to publish through a replaced one**
+- [x] **32.02 — Recreate a lost lock in recovery and refuse to publish through a replaced one**
 
 <!-- task: {"requires": ["32.01", "02.03", "02.04", "19.04"], "after": [], "priority": 100, "unit": null, "labels": ["lock-resilience"]} -->
 
@@ -3250,4 +3250,26 @@ Make a lost lock file a recognized, recoverable storage state instead of a repor
 **Dependencies and boundaries:** Builds on version admission (02.06) and the release build (20.02). No code change beyond the startup check.
 
 **Design references:** [release build](doc/release-build.md); [handoff](doc/handoff.md); [storage versions](doc/storage-versions.md).
+
+<a id="todo-32-06"></a>
+
+- [ ] **32.06 — Refuse a collection guard whose lock file was replaced while held**
+
+<!-- task: {"requires": ["32.02"], "after": [], "priority": 100, "unit": null, "labels": ["lock-resilience"]} -->
+
+**Implementation scope:** `collection_guard` creates `collect.lock` on first use and takes `flock` on whatever inode the name holds. It never re-checks that the name still holds the inode it locked. If `collect.lock` alone is removed while `maintenance apply` holds it exclusively, the next capture creates a new guard file and takes it shared. That capture can then store or deduplicate an object while maintenance revalidates and deletes, which the guard exists to prevent (16.06). 32.02 re-checks only the writer lock. Make the collection guard refuse a name that no longer holds its inode, both after locking (as `acquire_writer_lock` does) and immediately before each destructive unlink maintenance makes under the exclusive guard. A capture or pin that finds the name replaced refuses with a typed `conflict`. Decide whether a lost guard on a root that still has its writer lock should still be recreated lazily, or only by `recover`, and document the decision.
+
+**Acceptance criteria:**
+- A capture racing maintenance across a replaced guard is either refused or happens after maintenance; an object it deduplicated against is never deleted.
+- Maintenance stops with a typed `conflict` and leaves its intent for `maintenance apply` to resume.
+- The 16.06 maintenance and 18.03 lock-ordering tests pass.
+
+**Verification and completion evidence:**
+- A two-process test that removes `collect.lock` under an exclusive maintenance apply and races a capture.
+- Crash points at the new checks.
+- A negative control on the previous code.
+
+**Dependencies and boundaries:** Builds on 32.02 (writer-lock re-checks), maintenance (16.06) and the lock audit (18.03). Found during 32.02.
+
+**Design references:** [storage and recovery](doc/storage-and-recovery.md#locks-ordering-and-wait-policy-1803); [retention](doc/retention.md#maintenance-plan-and-apply-1606).
 

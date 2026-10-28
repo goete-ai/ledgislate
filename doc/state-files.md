@@ -67,8 +67,20 @@ lock: `root.json`, `ledgislate.toml` or `format.json` (`files.INITIALIZED`).
 
 Nothing in Ledgislate removes either lock file, and backups do not copy them.
 On 2026-10-27 a consumer's root lost both after 1,003 publications, and the
-deleter was not found. Recreating the lock is recovery's step (32.02).
-`tests/test_missing_lock.py` holds every entry point to this.
+deleter was not found. `tests/test_missing_lock.py` holds every entry point
+to this.
+
+**Recreation and re-checks (32.02).** Only `recover` recreates a lost lock
+(`files.recreate_locks`, through `recovery.recreate_lost_locks`).
+`WriterLock.check()` compares the lock name's `(st_dev, st_ino)` with the
+held inode, and `write_durable` calls it, at its `before:lock-check`
+checkpoint, for every write the calling thread makes under its lock. A
+mismatch, including a lock that is gone, is a `conflict`.
+`tests/test_lock_recreation.py` covers the saves, the one `lstat` per write,
+the record and a two-process race. In the race a writer pauses on the old
+inode, the lock is recovered, a second writer publishes, and the stale writer
+is refused. On the previous code the stale writer then rewound `root.json` to
+its own generation, losing the second writer's publication.
 
 ## Guarantees and limits
 

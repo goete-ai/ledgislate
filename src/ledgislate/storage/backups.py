@@ -55,7 +55,7 @@ FORMAT = "ledgislate.backup.v1"
 RESTORED = "restored.json"
 RESTORE_WORKFLOW = "backup.restore"
 ANNOTATIONS = ("staging", "tombstones", "derivations", "withdrawals", "references", "imports",
-               "spool")
+               "spool", "recoveries")
 CONFIG = ("ledgislate.toml", "GATES.md", "retention-pins.json", "hooks.json",
           "registrations.json", "format.json")
 EXCLUDED = {"holds": "staging leases are transient and expire",

@@ -11,7 +11,7 @@ Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed 
 
 **Remaining required tasks:** 4.
 **Excluded optional tasks:** 0.
-**Planning dispositions (live):** 185 planned; 0 unplanned; 0 rejected.
+**Planning dispositions (live):** 186 planned; 0 unplanned; 0 rejected.
 **Planned pending tasks:** 4.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
@@ -19,10 +19,10 @@ This generated snapshot may lag commits or UTC date boundaries. Run `queuetie pl
 
 ## Recommended next work
 
-1. [32.02](TASKS.md#todo-32-02) — Recreate a lost lock in recovery and refuse to publish through a replaced one (ready now).
-2. [32.03](TASKS.md#todo-32-03) — Lock the state root through something that cannot be deleted on its own (after earlier forecast work).
-3. [32.04](TASKS.md#todo-32-04) — Verify and diagnose large roots with bounded memory and reported progress (ready now).
-4. [32.05](TASKS.md#todo-32-05) — Let consumers pin a released Ledgislate and check root compatibility at startup (ready now).
+1. [32.03](TASKS.md#todo-32-03) — Lock the state root through something that cannot be deleted on its own (ready now).
+2. [32.04](TASKS.md#todo-32-04) — Verify and diagnose large roots with bounded memory and reported progress (ready now).
+3. [32.05](TASKS.md#todo-32-05) — Let consumers pin a released Ledgislate and check root compatibility at startup (ready now).
+4. [32.06](TASKS.md#todo-32-06) — Refuse a collection guard whose lock file was replaced while held (ready now).
 
 ## Deferrals
 
@@ -232,9 +232,8 @@ No remaining items.
 
 ### lock-resilience — State-root locks that survive lock-file loss
 
-1/3 complete.
+2/3 complete.
 
-- [32.02](TASKS.md#todo-32-02) — Recreate a lost lock in recovery and refuse to publish through a replaced one
 - [32.03](TASKS.md#todo-32-03) — Lock the state root through something that cannot be deleted on its own
 
 
@@ -246,3 +245,4 @@ The grouped catalogue below is not a promised execution order. Use `queuetie sta
 
 - [32.04](TASKS.md#todo-32-04) — Verify and diagnose large roots with bounded memory and reported progress
 - [32.05](TASKS.md#todo-32-05) — Let consumers pin a released Ledgislate and check root compatibility at startup
+- [32.06](TASKS.md#todo-32-06) — Refuse a collection guard whose lock file was replaced while held
