@@ -24,7 +24,7 @@ import os
 
 from ledgislate.domain.errors import Conflict, IntegrityFailure, InvalidRequest, LedgislateError
 from ledgislate.domain.identity import (TypedID, canonical_json, digest_bytes, parse_canonical,
-                                        parse_digest)
+                                        parse_digest, parse_recorded)
 
 from .files import FileOps, StateRoot, _OS, acquire_writer_lock, read_regular, writer_active, entries
 from .publication import _exists, _manifest, pending_intents, publish_locked, read_root
@@ -44,12 +44,18 @@ def _finding(kind, subject, detail, *, repair=None, decision=None) -> dict:
 
 
 def diagnose(root: StateRoot, *, now: int, payloads: bool = False, grace: int = DEFAULT_GRACE,
-             ops: FileOps = _OS) -> dict:
-    """Everything that needs attention, read-only; see the module docstring."""
+             recent: int | None = None, progress=None, ops: FileOps = _OS) -> dict:
+    """Everything that needs attention, read-only; see the module docstring.
+
+    It runs one integrity check, with the same `recent` scope and `progress`
+    as `verify` (32.04), and reuses its report for the rebuild plan, so it
+    never costs more than `verify` plus one read of each current case.
+    """
     from .integrity import verify
     from .recovery import diagnose as publication
     if not isinstance(root, StateRoot):
         raise InvalidRequest("diagnosis requires an admitted state root")
+    report = verify(root, payloads=payloads, recent=recent, progress=progress, ops=ops)
     findings = []
     pending = publication(root, ops=ops)
     in_flight = pending.state != "clean" and writer_active(root, ops=ops)
@@ -75,11 +81,12 @@ def diagnose(root: StateRoot, *, now: int, payloads: bool = False, grace: int = 
                     "interrupted_maintenance", name[:-5],
                     "a maintenance apply was interrupted; its plan is in the intent",
                     repair="ledgislate maintenance apply --plan FILE (the same plan)"))
-    findings += _actions(root)
+    findings += _actions(root, ops=ops)
     findings += _spool(root, ops)
     findings += _orphans(root, now, grace, ops)
     try:
-        plan = rebuild_plan(root, ops=ops) if read_root(root, ops=ops) is not None else None
+        plan = (rebuild_plan(root, ops=ops, report=report, keep=False)
+                if read_root(root, ops=ops) is not None else None)
     except LedgislateError:
         plan = None  # The integrity findings below name what blocks it.
     if plan is not None and plan["republished"]:
@@ -87,7 +94,6 @@ def diagnose(root: StateRoot, *, now: int, payloads: bool = False, grace: int = 
             "stale_projection_map", ", ".join(plan["republished"]),
             "the current generation does not name the projections the records derive",
             repair="ledgislate rebuild"))
-    report = verify(root, payloads=payloads, ops=ops)
     for problem in report["problems"]:
         findings.append(_finding(
             f"integrity_{problem['kind']}", f"{problem['subject']} {problem['name']}",
@@ -112,15 +118,54 @@ def _integrity_repair(problem, report):
     return None
 
 
-def _actions(root) -> list[dict]:
-    from ledgislate.domain.holds import SETTLED
-    from .cases import load_every_case
+def _cases_one_at_a_time(root, *, ops=_OS, only=None, strict=False):
+    """Each case of the current generation, decoded in turn and then released (32.04).
+
+    With a bounded history-file cache, rather than a case book or the shared
+    decoded-case cache. `strict` preserves orphan detection's all-or-nothing
+    behavior when any case cannot be read.
+    """
+    from .cases import _decode_cases
+    from . import case_entries
+    from .format import ENTRIES, storage_version
+    from .inspection_index import Indexes
+    from .integrity import HISTORY_BUDGET
+    head = read_root(root, ops=ops)
+    if head is None:
+        return
     try:
-        book = load_every_case(root)
+        projections = _manifest(root, head, ops)["projections"]
     except LedgislateError:
-        return []  # Reported by integrity checking instead.
+        if strict:
+            raise
+        return  # Reported by integrity checking instead.
+    with Indexes(root.path) as indexes:
+        files = case_entries.Files(root, ops=ops, budget=HISTORY_BUDGET, indexes=indexes)
+        for name, text in sorted(projections.items()):
+            if only is not None and name not in only:
+                continue
+            try:
+                digest = parse_digest(text)
+                data = read_regular(root.path / "projections" / f"{digest.hex}.json", ops=ops)
+                if digest_bytes(data) != digest:
+                    raise IntegrityFailure(f"cannot read cases: corrupt projection {name}")
+                value = parse_recorded(data)
+                del data
+                if type(value) is dict and value.get("schema") == case_entries.SCHEMA:
+                    if storage_version(root, ops=ops) < ENTRIES:
+                        raise InvalidRequest(f"case {name} has an unknown schema")
+                    value = case_entries.rebuild(files, value)
+                yield _decode_cases(((name, value),)).cases[0]
+            except LedgislateError:
+                if strict:
+                    raise
+                continue  # Reported by integrity checking instead.
+
+
+def _actions(root, *, ops=_OS) -> list[dict]:
+    from ledgislate.domain.holds import SETTLED
     found = []
-    for case in book.cases:
+    for case in _cases_one_at_a_time(root, ops=ops):
         recorded = {record.intent.action_id for record in case.actions}
         for preparation in case.preparations:
             if preparation.state != "active" or preparation.action_id in recorded:
@@ -161,33 +206,54 @@ def _spool(root, ops) -> list[dict]:
 def orphan_staging(root: StateRoot, *, now: int, grace: int = DEFAULT_GRACE,
                    ops: FileOps = _OS) -> list[dict]:
     """Capture records nothing names, holds or derives, older than `grace` seconds."""
-    from ledgislate.domain.holds import references_from
-    from .capture_index import current_facts
+    from .inspection_index import Indexes
+    with Indexes(root.path) as indexes:
+        return _orphan_staging(root, now=now, grace=grace, ops=ops, indexes=indexes)
+
+
+def _orphan_staging(root, *, now, grace, ops, indexes):
+    from ledgislate.domain.holds import case_facts, references_from
+    from .capture_index import _read as cached_facts
     folder = root.path / "staging"
     if not folder.is_dir():
         return []
     try:
-        named = set(references_from(current_facts(root)))
+        head = read_root(root, ops=ops)
+        projections = {} if head is None else _manifest(root, head, ops)["projections"]
+        facts, missing = {}, set()
+        for name, text in projections.items():
+            value = cached_facts(root, name, text)
+            if value is None:
+                missing.add(name)
+            else:
+                facts[name] = value
+        for case in _cases_one_at_a_time(root, ops=ops, only=missing, strict=True):
+            facts[str(case.id)] = case_facts(case)
+        named = set(references_from(facts))
     except LedgislateError:
         return []
-    held = set()
+    held = indexes.index()
     holds = root.path / "holds"
     if holds.is_dir():
-        for name in os.listdir(holds):
+        for name in indexes.names(holds):
             if name.endswith(".json") and not name.startswith("."):
                 value = parse_canonical(read_regular(holds / name, ops=ops))
                 if value["expires_ms"] > now * 1000:
-                    held.update(capture for capture, _ in value["attachments"])
+                    for capture, _ in value["attachments"]:
+                        held.add(capture)
     derived = root.path / "derivations"
-    derived = ({n[:-5] for n in entries(derived) if n.endswith(".json")}
-               if derived.is_dir() else set())
+    derivative_captures = indexes.index()
+    if derived.is_dir():
+        for name in indexes.names(derived):
+            if name.endswith(".json"):
+                derivative_captures.add(name[:-5])
     found = []
-    for name in sorted(os.listdir(folder)):
+    for name in indexes.names(folder):
         if name.startswith(".") or not name.endswith(".json"):
             continue
         capture = name[:-5]
         age = now - int(os.lstat(folder / name).st_mtime)
-        if capture in named or capture in held or capture in derived or age < grace:
+        if capture in named or capture in held or capture in derivative_captures or age < grace:
             continue
         found.append({"capture": capture, "age_seconds": age})
     return found
@@ -208,7 +274,7 @@ def _rebuildable(problem) -> bool:
     return problem["subject"] == "record" and "projection is not the one" in problem["detail"]
 
 
-def _intact(root, digest, ops) -> bytes | None:
+def _intact(root, digest, ops, indexes=None) -> bytes | None:
     path = root.path / "projections" / f"{digest.hex}.json"
     try:
         if not _exists(path, ops):
@@ -219,7 +285,7 @@ def _intact(root, digest, ops) -> bytes | None:
     if digest_bytes(data) != digest:
         return None
     try:
-        value = parse_canonical(data)
+        value = parse_recorded(data)
     except LedgislateError:
         return None
     if type(value) is dict and value.get("schema") == 1:
@@ -230,42 +296,61 @@ def _intact(root, digest, ops) -> bytes | None:
             and storage_version(root, ops=ops) >= ENTRIES):
         # Intact only if everything it reaches verifies (31.07): a record whose
         # history lost a batch or node cannot be republished as it is.
-        _, problems = case_entries.check(case_entries.Files(root, ops=ops), value)
+        from .integrity import HISTORY_BUDGET
+        _, problems = case_entries.check(case_entries.Files(
+            root, ops=ops, budget=HISTORY_BUDGET, indexes=indexes), value)
         return None if problems else data
     return None
 
 
 def rebuild_plan(root: StateRoot, *, restore_earlier=(), accept_loss: bool = False,
-                 ops: FileOps = _OS) -> dict:
+                 ops: FileOps = _OS, report: dict | None = None, keep: bool = True) -> dict:
     """What a rebuild would publish; raises when a visible decision is missing.
 
     Rebuild repairs only the projection map. Any other integrity problem (an
     altered policy revision, a damaged capture or object, an unknown schema)
-    is unrecognized here and refuses the whole rebuild.
+    is unrecognized here and refuses the whole rebuild. `report` reuses an
+    integrity report already made; with `keep=False` the projections to
+    republish are named but their bytes are not kept (32.04), as diagnosis
+    needs only the names.
     """
-    from .integrity import verify
-    from .snapshots import transactions
+    from .inspection_index import Indexes
+    with Indexes(root.path) as indexes:
+        return _rebuild_plan(root, restore_earlier=restore_earlier, accept_loss=accept_loss,
+                             ops=ops, report=report, keep=keep, indexes=indexes)
+
+
+def _rebuild_plan(root, *, restore_earlier, accept_loss, ops, report, keep, indexes):
+    from .integrity import _History, _Report, verify
     head = read_root(root, ops=ops)
     if head is None:
         raise InvalidRequest("an empty store has nothing to rebuild")
-    other = [p for p in verify(root, ops=ops)["problems"] if not _rebuildable(p)]
+    report = report if report is not None else verify(root, ops=ops)
+    other = [p for p in report["problems"] if not _rebuildable(p)]
     if other:
         raise IntegrityFailure(
             "rebuild refused: unrecognized corruption that rebuilding projections cannot "
             "repair: " + "; ".join(f"{p['kind']} {p['subject']} {p['name']}: {p['detail']}"
                                    for p in other[:3])
             + ("; ..." if len(other) > 3 else "") + "; restore those files from a backup")
-    try:
-        history = transactions(root, ops=ops)
-    except IntegrityFailure as error:
+    walked = _Report()
+    history = _History(root, head, walked, ops, indexes)  # One envelope at a time (32.04).
+    if walked.problems or len(history) != head.sequence:
+        detail = (walked.problems[0]["detail"] if walked.problems
+                  else "history ends before the first generation")
         raise IntegrityFailure(f"rebuild refused: the authoritative history is damaged "
-                               f"({error.message}); restore it from a backup") from None
+                               f"(transaction history is not intact: {detail}); restore it "
+                               "from a backup")
     named: dict[str, list] = {}
-    for envelope in history:
+    for envelope in history.envelopes():
         for record in envelope.records:
             if record.kind == "qualification":
                 case = record.fields.get("case")
-                named.setdefault(case, []).append(parse_digest(record.fields["projection"]))
+                digest = parse_digest(record.fields["projection"])
+                if keep:
+                    named.setdefault(case, []).append(digest)
+                else:
+                    named[case] = [digest]
     current = _manifest(root, head, ops)["projections"]
     unknown = sorted(set(current) - set(named))
     if unknown:
@@ -278,12 +363,12 @@ def rebuild_plan(root: StateRoot, *, restore_earlier=(), accept_loss: bool = Fal
     changes, restored, lost, republished, undecided = {}, {}, {}, [], []
     for case, digests in sorted(named.items()):
         latest = digests[-1]
-        data = _intact(root, latest, ops)
+        data = _intact(root, latest, ops, indexes)
         if data is not None:
             if case in restore:
                 raise InvalidRequest(f"case {case} is intact; there is nothing to restore")
             if current.get(case) != str(latest):
-                changes[case] = data
+                changes[case] = data if keep else None
                 republished.append(case)
             continue
         if case not in restore:
@@ -355,9 +440,9 @@ def rebuild_projections(root: StateRoot, operation: TypedID, *, restore_earlier=
             "lost": plan["lost"]}
 
 
-def acknowledged_losses(envelopes) -> dict[str, str]:
+def acknowledged_losses(envelopes, *, into=None) -> dict[str, str]:
     """Projection digests a recorded repair decision accepted as lost: digest -> case."""
-    found = {}
+    found = {} if into is None else into
     for envelope in envelopes:
         for record in envelope.records:
             if record.kind == "batch_receipt" and isinstance(record.fields, dict) and (

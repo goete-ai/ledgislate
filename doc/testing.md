@@ -1825,7 +1825,8 @@ module covers:
   controls are a `done` (writes, Git children) and a lookup plus an import
   of repository source;
 - `status`, `check`, `impact`, `history`, `evidence`, `cases`, `rules test`,
-  `verify` and `diagnose` writing nothing, spawning only `git rev-parse`,
+  `verify` and `diagnose` writing nothing on these small fixtures, spawning
+  only `git rev-parse`,
   `symbolic-ref`, `ls-files` and `cat-file`, and loading no runner, process,
   editor, materialization, derivative or action module;
 - help, `--version`, `capabilities`, completion and `commit-modes` spawning
@@ -1844,6 +1845,12 @@ module covers:
 - applicability identical with the hook spool deleted and the spool, hint and
   lineage readers made to fail, and a change staged with no hook installed
   seen by `impact` at once and recorded by `refresh`.
+
+Task 32.04 additionally forces large-inspection indexes to spill, checks their
+cleanup and temporary-space refusal, and compares the state root entry by
+entry before and after successful and interrupted inspections. Those indexes
+may write private temporary files outside the state root, as documented in
+[integrity checking](storage-and-recovery.md#integrity-checking-1701).
 
 ## Lock ordering checks (18.03)
 

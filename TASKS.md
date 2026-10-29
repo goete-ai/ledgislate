@@ -3221,7 +3221,7 @@ Make a lost lock file a recognized, recoverable storage state instead of a repor
 
 <a id="todo-32-04"></a>
 
-- [ ] **32.04 — Verify and diagnose large roots with bounded memory and reported progress**
+- [x] **32.04 — Verify and diagnose large roots with bounded memory and reported progress**
 
 <!-- task: {"requires": ["17.01", "17.02", "27.04", "30.08"], "after": ["31.06"], "priority": 100, "unit": null, "labels": ["integrity-cost"]} -->
 

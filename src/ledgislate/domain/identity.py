@@ -148,6 +148,20 @@ def canonical_json(value: object) -> bytes:
 
 def parse_canonical(data: bytes) -> object:
     """Admit only bytes that are already in canonical form."""
+    value = parse_recorded(data)
+    if canonical_json(value) != data:
+        raise InvalidRequest("JSON bytes are not in canonical form")
+    return value
+
+
+def parse_recorded(data: bytes) -> object:
+    """Parse bytes already proven equal to a recorded digest of canonical bytes (32.04).
+
+    Only canonical bytes are ever recorded, so re-encoding them to compare
+    would repeat work for nothing; duplicate keys and non-integer numbers are
+    still refused. Anything not verified against a recorded digest uses
+    `parse_canonical`.
+    """
     if not isinstance(data, bytes):
         raise InvalidRequest("canonical JSON is exact bytes")
 
@@ -167,8 +181,6 @@ def parse_canonical(data: bytes) -> object:
         raise InvalidRequest(f"malformed canonical JSON: {exc}") from None
     except RecursionError:
         raise InvalidRequest("canonical JSON is nested too deeply") from None
-    if canonical_json(value) != data:
-        raise InvalidRequest("JSON bytes are not in canonical form")
     return value
 
 

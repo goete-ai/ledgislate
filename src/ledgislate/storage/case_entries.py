@@ -33,7 +33,8 @@ collection under a new epoch; entries of earlier epochs are then history only.
 import hashlib
 
 from ledgislate.domain.errors import IntegrityFailure, InvalidRequest
-from ledgislate.domain.identity import canonical_json, digest_bytes, parse_canonical, parse_digest
+from ledgislate.domain.identity import (canonical_json, digest_bytes, parse_canonical,
+                                       parse_digest, parse_recorded)
 
 from .files import StateRoot, _OS, read_regular, sync_directory
 
@@ -95,7 +96,8 @@ class Files:
     bounded amount of it.
     """
 
-    def __init__(self, root: StateRoot, *, ops=_OS, budget: int | None = None) -> None:
+    def __init__(self, root: StateRoot, *, ops=_OS, budget: int | None = None,
+                 indexes=None) -> None:
         self.root, self.ops = root, ops
         self.added: dict[str, bytes] = {}
         if budget is None:
@@ -104,7 +106,10 @@ class Files:
             from .cases import DecodeCache
             self._read = DecodeCache(budget)
         self.reads = 0  # Files read from disk, for work counts.
-        self.distinct: set[str] = set()  # Digests read from disk, each counted once.
+        self.distinct = set() if indexes is None else indexes.index()
+        self.checked_batches = None if indexes is None else indexes.index()
+        self.checked_locations = None if indexes is None else indexes.index()
+        self.parse = parse_canonical if indexes is None else parse_recorded
 
     def _keep(self, digest: str, value, size: int) -> None:
         if isinstance(self._read, dict):
@@ -130,7 +135,7 @@ class Files:
                 raise IntegrityFailure(f"cannot read cases: missing history file {digest}") from None
             if str(digest_bytes(data)) != digest:
                 raise IntegrityFailure(f"cannot read cases: corrupt history file {digest}")
-            value = parse_canonical(data)
+            value = self.parse(data)
             self.reads += 1
             self.distinct.add(digest)
             self._keep(digest, value, len(data))
@@ -157,7 +162,7 @@ class Files:
             if str(digest_bytes(data)) != digest:
                 return None, ("corrupt", f"history file {digest} differs from its digest")
             try:
-                value = parse_canonical(data)
+                value = self.parse(data)
             except LedgislateError as error:
                 return None, ("corrupt", f"history file {digest}: {error.message}")
             self.reads += 1
@@ -208,22 +213,31 @@ def _log_append(files: Files, digest: str, height: int, length: int, item: str) 
 
 def log_items(files: Files, log: list) -> list[str]:
     """Every batch digest of a log, in order."""
+    return list(iter_log_items(files, log))
+
+
+def iter_log_items(files: Files, log: list):
+    """Batch digests in order without retaining the log (32.04)."""
     root, length, height = log
     if root is None:
-        return []
-    found: list[str] = []
+        return
+    count = 0
 
     def walk(digest: str, level: int) -> None:
         node = files.get(digest, "log")
         if node["height"] != level:
             raise IntegrityFailure(f"cannot read cases: log node {digest} is at the wrong height")
         for child in node["items"]:
-            found.append(child) if level == 0 else walk(child, level - 1)
+            if level == 0:
+                yield child
+            else:
+                yield from walk(child, level - 1)
 
-    walk(root, height)
-    if len(found) != length:
+    for digest in walk(root, height):
+        count += 1
+        yield digest
+    if count != length:
         raise IntegrityFailure("cannot read cases: a case log holds the wrong number of batches")
-    return found
 
 
 # --- the row map ---------------------------------------------------------------------
@@ -642,7 +656,7 @@ def rebuild(files: Files, record: dict) -> dict:
     record = _admit(record)
     rows: dict[str, dict[int, object]] = {name: {} for name in COLLECTIONS}
     shape = record["collections"]
-    for digest in log_items(files, record["log"]):
+    for digest in iter_log_items(files, record["log"]):
         batch = files.get(digest, "batch")
         if batch.get("case") != record["id"]:
             raise IntegrityFailure(f"cannot read cases: batch {digest} belongs to another case")
@@ -745,7 +759,9 @@ def check(files: Files, record: object) -> tuple[dict | None, list[tuple[str, st
     log = record["log"]
     if type(log) is not list or len(log) != 3:
         return None, [("corrupt", "the record's log is malformed")]
-    batches: list[str] = []
+    batches = [] if files.checked_batches is None else files.checked_batches
+    if files.checked_batches is not None:
+        batches.clear()
 
     def walk(digest, level):
         node = get(digest, "log")
@@ -757,7 +773,10 @@ def check(files: Files, record: object) -> tuple[dict | None, list[tuple[str, st
             return False
         for item in node["items"]:
             if level == 0:
-                batches.append(item)
+                if files.checked_batches is None:
+                    batches.append(item)
+                else:
+                    batches[str(len(batches))] = item
             elif not walk(item, level - 1):
                 return False
         return True
@@ -767,10 +786,13 @@ def check(files: Files, record: object) -> tuple[dict | None, list[tuple[str, st
     if len(batches) != log[1]:
         return None, problems + [("corrupt", f"the log lists {len(batches)} batches, "
                                              f"its record {log[1]}")]
-    seen: dict[tuple, list] = {}  # (collection, epoch, position) -> newest location
+    seen = {} if files.checked_locations is None else files.checked_locations
+    if files.checked_locations is not None:
+        seen.clear()
     newest: dict[str, list] = {}  # map key -> newest location
     rows: dict[str, dict[int, object]] = {name: {} for name in COLLECTIONS}
-    for digest in batches:
+    ordered = batches if files.checked_batches is None else (v for _, v in batches.items())
+    for digest in ordered:
         batch = get(digest, "batch")
         if batch is None:
             continue

@@ -9333,3 +9333,49 @@ Limitations:
 - Directory flock is verified only on macOS 26.6 and Ubuntu 24.04.
 - A held collect.lock is not re-checked against its name (32.06).
 <!-- /task-completion: 32.03 cycle=a3e70b1427fe45edbb3f036e2a68b816 1aa1d0e346d04e8f4e995e0fe38f3375255efc04720deb23076e3ff23c2904fc -->
+
+<a id="todo-32-04"></a>
+## 32.04 — Verify and diagnose large roots with bounded memory and reported progress
+
+### Completion recorded 2026-10-29T20:18:48+00:00
+
+Canonical task: [32.04](TASKS.md#todo-32-04). Recorded at HEAD `89dba2a70d30b5ed8ef2c650e0dbbfa406946d05`.
+
+<!-- task-completion: 32.04 cycle=f1d48e98e5d644a1bc7febf068932b4d 3abf797df8dc77e5258d8ca7e6df5439b973d1cf5ac73c9c37a73566f1137d6f -->
+Completed 32.04 — Verify and diagnose large roots with bounded memory and reported progress.
+
+Implementation: structural verification releases each parsed historical projection after feeding per-case revision, gate-epoch, selection-revision and policy summaries. Digest-matched projection/history bytes use strict parse_recorded without canonical re-encoding. Shared metadata indexes stay within 512 rows / 256 KiB before spilling outside the inspected state root to a private temporary SQLite file with a 512 KiB page cache. Generation pointers, record references, projection identities, capture metadata, schema-2 bookkeeping and directory enumeration no longer accumulate in Python with history length. Current cases are decoded one at a time. Diagnosis reuses one historical verification, retains only latest per-case projection digests for planning, and derives missing capture-index facts without a retaining case book. Actual restoration keeps its required historical alternatives.
+
+The public verify/diagnose CLI supports --recent N (head plus N earlier projection generations) and optional --progress JSON lines on stderr with phase, generation and bytes. Full history remains the default, including with --payloads. Progress leaves stdout unchanged. Documentation records scope, measured costs, returned-output memory, private scratch-space requirements and errors, and possible rereads of reverted versions. Architecture decision D02 explicitly limits the SQLite exception to disposable inspection metadata in storage.inspection_index; published state remains immutable files.
+
+Verification reused at completion; no tests or performance runs were repeated for this hook:
+- PYTHONPATH=tests:src python3 -B -m unittest test_integrity_scale test_storage_integrity test_storage_repair test_storage_backups test_backup_streaming test_portable_records test_integrity_gate test_case_entries test_architecture_imports test_documentation_audit -v: 143 tests passed in 732.549 seconds.
+- Later affected behavior was checked separately: test_integrity_scale.ScopeAndProgress, 6 passed (actual CLI, recent scope, optional progress/stdout equality, corrupt-byte counts, temporary-locator filtering, cleanup and space refusal); strengthened spill cleanup/root-entry comparison, 1 passed; test_cli_input.Completion, 7 passed, including actual bash/zsh/fish; test_pure_reads.ProcessSentinels.test_inspection_writes_nothing_and_runs_only_read_only_git, 1 passed.
+- Existing fixture comparison: 16 integrity tests passed, with 54 full reports equal to actual predecessor 02024719350eabde1266ea5fa5d05c107b5b5c32 after removing only the additive projections_checked scope entry. Focused oracles compare both verify and diagnose, with/without payloads, forced spills, schema-1 and migrated schema-2 roots, and injected corruption.
+- Architecture imports/links/reports/requirements all passed; final documentation audit, 17 passed; git diff --check passed during implementation.
+
+Scale measurements: actual production CLI in fresh processes on macOS 26.6.2 arm64, Python 3.14.5; distinct fixed-size versions, isolated immutable checkpoint views at 10/100/1,000 generations. Largest projections are 999,400 and 49,999,921 bytes. The two seed generations are smaller. The 1 MB shape is structured inventory; the 50 MB shape combines about 1 MB of inventory with a retained provenance value. The real consumer below separately covers dense inventories. All six rows exit 0, have full history and zero problems/findings, with no runtime-source drift. Presence-only scope does not claim payload verification.
+
+| Target projection | Generations | Verify seconds / RSS KiB | Diagnose seconds / RSS KiB | Storage bytes read verify / diagnose | Projection opens verify / diagnose |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 MB | 10 | 1.75 / 50848 | 2.24 / 50688 | 9088382 / 11134320 | 12 / 16 |
+| 1 MB | 100 | 17.71 / 50880 | 17.99 / 50080 | 99656114 / 101960181 | 102 / 106 |
+| 1 MB | 1000 | 182.29 / 45584 | 260.34 / 46784 | 1005344126 / 1010233902 | 1002 / 1006 |
+| 50 MB | 10 | 3.54 / 248688 | 5.27 / 258320 | 450093101 / 550140101 | 12 / 16 |
+| 50 MB | 100 | 35.43 / 249856 | 37.73 / 247440 | 4950707723 / 5051012852 | 102 / 106 |
+| 50 MB | 1000 | 454.01 / 247152 | 456.05 / 246528 | 49956864635 / 50059755473 | 1002 / 1006 |
+
+Work is linear on these two-case fixtures: verify opens 5G transactions and 7G-1 manifests; diagnose opens 7G transactions and 10G manifests. FileOps counts exclude private SQLite I/O. At 1,000 generations the 50 MB fixture contains 49,899,938,899 projection bytes; both readers use approximately 241 MiB RSS, independent of generation count.
+
+Retention negative control: actual pre-31.05 code 7db6f7d91f65b38deaaf1ecd157be142208e229a on the same bounded 1 MB fixture grows from 81,984 to 524,000 KiB RSS for verify and 83,984 to 527,568 KiB for diagnose between 10 and 100 generations. Final positive controls on that fixture stay near 49-52 MiB. The recorded predecessor 0202471 many-case negative control grows 2,110,367 bytes against a 305,566-byte bound; final focused memory cases cover current cases and missing capture-index facts. Negative-control inputs remain unchanged.
+
+Timed real consumer root: guarded APFS clone of ~/.local/state/ledgislate/swift-outlining at sequence 1,307, with 573 physical projection files totaling 13,524,571,745 bytes, largest 89,873,489 bytes. Actual verify --progress --json completed in 2,822.47 seconds (47.0 minutes), max RSS 750.72 MiB; diagnose --progress --json completed in 2,879.74 seconds (48.0 minutes), max RSS 792.30 MiB. Each emitted 795 progress lines. User+system CPU was 1,433.20 / 1,555.06 seconds. Readers overlapped under shared host load; these are observed timings, not idle-host guarantees, and dense full-history checks remain expensive.
+
+Both real commands exited 1 because this root is damaged, with exactly the same 1,339 integrity problems (kind, subject and detail): 1 missing manifest, 41 missing projections and 1,297 missing objects. Diagnosis added no other findings; there were no pending intents. These expected damaged-input results do not represent failing implementation checks. History is explicitly partial: surviving generations 586-1,307 (722 generations), 613 named projection digests. The original intact 1,003-generation / 21 GB state no longer exists; this run does not claim to inspect missing history. The intact 1,000-generation matrix and the timed actual consumer are separate evidence. Consumer loss acknowledgment/repair remains task 32.07, which is not a gate or prerequisite for completing 32.04.
+
+Relevant input identity: HEAD 89dba2a70d30b5ed8ef2c650e0dbbfa406946d05 plus the recorded working-tree implementation. The current source fingerprint is 5e47efaca6c9ca7d40d95c6cce0a491aad659f23b47d57fdeccee8b02ff3b521 and matches the retained final-runtime snapshot. Saved relevant test and documentation inputs also match. input-reuse.json records real-run and matrix source identities and exact snapshots. The later temporary-locator restoration is unreachable for these payloads=False timings; the later byte-counter movement changes only corrupt-projection progress (timed inputs have no corrupt projections); completion metadata is not imported by verify/diagnose. Fresh targeted checks above cover those changed paths. No relevant change requires repeating the retained timings.
+
+Retained evidence: /Users/nate/.local/state/ledgislate-task-runs/32.04-bounded-indexes-20261029/final-evidence (SUMMARY.txt, raw final logs, six scale rows, negative controls, real stdout/progress/timings and input snapshots). Ledgislate qualification qual_bcdb4230ac22fdd73054fb1404416735, capture cap_e0e6815309eebed8c939bff8c484b616, directory object sha256:ac8920b496859475108ac095e5d326da94b4c0d1ab967010c62611010bf06cc8, outcome passed. Native final verification note: operation 96bc091a53474dd19a8fa4d14a41887a. Superseded prototype/fixture/command failures are retained separately as failed qualification qual_5ad4bde7f9535f57f63bace26c721158 / capture cap_0c8e9bf19c73d21098b13dc3d181a5ed; they are not used as passing evidence. Interrupted runs are excluded.
+
+Native context/history were inspected before completion: no prior completed cycle, no blockers or deferrals, and prerequisites 17.01, 17.02, 27.04, 30.08 and 31.06 complete. Complete only 32.04; preserve the remaining integrity-cost sequence and its history. No new Ledgislate report/capture or store-wide check was created for completion. No commit is performed by this hook.
+<!-- /task-completion: 32.04 cycle=f1d48e98e5d644a1bc7febf068932b4d 3abf797df8dc77e5258d8ca7e6df5439b973d1cf5ac73c9c37a73566f1137d6f -->

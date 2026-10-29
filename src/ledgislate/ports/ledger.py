@@ -147,7 +147,8 @@ class Ledger(Protocol):
     def import_receipt(self, plan: dict) -> dict:
         """The receipt an import publishes: source identities and scope."""
 
-    def diagnose_state(self, root: object, payloads: bool, grace: int) -> dict:
+    def diagnose_state(self, root: object, payloads: bool, grace: int,
+                       recent: int | None = None, progress=None) -> dict:
         """Read-only findings with their recognized repair or required decision (17.02)."""
 
     def recover_state(self, root: object, reclaim_staging: bool, grace: int) -> dict:
@@ -160,7 +161,8 @@ class Ledger(Protocol):
                             accept_loss: bool) -> dict:
         """Republish the projections the records derive as one new generation."""
 
-    def verify_integrity(self, root: object, payloads: bool) -> dict:
+    def verify_integrity(self, root: object, payloads: bool, recent: int | None = None,
+                         progress=None) -> dict:
         """A read-only structural (and optionally payload) integrity report (17.01)."""
 
     def collection_guard(self, root: object):

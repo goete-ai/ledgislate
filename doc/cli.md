@@ -247,8 +247,13 @@ oracle-checked publication ([migrating cases](storage-versions.md#migrating-case
 Task 17.01 adds `verify [--payloads]`, a read-only structural integrity check
 that also reads every retained payload with `--payloads`. It exits 1 with
 outcome `integrity_problems` when anything does not hold. It is never test
-execution evidence. See
+execution evidence. Since 32.04, `verify` and `diagnose` accept two options.
+`--recent N` checks projections and cases of the head and N earlier
+generations only. `--progress` writes one JSON line per step on standard
+error and leaves standard output unchanged. See
 [integrity checking](storage-and-recovery.md#integrity-checking-1701).
+Large inspections may need temporary disk space for bounded metadata indexes;
+they leave the state root unchanged and refuse if that space is unavailable.
 Task 16.06 adds `maintenance plan [--at TIME]` (read-only) and
 `maintenance apply --plan FILE [--request-id ID]`. Apply revalidates every step
 under the collection guard and the writer lock, and an exact retry resumes an

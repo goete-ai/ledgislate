@@ -513,9 +513,10 @@ class FileLedger:
         from ledgislate.storage.portable import import_receipt
         return import_receipt(plan)
 
-    def diagnose_state(self, root, payloads, grace):
+    def diagnose_state(self, root, payloads, grace, recent=None, progress=None):
         from ledgislate.storage.repair import diagnose
-        return diagnose(root, now=self.now(), payloads=payloads, grace=grace)
+        return diagnose(root, now=self.now(), payloads=payloads, grace=grace, recent=recent,
+                        progress=progress)
 
     def recover_state(self, root, reclaim_staging, grace):
         from ledgislate.storage.lifetimes import reclaim
@@ -572,9 +573,9 @@ class FileLedger:
                                       "sequence": result["sequence"]})
         return result
 
-    def verify_integrity(self, root, payloads):
+    def verify_integrity(self, root, payloads, recent=None, progress=None):
         from ledgislate.storage.integrity import verify
-        return verify(root, payloads=payloads)
+        return verify(root, payloads=payloads, recent=recent, progress=progress)
 
     def collection_guard(self, root):
         from ledgislate.storage.files import collection_guard

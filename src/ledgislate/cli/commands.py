@@ -2237,10 +2237,37 @@ def run_verify(argv: list[str], ledger) -> tuple[dict, int]:
     """
     parser = _parser("verify")
     parser.add_argument("--payloads", action="store_true")
+    _scope_options(parser)
     args = parser.parse_args(argv)
+    _check_scope(args)
     root = ledger.admit_root(state_root(args.state_root))
-    report = ledger.verify_integrity(root, args.payloads)
+    report = ledger.verify_integrity(root, args.payloads, args.recent, _progress(args))
     return report, 0 if report["ok"] else 1
+
+
+def _scope_options(parser) -> None:
+    """`--recent N` and `--progress` for `verify` and `diagnose` (32.04)."""
+    parser.add_argument("--recent", type=int, metavar="N",
+                        help="check projections and cases of the head and N earlier "
+                             "generations only; the default checks every generation")
+    parser.add_argument("--progress", action="store_true",
+                        help="report each step as a JSON line on standard error")
+
+
+def _check_scope(args) -> None:
+    if args.recent is not None and args.recent < 0:
+        raise InvalidRequest("--recent is a nonnegative number of generations")
+
+
+def _progress(args):
+    """One JSON line per step on standard error; standard output is unchanged."""
+    if not args.progress:
+        return None
+
+    def report(step: dict) -> None:
+        sys.stderr.write(json.dumps(step, sort_keys=True) + "\n")
+        sys.stderr.flush()
+    return report
 
 
 # --- 17.02: diagnosis, explicit recovery and projection rebuild -----------------
@@ -2255,6 +2282,7 @@ def run_repair(command: str, argv: list[str], ledger) -> tuple[dict, int]:
     if command == "diagnose":
         parser.add_argument("--payloads", action="store_true")
         parser.add_argument("--grace", type=int, default=3600)
+        _scope_options(parser)
     elif command == "recover":
         parser.add_argument("--reclaim-staging", action="store_true")
         parser.add_argument("--grace", type=int, default=3600)
@@ -2268,7 +2296,9 @@ def run_repair(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         raise InvalidRequest("--grace is a nonnegative number of seconds")
     root = ledger.admit_root(state_root(args.state_root))
     if command == "diagnose":
-        report = ledger.diagnose_state(root, args.payloads, args.grace)
+        _check_scope(args)
+        report = ledger.diagnose_state(root, args.payloads, args.grace, args.recent,
+                                       _progress(args))
         return report, 1 if report["attention"] else 0
     if command == "recover":
         return ledger.recover_state(root, args.reclaim_staging, args.grace), 0

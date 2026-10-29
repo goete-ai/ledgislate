@@ -36,10 +36,12 @@ execution evidence and never makes a gate ready.
 
 from __future__ import annotations
 
+import json
 import os
 
 from ledgislate.domain.errors import InvalidRequest, LedgislateError
-from ledgislate.domain.identity import digest_bytes, parse_canonical, parse_digest, parse_id
+from ledgislate.domain.identity import (digest_bytes, parse_canonical, parse_digest, parse_id,
+                                        parse_recorded)
 
 from .files import FileOps, StateRoot, _OS, read_regular, writer_active, entries
 from .publication import _exists, _manifest, _object_path, pending_intents, read_root
@@ -66,12 +68,34 @@ class _Report:
         self.counts[key] = self.counts.get(key, 0) + amount
 
 
-def verify(root: StateRoot, *, payloads: bool = False, ops: FileOps = _OS) -> dict:
-    """Check the whole state root; see the module docstring for what is covered."""
+def verify(root: StateRoot, *, payloads: bool = False, recent: int | None = None,
+           progress=None, ops: FileOps = _OS) -> dict:
+    """Check the whole state root; see the module docstring for what is covered.
+
+    `recent` (32.04) limits the projection and case checks, the costly part, to
+    the head generation and that many generations before it; the transaction
+    chain, records and evidence are still checked whole, and the report says
+    the check is partial. `progress`, when given, is called with one dict per
+    step, `{"phase", "generation", "bytes"}`, and changes nothing else.
+    """
+    from .inspection_index import Indexes
+    with Indexes(root.path if isinstance(root, StateRoot) else None) as indexes:
+        return _verify(root, payloads=payloads, recent=recent, progress=progress,
+                       ops=ops, indexes=indexes)
+
+
+def _verify(root, *, payloads, recent, progress, ops, indexes):
     if not isinstance(root, StateRoot):
         raise InvalidRequest("integrity checking requires an admitted state root")
     if type(payloads) is not bool:
         raise InvalidRequest("payloads is a boolean")
+    if recent is not None and (type(recent) is not int or recent < 0):
+        raise InvalidRequest("recent is a nonnegative number of generations")
+
+    def step(phase, generation=None, size=None):
+        if progress is not None:
+            progress({"phase": phase, "generation": generation, "bytes": size})
+
     report = _Report()
     head = read_root(root, ops=ops)
     result = {"schema": 1, "generation": None if head is None else str(head.generation),
@@ -81,27 +105,38 @@ def verify(root: StateRoot, *, payloads: bool = False, ops: FileOps = _OS) -> di
         # A live writer's intent is not an interruption; its result is checked
         # by verifying again once it finishes (G18.1).
         result["in_flight"], result["pending"] = result["pending"], []
-    history = _History(root, head, report, ops)
+    history = _History(root, head, report, ops, indexes)
+    step("generations", len(history))
     _records(history, report)
+    step("records", len(history))
     from .repair import acknowledged_losses
-    acknowledged = acknowledged_losses(history.envelopes())
-    cases = _Cases(len(history))
-    _projections(root, history.manifests(), report, ops, acknowledged, cases)
-    captures = _capture_records(root, report, ops)
-    tombstoned = _tombstones(root, report, ops)
-    _derivations(root, captures, report, ops)
-    cases.report(history.last, captures, report)
+    acknowledged = acknowledged_losses(history.envelopes(), into=indexes.index())
+    first = 0 if recent is None else max(0, len(history) - 1 - recent)
+    cases = _Cases(len(history) - first, indexes)
+    _projections(root, history.manifests(first), report, ops, acknowledged, cases,
+                 progress=lambda phase, generation, size: step(phase, generation, size),
+                 indexes=indexes)
+    captures = _capture_records(root, report, ops, indexes)
+    tombstoned = _tombstones(root, report, ops, indexes)
+    _derivations(root, captures, report, ops, indexes)
+    step("captures")
+    cases.report(history.last, captures, report, progress=lambda phase, _: step(phase))
     from .portable import import_provenance
-    provenance = import_provenance(history.envelopes())
+    provenance = import_provenance(history.envelopes(), absent=indexes.index())
     _imports(root, history.last, provenance, report)
     deleted, awaiting = _evidence(root, history.envelopes(), captures, tombstoned, payloads,
-                                  report, ops, provenance["absent_payloads"])
+                                  report, ops, provenance["absent_payloads"], indexes=indexes)
+    step("evidence")
     if payloads:
-        _all_payloads(root, report, ops)
-    complete = payloads and len(history) == result["sequence"]
+        _all_payloads(root, report, ops, indexes)
+        step("payloads")
+    whole = len(history) == result["sequence"]
+    complete = payloads and whole and first == 0
     result.update(
         ok=not report.problems and not result["pending"],
-        scope={"history": "complete" if len(history) == result["sequence"] else "partial",
+        scope={"history": "complete" if whole else "partial",
+               "projections_checked": "every generation" if first == 0 else
+               f"the head and {len(history) - 1 - first} earlier generation(s)",
                "payloads": "all retained representations read" if payloads
                else "presence only", "complete": complete, **report.counts},
         problems=report.problems, acknowledged_losses=report.losses,
@@ -110,7 +145,10 @@ def verify(root: StateRoot, *, payloads: bool = False, ops: FileOps = _OS) -> di
         deleted_by_policy=sorted(deleted),
         awaiting_reclamation=sorted(awaiting), note=NOTE)
     if not complete:
-        result["partial"] = PARTIAL if not payloads else "the generation history is incomplete"
+        result["partial"] = (
+            PARTIAL if not payloads else "the generation history is incomplete" if not whole
+            else f"projections and cases were checked for the head and {recent} earlier "
+                 "generation(s) only (--recent)")
     return result
 
 
@@ -128,18 +166,17 @@ def _lock_recreations(root, ops) -> list[dict]:
 class _History:
     """The generation chain, checked once and then read again, oldest first, per pass.
 
-    Only each generation's root pointer is kept (31.05): every envelope and
-    manifest at once would grow with the history, and a manifest names every
-    case. Each pass reads them again and verifies them against their digests.
+    Root pointers go into the bounded inspection index (32.04), rather than
+    a Python list. Each pass reads envelopes and manifests again and verifies
+    them against their digests. The head manifest is the per-case directory.
     """
 
-    def __init__(self, root, head, report, ops):
-        self.root, self.ops, self.pointers, self.last = root, ops, [], None
+    def __init__(self, root, head, report, ops, indexes):
+        self.root, self.ops, self.pointers, self.last = root, ops, indexes.index(), None
         if head is not None:
             for pointer, _, manifest in _walk(root, head, report, ops):
-                self.pointers.append(pointer)
+                self.pointers[str(pointer.sequence)] = pointer.encoded()
                 self.last = self.last or manifest  # The head's manifest.
-            self.pointers.reverse()
 
     def __len__(self) -> int:
         return len(self.pointers)
@@ -148,7 +185,7 @@ class _History:
         from ledgislate.domain.errors import IntegrityFailure
         from ledgislate.domain.records import decode_envelope
         from .publication import _transaction_name
-        for pointer in self.pointers:
+        for pointer in self._pointers():
             name = _transaction_name(pointer.sequence, pointer.operation)
             data = read_regular(self.root.path / "transactions" / name, ops=self.ops)
             if digest_bytes(data) != pointer.transaction:
@@ -158,8 +195,16 @@ class _History:
     def envelopes(self):
         return (envelope for envelope, _ in self)
 
-    def manifests(self):
-        return (manifest for _, manifest in self)
+    def manifests(self, first: int = 0):
+        """Manifests from generation index `first` on; earlier ones are not read."""
+        for index, pointer in enumerate(self._pointers()):
+            if index >= first:
+                yield _manifest(self.root, pointer, self.ops)
+
+    def _pointers(self):
+        from .publication import _pointer
+        for _, value in self.pointers.items(reverse=True):
+            yield _pointer(value)
 
 
 def _walk(root, head, report, ops):
@@ -233,7 +278,7 @@ def _walk(root, head, report, ops):
 
 def _records(history, report) -> None:
     """Record identities, references and qualification records against manifests."""
-    known: dict[tuple[str, str], object] = {}
+    known = history.pointers.owner.index()
     previous_policies: set = set()
     for envelope, manifest in history:
         label = f"{envelope.sequence}:{envelope.operation}"
@@ -244,23 +289,23 @@ def _records(history, report) -> None:
         previous_policies = policies
         local = {}
         for record in envelope.records:
-            key = (record.kind, record.id)
+            key = json.dumps([record.kind, record.id])
             report.count("records")
             if key in known or key in local:
                 report.problem("corrupt", "record", f"{record.kind} {record.id}",
                                "record identity repeats an earlier record")
-            local[key] = record.digest
+            local[key] = str(record.digest)
         for record in envelope.records:
             for reference in record.references:
                 report.count("references")
                 if reference.kind == "object":
                     continue
-                target = local.get((reference.kind, reference.id),
-                                   known.get((reference.kind, reference.id)))
+                key = json.dumps([reference.kind, reference.id])
+                target = local.get(key, known.get(key))
                 if target is None:
                     report.problem("missing", "reference", f"{reference.kind} {reference.id}",
                                    f"dangling reference from {record.kind} {record.id}")
-                elif target != reference.digest:
+                elif target != str(reference.digest):
                     report.problem("corrupt", "reference", f"{reference.kind} {reference.id}",
                                    "reference digest differs from its record")
             if record.kind == "qualification":
@@ -275,7 +320,8 @@ def _records(history, report) -> None:
 
 # --- projections and cases -------------------------------------------------------
 
-def _projections(root, manifests, report, ops, acknowledged, cases) -> set:
+def _projections(root, manifests, report, ops, acknowledged, cases, progress=None,
+                 indexes=None):
     """Every projection any generation names, read once; returns their digests.
 
     A projection a recorded repair decision accepted as lost (17.02) is listed
@@ -283,11 +329,11 @@ def _projections(root, manifests, report, ops, acknowledged, cases) -> set:
     is handed to `cases` and then dropped, so the check holds one projection
     at a time, never every version (31.05).
     """
-    seen: set = set()
+    seen = indexes.index()
     acknowledged = acknowledged or {}
     from . import case_entries
     # Shared, so versions share their history, but bounded (31.05).
-    history = case_entries.Files(root, ops=ops, budget=HISTORY_BUDGET)
+    history = case_entries.Files(root, ops=ops, budget=HISTORY_BUDGET, indexes=indexes)
     from .format import ENTRIES, storage_version
     # Schema-2 records exist only at their storage format; below it they are unknown.
     entries_admitted = storage_version(root, ops=ops) >= ENTRIES
@@ -305,14 +351,18 @@ def _projections(root, manifests, report, ops, acknowledged, cases) -> set:
         except LedgislateError as error:
             problem("unreadable", "projection", name, error.message)
             return None
+        counted["bytes"] += len(data)
         if digest_bytes(data) != digest:
             problem("corrupt", "projection", name, f"{text} differs from its digest")
             return None
         try:
-            value = parse_canonical(data)
+            # The bytes match the digest a writer recorded for canonical bytes, so
+            # they need no canonical re-encoding to compare (32.04).
+            value = parse_recorded(data)
         except LedgislateError as error:
             problem("corrupt", "projection", name, error.message)
             return None
+        del data  # Only the parsed value is needed from here.
         if (type(value) is dict and value.get("schema") == case_entries.SCHEMA
                 and entries_admitted):
             return _entries_value(history, name, text, value, report, quiet)
@@ -324,7 +374,8 @@ def _projections(root, manifests, report, ops, acknowledged, cases) -> set:
         return value
 
     cases.reread = lambda name, text: read(name, text, quiet=True)
-    policies: dict[str, None] = {}  # Every revision any generation keeps, in order.
+    counted = {"bytes": 0}
+    policies = indexes.index()  # Every revision any generation keeps, in order.
     for index, manifest in enumerate(manifests):
         policies.update(dict.fromkeys(manifest["policies"]))
         for name, text in sorted(manifest["projections"].items()):
@@ -333,11 +384,17 @@ def _projections(root, manifests, report, ops, acknowledged, cases) -> set:
                 report.count("projections")
                 if text in acknowledged:
                     report.losses.append({"case": acknowledged[text], "projection": text})
+                    cases.skip(text)
                 else:
                     value = read(name, text)
-                    if value is not None:
+                    if value is None:
+                        cases.skip(text)
+                    else:
                         cases.first(name, text, value)
+                        del value  # Released before the next projection is read.
             cases.at(index, manifest, name, text)
+        if progress is not None:
+            progress("projections", manifest["sequence"], counted["bytes"])
     for text in policies:
         report.count("policies")
         digest = parse_digest(text)
@@ -389,27 +446,35 @@ def _entries_value(history, name, text, record, report, quiet=False):
 
 
 class _Cases:
-    """Case checks fed one projection at a time, in generation order (31.05).
+    """Case checks fed one projection at a time, in generation order (31.05, 32.04).
 
-    For each version only its marks (revision, gate epochs and selection
-    revisions, policy refresh receipts) are kept, and each case's latest
-    decoded version. Problems are reported in the order checking every
-    decoded version after the evidence would report them.
+    Each projection is decoded once, when first read, for its marks (revision,
+    gate epochs and selection revisions, policy refresh receipts), then
+    released. Per case only the marks of its latest version are kept, and per
+    projection only whether it could not be read or decoded, so memory is one
+    decoded projection plus a per-case summary, whatever the generation
+    count. The head generation's cases are decoded again, one at a time, for
+    their bindings. Problems are reported in the order checking every decoded
+    version after the evidence would report them.
     """
 
-    def __init__(self, generations: int):
+    def __init__(self, generations: int, indexes):
         self.last = generations - 1
-        self.marks: dict[str, tuple | None] = {}  # projection -> marks, None if undecodable
-        self.latest: dict[str, tuple] = {}  # case -> (projection, case)
-        self.history: dict[str, tuple] = {}  # case -> marks of its latest version
+        self.current: dict[str, tuple] = {}  # case -> (projection, marks) of its latest version
+        self.failed = indexes.index()  # projections unread, lost or undecodable
+        self.fresh: tuple | None = None  # (projection, marks) just decoded
         self.deferred: list[tuple] = []
         self.reread = None
 
     def first(self, name, text, value) -> None:
         case = self._decode(name, value)
-        self.marks[text] = None if case is None else _marks(case)
-        if case is not None:
-            self.latest[name] = (text, case)
+        if case is None:
+            self.failed.add(text)
+        else:
+            self.fresh = (text, _marks(case))
+
+    def skip(self, text) -> None:
+        self.failed.add(text)
 
     def _decode(self, name, value):
         from .cases import _decode_cases
@@ -420,19 +485,27 @@ class _Cases:
                                   f"does not decode: {getattr(error, 'message', error)}"))
             return None
 
+    def _marks_of(self, name, text):
+        """The marks of `text` for case `name`, or None when it does not decode."""
+        if text in self.failed:
+            return None
+        if self.current.get(name, (None,))[0] == text:
+            return self.current[name][1]
+        if self.fresh is not None and self.fresh[0] == text:
+            marks, self.fresh = self.fresh[1], None
+            return marks
+        value = self.reread(name, text)  # A version seen earlier came back.
+        case = None if value is None else self._decode(name, value)
+        if case is None:
+            self.failed.add(text)
+            return None
+        return _marks(case)
+
     def at(self, index, manifest, name, text) -> None:
-        marks = self.marks.get(text)
+        marks = self._marks_of(name, text)
         if marks is None:
             return
-        if index == self.last and self.latest.get(name, (None,))[0] != text:
-            # A version seen earlier came back; read it again for the bindings.
-            value = self.reread(name, text)
-            case = None if value is None else self._decode(name, value)
-            if case is None:
-                self.marks[text] = None
-                return
-            self.latest[name] = (text, case)
-        before = self.history.get(name)
+        before = self.current.get(name, (None, None))[1]
         if before is not None:
             generation = manifest["generation"]
             if marks[0] < before[0]:
@@ -454,18 +527,24 @@ class _Cases:
                 self.deferred.append(("corrupt", "policy", name,
                                       "earlier policy refresh receipts changed or disappeared "
                                       f"at generation {generation}"))
-        self.history[name] = marks
+        self.current[name] = (text, marks)
 
-    def report(self, last, captures, report) -> None:
+    def report(self, last, captures, report, progress=None) -> None:
         for row in self.deferred:
             report.problem(*row)
         if last is None:
             return
         for name, text in sorted(last["projections"].items()):
-            if self.marks.get(text) is None:
+            if text in self.failed:
+                continue
+            value = self.reread(name, text)  # One decoded case at a time (32.04).
+            case = None if value is None else self._decode(name, value)
+            if case is None:
                 continue
             report.count("cases")
-            _bindings(name, self.latest[name][1], captures, report)
+            _bindings(name, case, captures, report)
+            if progress is not None:
+                progress("cases", None)
 
 
 def _marks(case) -> tuple:
@@ -525,18 +604,19 @@ def _bindings(name, case, captures, report) -> None:
 
 # --- evidence ---------------------------------------------------------------------
 
-def _capture_records(root, report, ops) -> dict:
+def _capture_records(root, report, ops, indexes):
     from .evidence import read_capture_metadata
     folder = root.path / "staging"
-    found = {}
+    found = indexes.index()
     if not folder.is_dir():
         return found
-    for name in sorted(os.listdir(folder)):
+    for name in indexes.names(folder):
         if name.startswith(".") or not name.endswith(".json"):
             continue
         report.count("captures")
         try:
-            found[name[:-5]] = read_capture_metadata(root, parse_id(name[:-5], "capture"), ops=ops)
+            found[name[:-5]] = read_capture_metadata(
+                root, parse_id(name[:-5], "capture"), ops=ops).encoded()
         except LedgislateError as error:
             report.problem(_kind(read_regular(folder / name, ops=ops), 1), "capture", name[:-5],
                            error.message)
@@ -553,13 +633,13 @@ def _kind(data, schema) -> str:
     return "unknown_schema" if type(found) is int and found != schema else "corrupt"
 
 
-def _side_records(root, folder, report, ops):
+def _side_records(root, folder, report, ops, indexes):
     """Valid append-only capture annotations (tombstones, derivations) by capture."""
     path = root.path / folder
-    found = {}
+    found = indexes.index()
     if not path.is_dir():
         return found
-    for name in sorted(os.listdir(path)):
+    for name in indexes.names(path):
         if name.startswith(".") or not name.endswith(".json"):
             continue
         report.count(folder)
@@ -578,10 +658,10 @@ def _side_records(root, folder, report, ops):
     return found
 
 
-def _tombstones(root, report, ops) -> set:
+def _tombstones(root, report, ops, indexes):
     """Captures deleted under a named policy; a malformed tombstone deletes nothing."""
-    valid = set()
-    for capture, value in _side_records(root, "tombstones", report, ops).items():
+    valid = indexes.index()
+    for capture, value in _side_records(root, "tombstones", report, ops, indexes).items():
         if set(value) != {"schema", "policy"} or not isinstance(value["policy"], str) or (
                 not value["policy"].strip()):
             report.problem("corrupt", "tombstone", capture,
@@ -591,8 +671,8 @@ def _tombstones(root, report, ops) -> set:
     return valid
 
 
-def _derivations(root, captures, report, ops) -> None:
-    for capture, value in _side_records(root, "derivations", report, ops).items():
+def _derivations(root, captures, report, ops, indexes) -> None:
+    for capture, value in _side_records(root, "derivations", report, ops, indexes).items():
         original = value.get("original")
         if capture not in captures:
             report.problem("missing", "capture", capture,
@@ -619,7 +699,7 @@ def _imports(root, last, provenance, report) -> None:
 
 
 def _evidence(root, envelopes, captures, tombstoned, payloads, report, ops,
-              declared_absent=None):
+              declared_absent=None, *, indexes):
     """Objects every live capture and record needs; deleted ones are not missing.
 
     A payload an import declared absent (a metadata-only or partial export,
@@ -628,9 +708,10 @@ def _evidence(root, envelopes, captures, tombstoned, payloads, report, ops,
     declared_absent = declared_absent or {}
     from ledgislate.domain.errors import IntegrityFailure
     from .representations import read_object, representation, verify_object
-    holders: dict = {}
+    holders = indexes.index()  # Object -> whether all its storing captures are tombstoned.
     for capture, record in captures.items():
-        holders.setdefault(record.object, set()).add(capture)
+        digest = record["object"]
+        holders[digest] = holders.get(digest, True) and capture in tombstoned
     deleted, awaiting = set(), set()
 
     def check(digest, subject, name):
@@ -650,24 +731,25 @@ def _evidence(root, envelopes, captures, tombstoned, payloads, report, ops,
             return None
         return where
 
-    for capture, record in sorted(captures.items()):
+    for capture, record in captures.items():
+        digest = parse_digest(record["object"])
         if capture in tombstoned:
-            if representation(root, record.object, ops=ops) is None:
+            if representation(root, digest, ops=ops) is None:
                 deleted.add(capture)
             else:
                 awaiting.add(capture)
             continue
         report.count("objects_checked")
-        where = check(record.object, "capture", capture)
+        where = check(digest, "capture", capture)
         if where is None:
             continue
-        if record.kind != "directory":
-            if payloads and verify_object(root, record.object, ops=ops) != record.size:
+        if record["kind"] != "directory":
+            if payloads and verify_object(root, digest, ops=ops) != record["size"]:
                 report.problem("corrupt", "capture", capture,
                                "recorded size differs from its object's bytes")
             continue
         try:
-            manifest = parse_canonical(read_object(root, record.object, ops=ops))
+            manifest = parse_canonical(read_object(root, digest, ops=ops))
             entries = manifest["entries"]
         except (LedgislateError, KeyError, TypeError) as error:
             report.problem("corrupt", "manifest", capture,
@@ -676,7 +758,7 @@ def _evidence(root, envelopes, captures, tombstoned, payloads, report, ops,
         report.count("directory_manifests")
         if type(entries) is list and all(type(e) is list and len(e) == 5 for e in entries) and (
                 sum(e[4] for e in entries if e[1] == "file" and type(e[4]) is int)
-                != record.size):
+                != record["size"]):
             report.problem("corrupt", "capture", capture,
                            "recorded size differs from its directory manifest's files")
         for entry in entries:
@@ -687,26 +769,25 @@ def _evidence(root, envelopes, captures, tombstoned, payloads, report, ops,
                 report.count("objects_checked")
                 check(parse_digest(entry[3]), "directory", capture)
     # Objects referenced by published records: present, or deleted under a policy.
-    policy_deleted = {o for o, owners in holders.items() if owners <= tombstoned}
     for envelope in envelopes:
         for record in envelope.records:
             for reference in record.references:
                 if reference.kind != "object":
                     continue
-                if reference.digest in policy_deleted and representation(
+                if holders.get(str(reference.digest), False) and representation(
                         root, reference.digest, ops=ops) is None:
                     continue
                 check(reference.digest, "record", f"{record.kind} {record.id}")
     return deleted, awaiting
 
 
-def _all_payloads(root, report, ops) -> None:
+def _all_payloads(root, report, ops, indexes) -> None:
     """Read every retained representation, referenced or not."""
     from ledgislate.domain.errors import IntegrityFailure
     from .representations import _locator, _verify_member, verify_object
     loose = root.path / "objects" / "sha256"
     if loose.is_dir():
-        for name in sorted(os.listdir(loose)):
+        for name in indexes.names(loose):
             if name.startswith("."):
                 continue
             report.count("payloads_read")
@@ -724,8 +805,8 @@ def _all_payloads(root, report, ops) -> None:
                 report.problem("unreadable", "object", str(digest), error.message)
     packed = root.path / "objects" / "packed"
     if packed.is_dir():
-        for name in entries(packed):
-            if not name.endswith(".json"):
+        for name in indexes.names(packed):
+            if name.startswith(".tmp-") or not name.endswith(".json"):
                 continue
             report.count("payloads_read")
             digest = parse_digest("sha256:" + name[:-5])

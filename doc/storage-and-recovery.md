@@ -108,11 +108,13 @@ operation with stronger scope warnings.
 ## Integrity checking (17.01)
 
 ```sh
-ledgislate verify [--payloads]
+ledgislate verify [--payloads] [--recent N] [--progress]
 ```
 
-`verify` (`ledgislate.storage.integrity`) is read-only: it never locks,
-writes or repairs. It exits 0 when everything holds and 1, with outcome
+`verify` (`ledgislate.storage.integrity`) leaves the state root read-only: it
+never locks, writes or repairs that root. Large inspections use disposable
+metadata indexes in the system temporary directory, outside the state root.
+It exits 0 when everything holds and 1, with outcome
 `integrity_problems`, when anything does not. Each problem names its kind
 (`missing`, `corrupt`, `unreadable` or `unknown_schema`), its subject and the
 exact file, record or capture.
@@ -170,6 +172,45 @@ exact file, record or capture.
   is then false and `partial` says that evidence integrity is not
   established.
 
+**Cost on large roots (32.04).** The check holds one decoded projection at a
+time plus a summary per case, whatever the number of generations. That
+summary is the case's revision, gate epochs and selection revisions, and
+policy refresh receipts. Each projection any generation names is checked against its digest.
+A previously seen version that becomes current again may be read again for
+its summary; the check keeps no parsed historical value to reuse. Bytes that match their recorded digest are
+parsed without a canonical re-encode, since only canonical bytes are ever
+recorded, while duplicate keys and fractions are still refused. Each
+projection is decoded for its summary and then released. The head
+generation's cases are decoded once more, one at a time, for their bindings.
+Peak memory follows the largest projection, and the time follows the total
+projection bytes ([performance](performance.md#integrity-checks-at-scale-3204)).
+
+Generation pointers, record-reference identities, projection digests, capture
+metadata and history-file identities use `storage.inspection_index`. All
+indexes of a pass share a limit of 512 rows or 256 KiB of encoded metadata;
+above it they spill into a private SQLite database with a 512 KiB page cache.
+The database contains metadata, never projection or evidence payload bytes,
+and is removed when the pass finishes or raises an exception. Temporary disk
+space grows with the metadata checked. A full or unwritable temporary
+directory causes `storage_failure`; a check is never silently shortened.
+`TMPDIR` must be outside the state root. Returned problem lists and other
+report inventories necessarily occupy memory proportional to the output.
+At schema 2 the projection bound means the reconstructed case, with a fixed
+16 MiB budget for cached history-file bytes.
+
+- **`--recent N`** checks projections and cases of the head and N earlier
+  generations only, the costly part. The transaction chain, records,
+  receipts and evidence are still checked whole. The report's
+  `scope.projections_checked` names the window. Excluding any generation's
+  projections makes `scope.complete` false, even with `--payloads`.
+  The default checks every generation, with or
+  without `--payloads`.
+- **`--progress`** writes one JSON line per step on standard error:
+  `{"phase", "generation", "bytes"}`. The phases are `generations`,
+  `records`, one `projections` line per generation with the projection bytes
+  read so far, `captures`, one `cases` line per current case, `evidence` and
+  `payloads`. Standard output and the report are unchanged.
+
 A successful check is storage evidence only. It is never test execution
 evidence: it records nothing and makes no gate ready. Diagnosis, recovery
 and rebuild commands are 17.02, and export, import and backups are
@@ -183,12 +224,13 @@ passed the grace period. It now keeps every capture that a case names.
 ## Diagnosis, recovery and rebuild (17.02)
 
 ```sh
-ledgislate diagnose [--payloads] [--grace SECONDS]
+ledgislate diagnose [--payloads] [--grace SECONDS] [--recent N] [--progress]
 ledgislate recover [--reclaim-staging] [--grace SECONDS]
 ledgislate rebuild [--dry-run] [--restore-earlier CASE ... --accept-loss] [--request-id ID]
 ```
 
-**`diagnose`** (`ledgislate.storage.repair`) never locks, writes or repairs.
+**`diagnose`** (`ledgislate.storage.repair`) never locks, writes or repairs
+the state root. It uses the same private temporary-index bounds as `verify`.
 It exits 0 when nothing needs attention, and 1 with outcome
 `attention_needed` otherwise. Each finding is either `recognized`, with the
 exact `repair` command, or carries the `decision_required`. It covers:
@@ -201,6 +243,15 @@ exact `repair` command, or carries the `decision_required`. It covers:
   older than `--grace`;
 - a stale projection map;
 - every 17.01 integrity problem.
+
+Since 32.04 `diagnose` runs one integrity check, with the same `--recent` and
+`--progress` as `verify`, and reuses its report for the stale-map plan. It
+used to run two. The plan walks the transactions one at a time and keeps the
+latest projection digest per case, not lists of historical digests or
+projection bytes. Prepared actions and missing capture-index facts are found
+by decoding the current cases one at a time, without retaining a case book.
+Its extra work is transaction metadata and a bounded number of reads per
+current case; it never repeats the historical projection scan.
 
 **`recover`** acts only on recognized states:
 

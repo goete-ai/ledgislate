@@ -160,9 +160,119 @@ names and retains each parsed value, so it ran for over 70 minutes with
 memory still growing before it was stopped, and `diagnose` ran for 26
 minutes before it was interrupted; neither reports progress. Since 31.05,
 `verify` keeps one parsed projection at a time, plus each version's marks
-and each generation's root pointer (see the backup row above). The reading,
-hashing and re-encoding of every projection, progress and `diagnose` remain.
-Owning task: 32.04.
+and each generation's root pointer (see the backup row above). Since 32.04,
+memory follows the largest projection, `diagnose` runs one check, and
+progress and a recent-only scope are offered
+([integrity checks at scale](#integrity-checks-at-scale-3204)).
+
+## Integrity checks at scale (32.04)
+
+Presence-only `verify` and `diagnose` now hold one decoded projection plus a
+small summary per case, whatever the number of generations. That summary is
+the case's revision, gate epochs and selection revisions, and policy refresh
+receipts.
+
+Historical metadata uses `storage.inspection_index`: at most 512 rows or
+256 KiB of encoded metadata remain in Python indexes before they spill to a
+private temporary SQLite database with a 512 KiB page cache. That covers
+generation pointers, record and projection identities, captures and their
+annotations, directory names and schema-2 history accounting. The current
+case's reconstructed value and its 16 MiB history-file cache are released or
+reused before the next case. Required report output is additional memory.
+Temporary disk use follows metadata count; no projection payload is copied
+there. Inspection never writes to or locks the state root. Temporary-space
+failure is a storage error, with no reduced-scope success.
+
+- **No canonical re-encode.** Bytes that match their recorded digest are
+  parsed without one.
+- **Head cases one at a time.** The head generation's cases are decoded one
+  at a time for their bindings.
+- **One check in `diagnose`.** It runs one integrity check, not two. Its
+  rebuild plan streams transactions and keeps just the latest digest per
+  case. Actions and uncached capture-reference facts decode one current case
+  at a time. It does not build a book retaining all decoded cases.
+- **Unchanged reports.** `tests/test_integrity_scale.py` compares every
+  report with the previous implementation's (commit `0202471`) on a clean
+  root and on each kind of injected damage. It also holds memory flat as
+  versions and as large cases are added. On `0202471`, the many-cases test
+  fails, with 2.1 MB of growth against a 0.3 MB limit, and so does the
+  single-check test (two checks). On `7db6f7d`, before 31.05, the
+  version-count test also fails: 7.6 MB of growth for 30 more versions.
+
+Measured on macOS 26.6.2 arm64/APFS with Python 3.14.5 under shared host
+load. Every check uses the public CLI in a fresh process. The fixed-size
+fixtures have distinct versions: a structured inventory makes the 1 MB shape,
+and a schema-valid retained provenance fact fills the 50 MB shape. These
+isolate retained-version memory; the real consumer root below separately
+covers dense inventories. Sizes use decimal MB/GB, memory uses MiB.
+
+| Projection shape | Generations checked | Projection bytes | `verify` | `diagnose` |
+| --- | --- | --- | --- | --- |
+| 1 MB inventory | 10 | 0.008 GB | 1.75 s, 50 MiB | 2.24 s, 50 MiB |
+| 1 MB inventory | 100 | 0.098 GB | 17.71 s, 50 MiB | 17.99 s, 49 MiB |
+| 1 MB inventory | 1,000 | 0.997 GB | 182.29 s, 45 MiB | 260.34 s, 46 MiB |
+| 50 MB inventory/provenance | 10 | 0.400 GB | 3.54 s, 243 MiB | 5.27 s, 252 MiB |
+| 50 MB inventory/provenance | 100 | 4.900 GB | 35.43 s, 244 MiB | 37.73 s, 242 MiB |
+| 50 MB inventory/provenance | 1,000 | 49.900 GB | 454.01 s, 241 MiB | 456.05 s, 241 MiB |
+
+`tools/measure_integrity.py --projection-mb 1` (or `50`) generates the
+fixtures. `--existing-root PATH --checkpoint 10 --checkpoint 100 --checkpoint
+1000 --base NEW-DIR` makes independent reader views of an existing fixture:
+immutable files are hardlinked, mutable root-level files are copied, and
+each view selects the complete chain ending at its checkpoint. Later
+unreachable generations are counted separately. No original root is
+modified. All six final rows had identical runtime source identities and
+no source drift.
+
+Storage work is linear in the checked history. For these two-case fixtures,
+`verify` opens G + 2 projections (G distinct versions plus the two current
+cases), 5G transactions and 7G - 1 manifests. `diagnose` opens G + 6
+projections, 7G transactions and 10G manifests: one historical projection
+scan, plus bounded current-case and planning work. At 1,000 generations the
+50 MB shape reads 49.957 GB for `verify` and 50.060 GB for `diagnose`.
+Counters cover storage FileOps, excluding private temporary-index I/O.
+
+The retention negative control uses the pre-31.05 implementation (`7db6f7d`)
+on the same bounded 1 MB fixture. Its `verify` RSS rises from 80 MiB at
+10 generations to 512 MiB at 100; `diagnose` rises from 82 to 515 MiB.
+The final implementation stays near 49–52 MiB on that fixture. The previously
+recorded direct-predecessor (`0202471`) many-case control also retained full
+decoded cases, growing by 2.1 MB against a 0.3 MB limit. The final many-case
+tests cover both verification and diagnosis, including missing capture indexes.
+
+Memory depends on decoded projection size, bounded caches, per-case summaries
+and returned report output, rather than historical projection count. A dense
+inventory needs considerably more memory and CPU per stored byte than a
+single large provenance value. Hashing, parsing and full domain admission
+remain necessary: a version that fails to decode is still a problem.
+`--recent N` limits costly projections to the last N + 1 generations;
+transaction/reference checks still cover the full chain. If an older version
+becomes current again it may be reread for its summary; the work formulas
+above describe distinct-version fixtures. `--progress` reports
+phases and cumulative projection bytes on stderr.
+
+The real consumer-root run uses a guarded APFS clone at sequence 1,307:
+573 projection files, 13.525 GB, the largest 89.9 MB. `verify --progress`
+completed in 2822.5 seconds (47.0 minutes),
+with 751 MiB peak RSS; `diagnose --progress` took
+2879.7 seconds (48.0 minutes), with
+792 MiB peak RSS. CPU user+system time was
+23.9 and
+25.9 minutes respectively.
+The readers overlapped under shared host load; these are observed wall times,
+not idle-host latency guarantees. A full dense-history check remains expensive.
+
+The original intact 1,003-generation/21 GB state is no longer available:
+its historical files were deleted. The clone reports partial history and
+checks generations 586–1,307 (722 generations), with 613 named projections.
+Both commands complete with the same 1,339 integrity problems: one missing
+manifest, 41 missing projections and 1,297 missing objects. Neither claims
+the damaged root is healthy or its missing history was checked. This is the
+timed real-root evidence; the complete 1,000-generation scale rows above
+are separate intact histories. Progress produced 795 and
+795 JSON lines, respectively. A progress byte counter also
+includes bytes read from corrupt projections, while reporting the same
+corruption on stdout.
 
 ## Measurement
 

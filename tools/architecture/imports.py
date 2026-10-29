@@ -155,7 +155,8 @@ def check_imports(root: Path) -> dict:
                         report["edges"].append({**fact, "target": parent,
                                                 "target_layer": modules[parent]["layer"],
                                                 "kind": "package-initializer"})
-        elif first in _DATABASE_MODULES:
+        elif first in _DATABASE_MODULES and not (
+                source == "ledgislate.storage.inspection_index" and first == "sqlite3"):
             violations.append(f"{label}: D02 file-based runtime excludes database modules under current policy")
         elif first in _DYNAMIC_MODULES:
             violations.append(f"{label}: dynamic loading/reflection module requires explicit policy review")

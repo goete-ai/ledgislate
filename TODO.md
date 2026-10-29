@@ -9,21 +9,20 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 5.
+**Remaining required tasks:** 4.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 188 planned; 0 unplanned; 0 rejected.
-**Planned pending tasks:** 5.
+**Planned pending tasks:** 4.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
-**Current:** [32.04](TASKS.md#todo-32-04) — Verify and diagnose large roots with bounded memory and reported progress. Begin implementation
+**Current:** no task selected.
 
 ## Recommended next work
 
-1. [32.04](TASKS.md#todo-32-04) — Verify and diagnose large roots with bounded memory and reported progress (ready now).
-2. [32.05](TASKS.md#todo-32-05) — Let consumers pin a released Ledgislate and check root compatibility at startup (ready now).
-3. [32.06](TASKS.md#todo-32-06) — Refuse a collection guard whose lock file was replaced while held (ready now).
-4. [32.07](TASKS.md#todo-32-07) — Acknowledge unrecoverable losses so a damaged root verifies clean (after earlier forecast work).
-5. [32.08](TASKS.md#todo-32-08) — Warn when a state root is inside an automatically cleaned temporary directory (after earlier forecast work).
+1. [32.05](TASKS.md#todo-32-05) — Let consumers pin a released Ledgislate and check root compatibility at startup (ready now).
+2. [32.06](TASKS.md#todo-32-06) — Refuse a collection guard whose lock file was replaced while held (ready now).
+3. [32.07](TASKS.md#todo-32-07) — Acknowledge unrecoverable losses so a damaged root verifies clean (ready now).
+4. [32.08](TASKS.md#todo-32-08) — Warn when a state root is inside an automatically cleaned temporary directory (after earlier forecast work).
 
 ## Deferrals
 
@@ -240,9 +239,8 @@ No remaining items.
 
 ### integrity-cost — Integrity checking at large-root scale
 
-0/2 complete.
+1/2 complete.
 
-- [32.04](TASKS.md#todo-32-04) — Verify and diagnose large roots with bounded memory and reported progress
 - [32.07](TASKS.md#todo-32-07) — Acknowledge unrecoverable losses so a damaged root verifies clean
 
 ### release-pinning — Consumers on released Ledgislate versions

@@ -261,6 +261,9 @@ class Completion(unittest.TestCase):
         self.assertEqual(self.bash("ledgislate done --file ''"), [])  # The shell's own files.
         self.assertEqual(self.bash("ledgislate completion ''"), ["bash", "zsh", "fish"])
         self.assertEqual(self.bash("ledgislate history --of"), ["--offset"])
+        for command in ("verify", "diagnose"):
+            self.assertEqual(self.bash(f"ledgislate {command} --pr"), ["--progress"])
+            self.assertEqual(self.bash(f"ledgislate {command} --rec"), ["--recent"])
         self.assertEqual(self.bash("ledgislate request resolve --gr"), ["--granular"])
         # evidence has its own options and a subcommand (23.01).
         self.assertEqual(self.bash("ledgislate evidence ''"), ["withdraw"])
@@ -273,6 +276,18 @@ class Completion(unittest.TestCase):
         self.assertEqual(len(granular), 1)
         self.assertNotIn(" -x", granular[0])
         self.assertNotIn(" -r", granular[0])
+
+    def test_integrity_progress_is_a_flag_and_recent_requires_a_value(self):
+        lines = script("fish").splitlines()
+        for name in ("progress", "payloads"):
+            rows = [line for line in lines if f"-l {name}" in line]
+            self.assertEqual(len(rows), 2)
+            for row in rows:
+                self.assertNotIn(" -x", row)
+                self.assertNotIn(" -r", row)
+        rows = [line for line in lines if "-l recent" in line]
+        self.assertEqual(len(rows), 2)
+        self.assertTrue(all(" -x" in row for row in rows))
 
     @unittest.skipUnless(shutil.which("zsh"), "zsh is not installed")
     def test_zsh(self):
@@ -309,6 +324,9 @@ class Completion(unittest.TestCase):
                           "reconcile", "uses", "verify"])
         self.assertIn("--outcome", complete("ledgislate record --out"))
         self.assertEqual(complete("ledgislate evidence --av"), ["--availability"])
+        for command in ("verify", "diagnose"):
+            self.assertEqual(complete(f"ledgislate {command} --pr"), ["--progress"])
+            self.assertEqual(complete(f"ledgislate {command} --rec"), ["--recent"])
         self.assertEqual(complete("ledgislate evidence withdraw --expect-"),
                          ["--expect-preview", "--expect-revision"])
         self.assertEqual(complete("ledgislate record --outcome "),

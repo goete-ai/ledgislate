@@ -212,6 +212,12 @@ class ImportArchitectureChecks(unittest.TestCase):
         self.assertEqual(sum("D02 file-based runtime excludes database modules" in reason
                              for reason in report["violations"]), 3)
 
+    def test_inspection_exception_does_not_allow_other_database_modules(self):
+        report = check_imports(self.root)
+        self.assertTrue(report["passed"])
+        self.mutate("src/ledgislate/storage/inspection_index.py", "\nimport dbm\n")
+        self.reject("D02 file-based runtime excludes database modules")
+
     def test_runtime_dependency_metadata_cannot_add_third_party_service(self):
         original = (self.root / "pyproject.toml").read_text()
         self.assertIn("dependencies = []", original)

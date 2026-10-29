@@ -68,6 +68,19 @@ no storage, Git or file work and both surfaces share one implementation.
 Decided while implementing task 09.01 (2026-10-04) as a direct extension of
 D06; the repository owner may revisit it.
 
+## D02 — Disposable indexes for bounded inspection (32.04)
+
+State remains published as immutable files and one coherent root pointer.
+To check arbitrarily long histories without retaining their identities in
+memory or repeatedly rescanning them, large `verify` and `diagnose` passes
+may spill metadata into a private temporary SQLite file outside the state
+root. The Python standard library supplies SQLite; no database service,
+persistent database backend, migration or database trust is introduced.
+The fixed memory budget, cleanup and explicit temporary-space failure are
+part of 32.04's acceptance. Only `storage.inspection_index` may import
+`sqlite3`; every other runtime database import remains forbidden by the
+architecture checker. The state root is never written by an inspection.
+
 ## Deferred expansions
 
 No remote enforcement service, hosted UI, CI replacement, notification scheduler,

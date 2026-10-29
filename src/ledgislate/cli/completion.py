@@ -71,8 +71,8 @@ OPTIONS: dict[str, tuple[str, ...]] = {
     "maintenance.plan": ("--at",),
     "maintenance.apply": ("--plan", "--request-id"),
     "maintenance.runs": (),
-    "verify": ("--payloads",),
-    "diagnose": ("--payloads", "--grace"),
+    "verify": ("--payloads", "--recent", "--progress"),
+    "diagnose": ("--payloads", "--grace", "--recent", "--progress"),
     "recover": ("--reclaim-staging", "--grace"),
     "rebuild": ("--restore-earlier", "--accept-loss", "--dry-run", "--request-id"),
     "migrate-cases": ("--request-id",),
@@ -119,6 +119,7 @@ SUBCOMMANDS = {"attempt": ("start", "finish", "show"), "result": ("evaluate", "s
                "action": ("prepare", "verify", "cancel", "observe", "finalize",
                           "diagnose", "reconcile", "uses")}
 FLAGS = frozenset({"--json", "--allow-inside-source", "--no-select", "--no-adopt",
+                   "--payloads", "--progress",
                    "--predecessor-policy", "--archived", "--edit",
                    "--all", "--dry-run", "--resolution", "--no-commit", "--continue", "--abort", "--not-ready", "--preview", "--granular", "--auto-select", "--allow-workspace"})
 PATHS = frozenset({"--state-root", "--source-root", "--repository", "--index", "--catalogue",

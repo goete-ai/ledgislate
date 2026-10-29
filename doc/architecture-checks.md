@@ -25,8 +25,11 @@ The report retains source locations and reachable modules, so reexports cannot
 hide a forbidden dependency.
 
 `pyproject.toml` must declare an empty runtime dependency list, without dynamic
-dependencies. Database modules are forbidden by the current file-based-state
-decision. These are explicit architectural rules, not a sandbox: computed Python
+dependencies. Database modules are forbidden for persistent state. Task 32.04's
+[D02 decision](decisions.md) permits only `storage.inspection_index` to import
+`sqlite3` for disposable metadata indexes outside the state root; the other
+database modules remain forbidden there too. These are explicit architectural
+rules, not a sandbox: computed Python
 behavior and the internals of standard-library modules are not fully traced.
 Adapter/execution processes are allowed by their layer contracts. Actual delivered
 bootstrap probes verify imports and queries work without an external daemon,

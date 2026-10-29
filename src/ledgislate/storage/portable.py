@@ -483,9 +483,9 @@ def import_receipt(plan: dict) -> dict:
             "absent_payloads": manifest["absent_payloads"]}
 
 
-def import_provenance(envelopes) -> dict:
+def import_provenance(envelopes, *, absent=None) -> dict:
     """Imported cases and declared-absent payloads from recorded import receipts."""
-    cases, absent = {}, {}
+    cases, absent = {}, {} if absent is None else absent
     for envelope in envelopes:
         for record in envelope.records:
             if record.kind == "batch_receipt" and isinstance(record.fields, dict) and (
