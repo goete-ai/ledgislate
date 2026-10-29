@@ -47,7 +47,8 @@ def guarantees() -> Guarantees:
         "hard link to a new name fails if the name exists",
         ("network and FUSE filesystems", "storage that acknowledges writes it has not persisted",
          "noncooperating processes changing the state root",
-         "directory flock outside macOS 26.6 and Ubuntu 24.04, the only platforms it was run on (32.03)"),
+         "directory flock outside macOS 26.6 and Ubuntu 24.04, the only platforms it was "
+         "run on (32.03)"),
         # 32.03: a directory cannot be removed while the root holds anything.
         "flock on the state root directory (writer) and on objects/ (collection guard), "
         "then on the legacy lock files earlier versions lock, when present")

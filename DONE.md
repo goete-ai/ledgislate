@@ -9275,3 +9275,61 @@ Checks run (the 32.01 commit plus this change):
 
 Limitation: a window remains between the re-check's lstat and the rename that follows it.
 <!-- /task-completion: 32.02 cycle=edd6a86888d343f180c76b4ad706ee9f 4133e78a759b651073763b9f0109ce6408af6662e752887f3a137c79fb694711 -->
+
+<a id="todo-32-03"></a>
+## 32.03 — Lock the state root through something that cannot be deleted on its own
+
+### Completion recorded 2026-10-29T10:02:26+00:00
+
+Canonical task: [32.03](TASKS.md#todo-32-03). Recorded at HEAD `d42127bcb46b667ed40b1083f9299d734649981a`.
+
+<!-- task-completion: 32.03 cycle=a3e70b1427fe45edbb3f036e2a68b816 1aa1d0e346d04e8f4e995e0fe38f3375255efc04720deb23076e3ff23c2904fc -->
+The writer lock and the collection guard are now `flock`s on directories that cannot be deleted on their own.
+
+Evaluation: directory locking was accepted. It was probed directly on macOS 26.6 (Darwin 25.6.0) and Ubuntu 24.04 (Linux 6.8.0-134), with identical results on both:
+- an exclusive lock on a directory blocks another process's exclusive lock and its shared probe;
+- subdirectories lock independently;
+- a second descriptor in the same process conflicts;
+- a non-empty directory cannot be removed.
+
+Implementation (storage.files):
+- The writer lock is an flock on the state root directory, checked against the admitted inode, then on the legacy `lock` file when present, so earlier versions stay excluded both ways.
+- The collection guard is an flock on `objects/` (created on first use), then on `collect.lock` as before.
+- writer_active probes the root directory, and `lock` when present.
+- A root whose lock files were deleted stays lockable, and writers never recreate `lock`. 32.01's needs_recovery and missing-lock reports are removed.
+- 32.02's re-check covers only the legacy file: at most one lstat; a different inode is a conflict, a removed file is not.
+- recover recreates the legacy files for earlier versions when `lock` is missing, under the writer lock with the writer wait, and records it.
+- guarantees() gains `locking` and lists directory flock outside macOS 26.6 and Ubuntu 24.04 as unverified.
+- Existing roots need no upgrade, and the format version is unchanged.
+- The 18.03 tracer identifies locks by role (root directory, objects/, legacy files) and asserts both directory locks were seen.
+- Docs: state-files.md, storage-and-recovery.md (locks section), recovery.md, platform-matrix.md, cli.md, api.md, cli-gate.md.
+
+Checks run:
+- tests/test_directory_locks.py, 6 tests, all pass on macOS and Linux:
+  - every top-level regular file except root.json is deleted during a live publication at two pause points: the writer keeps the lock, recover and other writers get conflict, the publication lands, and the root stays lockable;
+  - the lock files are deleted during a capture held by another process: maintenance still waits;
+  - two-way exclusion with an earlier-version holder of the legacy files;
+  - the probe;
+  - existing roots without upgrade;
+  - guarantees().
+- Negative control on the 32.02 commit: after the deletion the root was not lockable (NeedsRecovery).
+- test_missing_lock and test_lock_recreation were rewritten for the new meaning and pass.
+- test_lock_ordering (the 18.03 tracer), the storage, recovery and crash-point suites, test_cli_gate and test_git_commit_wrapper pass.
+- Release-matrix rows (tools/run_platform_row.py) on identical inputs edf3335d796f5d0ea48744c86a914d979053fab5e9c9982e56c99c5799da7969, 891 files:
+  - Linux, ledgislate-linux VM (Ubuntu 24.04.4 aarch64, ext4, Python 3.12.3, Git 2.43.0): passed. 2,363/2,363 cases, and installed workflows passed.
+  - macOS 26.6.2 arm64, APFS, Python 3.11.17, Git 2.54.0: qualified except unsupported. 2,241 passed, 122 declared-unsupported skips, 0 failed, and installed workflows passed.
+  - Reports are kept outside Git: the VM's ~/row-3203-linux-2 and the scratchpad's row-3203-macos-2.
+- Changed after the rows:
+  - the guarantees() statement string and its test assertion, in the same value and split for line length;
+  - doc/platform-matrix.md.
+  - test_directory_locks and test_storage_files were rerun on both hosts; test_documentation_audit and test_platform_matrix on macOS. All pass.
+- Fixed along the way:
+  - two capability lists missing close and migrate-cases;
+  - test_self_hosting needed Git history in a row snapshot; the row tool now passes LEDGISLATE_GIT_HISTORY;
+  - 31.05 memory thresholds too tight on Python 3.11 (correction noted on 31.05).
+- Planning: 32.06 (collection guard re-check against a replaced legacy file) joined lock-resilience; 32.04 and 32.05 got their own sequences.
+
+Limitations:
+- Directory flock is verified only on macOS 26.6 and Ubuntu 24.04.
+- A held collect.lock is not re-checked against its name (32.06).
+<!-- /task-completion: 32.03 cycle=a3e70b1427fe45edbb3f036e2a68b816 1aa1d0e346d04e8f4e995e0fe38f3375255efc04720deb23076e3ff23c2904fc -->

@@ -3205,7 +3205,7 @@ Make a lost lock file a recognized, recoverable storage state instead of a repor
 
 <a id="todo-32-03"></a>
 
-- [ ] **32.03 — Lock the state root through something that cannot be deleted on its own**
+- [x] **32.03 — Lock the state root through something that cannot be deleted on its own**
 
 <!-- task: {"requires": ["32.02", "02.02", "18.03"], "after": [], "priority": 100, "unit": null, "labels": ["lock-resilience"]} -->
 
