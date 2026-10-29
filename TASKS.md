@@ -3165,7 +3165,7 @@ Implement the 30.12 design: immutable history records with a compact current-cas
 
 ## Sequence lock-resilience — State-root locks that survive lock-file loss
 
-<!-- sequence: {"items": ["32.01", "32.02", "32.03", "32.06"]} -->
+<!-- sequence: {"items": ["32.01", "32.02", "32.03", "32.06", "32.08"]} -->
 
 Make a lost lock file a recognized, recoverable storage state instead of a report of an uninitialized root, let recovery recreate it safely, and move the locks to something that cannot be deleted on their own. Planned after the 2026-10-27 incident in which both lock files vanished from a consumer's 1,003-generation root and its runner stopped on a usage error.
 
@@ -3273,9 +3273,90 @@ Make a lost lock file a recognized, recoverable storage state instead of a repor
 
 **Design references:** [storage and recovery](doc/storage-and-recovery.md#locks-ordering-and-wait-policy-1803); [retention](doc/retention.md#maintenance-plan-and-apply-1606).
 
+<a id="todo-32-07"></a>
+
+- [ ] **32.07 — Acknowledge unrecoverable losses so a damaged root verifies clean**
+
+<!-- task: {"requires": ["32.04"], "after": [], "priority": 100, "unit": null, "labels": ["integrity-cost"]} -->
+
+**Implementation scope:** A state root can lose files that nothing in Ledgislate can rebuild. On 2026-10-27 to 10-29, macOS `tmp_cleaner` deleted files untouched for three days from a consumer's root in `/tmp` (see 32.01, 32.04):
+- transactions 1-18 and the manifests of generations 19-585;
+- every version of 41 finished (`closed_finalized`) cases, including the current one;
+- 109 evidence payloads needed by those cases' records, capture records and directory manifests.
+
+`verify` and `diagnose` then report 1,339 problems on every run, with no way to accept them. Today only two losses can be acknowledged:
+- a lost projection that `rebuild --restore-earlier CASE --accept-loss` steps back from to an intact earlier version (17.02, `acknowledged_losses`);
+- payloads an import declared absent (17.03, `declared_absent`).
+
+Add one explicit, recorded operation, for example `ledgislate accept-loss --confirm-history-loss [--request-id ID]` with `--dry-run`, that publishes a single receipt acknowledging exactly what is missing at that moment. It reuses the existing integrity check to find the losses, and covers:
+- **a lost history prefix:** the oldest generation whose transaction and manifest are intact becomes the recorded start of verifiable history; the receipt names it and the generations lost before it;
+- **cases with no surviving version:** they are removed from the projection map of the published generation, and the receipt keeps each case's ID, context, last known state and lost projection digests; their case-index and capture-index facts follow;
+- **missing payloads:** each missing object, recorded with what needed it, so it is reported like an import's declared-absent payload.
+
+`verify` and `diagnose` then report the root `ok`, list the acknowledged losses in their own fields, and still report as problems anything missing that the receipt does not name, or anything lost later. Corrupt (altered) files are never acknowledged this way; neither are files a current open case needs, and a dry run lists those as refusals. Backups, export and restore carry the receipt. Nothing is deleted or rewritten: the operation only publishes.
+
+**Acceptance criteria:**
+- On a copy of a root with each kind of loss, one `accept-loss` makes `verify` and `diagnose` report `ok` with every acknowledged loss listed, while a further deletion afterwards is again a problem.
+- An exact retry replays the receipt; a changed set of losses since a dry run conflicts.
+- Open cases, their selections and their evidence are unchanged and still verify.
+- Altered or open-case files are refused.
+- On a clone of the consumer root at `~/.local/state/ledgislate/swift-outlining`, the operation acknowledges the losses found there and `verify` then reports `ok`.
+
+**Verification and completion evidence:**
+- Focused tests for each kind of loss, the dry run, refusals, retry and conflict.
+- `verify`/`diagnose` before and after on fixture roots.
+- Backup and restore of an acknowledged root.
+- The run on a clone of the consumer root, with its before and after counts, in the completion record.
+- A negative control showing the previous code still reports the problems.
+
+**Dependencies and boundaries:** Builds on integrity checking (17.01), repair and acknowledged losses (17.02), import declarations (17.03), backups (17.04) and the bounded checks of 32.04. Moving roots out of temporary directories and warning about them is separate work.
+
+**Design references:** [storage and recovery](doc/storage-and-recovery.md#diagnosis-recovery-and-rebuild-1702); [recovery](doc/recovery.md).
+
+<a id="todo-32-08"></a>
+
+- [ ] **32.08 — Warn when a state root is inside an automatically cleaned temporary directory**
+
+<!-- task: {"requires": ["32.03"], "after": [], "priority": 100, "unit": null, "labels": ["lock-resilience"]} -->
+
+**Implementation scope:** A consumer kept its state root in `/tmp/swift-outlining-evidence`. macOS `/usr/libexec/tmp_cleaner` (`com.apple.tmp_cleaner`, daily at midnight) deletes files under `/tmp` whose access, modification and change times are all older than three days. Over 2026-10-27 to 10-29 it deleted:
+- both lock files (32.01);
+- transactions 1-18 and manifests 19-585;
+- every version of 41 finished cases;
+- 109 evidence payloads (32.04, 32.07).
+
+Lock files and old history are never read, so they age out first. Nothing in Ledgislate said the location was unsafe.
+
+Detect a state root inside a directory the operating system cleans automatically and warn about it, without refusing to work there. The directories are:
+- `/tmp`, `/private/tmp`, `/var/tmp` and `/private/var/tmp`;
+- the per-user temporary directory (`$TMPDIR`, `/var/folders/.../T` on macOS);
+- the platform's own temporary directory (`tempfile.gettempdir()`).
+
+Resolve symbolic links first, so `/tmp` and `/private/tmp` are the same place. The warning names the path, the cleaning that applies (macOS `tmp_cleaner` after three days; systemd-tmpfiles or distribution defaults on Linux), and a suggested location outside it, such as `~/.local/state/ledgislate/<name>`. Report it:
+- once from `init`;
+- from `status`, `verify` and `diagnose` as a reported field;
+- in human mode on stderr.
+
+It never changes a command's outcome or exit status, and it never moves or deletes anything. Tests and tools that create roots in temporary directories must keep their exact outputs. An explicit opt-out (for example `LEDGISLATE_ALLOW_TEMPORARY_ROOT=1`, recorded in the reported field) or a field outside the frozen envelope keeps them unchanged; decide which and document it.
+
+**Acceptance criteria:**
+- A root under each kind of temporary directory is reported, including through a symbolic-link alias; a root elsewhere is not.
+- The warning appears from `init`, `status`, `verify` and `diagnose` with the path and suggested location, and outcomes and exit statuses are unchanged.
+- The opt-out is honoured and visible.
+- Existing tests pass without changes to their expected envelopes, other than through the documented opt-out.
+
+**Verification and completion evidence:**
+- Focused tests on macOS paths (`/tmp`, `/private/tmp`, `$TMPDIR`) and Linux paths (`/tmp`, `/var/tmp`) through real roots, with negative cases.
+- A CLI envelope test.
+- The documentation diff in `doc/operations.md` and `doc/state-files.md`.
+
+**Dependencies and boundaries:** Follows the lock-resilience work (32.01-32.03); 32.07 acknowledges losses already suffered. Reporting only: no refusal and no automatic move.
+
+**Design references:** [state files](doc/state-files.md#state-roots); [operations](doc/operations.md).
+
 ## Sequence integrity-cost — Integrity checking at large-root scale
 
-<!-- sequence: {"items": ["32.04"]} -->
+<!-- sequence: {"items": ["32.04", "32.07"]} -->
 
 Keep verify and diagnose bounded in memory and time on large consumer roots, with progress reported, after the 2026-10-27 report of a 21 GB, 1,003-generation root whose presence-only verify ran for over 70 minutes.
 
