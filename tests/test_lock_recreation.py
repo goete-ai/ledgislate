@@ -1,18 +1,21 @@
-"""Recovery recreates a lost lock; a writer on the replaced lock cannot publish (32.02).
+"""Recovery recreates lost lock files; a writer on a replaced one cannot publish (32.02).
+
+Since 32.03 the locks are `flock`s on directories and lost lock files leave
+the root lockable; the files remain for versions before 32.03.
 
 - `recover` on a root whose `lock` and `collect.lock` were removed recreates
-  both as `create_root` makes them (0600 regular files), records that under
-  `recoveries/`, publishes nothing, and `verify` lists the record; `begin`,
-  `done` and the Git wrapper then work again;
+  both as `create_root` makes them (0600 regular files), under the writer
+  lock, records that under `recoveries/`, publishes nothing, and `verify`
+  lists the record; `begin`, `done` and the Git wrapper work throughout;
 - every durable write under the writer lock re-checks, with one `lstat`,
   that the lock name still names the held inode: a writer that took the
   removed inode is refused with `conflict` before any further write, whether
   it is a publication (its `root.json` replace included) or a save of
   registrations, pins or the hook manifest;
-- two processes: a writer paused while holding the old inode, the lock
-  removed and recovered, and a second writer publishing through the new
-  lock. The stale writer is refused and the recovered one is accepted;
-- nothing else recreates a lock.
+- two processes: a writer paused mid-publication while its lock files are
+  removed keeps the directory lock: recovery and a second writer are
+  refused until it finishes, then publish after it, and nothing is lost;
+- nothing else recreates a lock file.
 """
 
 import json
@@ -25,7 +28,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
 
-from ledgislate.domain.errors import Conflict, NeedsRecovery
+from ledgislate.domain.errors import Conflict
 from ledgislate.storage import files
 from ledgislate.storage.files import (FileOps, acquire_writer_lock, admit_root,
                                       collection_guard, create_root)
@@ -119,9 +122,8 @@ class Primitives(Store):
         root = self.fresh()
         head = read_root(root)
         remove_locks(root.path)
-        with self.assertRaises(NeedsRecovery):
-            recover(root)  # The storage call alone never recreates (32.01).
-        self.assertFalse((root.path / files.LOCK_NAME).exists())
+        self.assertEqual(recover(root).state, "clean")  # Lockable without the files (32.03).
+        self.assertFalse((root.path / files.LOCK_NAME).exists())  # Storage recovery alone.
         record = recreate_lost_locks(root, now=1234)
         self.assertEqual(record, {"schema": 1, "kind": "lock_recreated",
                                   "files": ["lock", "collect.lock"], "at": 1234,
@@ -137,56 +139,54 @@ class Primitives(Store):
         submit(root, ident("operation", 2), request_body(2), builder(2))
         self.assertEqual(read_root(root).sequence, 2)
 
-    def test_only_a_lost_writer_lock_is_recreated_and_never_outside_recovery(self):
+    def test_no_writer_recreates_the_writer_lock_file(self):
         root = self.fresh()
         os.unlink(root.path / files.LOCK_NAME)
-        for attempt in (lambda: acquire_writer_lock(root), lambda: collection_guard(
-                root).__enter__(), lambda: files.writer_active(root)):
-            with self.assertRaises(NeedsRecovery):
-                attempt()
+        with acquire_writer_lock(root):
+            pass
+        with collection_guard(root):
+            pass
+        submit(root, ident("operation", 2), request_body(2), builder(2))
         self.assertFalse((root.path / files.LOCK_NAME).exists())
         bare = create_root(self.base / "bare")
         os.unlink(bare.path / files.LOCK_NAME)
         self.assertIsNone(recreate_lost_locks(bare, now=1))  # Never initialized.
         self.assertEqual(os.listdir(bare.path), [])
 
-    def test_a_stale_writer_racing_a_recovered_one_loses(self):
-        # Paused before its intent, or with its intent, transaction and manifest
-        # written and its `root.json` not yet made: on the previous code the
-        # second stale writer replaced the recovered head with its own.
-        for pause, recovered_state in (("intent:before:file-sync", "clean"),
-                                       ("manifest:after:directory-sync", "roll_forward")):
+    def test_lock_files_removed_under_a_live_writer_lose_nothing(self):
+        # Paused before its intent, or with intent, transaction and manifest
+        # written. Before 32.03 removing the files freed the lock; now the
+        # writer keeps the directory, others wait, and both publications land.
+        for pause in ("intent:before:file-sync", "manifest:after:directory-sync"):
             with self.subTest(pause):
                 root = self.fresh()
                 with ProcessBarrier() as barrier:
                     with self.run_worker(root.path, "submit", 2, -1, pause,
-                                         barrier=barrier) as stale:
+                                         barrier=barrier) as live:
                         barrier.wait_until(pause.replace(":", "-"), timeout=60)
-                        # The stale writer holds the old inode, past its head check.
                         remove_locks(root.path)
-                        self.assertIsNotNone(recreate_lost_locks(root, now=1))
-                        self.assertEqual(recover(root).state, recovered_state)
-                        recovered = submit(root, ident("operation", 3), request_body(3),
-                                           builder(3))
+                        self.assertTrue(files.writer_active(root))
+                        for attempt in (lambda: recreate_lost_locks(root, now=1),
+                                        lambda: recover(root),
+                                        lambda: submit(root, ident("operation", 3),
+                                                       request_body(3), builder(3))):
+                            with self.assertRaisesRegex(Conflict, "another writer holds"):
+                                attempt()
                         barrier.release(pause.replace(":", "-"), timeout=60)
-                        result = stale.wait(timeout=60)
+                        result = live.wait(timeout=60)
                 reported = json.loads(output(result))
-                self.assertEqual((result.returncode, reported["error"]), (3, "conflict"),
-                                 reported)
-                self.assertIn("removed or replaced while held", reported["message"])
-                # The recovered writer's head stands; the stale one wrote nothing more.
-                self.assertEqual(read_root(root), recovered.pointer)
+                self.assertEqual((result.returncode, reported["sequence"]), (0, 2), reported)
+                after = submit(root, ident("operation", 3), request_body(3), builder(3))
+                self.assertEqual(after.pointer.sequence, 3)
                 self.assertEqual(diagnose(root).state, "clean")
+                self.assertEqual(recreate_lost_locks(root, now=2)["sequence"], 3)
 
 
 class Commands(WrapperFixture):
-    def test_recover_lets_begin_done_and_the_git_wrapper_work_again(self):
+    def test_recover_recreates_the_files_and_begin_and_the_git_wrapper_work(self):
         transactions = sorted(p.name for p in (self.state / "transactions").iterdir())
         head = json.loads((self.state / "root.json").read_text())
         remove_locks(self.state)
-        refused = self.cli("done", *self.here(), "--gate", "review/diff", "--message", "x",
-                           "--request-id", "refused", expect=3)
-        self.assertEqual(refused["error"]["code"], "needs_recovery")
         recovered = self.cli("recover")["result"]
         self.assertEqual(recovered["locks_recreated"]["files"], ["lock", "collect.lock"])
         self.assertEqual(recovered["publication"]["state"], "clean")

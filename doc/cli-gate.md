@@ -43,7 +43,9 @@ Each typed failure family is produced through the public boundary:
 | `pending_recovery` | a copy of the state root with a publication interrupted at a real checkpoint | 3 |
 | `integrity_failure` | a copy of the state root with damaged case projections | 3 |
 | `storage_failure` | a state root that does not exist, which stays uncreated | 3 |
-| `needs_recovery` | a copy of the state root whose writer lock was removed (32.01); `error.state` is `missing_lock` | 3 |
+
+A copy of the state root whose lock files were removed still records a
+result (32.03): the writer lock is the root directory.
 
 `internal_error` cannot be produced through a correct public boundary. Its
 envelope is covered by the focused 08.05 test, which injects a defect into the

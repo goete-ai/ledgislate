@@ -38,30 +38,31 @@ operation concerned, a detail and the safe next action:
 | `contradictory` | root is neither the intent's `before` nor its `after` | refused |
 | `ambiguous` | more than one pending intent | refused |
 
-A root whose writer lock is missing (32.01) is a separate recognized state.
-`ledgislate diagnose` reports it as `missing_lock` with `repair: ledgislate
-recover`, and `verify` reports it as a `missing` problem with subject `lock`.
-Writers refuse with `needs_recovery` until it is repaired.
+A root whose lock files are missing stays lockable (32.03): the writer lock
+and the collection guard are `flock`s on the root directory and `objects/`.
+Writers work, and `verify` and `diagnose` report nothing about the files.
 
-`ledgislate recover` repairs it (32.02). It recreates `lock` and, if it is
-gone too, `collect.lock`, exactly as `create_root` makes them: exclusive
-creation without following links, mode 0600, the file and then the
-directory synced. It then continues as ordinary recovery under the new lock.
-It records the recreation in `recoveries/` (files, time, head generation),
-and `verify` lists it under `lock_recreations`. Nothing is published, so the
-generation chain is unchanged. Only `recover` recreates a lock: writers
-never do.
+Earlier versions lock only the files, and refuse a root without `lock`.
+`ledgislate recover` recreates them for those versions (32.02) when `lock` is
+missing, while holding the writer lock. It makes them exactly as
+`create_root` does: exclusive creation without following links, mode 0600,
+the file and then the directory synced. It records the recreation in
+`recoveries/` (files, time, head generation), and `verify` lists it under
+`lock_recreations`. Nothing is published, so the generation chain is
+unchanged. Only `recover` recreates `lock`: writers never do.
 
-Recreation is safe because a writer that took the removed inode can no
-longer publish. Every durable write under the writer lock first re-checks,
-with one `lstat`, that the lock name still names the inode it holds. This
-covers the files of a publication, the `root.json` replace that is its
+A writer holding a legacy file that was then recreated cannot publish
+through it. Every durable write under the writer lock first re-checks, with
+one `lstat`, that the `lock` name still names the inode it holds. This covers
+the files of a publication, the `root.json` replace that is its
 linearization point, and the saves of registrations, pins and the hook
-manifest. On a mismatch the writer raises `conflict` and writes nothing
-further, leaving any pending intent for `recover`. Its checkpoint,
-`before:lock-check`, is one of the crash points the recovery suites kill at.
-The check runs immediately before the file is linked or renamed into
-place, so the only window left is between that `lstat` and the rename.
+manifest. If a different file has replaced it, the writer raises `conflict`
+and writes nothing further, leaving any pending intent for `recover`. A
+removed file is no conflict, because the writer still holds the root
+directory. Its checkpoint, `before:lock-check`, is one of the crash points
+the recovery suites kill at. The check runs immediately before the file is
+linked or renamed into place, so the only window left is between that
+`lstat` and the rename.
 
 ## Recovery
 
@@ -118,6 +119,5 @@ Recovery covers ledger state only: it never reruns
 Git or any external command. Verified on one local filesystem; other platforms
 are release-matrix rows.
 
-A root whose lock file was removed is a recognized state (32.01) that
-`recover` repairs (32.02). A writer that took the removed inode is
-refused, not merged.
+A root whose lock files were removed stays lockable (32.03), and `recover`
+recreates the files for earlier versions (32.02).

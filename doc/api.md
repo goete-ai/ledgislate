@@ -7,9 +7,7 @@ value (`version: str`, `capabilities: tuple[str, ...]`), and `LedgislateError`,
 `InvalidRequest`, and `UnsupportedCapability`. Errors expose a stable `code` and
 human-readable `message`; the base code is `internal_error`. Internal domain errors also include
 `conflict`, `pending_recovery` (a `Conflict` that needs explicit recovery),
-`not_ready`, `integrity_failure`, `storage_failure` and `needs_recovery` (a
-`StorageFailure` for a recognized state, with `state` and `repair`
-attributes, such as an initialized root whose writer lock is missing, 32.01). Introspection uses
+`not_ready`, `integrity_failure` and `storage_failure`. Introspection uses
 the same application service as the CLI and returns only implemented operations.
 
 Task 09.01 adds the ledger scripting surface to `ledgislate.api.v1`.
@@ -161,8 +159,8 @@ written with `request()`.
 
 Every command and API call fails with one typed code: `invalid_request`,
 `unsupported_capability`, `conflict`, `not_ready`, `pending_recovery`,
-`integrity_failure`, `storage_failure`, `needs_recovery`, `output_failed`,
-`interrupted` or `internal_error`. The [CLI exit categories](cli.md#machine-streams-and-exits)
+`integrity_failure`, `storage_failure`, `output_failed`, `interrupted` or
+`internal_error`. The [CLI exit categories](cli.md#machine-streams-and-exits)
 follow the code. Structured reasons travel with results, for example a gate's
 `reasons`, an action's `reasons` and an observation's `observed-unqualified`
 state. Display text is never a classifier.

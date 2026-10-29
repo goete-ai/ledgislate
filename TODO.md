@@ -15,14 +15,14 @@ Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed 
 **Planned pending tasks:** 4.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
-**Current:** no task selected.
+**Current:** [32.03](TASKS.md#todo-32-03) — Lock the state root through something that cannot be deleted on its own. Begin implementation
 
 ## Recommended next work
 
 1. [32.03](TASKS.md#todo-32-03) — Lock the state root through something that cannot be deleted on its own (ready now).
 2. [32.04](TASKS.md#todo-32-04) — Verify and diagnose large roots with bounded memory and reported progress (ready now).
 3. [32.05](TASKS.md#todo-32-05) — Let consumers pin a released Ledgislate and check root compatibility at startup (ready now).
-4. [32.06](TASKS.md#todo-32-06) — Refuse a collection guard whose lock file was replaced while held (ready now).
+4. [32.06](TASKS.md#todo-32-06) — Refuse a collection guard whose lock file was replaced while held (after earlier forecast work).
 
 ## Deferrals
 
@@ -232,17 +232,24 @@ No remaining items.
 
 ### lock-resilience — State-root locks that survive lock-file loss
 
-2/3 complete.
+2/4 complete.
 
 - [32.03](TASKS.md#todo-32-03) — Lock the state root through something that cannot be deleted on its own
+- [32.06](TASKS.md#todo-32-06) — Refuse a collection guard whose lock file was replaced while held
+
+### integrity-cost — Integrity checking at large-root scale
+
+0/1 complete.
+
+- [32.04](TASKS.md#todo-32-04) — Verify and diagnose large roots with bounded memory and reported progress
+
+### release-pinning — Consumers on released Ledgislate versions
+
+0/1 complete.
+
+- [32.05](TASKS.md#todo-32-05) — Let consumers pin a released Ledgislate and check root compatibility at startup
 
 
 ## All remaining unsequenced tasks by group
 
 The grouped catalogue below is not a promised execution order. Use `queuetie status ID` to inspect prerequisites.
-
-### Group 32
-
-- [32.04](TASKS.md#todo-32-04) — Verify and diagnose large roots with bounded memory and reported progress
-- [32.05](TASKS.md#todo-32-05) — Let consumers pin a released Ledgislate and check root compatibility at startup
-- [32.06](TASKS.md#todo-32-06) — Refuse a collection guard whose lock file was replaced while held

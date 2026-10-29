@@ -563,6 +563,7 @@ class Locks(Workspace):
         self.assertIn(value.file_sync, ("F_FULLFSYNC", "fsync"))
         self.assertEqual(value.file_sync == "F_FULLFSYNC", hasattr(fcntl, "F_FULLFSYNC"))
         self.assertIn("network and FUSE filesystems", value.unverified)
+        self.assertIn("flock on the state root directory", value.locking)  # 32.03
         self.assertIsInstance(StateRoot(Path("/x"), 1, 2), StateRoot)
 
 

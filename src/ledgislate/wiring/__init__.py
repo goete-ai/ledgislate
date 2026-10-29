@@ -522,7 +522,7 @@ class FileLedger:
         from ledgislate.storage.recovery import recover, recreate_lost_locks
         from ledgislate.storage.representations import recover_packs
         # A lost lock is recreated only here, by explicit recovery (32.02).
-        recreated = recreate_lost_locks(root, now=self.now())
+        recreated = recreate_lost_locks(root, now=self.now(), wait=_writer_wait())
         acted = recover(root, wait=_writer_wait())
         result = {"locks_recreated": recreated,
                   "publication": {"state": acted.state, "operation": acted.operation,

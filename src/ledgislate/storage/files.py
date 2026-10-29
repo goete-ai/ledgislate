@@ -18,8 +18,7 @@ import stat
 import sys
 import threading
 
-from ledgislate.domain.errors import (Conflict, InvalidRequest, LedgislateError, NeedsRecovery,
-                                      StorageFailure)
+from ledgislate.domain.errors import Conflict, InvalidRequest, LedgislateError, StorageFailure
 
 LOCK_NAME = "lock"
 _TEMP_PREFIX = ".tmp-"
@@ -35,6 +34,7 @@ class Guarantees:
     directory_sync: str
     exclusive_publish: str
     unverified: tuple[str, ...]
+    locking: str = ""
 
 
 def guarantees() -> Guarantees:
@@ -46,7 +46,11 @@ def guarantees() -> Guarantees:
         "fsync on the containing directory",
         "hard link to a new name fails if the name exists",
         ("network and FUSE filesystems", "storage that acknowledges writes it has not persisted",
-         "noncooperating processes changing the state root"))
+         "noncooperating processes changing the state root",
+         "directory flock outside macOS 26.6 and Ubuntu 24.04, the only platforms it was run on (32.03)"),
+        # 32.03: a directory cannot be removed while the root holds anything.
+        "flock on the state root directory (writer) and on objects/ (collection guard), "
+        "then on the legacy lock files earlier versions lock, when present")
 
 
 class FileOps:
@@ -424,42 +428,56 @@ def write_durable(directory: object, name: str, data: bytes, *, replace: bool = 
 
 @dataclass(slots=True)
 class WriterLock:
-    """A held exclusive lock on the root's stable lock file."""
+    """The held writer lock: `flock` on the root directory itself (32.03).
+
+    A directory cannot be unlinked while the root holds anything, and its
+    inode is stable, so no cleanup can take the lock away. The legacy `lock`
+    file is locked too while it exists, so a Ledgislate version from before
+    32.03, which locks only that file, is still excluded. `path`, `device`
+    and `inode` name that file, or are -1 when it was absent.
+    """
 
     path: Path
     device: int
     inode: int
     _descriptor: int
     _ops: FileOps
+    _legacy: int = -1
 
     @property
     def held(self) -> bool:
         return self._descriptor >= 0
 
     def release(self) -> None:
-        """Unlock by closing; the lock file itself is never removed."""
+        """Unlock by closing; neither the directory nor a lock file is removed."""
         if self._descriptor >= 0:
             descriptor, self._descriptor = self._descriptor, -1
+            legacy, self._legacy = self._legacy, -1
             if hasattr(_HELD, "locks"):
                 _HELD.locks = [other for other in _HELD.locks if other is not self]
             _close(self._ops, descriptor)
+            if legacy >= 0:
+                _close(self._ops, legacy)
 
     def check(self) -> None:
-        """Refuse to write on if the lock name no longer names the held inode (32.02).
+        """Refuse to write on if the legacy lock file now names another inode (32.02).
 
-        The lock file may have been removed and recreated by `recover` while
-        this writer held the old inode; another writer may then hold the new
-        one. One `lstat`; a mismatch is a typed conflict, and the caller writes
-        nothing further, leaving any pending intent for `recover`.
+        The directory lock cannot be replaced. A legacy lock file held with it
+        can: a recreated one could let an earlier version's writer in beside
+        this one, so a different inode is a typed conflict, and the caller
+        writes nothing further, leaving any pending intent for `recover`. A
+        removed file is not: earlier versions refuse a root without it, and
+        this writer still holds the directory (32.03). At most one `lstat`.
         """
+        if self._legacy < 0:
+            return
         try:
             current = self._ops.lstat(self.path)
-            same = (current.st_dev, current.st_ino) == (self.device, self.inode)
         except FileNotFoundError:
-            same = False
+            return
         except OSError as error:
             raise _failure("inspect lock", self.path, error) from None
-        if not same:
+        if (current.st_dev, current.st_ino) != (self.device, self.inode):
             raise Conflict(f"the writer lock {self.path} was removed or replaced while held; "
                            "nothing more was written. Run 'ledgislate diagnose', then "
                            "'ledgislate recover' if it reports pending work")
@@ -491,10 +509,9 @@ def writer_wait_seconds() -> float:
 
 
 # A root is initialized when any of these exist, whatever happened to its lock
-# (32.01): `root.json` once anything was published, and the configuration
-# and format files where present.
+# files (32.01): `root.json` once anything was published, and the
+# configuration and format files where present.
 INITIALIZED = ("root.json", "ledgislate.toml", "format.json")
-MISSING_LOCK = "missing_lock"
 
 
 def initialized(root: StateRoot, *, ops: FileOps = _OS) -> bool:
@@ -510,73 +527,96 @@ def initialized(root: StateRoot, *, ops: FileOps = _OS) -> bool:
     return False
 
 
-def lock_missing(root: StateRoot, *, ops: FileOps = _OS) -> LedgislateError | None:
-    """The typed error for a root without its writer lock, or None while it exists.
-
-    An initialized root whose lock is gone needs recovery (32.01): a storage
-    failure naming the state and the repair. A path that was never initialized
-    stays an invalid request. Nothing is created either way.
-    """
-    path = root.path / LOCK_NAME
+def _exists_quietly(path: Path, ops: FileOps) -> bool:
     try:
         ops.lstat(path)
-        return None
+        return True
     except FileNotFoundError:
-        pass
+        return False
     except OSError as error:
-        raise _failure("inspect lock", path, error) from None
-    if not initialized(root, ops=ops):
-        return InvalidRequest(f"state root {root.path} has no lock; it is not initialized")
-    import shlex
-    repair = f"ledgislate recover --state-root {shlex.quote(str(root.path))}"
-    return NeedsRecovery(
-        f"state root {root.path} is initialized but its writer lock '{LOCK_NAME}' is missing; "
-        f"nothing was changed. Writers refuse until it is recovered; run: {repair}",
-        state=MISSING_LOCK, repair=repair)
+        raise _failure("inspect", path, error) from None
+
+
+def _require_root(root: StateRoot, ops: FileOps) -> None:
+    """A path is a state root if it was created as one or initialized (32.01)."""
+    if not _exists_quietly(root.path / LOCK_NAME, ops) and not initialized(root, ops=ops):
+        raise InvalidRequest(f"state root {root.path} has no lock; it is not initialized")
+
+
+def _open_directory(path: Path, ops: FileOps, action: str,
+                    expected: tuple[int, int] | None = None) -> int:
+    """A read-only descriptor of a directory, proven to be `expected` when given."""
+    try:
+        descriptor = ops.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+                              | os.O_CLOEXEC)
+    except OSError as error:
+        raise _failure(action, path, error) from None
+    if expected is not None:
+        try:
+            info = ops.fstat(descriptor)
+        except OSError as error:
+            _close(ops, descriptor)
+            raise _failure(action, path, error) from None
+        if (info.st_dev, info.st_ino) != expected:
+            _close(ops, descriptor)
+            raise Conflict(f"state root {path} was replaced since it was admitted")
+    return descriptor
+
+
+def _lock_within(ops: FileOps, descriptor: int, mode: int, deadline: float, path: Path,
+                 busy: str, pause: float = 0.01) -> None:
+    """`flock` without blocking, polling until `deadline`, then a typed conflict."""
+    import time
+    while True:
+        try:
+            ops.flock(descriptor, mode | fcntl.LOCK_NB)
+            return
+        except BlockingIOError:
+            if time.monotonic() >= deadline:
+                raise Conflict(busy) from None
+            time.sleep(pause)
+        except OSError as error:
+            raise _failure("lock", path, error) from None
 
 
 def acquire_writer_lock(root: StateRoot, *, ops: FileOps = _OS,
                         wait: float = 0.0) -> WriterLock:
-    """Take the exclusive writer lock, waiting up to `wait` seconds; never create it.
+    """Take the exclusive writer lock, waiting up to `wait` seconds; never create one.
 
     With the default `wait` of 0 a held lock is an immediate typed conflict.
-    A missing lock is reported, never created: `needs_recovery` on an
-    initialized root, `invalid_request` on a path that was never initialized
-    (32.01). The lock file must be a regular file that is still the same inode
-    under its name after the lock is taken.
+    The lock is an `flock` on the root directory (32.03), which must still be
+    the admitted inode, then on the legacy `lock` file if it exists, which
+    must still be the same inode under its name once locked. A root that lost
+    its lock files is still lockable. A path that was never initialized and
+    has no lock file is not a state root (`invalid_request`).
     """
     import time
     if not isinstance(root, StateRoot):
         raise InvalidRequest("locking requires an admitted state root")
-    path = root.path / LOCK_NAME
-    missing = lock_missing(root, ops=ops)
-    if missing is not None:
-        raise missing
-    descriptor, opened = _open_same(path, os.O_RDWR, ops, "open lock")
+    _require_root(root, ops)
     deadline = time.monotonic() + wait
+    waited = f" (waited {wait:g}s)" if wait else ""
+    busy = f"another writer holds the lock on {root.path}{waited}; retry the same request"
+    directory = _open_directory(root.path, ops, "open state root", (root.device, root.inode))
+    legacy, path, device, inode = -1, root.path / LOCK_NAME, -1, -1
     try:
-        while True:
+        _lock_within(ops, directory, fcntl.LOCK_EX, deadline, root.path, busy)
+        if _exists_quietly(path, ops):
+            legacy, opened = _open_same(path, os.O_RDWR, ops, "open lock")
+            _lock_within(ops, legacy, fcntl.LOCK_EX, deadline, path, busy)
             try:
-                ops.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                break
-            except BlockingIOError:
-                if time.monotonic() >= deadline:
-                    waited = f" (waited {wait:g}s)" if wait else ""
-                    raise Conflict(f"another writer holds the lock on {root.path}{waited}; "
-                                   "retry the same request") from None
-                time.sleep(0.01)
+                current = ops.lstat(path)
             except OSError as error:
-                raise _failure("lock", path, error) from None
-        try:
-            current = ops.lstat(path)
-        except OSError as error:
-            raise _failure("inspect lock", path, error) from None
-        if (current.st_dev, current.st_ino) != (opened.st_dev, opened.st_ino):
-            raise Conflict(f"lock file {path} was replaced; refusing to lock a stale inode")
+                raise _failure("inspect lock", path, error) from None
+            if (current.st_dev, current.st_ino) != (opened.st_dev, opened.st_ino):
+                raise Conflict(f"lock file {path} was replaced; refusing to lock a stale inode")
+            device, inode = opened.st_dev, opened.st_ino
     except BaseException:
-        _close(ops, descriptor)
+        _close(ops, directory)
+        if legacy >= 0:
+            _close(ops, legacy)
         raise
-    held = WriterLock(path, opened.st_dev, opened.st_ino, descriptor, ops)
+    held = WriterLock(path, device, inode, directory, ops, legacy)
     if not hasattr(_HELD, "locks"):
         _HELD.locks = []
     _HELD.locks.append(held)
@@ -599,13 +639,26 @@ def _check_held(directory: Path, hit) -> None:
             return
 
 
-def recreate_locks(root: StateRoot, *, ops: FileOps = _OS) -> list[str]:
-    """Recreate a missing writer lock and collection guard, as `create_root` makes them.
+def lock_files_missing(root: StateRoot, *, ops: FileOps = _OS) -> list[str]:
+    """Legacy lock files lost from an initialized root, which versions before
+    32.03 need: they lock only these files and refuse a root without `lock`.
 
-    Only explicit recovery calls this (32.02), and only on an initialized root
-    (32.01): exclusive creation without following links, mode 0600, the file
-    and then the directory synced. An existing file is never replaced.
-    Returns the names created.
+    Empty while `lock` exists: `collect.lock` alone is made on first use, so
+    its absence is no loss.
+    """
+    if not initialized(root, ops=ops) or _exists_quietly(root.path / LOCK_NAME, ops):
+        return []
+    return [name for name in (LOCK_NAME, GUARD_NAME)
+            if not _exists_quietly(root.path / name, ops)]
+
+
+def recreate_locks(root: StateRoot, *, ops: FileOps = _OS) -> list[str]:
+    """Recreate missing legacy lock files, as `create_root` makes them.
+
+    Only explicit recovery calls this (32.02), holding the writer lock, and
+    only on an initialized root (32.01): exclusive creation without following
+    links, mode 0600, the file and then the directory synced. An existing file
+    is never replaced. Returns the names created.
     """
     if not initialized(root, ops=ops):
         raise InvalidRequest(f"state root {root.path} is not initialized; nothing to recover")
@@ -631,25 +684,12 @@ def recreate_locks(root: StateRoot, *, ops: FileOps = _OS) -> list[str]:
     return created
 
 
-def writer_active(root: StateRoot, *, ops: FileOps = _OS) -> bool:
-    """Whether another process holds the writer lock right now (G18.1).
-
-    A nonblocking shared probe on a read-only descriptor, released at once: it
-    writes nothing and never waits. Inspection uses it only to tell a live
-    writer's pending intent from an interrupted publication; the answer can be
-    stale as soon as it is returned. A missing lock on an initialized root is
-    not "no writer": it raises `needs_recovery` (32.01), since a writer may
-    still hold the removed inode, and callers report it.
-    """
-    if not isinstance(root, StateRoot):
-        raise InvalidRequest("locking requires an admitted state root")
-    path = root.path / LOCK_NAME
+def _probe(path: Path, ops: FileOps, directory: bool) -> bool:
+    """Whether another descriptor holds an exclusive `flock` on `path` now."""
     try:
-        descriptor = ops.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+        descriptor = (_open_directory(path, ops, "open state root") if directory else
+                      ops.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC))
     except FileNotFoundError:
-        missing = lock_missing(root, ops=ops)
-        if isinstance(missing, NeedsRecovery):
-            raise missing from None
         return False
     except OSError as error:
         raise _failure("open lock", path, error) from None
@@ -664,7 +704,25 @@ def writer_active(root: StateRoot, *, ops: FileOps = _OS) -> bool:
     return False
 
 
+def writer_active(root: StateRoot, *, ops: FileOps = _OS) -> bool:
+    """Whether another process holds the writer lock right now (G18.1).
+
+    A nonblocking shared probe on read-only descriptors, released at once: it
+    writes nothing and never waits. It probes the root directory (32.03) and,
+    when present, the legacy `lock` file an earlier version would hold.
+    Inspection uses it only to tell a live writer's pending intent from an
+    interrupted publication; the answer can be stale as soon as it is returned.
+    """
+    if not isinstance(root, StateRoot):
+        raise InvalidRequest("locking requires an admitted state root")
+    return (_probe(root.path, ops, directory=True)
+            or _probe(root.path / LOCK_NAME, ops, directory=False))
+
+
 GUARD_NAME = "collect.lock"
+# The collection guard is an `flock` on this directory (32.03), created on first
+# use, and on the legacy `collect.lock` beside it for earlier versions.
+GUARD_DIRECTORY = "objects"
 
 
 class collection_guard:
@@ -676,6 +734,10 @@ class collection_guard:
     capture finding it already present (deduplication) and recording its use,
     and a pin either lands before revalidation (and is honoured) or after the
     deletion (and fails visibly). Waits up to `timeout` seconds.
+
+    The guard is an `flock` on the `objects/` directory (32.03), then on the
+    legacy `collect.lock` file, created on first use as earlier versions did
+    and locked in the same mode, so they are coordinated with too.
     """
 
     def __init__(self, root: StateRoot, *, exclusive: bool = False, timeout: float = 600.0,
@@ -683,41 +745,45 @@ class collection_guard:
         if not isinstance(root, StateRoot):
             raise InvalidRequest("the collection guard belongs to an admitted state root")
         self.root, self.exclusive, self.timeout, self.ops = root, exclusive, timeout, ops
-        self.descriptor = None
+        self.descriptor = self.directory = None
 
     def __enter__(self):
         import time
-        # The guard is created on first use (roots never had it at creation);
-        # but not on a root whose writer lock is gone, which needs recovery
-        # first (32.01), so nothing is changed there.
-        missing = lock_missing(self.root, ops=self.ops)
-        if missing is not None:
-            raise missing
+        _require_root(self.root, self.ops)
+        folder = self.root.path / GUARD_DIRECTORY
         try:
-            self.descriptor = self.ops.open(self.root.path / GUARD_NAME,
-                                            os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o600)
+            self.ops.mkdir(folder, 0o700)
+        except FileExistsError:
+            pass
         except OSError as error:
-            raise _failure("open collection guard", self.root.path / GUARD_NAME, error) from None
+            raise _failure("create collection guard", folder, error) from None
         mode = fcntl.LOCK_EX if self.exclusive else fcntl.LOCK_SH
         deadline = time.monotonic() + self.timeout
-        while True:
+        busy = "maintenance or a capture holds the collection guard; try again"
+        self.directory = _open_directory(folder, self.ops, "open collection guard")
+        try:
+            _lock_within(self.ops, self.directory, mode, deadline, folder, busy, 0.02)
             try:
-                self.ops.flock(self.descriptor, mode | fcntl.LOCK_NB)
-                return self
-            except BlockingIOError:
-                if time.monotonic() >= deadline:
-                    self.ops.close(self.descriptor)
-                    raise Conflict("maintenance or a capture holds the collection guard; "
-                                   "try again") from None
-                time.sleep(0.02)
+                self.descriptor = self.ops.open(self.root.path / GUARD_NAME,
+                                                os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o600)
             except OSError as error:
-                self.ops.close(self.descriptor)
-                raise _failure("lock collection guard", self.root.path / GUARD_NAME,
+                raise _failure("open collection guard", self.root.path / GUARD_NAME,
                                error) from None
+            _lock_within(self.ops, self.descriptor, mode, deadline, self.root.path / GUARD_NAME,
+                         busy, 0.02)
+        except BaseException:
+            if self.descriptor is not None:
+                self.ops.close(self.descriptor)
+            self.ops.close(self.directory)
+            self.descriptor = self.directory = None
+            raise
+        return self
 
     def __exit__(self, *exc):
         try:
             self.ops.flock(self.descriptor, fcntl.LOCK_UN)
+            self.ops.flock(self.directory, fcntl.LOCK_UN)
         finally:
             self.ops.close(self.descriptor)
+            self.ops.close(self.directory)
         return False

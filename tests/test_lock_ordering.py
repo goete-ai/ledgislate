@@ -50,8 +50,8 @@ class Racers:
         self.test, self.started, self.trace = test, [], []
 
     def __enter__(self):
-        path = self.test.state / "lock"
-        self.descriptor = os.open(path, os.O_RDWR)
+        # The writer lock is the root directory itself since 32.03.
+        self.descriptor = os.open(self.test.state, os.O_RDONLY | os.O_DIRECTORY)
         fcntl.flock(self.descriptor, fcntl.LOCK_EX)
         return self
 
@@ -271,7 +271,7 @@ class WaitPolicy(LockFixture):
                  str(self.state), "--json"], capture_output=True, text=True, timeout=120,
                 env={**self.env, "PYTHONPATH": RUNTIME, "LEDGISLATE_WRITER_WAIT": wait})
 
-        descriptor = os.open(self.state / "lock", os.O_RDWR)
+        descriptor = os.open(self.state, os.O_RDONLY | os.O_DIRECTORY)  # 32.03
         fcntl.flock(descriptor, fcntl.LOCK_EX)
         try:
             start = time.monotonic()
@@ -300,6 +300,8 @@ class LockDiscipline:
         from ledgislate.storage import files
         self.files, self.threading = files, threading
         self.paths, self.held, self.violations, self.spawns = {}, {}, [], []
+        self.locked = set()  # (role, "directory" or "file") of every lock taken.
+        self.kinds = {}
         self.real = (files.FileOps.open, files.FileOps.close, files.FileOps.flock,
                      subprocess.Popen._execute_child)
         real_open, real_close, real_flock, real_exec = self.real
@@ -307,9 +309,23 @@ class LockDiscipline:
         def mine(name):
             return (name, threading.get_ident()) in self.held.values()
 
+        def role(path):
+            """Which lock a descriptor is: since 32.03 the writer lock is the root
+            directory and the guard `objects/`, beside the legacy files."""
+            text = str(path).rstrip("/")
+            if not os.path.isdir(text):
+                return os.path.basename(text)
+            if os.path.basename(text) == "objects":
+                return "collect.lock"
+            if any(os.path.exists(os.path.join(text, name))
+                   for name in ("root.json", "ledgislate.toml", "lock")):
+                return "lock"
+            return None
+
         def opened(path, flags, mode=0o777, *args, **kwargs):
             descriptor = real_open(path, flags, mode, *args, **kwargs)
-            self.paths[descriptor] = os.path.basename(str(path))
+            self.paths[descriptor] = role(path)
+            self.kinds[descriptor] = "directory" if os.path.isdir(path) else "file"
             return descriptor
 
         def closed(descriptor):
@@ -327,6 +343,7 @@ class LockDiscipline:
                     self.held.pop(descriptor, None)
                 else:
                     self.held[descriptor] = (name, threading.get_ident())
+                    self.locked.add((name, self.kinds.get(descriptor)))
             return result
 
         def executed(process, args, *rest, **kwargs):
@@ -367,6 +384,9 @@ class NoExternalWorkUnderLocks(PostCommitFixture):
             self.cli("diagnose")
         self.assertEqual(committed["result"]["ledger_outcome"], "finalized")
         self.assertTrue(any("git" in str(args[0]) for args in trace.spawns))  # Positive control.
+        # And the locks traced are the directories since 32.03 (with the legacy files).
+        self.assertLessEqual({("lock", "directory"), ("collect.lock", "directory")},
+                             trace.locked)
         self.assertEqual(trace.violations, [])
 
 

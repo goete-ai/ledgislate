@@ -1,6 +1,7 @@
 """The self-hosted evidence store tool against small real repositories."""
 
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -12,6 +13,9 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
 from test_candidate_discovery import GitFixture
 
 TOOL = str(ROOT / "tools" / "evidence_store.py")
+# Read before fixtures sanitize the environment: a platform row runs from a
+# snapshot without history and names the checkout holding it.
+HISTORY = os.environ.get("LEDGISLATE_GIT_HISTORY", str(ROOT))
 
 
 class EvidenceStore(GitFixture):
@@ -232,7 +236,7 @@ class EvidenceStore(GitFixture):
         import io
         old = self.base / "before 29.02"
         old.mkdir()
-        archive = subprocess.run(["git", "-C", str(ROOT), "archive", "591c0e2", "src",
+        archive = subprocess.run(["git", "-C", HISTORY, "archive", "591c0e2", "src",
                                   "tools"], capture_output=True, check=True).stdout
         with tarfile.open(fileobj=io.BytesIO(archive)) as bundle:
             bundle.extractall(old, filter="data")

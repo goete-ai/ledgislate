@@ -376,7 +376,7 @@ exactly one line: successes to stdout, failures to stderr with empty stdout.
 | `ok` | `true` when the command produced its result, including a negative one. |
 | `outcome` | `succeeded`, `not_ready` (`check`), `mismatch` (`rules.test`), `invalid` (`action.verify`) or `failed`. |
 | `result` | The command's result object, or `null` on failure. After an output failure it holds the result that could not be written. |
-| `error` | `null`, or `{code, message}`; scripts branch on `code` only. A `needs_recovery` error adds `state` (the recognized state, such as `missing_lock`) and `repair` (the exact command). |
+| `error` | `null`, or `{code, message}`; scripts branch on `code` only. |
 | `publication` | `null` for reads. For a mutation: `state` (`published`, or `replayed` for an already-applied request ID), `request_id`, `generation` and `sequence`. `unknown` means a write was in flight when the command stopped. |
 
 | Exit | Meaning | Error codes |
@@ -384,7 +384,7 @@ exactly one line: successes to stdout, failures to stderr with empty stdout.
 | 0 | succeeded | |
 | 1 | negative answer: not ready, rule mismatches, an unusable preparation | |
 | 2 | the request cannot be applied as given | `invalid_request`, `conflict`, `not_ready` (preparing an action), `unsupported_capability` |
-| 3 | the state or the program failed | `storage_failure`, `integrity_failure`, `pending_recovery`, `needs_recovery`, `internal_error` |
+| 3 | the state or the program failed | `storage_failure`, `integrity_failure`, `pending_recovery`, `internal_error` |
 | 4 | standard output failed after the command completed | `output_failed` |
 | 128+N | interrupted by signal N (130 for SIGINT, 143 for SIGTERM) | `interrupted` |
 
@@ -401,11 +401,7 @@ the stored receipt with `publication.state` `replayed` and records nothing
 new. A request ID is bound to the request's content, including the digests of
 its evidence, so repeating it with a different message or report is a
 `conflict`. When another operation's publication was left pending, mutations
-fail with `pending_recovery` until explicit recovery runs. An initialized
-state root whose writer lock is missing makes every writer fail with
-`needs_recovery` and change nothing. Its `error.state` is `missing_lock` and
-its `error.repair` the `ledgislate recover` command. A path that is not an
-initialized state root is still `invalid_request` (32.01).
+fail with `pending_recovery` until explicit recovery runs.
 
 ## Text, files and safety
 

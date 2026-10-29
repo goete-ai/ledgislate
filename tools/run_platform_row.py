@@ -160,6 +160,8 @@ def main() -> int:
         parser.error("--git must be an absolute executable")
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
     env.pop("PYTHONPATH", None)
+    # The snapshot has no history; tests that read an earlier commit read it here.
+    env["LEDGISLATE_GIT_HISTORY"] = str(ROOT)
     if args.git is not None:
         env["PATH"] = str(args.git.parent) + os.pathsep + env.get("PATH", "")
     git = shutil.which("git", path=env.get("PATH")) or "git"

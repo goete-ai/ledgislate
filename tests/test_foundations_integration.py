@@ -197,10 +197,10 @@ class FoundationsIntegration(unittest.TestCase):
                                   "record", "done", "check", "refresh", "reset",
                                   "impact", "rules", "status", "history",
                                   "evidence", "action", "completion", "apply",
-                                  "request", "stage", "policy", "git", "link", "hooks",
-                                  "rewrite", "retention", "maintenance", "verify",
+                                  "request", "stage", "policy", "git", "close", "link",
+                                  "hooks", "rewrite", "retention", "maintenance", "verify",
                                   "diagnose", "recover", "rebuild", "export", "import",
-                                  "backup", "restore", "rebind"]},
+                                  "backup", "restore", "rebind", "migrate-cases"]},
                     "error": None})
                 for command, error in (("defragment", api.UnsupportedCapability),
                                        ("--unknown", api.InvalidRequest)):

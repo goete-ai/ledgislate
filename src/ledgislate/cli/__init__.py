@@ -146,7 +146,7 @@ def escape(text: str) -> str:
 # on `error.code`, never on message text.
 EXIT_OK, EXIT_NEGATIVE, EXIT_USAGE, EXIT_FAILURE, EXIT_OUTPUT = 0, 1, 2, 3, 4
 _FAILURE_CODES = frozenset({"storage_failure", "integrity_failure", "internal_error",
-                            "pending_recovery", "needs_recovery"})
+                            "pending_recovery"})
 # Commands with a negative but well-formed answer (exit 1) and its outcome name.
 _NEGATIVE = {"check": "not_ready", "rules.test": "mismatch",
              "action.verify": "invalid", "run": "not_qualified",
@@ -195,9 +195,7 @@ def _envelope(command: str | None, *, result: dict | None = None,
         "ok": error is None,
         "outcome": outcome or ("succeeded" if error is None else "failed"),
         "result": result,
-        # A recognized state needing recovery adds `state` and `repair` (32.01).
-        "error": None if error is None else {"code": error.code, "message": error.message,
-                                             **getattr(error, "details", {})},
+        "error": None if error is None else {"code": error.code, "message": error.message},
         "publication": publication,
         # Present only when the write left the store over its budget (29.03).
         **({"budget": budget} if budget is not None else {}),

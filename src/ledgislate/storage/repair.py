@@ -52,16 +52,7 @@ def diagnose(root: StateRoot, *, now: int, payloads: bool = False, grace: int = 
         raise InvalidRequest("diagnosis requires an admitted state root")
     findings = []
     pending = publication(root, ops=ops)
-    from ledgislate.domain.errors import NeedsRecovery
-    from .files import LOCK_NAME, lock_missing
-    lockless = isinstance(lock_missing(root, ops=ops), NeedsRecovery)
-    if lockless:
-        # Named without taking any lock (32.01); recreating it is the repair.
-        findings.append(_finding(
-            "missing_lock", LOCK_NAME,
-            "the root is initialized but its writer lock is missing, so every writer "
-            "refuses; nothing removes it in normal operation", repair="ledgislate recover"))
-    in_flight = pending.state != "clean" and not lockless and writer_active(root, ops=ops)
+    in_flight = pending.state != "clean" and writer_active(root, ops=ops)
     if pending.state != "clean" and not in_flight:
         recognized = pending.state in ("roll_forward", "cleanup", "abandon")
         findings.append(_finding(
@@ -98,8 +89,6 @@ def diagnose(root: StateRoot, *, now: int, payloads: bool = False, grace: int = 
             repair="ledgislate rebuild"))
     report = verify(root, payloads=payloads, ops=ops)
     for problem in report["problems"]:
-        if problem["subject"] == "lock":
-            continue  # The missing_lock finding above.
         findings.append(_finding(
             f"integrity_{problem['kind']}", f"{problem['subject']} {problem['name']}",
             problem["detail"], repair=_integrity_repair(problem, report),

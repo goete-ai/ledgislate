@@ -213,23 +213,28 @@ def recover(root: StateRoot, *, ops: FileOps = _OS,
 RECOVERIES = "recoveries"
 
 
-def recreate_lost_locks(root: StateRoot, *, now: int, ops: FileOps = _OS) -> dict | None:
-    """Recreate a root's lost lock files and record that it was done (32.02).
+def recreate_lost_locks(root: StateRoot, *, now: int, ops: FileOps = _OS,
+                        wait: float = 0.0) -> dict | None:
+    """Recreate an initialized root's missing legacy lock files and record it (32.02).
 
-    Only on an initialized root whose writer lock is missing (32.01); else
-    None and nothing is touched. The files are made exactly as `create_root`
-    makes them. A writer still holding the removed inode can no longer publish:
-    every durable write it makes under its lock re-checks the lock's inode
-    first and refuses on a mismatch. The record is written under the new lock
-    to `recoveries/`, one file per recreation, and `verify` lists it. It
-    publishes nothing, so the generation chain is unchanged.
+    Since 32.03 the writer lock and the collection guard are `flock`s on
+    directories, and a root without its lock files stays lockable. Versions
+    before 32.03 lock only the files and refuse a root without `lock`, so
+    recovery recreates them, exactly as `create_root` makes them, while it
+    holds the writer lock: no writer of this version is running, and one of
+    an earlier version that still holds a removed file cannot finish a
+    publication through a recreated one without this version's re-check
+    refusing its own writes. Returns None, touching nothing, when none is
+    missing. The record goes to `recoveries/`, one file per recreation, and
+    `verify` lists it; nothing is published, so the chain is unchanged.
     """
-    from ledgislate.domain.errors import NeedsRecovery
-    from .files import lock_missing, recreate_locks
-    if not isinstance(lock_missing(root, ops=ops), NeedsRecovery):
+    from .files import lock_files_missing, recreate_locks
+    if not lock_files_missing(root, ops=ops):
         return None
-    created = recreate_locks(root, ops=ops)
-    with acquire_writer_lock(root, ops=ops):
+    with acquire_writer_lock(root, ops=ops, wait=wait):
+        created = recreate_locks(root, ops=ops)
+        if not created:
+            return None
         head = read_root(root, ops=ops)
         record = {"schema": 1, "kind": "lock_recreated", "files": created, "at": now,
                   "generation": None if head is None else str(head.generation),

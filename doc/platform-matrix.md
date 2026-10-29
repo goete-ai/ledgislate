@@ -77,6 +77,38 @@ interrupted, nonpassing attempt. Earlier scouting rows on older inputs found
 the defects fixed by this task. They are kept beside these rows and are not
 claimed.
 
+## Directory locks (32.03)
+
+Since 32.03 the writer lock and the collection guard are `flock`s on
+directories. Two full rows ran these inputs (manifest digest
+`edf3335d796f5d0ea48744c86a914d979053fab5e9c9982e56c99c5799da7969`, 891
+files: the checkout at `bc0f5c7` plus 32.03's uncommitted changes) on
+2026-10-28 and 2026-10-29. Their reports, logs and journals are kept outside
+Git.
+
+| Host | Interpreter | Git | Full discovery (2363 cases) | Installed workflows | Row |
+| --- | --- | --- | --- | --- | --- |
+| Ubuntu 24.04.4 LTS, aarch64, Linux 6.8.0-134, ext4, `/bin/sh` = dash | Python 3.12.3 (Ubuntu) | 2.43.0 | 2363 passed | passed (setuptools 84.2.1) | passed |
+| macOS 26.6.2 (25G83), arm64, APFS | Python 3.11.17 (Homebrew) | 2.54.0 (Homebrew) | 2241 passed; 122 declared unsupported | passed (setuptools 84.0.0) | qualified except unsupported |
+
+The Linux row ran in `ledgislate-linux`, a Lima virtual machine (Apple
+Virtualization framework) made for this project, on a local ext4 disk, as an
+ordinary user. The 122 macOS skips are the same refused capabilities as in
+the rows above. Directory `flock` was also probed directly on both hosts:
+
+- an exclusive lock on a directory excludes another process's lock and its
+  shared probe;
+- subdirectories lock independently;
+- a second descriptor in one process conflicts;
+- a non-empty directory cannot be removed.
+
+After the rows, two things changed:
+
+- this section, and the `guarantees()` statement naming the two platforms,
+  with its test assertion;
+- `tests/test_directory_locks.py` and `tests/test_storage_files.py`, rerun
+  on both hosts.
+
 ## Unexecuted rows
 
 These are not claimed. Each remains an open requirement for a release that

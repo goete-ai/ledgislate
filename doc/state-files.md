@@ -47,40 +47,52 @@ failure injection. Descriptors are closed on every path.
 
 ## Writer lock
 
-`acquire_writer_lock(root)` takes an exclusive, non-waiting `flock` on the
-existing lock file. A FIFO, device or symbolic link in its place is
-rejected without blocking. After locking, the name must still refer to the
-locked inode, otherwise the stale lock is refused. Releasing closes the
-descriptor; the lock file is never unlinked, so its identity stays stable.
+Since 32.03 the writer lock is an `flock` on the state root directory itself.
+A directory cannot be unlinked while the root holds anything, and its inode
+is stable, so no cleanup of "stale lock files" can take the lock away.
+`acquire_writer_lock(root)` opens the root read-only, checks that it is still
+the admitted inode, and takes an exclusive, non-waiting `flock` on it. It
+then does the same with the legacy `lock` file, if that file exists. Releasing
+closes both descriptors, and neither the directory nor a lock file is ever
+removed.
 
-**A missing lock (32.01).** A missing lock is reported, never created.
-Whether the root was initialized is decided by its other files, not by the
-lock: `root.json`, `ledgislate.toml` or `format.json` (`files.INITIALIZED`).
+The legacy file is still created by `create_root`, and locked whenever it
+exists, because earlier versions lock only that file. A process of an earlier
+version and one of this version therefore exclude each other. Earlier
+versions refuse a root without the file. A FIFO, device or symbolic link in
+its place is rejected without blocking. After locking, the name must still
+refer to the locked inode, otherwise the stale lock is refused.
 
-- **Initialized root.** Every writer raises `NeedsRecovery`, a
-  `StorageFailure` with code `needs_recovery`, `state` `missing_lock` and
-  `repair` `ledgislate recover --state-root PATH`. This covers the writer
-  lock, `collection_guard` and `writer_active`. Nothing is changed: no
-  capture is stored and no lock or guard is created.
-- **No such file.** A path with none of those files, such as a fresh
-  `create_root` directory, still raises `InvalidRequest` (not initialized).
+**Lost lock files (32.01, 32.03).** A root whose `lock` and `collect.lock`
+were removed stays lockable through its directories. Every writer works,
+and `verify` and `diagnose` report nothing about the files. A writer never
+recreates the `lock` file. Whether a path is a state root at all is decided
+by the `lock` file or by `root.json`, `ledgislate.toml` or `format.json`
+(`files.INITIALIZED`). A path with none of them, such as a `create_root`
+directory whose lock was removed, raises `InvalidRequest` (not initialized).
+On 2026-10-27 a consumer's root lost both files after 1,003 publications.
+Nothing in Ledgislate removes them, backups do not copy them, and the deleter
+was not found. `tests/test_missing_lock.py` holds every entry point to this.
 
-Nothing in Ledgislate removes either lock file, and backups do not copy them.
-On 2026-10-27 a consumer's root lost both after 1,003 publications, and the
-deleter was not found. `tests/test_missing_lock.py` holds every entry point
-to this.
-
-**Recreation and re-checks (32.02).** Only `recover` recreates a lost lock
-(`files.recreate_locks`, through `recovery.recreate_lost_locks`).
-`WriterLock.check()` compares the lock name's `(st_dev, st_ino)` with the
-held inode, and `write_durable` calls it, at its `before:lock-check`
+**Recreation and re-checks (32.02).** `recover` recreates the legacy files
+for earlier versions when `lock` is missing (`files.recreate_locks`, through
+`recovery.recreate_lost_locks`). It does so while holding the writer lock,
+and records it. `WriterLock.check()` compares the legacy file's name with the
+inode held, and `write_durable` calls it, at its `before:lock-check`
 checkpoint, for every write the calling thread makes under its lock. A
-mismatch, including a lock that is gone, is a `conflict`.
-`tests/test_lock_recreation.py` covers the saves, the one `lstat` per write,
-the record and a two-process race. In the race a writer pauses on the old
-inode, the lock is recovered, a second writer publishes, and the stale writer
-is refused. On the previous code the stale writer then rewound `root.json` to
-its own generation, losing the second writer's publication.
+different inode is a `conflict`, because it could let an earlier version's
+writer in. A removed file is not a conflict, because the directory is still
+held. Each check costs at most one `lstat`. `tests/test_lock_recreation.py`
+covers the saves, the one `lstat` per write and the record.
+
+**Live deletion (32.03).** `tests/test_directory_locks.py` covers deletion
+during a live writer. It deletes every regular file at the root's top level
+except `root.json` while a writer is paused mid-publication. The writer keeps
+the lock: recovery and every other writer get `conflict` until it finishes,
+and its publication lands. Deleting the lock files during a capture leaves
+maintenance waiting for the capture. Before 32.03, removing the file freed
+the lock. Writers then refused the root (32.01), and only the re-check of
+32.02 kept a paused writer from publishing beside a recovered one.
 
 ## Guarantees and limits
 

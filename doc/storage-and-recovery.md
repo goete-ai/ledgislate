@@ -384,35 +384,39 @@ reads its archive into memory.
 
 ## Locks, ordering and wait policy (18.03)
 
-A state root has two locks, both advisory `flock` locks on files that are
-never removed.
+A state root has two locks. Both are advisory `flock` locks on directories
+that cannot be removed while the root holds anything (32.03). Each is also
+taken on its legacy file, which earlier versions lock, whenever that file
+exists.
 
 | Lock | Mode | Held by | Wait |
 | --- | --- | --- | --- |
-| `lock` (writer) | exclusive | the short critical section of every publication and of every save of registrations, pins and the hook manifest; recovery, rebuild, deletion, packing and reclamation | CLI writes wait up to `LEDGISLATE_WRITER_WAIT` seconds (default 30; 0 fails at once), then fail with a typed `conflict` that is safe to retry with the same request. Library callers fail at once unless they pass a wait. |
-| `collect.lock` (collection guard) | shared for captures, staging holds, imports and backups; exclusive for `maintenance apply` and format upgrades | storing bytes and recording their use, and destructive collection | Polls for up to 600 seconds, then fails with a typed `conflict`. |
+| writer: the root directory, then `lock` | exclusive | the short critical section of every publication and of every save of registrations, pins and the hook manifest; recovery, rebuild, deletion, packing and reclamation | CLI writes wait up to `LEDGISLATE_WRITER_WAIT` seconds (default 30; 0 fails at once), then fail with a typed `conflict` that is safe to retry with the same request. Library callers fail at once unless they pass a wait. |
+| collection guard: `objects/`, then `collect.lock` | shared for captures, staging holds, imports and backups; exclusive for `maintenance apply` and format upgrades | storing bytes and recording their use, and destructive collection | Polls for up to 600 seconds, then fails with a typed `conflict`. |
 
-- **A missing lock (32.01).** On an initialized root whose `lock` is gone,
-  every writer, the collection guard and the writer probe raise
-  `needs_recovery` (exit 3), naming the state and the repair, and change
-  nothing. `verify` reports a `missing` problem with subject `lock`, and
-  `diagnose` a recognized `missing_lock` finding (`repair: ledgislate
-  recover`); both take no lock. A pending intent on such a root is reported
-  as interrupted, never as a live writer's, since no probe is possible
+- **Lost lock files (32.03).** Deleting every regular file at the root's top
+  level except `root.json`, the lock files included, leaves the root
+  lockable. A writer in flight keeps the root directory locked and finishes
+  its publication, and everyone else waits for it. `writer_active`, the
+  in-flight probe, takes a shared non-blocking lock on the root directory,
+  and on `lock` when present. Writers never recreate `lock`.
+  `collect.lock` is still created on first use, as earlier versions did, so
+  they stay coordinated with captures and maintenance. `recover` recreates
+  the files for earlier versions when `lock` is gone (32.02). Roots created
+  before 32.03 work unchanged, with no format change or upgrade step
   ([state files](state-files.md#writer-lock)).
-- **The collection guard is still created on first use.** `create_root`
-  never made `collect.lock`, so every root depends on its lazy creation.
-  Since 32.01 it is created only while the writer lock exists. A root
-  without its writer lock needs recovery first, so a capture there stores
-  nothing and creates no guard. A lost guard alone is harmless and is
-  recreated by the next capture. `recover` recreates it together with a
-  lost writer lock (32.02). Unlike the writer lock, a held guard is not
-  re-checked against its name, so a guard replaced while maintenance holds
-  it could let a capture run beside a deletion. That is 32.06.
-- **A replaced writer lock (32.02).** `recover` recreates a lost lock. Every
-  durable write under the writer lock re-checks, with one `lstat`, that the
-  name still holds the locked inode, and refuses with `conflict` otherwise,
-  so a writer on the removed inode can never publish beside a recovered one
+- **Separate descriptors.** Each lock uses its own descriptors on its own
+  inodes: the root directory and `objects/`, then the two files. `flock`
+  conflicts between any two descriptors, even within one process, so the
+  locks are independent of each other and exclusive among writers.
+- **A held guard is not re-checked against its legacy file name.** A
+  `collect.lock` replaced while an earlier version's maintenance holds it
+  could let that version run beside a capture. That is 32.06.
+- **A replaced writer lock file (32.02).** Every durable write under the
+  writer lock re-checks, with one `lstat`, that the legacy `lock` name still
+  holds the locked inode. It refuses with `conflict` if another file
+  replaced it, so a writer of an earlier version on a recreated file can
+  never publish beside this one. A removed file is no conflict
   ([recovery](recovery.md#recovery)).
 - **Order.** When both locks are needed, the collection guard is taken first
   and the writer lock second, as maintenance does. Nothing takes the guard

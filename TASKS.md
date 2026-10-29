@@ -3165,7 +3165,7 @@ Implement the 30.12 design: immutable history records with a compact current-cas
 
 ## Sequence lock-resilience — State-root locks that survive lock-file loss
 
-<!-- sequence: {"items": ["32.01", "32.02", "32.03"]} -->
+<!-- sequence: {"items": ["32.01", "32.02", "32.03", "32.06"]} -->
 
 Make a lost lock file a recognized, recoverable storage state instead of a report of an uninitialized root, let recovery recreate it safely, and move the locks to something that cannot be deleted on their own. Planned after the 2026-10-27 incident in which both lock files vanished from a consumer's 1,003-generation root and its runner stopped on a usage error.
 
@@ -3272,4 +3272,16 @@ Make a lost lock file a recognized, recoverable storage state instead of a repor
 **Dependencies and boundaries:** Builds on 32.02 (writer-lock re-checks), maintenance (16.06) and the lock audit (18.03). Found during 32.02.
 
 **Design references:** [storage and recovery](doc/storage-and-recovery.md#locks-ordering-and-wait-policy-1803); [retention](doc/retention.md#maintenance-plan-and-apply-1606).
+
+## Sequence integrity-cost — Integrity checking at large-root scale
+
+<!-- sequence: {"items": ["32.04"]} -->
+
+Keep verify and diagnose bounded in memory and time on large consumer roots, with progress reported, after the 2026-10-27 report of a 21 GB, 1,003-generation root whose presence-only verify ran for over 70 minutes.
+
+## Sequence release-pinning — Consumers on released Ledgislate versions
+
+<!-- sequence: {"items": ["32.05"]} -->
+
+Let consumers run a pinned, released Ledgislate instead of this checkout's live working tree, and check a state root's compatibility with the running version at startup.
 
