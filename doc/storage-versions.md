@@ -19,6 +19,10 @@ is refused with `UnsupportedVersion` (`unsupported_capability`) by `read_root`,
 `load`, `snapshot`, `transactions`, `submit`, `stage_object`, `backup` and
 `upgrade`, and nothing is changed. A malformed marker is invalid. Reads never
 upgrade: inspecting an older supported root leaves it byte-identical.
+The CLI composition root and public `Ledger.open` perform this admission at
+startup, before loading cases or entering a write operation. The error names
+both the root's declared storage version and the maximum supported version;
+using a pinned older installation cannot silently write a newer root (32.05).
 
 ## Upgrades
 

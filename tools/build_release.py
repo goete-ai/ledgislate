@@ -269,6 +269,8 @@ def main() -> int:
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--build-python", type=Path, required=True,
                         help="interpreter with build and setuptools>=77")
+    parser.add_argument("--source-root", type=Path, default=ROOT,
+                        help="checkout to freeze, such as a detached release-tag worktree")
     parser.add_argument("--archive-only", action="store_true",
                         help="stop after the source ZIP (for a tracker-only closure rebuild "
                              "checked by tools/verify_archive.py); such a report never passes")
@@ -276,31 +278,33 @@ def main() -> int:
                         help="skip the complete suites; such a report never passes")
     parser.add_argument("--timeout", type=float, default=43200.0)
     args = parser.parse_args()
+    root = args.source_root.resolve()
     output = args.output_dir.absolute()
-    if (not args.output_dir.is_absolute() or output.exists() or output == ROOT
-            or ROOT in output.parents):
+    if (not args.output_dir.is_absolute() or output.exists()
+            or any(output == source or source in output.parents for source in (ROOT, root))):
         parser.error("use a new absolute output directory outside the source tree")
     for name in ("SIGINT", "SIGQUIT"):  # As in tools/run_platform_row.py.
         if signal.getsignal(getattr(signal, name)) == signal.SIG_IGN:
             signal.signal(getattr(signal, name),
                           signal.default_int_handler if name == "SIGINT" else signal.SIG_DFL)
     output.mkdir(parents=True)
-    modes = maintained(ROOT)
+    modes = maintained(root)
     names = sorted(modes)
-    manifest = maintained_rows(ROOT, modes)
+    manifest = maintained_rows(root, modes)
     inputs = distributed(manifest)
     runtime = {name[len("src/"):]: value["sha256"] for name, value in inputs.items()
                if name.startswith("src/ledgislate/")}
     version = next(ast.literal_eval(node.value) for node in ast.parse(
-        (ROOT / "src/ledgislate/_version.py").read_text()).body
+        (root / "src/ledgislate/_version.py").read_text()).body
         if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", None) == "__version__")
     prefix = f"ledgislate-{version}"
-    head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--verify", "-q", "HEAD"],
+    head = subprocess.run(["git", "-C", str(root), "rev-parse", "--verify", "-q", "HEAD"],
                           capture_output=True, text=True).stdout.strip() or None
-    dirty = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain", "--untracked-files=no"],
+    dirty = subprocess.run(["git", "-C", str(root), "status", "--porcelain", "--untracked-files=no"],
                            capture_output=True, check=True).stdout
     report = {"schema": SCHEMA, "task": "20.02", "passed": False, "status": "incomplete",
-              "source_root": str(ROOT), "head": head, "tracked_changes": bool(dirty),
+              "source_root": str(root), "head": head, "tracked_changes": bool(dirty),
+              "build_driver": {"path": str(Path(__file__).resolve()), **row(Path(__file__))},
               "version": version, "maintained": len(manifest),
               "maintained_sha256": digest(json.dumps(manifest, sort_keys=True).encode()),
               "excluded_from_distributions": sorted(EXCLUDED & set(manifest)),
@@ -313,7 +317,8 @@ def main() -> int:
     home.mkdir()
     env.update(HOME=str(home), PYTHONDONTWRITEBYTECODE="1", PYTHONNOUSERSITE="1",
                PIP_CONFIG_FILE=os.devnull, PIP_NO_INDEX="1", PIP_DISABLE_PIP_VERSION_CHECK="1",
-               GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
+               GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull,
+               LEDGISLATE_GIT_HISTORY=str(root))
 
     def save():
         (output / "report.json").write_text(json.dumps(report, indent=1) + "\n")
@@ -341,12 +346,12 @@ def main() -> int:
         return command
 
     try:
-        step("declarations", {"problems": declaration_problems((ROOT / "pyproject.toml").read_bytes()),
-                              "ok": not declaration_problems((ROOT / "pyproject.toml").read_bytes())})
+        step("declarations", {"problems": declaration_problems((root / "pyproject.toml").read_bytes()),
+                              "ok": not declaration_problems((root / "pyproject.toml").read_bytes())})
         frozen = output / "frozen" / prefix
         for name in names:
             (frozen / name).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(ROOT / name, frozen / name)
+            shutil.copyfile(root / name, frozen / name)
             (frozen / name).chmod(int(modes[name], 8))
         step("frozen", {"ok": {name: row(frozen / name) for name in names} == manifest,
                         "path": str(frozen)})
@@ -467,7 +472,7 @@ def main() -> int:
                                                 *selection], outside, timeout=args.timeout)
         step("installed_acceptance", {"ok": accepted["exit_status"] == 0, "modules": list(ACCEPTANCE)})
 
-        unchanged = (maintained_rows(ROOT, maintained(ROOT)) == manifest
+        unchanged = (maintained_rows(root, maintained(root)) == manifest
                      and {name: row(frozen / name) for name in names} == manifest
                      and all(row(Path(report["steps"][kind]["path"])) == {
                          key: report["steps"][kind][key] for key in ("bytes", "sha256", "mode")}

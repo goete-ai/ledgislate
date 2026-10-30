@@ -22,6 +22,43 @@ delivered archive after a tracker-only closure, for
 [archive verification](archive-verification.md).
 `--timeout` bounds each complete suite (default 12 hours).
 
+## Tagged releases and the stable branch (32.05)
+
+Release names are annotated `v<version>` tags, agreeing with the runtime's
+`ledgislate --version`. Tags are immutable: correct a release with a new version,
+never by moving its tag. The `stable` branch advances only to a verified tagged
+commit, never to an in-progress development commit. Consumers install a named
+tag's wheel into a separate versioned environment, as in the
+[handoff](handoff.md#install-a-pinned-release-3205).
+
+Create the annotated tag on the intended committed source, then build its
+detached worktree outside the development checkout:
+
+```sh
+git tag -a v0.1.1 COMMIT -m 'Ledgislate 0.1.1'
+git worktree add --detach /absolute/releases/v0.1.1 'v0.1.1^{commit}'
+python3 -B tools/build_release.py --source-root /absolute/releases/v0.1.1 \
+  --output-dir /absolute/new/release --build-python /path/to/build-venv/bin/python
+```
+
+`--source-root` selects the source checkout, independently of the build driver's
+location. The report records both the source HEAD/input manifest and the driver's
+path and digest. This allows a maintained driver to verify an existing tag
+without including uncommitted driver or documentation edits in its artifacts.
+The original checkout remains the default. Git-history oracle tests receive the
+source checkout as `LEDGISLATE_GIT_HISTORY`; only their historical baseline comes
+from Git, while the runtime and all ordinary test inputs come from the extracted
+sdist or the installed wheel.
+
+Before promoting, require `report.json` to say `passed: true`, no tracked source
+changes, HEAD equal to the peeled tag, and the installed smoke version equal to
+the tag's version. Only then create `stable` at `v0.1.1^{commit}` (or advance it
+to a later verified tag). Check that the tag object is `tag` with `git cat-file
+-t refs/tags/v0.1.1`, and compare `git rev-parse stable` with `git rev-parse
+'v0.1.1^{commit}'`. Do not commit on `stable`. Keep the full build report and
+artifact checksums outside Git. These local refs do not imply that a remote
+release or a new platform row has been published.
+
 ## What is built and checked
 
 1. **Frozen inputs.** Every tracked file is copied once, with its Git mode, to

@@ -20,7 +20,7 @@ readiness for an action are separate facts.
 
 ## Current scope
 
-Version **0.1.0** is under active development. The CLI and public Python API
+Version **0.1.1** is under active development. The CLI and public Python API
 already support local qualification workflows:
 
 - Capture staged Git or explicit file-set candidates and freeze their gate policy.
@@ -89,7 +89,9 @@ keeps every documented command and option implemented.
 ## Install and inspect
 
 The runtime requires **Python 3.11+** and uses only the standard library. From a
-checkout, in a POSIX shell:
+checkout, the following installs a development copy in a POSIX shell. Consumers
+should instead follow the [pinned release installation](doc/handoff.md#install-a-pinned-release-3205)
+and invoke its versioned executable outside the checkout:
 
 ```sh
 python3 -m venv .venv

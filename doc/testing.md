@@ -1564,6 +1564,17 @@ checkout.
 
 ## Release build (20.02)
 
+Task 32.05 adds `test_release_pinning`: real CLI processes and public API opens
+refuse a newer format with both versions named, while entry names, inode/mode,
+timestamps and file bytes remain unchanged. It checks read and write commands,
+no backup destination or evidence side effects, and read-only admission of
+unmarked, format-1 and format-2 roots. Set `LEDGISLATE_INSTALLED_PYTHON` to repeat
+these witnesses with the actual tagged wheel outside the source import path.
+The release-builder tests also freeze a separate Git checkout, proving that
+`--source-root` chooses its inputs and that a partial archive build never passes.
+Tagged release acceptance still requires the complete build and installed
+acceptance, not these focused cases alone.
+
 Run `tools/build_release.py --output-dir <new absolute> --build-python <python
 with build and setuptools>=77>`. The [release build](release-build.md) checks
 three things against one frozen copy of the tracked inputs. The source ZIP and

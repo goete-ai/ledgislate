@@ -177,7 +177,7 @@ class FoundationsIntegration(unittest.TestCase):
     def test_public_api_and_executables_agree_with_typed_failure_envelopes(self):
         from ledgislate.api import v1 as api
         info = api.runtime_info()
-        self.assertEqual(info.version, "0.1.0")
+        self.assertEqual(info.version, "0.1.1")
         self.assertEqual(info.capabilities, ("help", "version", "capabilities"))
         self.assertFalse(hasattr(api, "record"))
         with self.assertRaises(FrozenInstanceError):

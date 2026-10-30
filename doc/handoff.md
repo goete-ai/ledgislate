@@ -6,22 +6,42 @@ state root is named by `--state-root` or `LEDGISLATE_STATE_ROOT`. There is no
 discovery or default, and the root belongs outside the repository on a local
 filesystem.
 
-## Install
+## Install a pinned release (32.05)
 
 The runtime needs Python 3.11 or later and nothing outside the standard
-library. Install the wheel produced by the [release build](release-build.md)
-offline, into a virtual environment:
+library. Use an immutable annotated version tag, such as `v0.1.1`, and the
+wheel produced from that tag by the [release build](release-build.md).
+The `stable` branch names a verified tagged commit; consumers pin the tag,
+since `stable` can advance. Record the tag, peeled commit and wheel checksum
+alongside the consumer's workflow.
+
+Install that wheel offline into a version-specific virtual environment outside
+the development checkout. Do not use an editable install or set `PYTHONPATH`
+to a working tree:
 
 ```sh
-python3 -m venv /opt/ledgislate
-/opt/ledgislate/bin/python -m pip install --no-index --no-deps \
-  /path/to/ledgislate-0.1.0-py3-none-any.whl
-/opt/ledgislate/bin/ledgislate --version
-/opt/ledgislate/bin/ledgislate capabilities --json
+python3 -m venv "$HOME/.local/share/ledgislate/installs/v0.1.1"
+"$HOME/.local/share/ledgislate/installs/v0.1.1/bin/python" -m pip install \
+  --isolated --no-index --no-deps \
+  /path/to/ledgislate-0.1.1-py3-none-any.whl
+env -u PYTHONPATH "$HOME/.local/share/ledgislate/installs/v0.1.1/bin/ledgislate" --version
+env -u PYTHONPATH "$HOME/.local/share/ledgislate/installs/v0.1.1/bin/ledgislate" capabilities --json
 ```
 
-From a source checkout, `python -m pip install .` builds the same package; the
-only build requirement is `setuptools>=77`. Before relying on a host,
+The version must be `ledgislate 0.1.1` for `v0.1.1`. Invoke that absolute console
+path in automation; `env -u PYTHONPATH` prevents an inherited development path
+from shadowing the installation. The public Python API can likewise run with
+the environment's `bin/python -I`. Moving or editing the development checkout
+does not change this installation. To update, install another tagged wheel
+into a new directory, check its version and compatibility, then change the
+consumer's configured executable. Keep the old install for rollback; never
+downgrade a state root's format marker to make an old binary accept it.
+
+An operator building from source first creates a detached worktree of the
+chosen tag and follows the full release-build procedure. Ordinary
+`python -m pip install .` is still available for development; it does not by
+itself identify a qualified release. The only build requirement is
+`setuptools>=77`. Before relying on a host,
 check it against the [platform matrix](platform-matrix.md). Execution capture
 (`run`) needs Linux. Hosts, interpreters and Git versions outside the
 executed rows are not claimed. No license has been chosen for the project.
@@ -32,6 +52,13 @@ Create a state root and point it at the source it qualifies:
 export LEDGISLATE_STATE_ROOT=/var/lib/ledgislate/project
 ledgislate init --source-root /abs/repo
 ```
+
+Existing roots are admitted before case loading, locking, capture or publication.
+A `format.json` declaring a newer format produces the typed
+`unsupported_capability` error, naming its storage version and the highest
+version the installed code supports, without changing the root. Missing markers
+remain format 1; supported older formats are not automatically upgraded. See
+[format admission](storage-versions.md#format-admission).
 
 ## Back up and restore state
 

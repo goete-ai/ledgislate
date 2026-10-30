@@ -10,8 +10,10 @@ payload is reported.
 """
 
 import base64
+import contextlib
 import hashlib
 import io
+import json
 import os
 from pathlib import Path
 import shutil
@@ -20,6 +22,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -82,6 +85,28 @@ class InputSelection(Fixture):
         for missing in ("TASKS.md", "task-state.json", "examples/e.py"):
             with self.subTest(missing=missing), self.assertRaises(ValueError):
                 release.distributed({k: v for k, v in manifest.items() if k != missing})
+
+    def test_an_external_release_checkout_supplies_the_frozen_inputs(self):
+        files = {name: (b"fixture\n", 0o644) for name in (
+            "tests/test_x.py", "doc/a.md", "spec/s.json", "examples/e.py",
+            "tools/t.py", *release.QUEUETIE_RECORDS)}
+        files.update({"src/ledgislate/_version.py": (b'__version__ = "0.1.0"\n', 0o644),
+                      "pyproject.toml": ((ROOT / "pyproject.toml").read_bytes(), 0o644)})
+        source = self.repo(files)
+        output = self.base / "release"
+        argv = ["build_release.py", "--source-root", str(source), "--output-dir", str(output),
+                "--build-python", sys.executable, "--archive-only"]
+        with mock.patch.object(sys, "argv", argv), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(release.main(), 1)  # Partial builds never pass.
+        report = json.loads((output / "report.json").read_text())
+        self.assertEqual(report["source_root"], str(source.resolve()))
+        self.assertEqual(report["status"], "archive_only")
+        self.assertFalse(report["passed"])
+        self.assertEqual(report["build_driver"]["sha256"],
+                         hashlib.sha256(Path(release.__file__).read_bytes()).hexdigest())
+        members = release.zip_members(Path(report["steps"]["zip"]["path"]), "ledgislate-0.1.0")
+        self.assertEqual(set(members), set(files))
+        self.assertEqual(members["doc/a.md"], entry(b"fixture\n"))
 
     def test_the_real_declarations_claim_no_dependency_or_license(self):
         self.assertEqual(release.declaration_problems((ROOT / "pyproject.toml").read_bytes()), [])
