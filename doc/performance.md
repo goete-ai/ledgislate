@@ -196,8 +196,15 @@ failure is a storage error, with no reduced-scope success.
   root and on each kind of injected damage. It also holds memory flat as
   versions and as large cases are added. On `0202471`, the many-cases test
   fails, with 2.1 MB of growth against a 0.3 MB limit, and so does the
-  single-check test (two checks). On `7db6f7d`, before 31.05, the
-  version-count test also fails: 7.6 MB of growth for 30 more versions.
+  single-check test (two checks). The original version-count fixture also
+  failed on `7db6f7d`, before 31.05: 7.6 MB of growth for 30 more versions.
+  The current witness uses equal-size versions and warms interpreter
+  freelists while clearing application caches before tracing. On Python
+  3.11, `0202471` exceeds its unchanged bound for both commands at 10 versus
+  40 versions; the streaming implementation passes. Missing format-2
+  position nodes are tested separately: the predecessor raised a storage
+  exception, whereas both inspections now return unreadable projection
+  findings.
 
 Measured on macOS 26.6.2 arm64/APFS with Python 3.14.5 under shared host
 load. Every check uses the public CLI in a fresh process. The fixed-size

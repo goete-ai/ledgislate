@@ -2004,6 +2004,16 @@ Run `test_storage_repair.py`. It covers:
 
 ## Integrity checks (17.01)
 
+`test_integrity_scale.py` compares reports with the predecessor on clean and
+damaged format-1 roots and on every format-2 history-node kind, with inspection
+indexes forced to spill. Missing reachable position nodes now return unreadable
+projection findings from both `verify` and `diagnose`, with either history-cache
+budget, instead of escaping the reporting boundary as a storage exception.
+The generation-count memory witness uses distinct, equal-size projections and
+warms bounded interpreter freelists before tracing, then clears application
+caches. It checks both commands against the same growth bound; adding results
+would also grow the largest projection and would not isolate historical retention.
+
 Run `test_storage_integrity.py`. It covers:
 
 - a real state root (messages, a file, a directory, a reset, a pack and a

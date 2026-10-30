@@ -167,6 +167,16 @@ Use `queuetie add`, `queuetie edit`, `queuetie remove`, and `queuetie done` to m
 
 **Design references:** [format](doc/format.md); [domain-model](doc/domain-model.md); [configuration](doc/configuration.md); [requirements](doc/requirements.md).
 
+<a id="todo-01-06"></a>
+
+- [ ] **01.06 — Create runtime state for gates added by policy refresh**
+
+<!-- task: {"requires": ["01.04"], "after": [], "priority": 25, "unit": null, "disposition": "unplanned", "labels": ["bug", "qualification"]} -->
+
+Reproduction during queuetie-tui G07.1 on 2026-10-29: begin a file-set case with two candidate-input gates, then add two required gates to its profile/catalogue. Native policy refresh preview and apply succeed (no narrowings), but status lists both added gates with runtime_present=false and epoch/revision=null; record rejects either with "unknown gate in this case". An explicit file-set refresh with all original includes and identical content also leaves the added gates unavailable. Existing gate results remain recordable. Full public command/response receipts are retained under /tmp/queuetie-tui/verification/G07.1-ssh-current-yyd2zjbl/ (policy-preview, policy-applied, status-after-policy, candidate-refreshed, recovery-record, recovery-record-after-refresh); original case qual_c83fd9599b2920e8f5ecc55f6dd299ba. A new case opened with all four gates from the outset records correctly: qual_aff52c39b3fce6f08ff229191fb32ff9, same candidate content sha256:87cb61fe2543465fbf5bd29809991ec18d179f0e705284a7a7c002f36f5dc10d. Neither case nor old results were removed or edited directly.
+
+Investigate policy refresh reconciliation of added gate runtime/projections for explicit file-set cases. Acceptance: newly added required gates can receive real results through record/attempt without reopening the case or altering source bytes; status/check agree with runtime availability. Preserve existing result applicability where its inputs/contract are unchanged, exact policy/revision preconditions, no implicit acceptance or weakening, and historical receipts. Include an end-to-end CLI reproduction with an added required gate, both immediate record and same-content refresh, plus concurrent/retry behavior. Priority 25. This is a software defect; it is not an external blocker for TUI verification because opening a complete-profile case retains the actual results through supported operations.
+
 <a id="todo-g01-1"></a>
 
 - [x] **G01.1 — Accept readable catalogue and frozen policy semantics**

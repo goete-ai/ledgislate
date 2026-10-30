@@ -9379,3 +9379,70 @@ Retained evidence: /Users/nate/.local/state/ledgislate-task-runs/32.04-bounded-i
 
 Native context/history were inspected before completion: no prior completed cycle, no blockers or deferrals, and prerequisites 17.01, 17.02, 27.04, 30.08 and 31.06 complete. Complete only 32.04; preserve the remaining integrity-cost sequence and its history. No new Ledgislate report/capture or store-wide check was created for completion. No commit is performed by this hook.
 <!-- /task-completion: 32.04 cycle=f1d48e98e5d644a1bc7febf068932b4d 3abf797df8dc77e5258d8ca7e6df5439b973d1cf5ac73c9c37a73566f1137d6f -->
+
+### Completion recorded 2026-10-30T01:14:27+00:00
+
+Canonical task: [32.04](TASKS.md#todo-32-04). Recorded at HEAD `4b551b1d724ef04c8c8a3464427113edb6dfcfbb`.
+
+<!-- task-completion: 32.04 cycle=3778f2e01d27452b9094ccc8d863000d 24bea3c16fd716b9ae96b0c4ca23c30bf830465d9c6776ce6025fd1e360ae657 -->
+Complete the reopened correction of 32.04 — Verify and diagnose large roots with bounded memory and reported progress.
+
+Native context/history were inspected before this operation. 32.04 is planned, active, unfinished, prerequisite-ready and not deferred; 17.01, 17.02, 27.04, 30.08 and 31.06 are complete. Preserve the original completion cycle f1d48e98e5d644a1bc7febf068932b4d and recorded reopen a77669db0af44497adbdaf24c8c06cb2. That reopen addressed real failures exposed by 32.05's tagged Python 3.11 run; this is completion of the correction, not a retry or replacement of the old completion. Complete only 32.04. Tasks 32.05 and 32.07 remain unfinished, and sequence membership/history stay intact.
+
+Implementation
+
+Structural verification streams historical projections: digest-matched bytes use strict parse_recorded without canonical re-encoding, each decoded value feeds per-case revision/gate-epoch/selection-revision/policy summaries and is released, and current cases are decoded one at a time for bindings. Generation, reference, capture, directory and schema-2 history metadata share bounded inspection indexes (512 rows / 256 KiB encoded data before spilling to a private external SQLite database with a 512 KiB page cache). The schema-2 history-file cache has a fixed 16 MiB byte budget. Required report output occupies additional memory. Published state remains immutable files; inspection never writes or locks the state root, and temporary-space failures are explicit storage errors.
+
+Diagnosis runs one historical integrity check, reuses its report for planning, keeps latest projection digests rather than historical payloads, and decodes current cases individually for action and missing capture-index facts. The public verify/diagnose CLI supports --recent N (head plus N earlier projection generations) and optional --progress JSON lines on stderr with phase, generation and cumulative bytes. Full history remains the default, including --payloads. Progress leaves stdout unchanged and includes corrupt projection bytes actually read. Documentation records scope, measured cost, scratch-space requirements and limitations.
+
+Correction after reopening: case_entries._check_pages now catches StorageFailure when a position-tree history file cannot be read and returns an unreadable projection finding instead of aborting verify/diagnose. Existing reported corruption kinds/subjects are unchanged. Deterministic regressions choose reachable nodes, cover batch/log/map/shared/positions damage, and remove every reachable position node with both zero and 16 MiB history-cache budgets plus forced inspection-index spill. Predecessor report equality is checked wherever predecessor 0202471 returned a report; missing positions have a separate explicit regression because that predecessor raised an exception.
+
+The generation-memory witness now publishes 40 distinct equal-size valid projections and compares 10 versus 40 versions for both commands. It warms bounded CPython tuple freelists/lazy imports, then clears application caches before tracing. Both observations are beyond the inspection-index warmup; the unchanged growth limit is four projection sizes (80,468 bytes on this fixture). This isolates historical retention from growth of the largest projection. Default index budgets, many-current-case memory and the full scale matrix remain separately checked. Performance/testing documentation explains this correction. Version 0.1.1 preparation was saved separately in 32.05 WIP commit 4b551b1; it is not a new release claim.
+
+Verification actually run and reused
+
+No tests or expensive measurements were repeated for completion. Commands ran from /Users/nate/project/ledgislate with PYTHONPATH=tests:src unless noted.
+
+- /Users/nate/.local/state/ledgislate-task-runs/32.05-release-pinning-20261029/build-venv/bin/python -B -m unittest test_integrity_scale test_case_entries test_storage_integrity test_storage_repair -v: exit 0, 72 passed in 273.143 s, Python 3.11.17.
+- /opt/homebrew/opt/python@3.14/bin/python3.14 -B -m unittest test_integrity_scale -v: exit 0, 16 passed in 67.402 s, Python 3.14.5.
+- After the final reachable-node test refinement, each interpreter ran -B -m unittest test_integrity_scale.Oracle.test_schema_2_reports_equal_with_spilled_history_indexes test_integrity_scale.Oracle.test_missing_position_nodes_return_reports_with_or_without_a_history_cache -v: exit 0, 2 passed each, 13.181 / 14.465 s. Other test bodies were unchanged.
+- Earlier affected regression command python3 -B -m unittest test_integrity_scale test_storage_integrity test_storage_repair test_storage_backups test_backup_streaming test_portable_records test_integrity_gate test_case_entries test_architecture_imports test_documentation_audit -v: 143 passed in 732.549 s. Later changed paths were verified separately. The repaired fixture/error paths use the newer results above.
+- Retained public-boundary checks include ScopeAndProgress (6 passed: actual processes, recent scope, optional progress/stdout equality, corrupt-byte counts, temporary locators, cleanup and space refusal); strengthened state-root entry comparison around success/interruption/refusal; seven CLI completion checks including actual bash/zsh/fish; and the actual read-only process sentinel. Existing-fixture comparison passed all 16 fixture tests with 54 returned reports equal to actual predecessor 0202471 after removing only the additive projections_checked scope entry. Architecture checks and the 17-case documentation audit passed. git diff --check passes on current changes.
+
+Scale evidence (production CLI in fresh processes)
+
+Host: macOS 26.6.2 arm64/APFS, Python 3.14.5 under shared load. Distinct fixed-size versions use a structured inventory for 1 MB, and inventory plus a valid retained provenance value for 50 MB. Largest stored projections are 999,400 and 49,999,921 bytes; the two seed generations are smaller. All six complete-history rows exit 0 with no problems/findings and no runtime drift. Presence-only checking does not claim payload verification.
+
+| Target | Generations | Verify seconds / RSS KiB | Diagnose seconds / RSS KiB | Storage bytes read V / D | Projection opens V / D |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 MB | 10 | 1.75 / 50848 | 2.24 / 50688 | 9088382 / 11134320 | 12 / 16 |
+| 1 MB | 100 | 17.71 / 50880 | 17.99 / 50080 | 99656114 / 101960181 | 102 / 106 |
+| 1 MB | 1000 | 182.29 / 45584 | 260.34 / 46784 | 1005344126 / 1010233902 | 1002 / 1006 |
+| 50 MB | 10 | 3.54 / 248688 | 5.27 / 258320 | 450093101 / 550140101 | 12 / 16 |
+| 50 MB | 100 | 35.43 / 249856 | 37.73 / 247440 | 4950707723 / 5051012852 | 102 / 106 |
+| 50 MB | 1000 | 454.01 / 247152 | 456.05 / 246528 | 49956864635 / 50059755473 | 1002 / 1006 |
+
+At 1,000 generations the 50 MB fixture holds 49,899,938,899 projection bytes and both readers use approximately 241 MiB RSS, independent of generation count. On these two-case fixtures, verify opens 5G transactions and 7G-1 manifests; diagnose opens 7G and 10G. FileOps counts exclude private SQLite I/O. tools/measure_integrity.py generated the shapes and used immutable checkpoint reader views; original roots were not modified.
+
+Negative controls
+
+Actual pre-31.05 commit 7db6f7d91f65b38deaaf1ecd157be142208e229a on the same bounded 1 MB fixture grows from 81,984 to 524,000 KiB RSS for verify and 83,984 to 527,568 KiB for diagnose between 10 and 100 generations; final positive controls remain around 49-52 MiB. The retained 0202471 many-case witness grows 2,110,367 bytes against a 305,566-byte limit. The current fixed-shape/warmup witness also rejects actual 0202471: verify peaks 1,365,344 then 1,519,542 bytes; diagnose 1,499,623 then 1,650,945, each exceeding 80,468 bytes allowable growth. The external memory-negative-control.py wrapper exits 0 only because it requires that predecessor failure. Negative-control inputs remain unchanged; a predecessor failure is not called a passing product result.
+
+Timed real consumer and limitations
+
+A guarded APFS clone of ~/.local/state/ledgislate/swift-outlining at sequence 1,307 has 573 physical projections totaling 13,524,571,745 bytes, largest 89,873,489. Actual verify --progress --json completed in 2,822.47 s (47.0 min), max RSS 750.72 MiB; diagnose --progress --json completed in 2,879.74 s (48.0 min), max RSS 792.30 MiB. Each emitted 795 progress lines. CPU user+system time was 1,433.20 / 1,555.06 s. The readers overlapped under shared load; these are observed wall times, not idle-host guarantees, and dense full-history checks remain expensive.
+
+Both real commands exited 1 for the root's existing damage, with exactly the same 1,339 problems: one missing manifest, 41 missing projections and 1,297 missing objects. Diagnosis added no other findings; no pending intents existed. These are expected damaged-input results, not healthy-root passes. History is explicitly partial: surviving generations 586-1,307 (722), 613 named projection digests. The original intact 1,003-generation/21 GB state no longer exists; no missing history is claimed checked. The intact 1,000-generation scale matrix and timed actual consumer are separate evidence. Consumer loss acknowledgement/repair belongs to 32.07, which remains pending.
+
+Inputs, evidence retention and reuse
+
+Completion describes HEAD 4b551b1d724ef04c8c8a3464427113edb6dfcfbb plus the recorded uncommitted 32.04 correction. Current runtime fingerprint (sorted src/**/*.py relative names followed by bytes) is 1ad664421c1290623a48ee2f1b16b09ca48a6d22e4dbe290ccf916a70d5f1d08, matching the recorded final repair. case_entries.py SHA256 is 8ccb6e681b22c6b4380e9c30466ce1cdcde185db0bc724d95b6aabe2174f618b; test_integrity_scale.py is a907ecf5d4b76a1c5897bdf3855b9314d95dc8dfb1aae78ed3c36020dd9b788b. The final reachable-node runs cover the final test helper changes. Version metadata changes are covered by recorded bootstrap/version checks and do not affect inspection paths.
+
+Compared with the original final timing snapshot, only version metadata and the schema-2 missing-position reporting catch differ. Healthy format-1 scale inputs and the real consumer clone do not enter the new catch, and neither inspection uses version introspection. The fixture/profiler changes do not alter measurement inputs or tools/measure_integrity.py (SHA256 31e8ca9e57e6d11da22510819e739bf096bbc11056ddaa15481b08824c6d8b6d). input-reuse.json also documents earlier real/matrix-to-final changes: temporary-locator filtering is inside the unused payloads=True branch, corrupt-projection byte counting is irrelevant to their matching-digest/missing-file inputs, and completion metadata is not imported by these commands. Separate targeted checks cover those changed paths. These narrow input/behavior checks justify reusing the expensive measurements.
+
+Original scale, real-root, equivalence and regression output remains in Ledgislate task 32.04 qualification qual_bcdb4230ac22fdd73054fb1404416735, capture cap_e0e6815309eebed8c939bff8c484b616, directory object sha256:ac8920b496859475108ac095e5d326da94b4c0d1ab967010c62611010bf06cc8; original attempt directory /Users/nate/.local/state/ledgislate-task-runs/32.04-bounded-indexes-20261029/final-evidence.
+
+New focused repair output and effective negative control were retained once under 32.05 qualification qual_a829f9e228cb135ef9f121e3e81da0cc, capture cap_5178402abe4c03f2ab4fe53a412a656f, directory sha256:6cd7e7fae0b8ff50dc6c9ad679d8ded69dc30c6c45ce08f15bd8ebac92e08b4c; original files /Users/nate/.local/state/ledgislate-task-runs/32.05-release-pinning-20261029/focused-evidence. They are cited here rather than duplicated under another task ID. Superseded failures remain failed: qual_943c600ee828a804de62316ed0c67516 / cap_7644947e8dcdef8cdbbb4fd0882db0f5, and original prototype failures qual_5ad4bde7f9535f57f63bace26c721158 / cap_0c8e9bf19c73d21098b13dc3d181a5ed. The immutable 32.05 v0.1.0 full release remains failed (qual_6f3c10e11b34319b72a131fb0ea11738 / cap_aa2df04a3ef02e3fdc190bddcb96109a); the later corrected tagged full build and installed acceptance remain obligations of 32.05, not passing evidence or additional checks claimed here.
+
+All required 32.04 item-level verification is satisfied within the explicit damaged-root/history limits above. This completion creates no new platform-support or license claim, Ledgislate capture, store-wide check, release build or source commit. Preserve unrelated native 01.06 changes and complete no other task. Verification/progress details also remain in notes 623812a3d9254550810495e6185eee68 and 8dec6ba5ea0844128b76992a59676090. Committing remains for its later hook.
+<!-- /task-completion: 32.04 cycle=3778f2e01d27452b9094ccc8d863000d 24bea3c16fd716b9ae96b0c4ca23c30bf830465d9c6776ce6025fd1e360ae657 -->

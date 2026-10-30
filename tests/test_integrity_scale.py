@@ -38,7 +38,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
 
 from ledgislate.domain.errors import InvalidRequest, StorageFailure
-from ledgislate.domain.identity import digest_bytes, parse_canonical, parse_recorded
+from ledgislate.domain.identity import canonical_json, digest_bytes, parse_canonical, parse_recorded
 from ledgislate.storage import cases as stored, integrity
 from ledgislate.storage.files import admit_root
 from ledgislate.storage.repair import diagnose
@@ -85,6 +85,18 @@ def comparable(report: dict) -> dict:
 
 
 class Oracle(IntegrityFixture):
+    def current_history_nodes(self):
+        from ledgislate.storage import case_entries
+        from ledgislate.storage.snapshots import snapshot
+
+        root = admit_root(self.state)
+        projection = next(p for p in snapshot(root, history=False).projections
+                          if p.qualification == self.case)
+        record = parse_canonical(projection.data)  # value() reconstructs schema 1.
+        self.assertEqual(record["schema"], case_entries.SCHEMA)
+        reachable = case_entries.reachable(case_entries.Files(root), record)
+        return [case_entries.path_of(root, digest) for digest in sorted(reachable)]
+
     def previous(self, command, state, payloads):
         result = subprocess.run(
             [sys.executable, "-B", "-c", PREVIOUS, str(previous_source()), command, str(state),
@@ -161,29 +173,62 @@ class Oracle(IntegrityFixture):
     def test_schema_2_reports_equal_with_spilled_history_indexes(self):
         self.cli("migrate-cases", "--request-id", "migrate-for-integrity")
         self.assert_same_reports(self.state)
-        for label in ("missing", "flipped"):
-            state = self.copy("history-" + label)
-            path = next((state / "history").rglob("*.json"))
-            if label == "missing":
-                path.unlink()
-            else:
-                path.chmod(0o600)
-                data = bytearray(path.read_bytes())
-                data[len(data) // 2] ^= 1
-                path.write_bytes(data)
-            self.assertFalse(self.assert_same_reports(state)["ok"])
+        by_kind = {}
+        for path in self.current_history_nodes():
+            by_kind.setdefault(json.loads(path.read_bytes())["kind"], path.relative_to(self.state))
+        for kind in ("batch", "log", "map", "shared", "positions"):
+            self.assertIn(kind, by_kind)
+            # Missing position nodes escaped the predecessor's report boundary;
+            # the dedicated test below covers that correction, without treating
+            # an exception from the old implementation as a returned report.
+            for label in (("flipped",) if kind == "positions" else ("missing", "flipped")):
+                with self.subTest(kind=kind, damage=label):
+                    state = self.copy(f"history-{kind}-{label}")
+                    path = state / by_kind[kind]
+                    if label == "missing":
+                        path.unlink()
+                    else:
+                        path.chmod(0o600)
+                        data = bytearray(path.read_bytes())
+                        data[len(data) // 2] ^= 1
+                        path.write_bytes(data)
+                    self.assertFalse(self.assert_same_reports(state)["ok"])
+
+    def test_missing_position_nodes_return_reports_with_or_without_a_history_cache(self):
+        self.cli("migrate-cases", "--request-id", "migrate-missing-positions")
+        nodes = [path for path in self.current_history_nodes()
+                 if json.loads(path.read_bytes())["kind"] == "positions"]
+        self.assertTrue(nodes)
+        for index, node in enumerate(nodes):
+            state = self.copy(f"missing-position-{index}")
+            (state / node.relative_to(self.state)).unlink()
+            for budget in (0, integrity.HISTORY_BUDGET):
+                with self.subTest(node=node.name, history_budget=budget):
+                    with mock.patch.object(integrity, "HISTORY_BUDGET", budget), (
+                            mock.patch.object(Indexes, "LIMIT", 1)):
+                        report = integrity.verify(admit_root(state))
+                        self.assertFalse(report["ok"])
+                        self.assertTrue(any(p["kind"] == "unreadable"
+                                            and p["subject"] == "projection"
+                                            and node.stem in p["detail"]
+                                            for p in report["problems"]), report["problems"])
+                        found = diagnose(admit_root(state), now=2 ** 40)
+                        self.assertTrue(found["attention"])
+                        self.assertIn(node.stem, json.dumps(found["findings"]))
 
 
 class Bounded(IntegrityFixture):
-    def grow(self, count, start=0):
-        for index in range(start, start + count):
-            self.cli("done", *self.here(), "--gate", "review/diff", "--message",
-                     f"version {index}", "--request-id", f"version-{index}")
-
     def peak(self, run):
         stored._DECODED.clear()
         stored._RECORDS.clear()
         gc.collect()
+        # A full collection also empties CPython's bounded tuple free lists.
+        # Warm those and lazy imports before tracing, then clear application
+        # caches so a retaining reader cannot hide behind a previous call.
+        run()
+        stored._DECODED.clear()
+        stored._RECORDS.clear()
+        gc.collect(0)
         tracemalloc.start()
         try:
             base = tracemalloc.get_traced_memory()[0]
@@ -193,15 +238,47 @@ class Bounded(IntegrityFixture):
             tracemalloc.stop()
 
     def test_memory_does_not_grow_with_the_versions_checked(self):
+        from ledgislate.storage.snapshots import snapshot
+
         root = admit_root(self.state)
-        self.grow(10)
-        small = self.peak(lambda: integrity.verify(root))
-        self.grow(30, start=10)
-        large = self.peak(lambda: integrity.verify(root))
-        largest = max(p.stat().st_size for p in (self.state / "projections").iterdir())
-        # 30 more versions: the previous implementation held every one, so its
-        # peak grew by many times the largest projection; this one holds one.
-        self.assertLess(large - small, 4 * largest)
+        value = next(p for p in snapshot(root, history=False).projections
+                     if p.qualification == self.case).value()
+        sizes, digests = set(), set()
+
+        def grow(start, stop):
+            for number in range(start, stop):
+                # Distinct, fixed-size valid versions: appending results here
+                # also grew the largest decoded projection, confounding the
+                # generation-count assertion on Python 3.11.
+                value["qualification"]["revision"] = 1_000_000_000 + number
+                data = canonical_json(value)
+                sizes.add(len(data))
+                digests.add(str(digest_bytes(data)))
+                self.publish(((self.case, data),))
+
+        def verify():
+            report = integrity.verify(root)
+            self.assertTrue(report["ok"], report["problems"])
+
+        def diagnosis():
+            report = diagnose(root, now=2 ** 40)
+            self.assertFalse(report["attention"], report["findings"])
+
+        # Put both measurements past the bounded index's warmup. SpillBound
+        # separately checks the default shared budget, and the scale matrix
+        # uses it unchanged. This witness isolates historical retention.
+        with mock.patch.object(Indexes, "LIMIT", 0):
+            grow(0, 10)
+            small = {name: self.peak(run) for name, run in
+                     (("verify", verify), ("diagnose", diagnosis))}
+            grow(10, 40)
+            large = {name: self.peak(run) for name, run in
+                     (("verify", verify), ("diagnose", diagnosis))}
+        self.assertEqual(len(sizes), 1)
+        self.assertEqual(len(digests), 40)
+        for name in small:
+            with self.subTest(command=name):
+                self.assertLess(large[name] - small[name], 4 * max(sizes))
 
     def test_memory_does_not_grow_with_the_number_of_large_cases(self):
         # Each case's candidate lists 400 files. Before 32.04 the check kept

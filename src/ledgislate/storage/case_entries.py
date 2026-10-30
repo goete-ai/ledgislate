@@ -32,7 +32,7 @@ collection under a new epoch; entries of earlier epochs are then history only.
 
 import hashlib
 
-from ledgislate.domain.errors import IntegrityFailure, InvalidRequest
+from ledgislate.domain.errors import IntegrityFailure, InvalidRequest, StorageFailure
 from ledgislate.domain.identity import (canonical_json, digest_bytes, parse_canonical,
                                        parse_digest, parse_recorded)
 
@@ -933,6 +933,8 @@ def _check_pages(files: Files, record: dict, mapped: dict, seen: dict, rows: dic
         tree = record["positions"].get(name)
         try:
             listed = tree_items(files, tree) if type(tree) is list and len(tree) == 3 else None
+        except StorageFailure as error:
+            return [("unreadable", f"the position tree of {name} does not read: {error}")]
         except (IntegrityFailure, InvalidRequest, KeyError, TypeError) as error:
             return [("corrupt", f"the position tree of {name} does not read: {error}")]
         if listed is None or tree[1] != count or len(listed) != count:

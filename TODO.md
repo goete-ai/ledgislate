@@ -11,7 +11,7 @@ Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed 
 
 **Remaining required tasks:** 4.
 **Excluded optional tasks:** 0.
-**Planning dispositions (live):** 188 planned; 0 unplanned; 0 rejected.
+**Planning dispositions (live):** 188 planned; 1 unplanned; 0 rejected.
 **Planned pending tasks:** 4.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
@@ -250,6 +250,24 @@ No remaining items.
 - [32.05](TASKS.md#todo-32-05) — Let consumers pin a released Ledgislate and check root compatibility at startup
 
 
-## All remaining unsequenced tasks by group
+## All remaining planned unsequenced tasks by group
 
 The grouped catalogue below is not a promised execution order. Use `queuetie status ID` to inspect prerequisites.
+
+
+## Unplanned review
+
+Retained items: 1. Retained for an explicit planning decision; these items are outside implementation scope.
+Inventory: `queuetie status --disposition unplanned --state pending --state done`.
+
+Review page: `queuetie status --review --limit 50 --offset 0`. Inventory order, not delivery.
+
+- [01.06](TASKS.md#todo-01-06) — <code>Create runtime state for gates added by policy refresh</code>
+  Planning reason: <code>Reproducible native policy-refresh failure encountered while retaining G07.1 evidence; capture owning-project repair without changing its current selection.</code>. Recorded decision c2fcf9cbf52f4d449e603933a945d74d at 2026-10-30T00:29:05+00:00; provenance: 52599704cbc88c79372dd54c5472172bcc65cc54. Not completion evidence.
+
+## Rejected decisions
+
+Retained items: 0. Retained decisions not to implement. Use `queuetie status ID --history` to inspect each identity and its history.
+Inventory: `queuetie status --disposition rejected --state pending --state done`.
+
+None.
