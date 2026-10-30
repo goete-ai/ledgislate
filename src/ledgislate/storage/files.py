@@ -624,20 +624,34 @@ def acquire_writer_lock(root: StateRoot, *, ops: FileOps = _OS,
     return held
 
 
-# Writer locks this thread holds, so every durable write under one re-checks it.
+# Locks this thread holds, so writes and destructive unlinks can re-check them.
 _HELD = threading.local()
 
 
 def _check_held(directory: Path, hit) -> None:
-    """Re-check the writer lock this thread holds on the root `directory` is in (32.02).
+    """Re-check this thread's collection guards and writer lock before publishing.
 
     Its checkpoint, `before:lock-check`, fires only for a write under the lock.
     """
+    _check_guards(directory, "guard:before-publish")
     for held in getattr(_HELD, "locks", ()):
         if directory == held.path.parent or held.path.parent in directory.parents:
             hit("before:lock-check")
             held.check()
             return
+
+
+def _check_guards(directory: Path, point: str, *, exclusive: bool = False) -> None:
+    for held in getattr(_HELD, "guards", ()):
+        if (not exclusive or held.exclusive) and (
+                directory == held.root.path or held.root.path in directory.parents):
+            held.check(point)
+
+
+def unlink_guarded(path: Path, *, ops: FileOps = _OS) -> None:
+    """Re-check any held exclusive collection guard immediately before unlink (32.06)."""
+    _check_guards(Path(path).parent, "guard:before-unlink", exclusive=True)
+    ops.unlink(path)
 
 
 def lock_files_missing(root: StateRoot, *, ops: FileOps = _OS) -> list[str]:
@@ -738,15 +752,37 @@ class collection_guard:
 
     The guard is an `flock` on the `objects/` directory (32.03), then on the
     legacy `collect.lock` file, created on first use as earlier versions did
-    and locked in the same mode, so they are coordinated with too.
+    and locked in the same mode, so they are coordinated with too. Creation
+    happens only after taking the directory lock. Both names must still name
+    the locked inodes after acquisition, before durable publication, and before
+    every destructive unlink under an exclusive guard (32.06). A missing name
+    conflicts too: an older client might otherwise recreate it beside us.
     """
 
     def __init__(self, root: StateRoot, *, exclusive: bool = False, timeout: float = 600.0,
-                 ops: FileOps = _OS):
+                 ops: FileOps = _OS, checkpoint: Checkpoint | None = None):
         if not isinstance(root, StateRoot):
             raise InvalidRequest("the collection guard belongs to an admitted state root")
         self.root, self.exclusive, self.timeout, self.ops = root, exclusive, timeout, ops
         self.descriptor = self.directory = None
+        self.checkpoint = checkpoint or (lambda point: None)
+        self.identities = {}
+
+    def check(self, point: str = "guard:check") -> None:
+        """A removed or replaced name cannot coordinate with older file-lock clients."""
+        self.checkpoint(point)
+        for path, identity in self.identities.items():
+            try:
+                current = self.ops.lstat(path)
+            except FileNotFoundError:
+                current = None
+            except OSError as error:
+                raise _failure("inspect collection guard", path, error) from None
+            if current is None or (current.st_dev, current.st_ino) != identity:
+                raise Conflict(f"collection guard {path} was removed or replaced while held; "
+                               "retry the capture or pin, or resume 'maintenance apply' "
+                               "with the same plan")
+        self.checkpoint(point + ":after")
 
     def __enter__(self):
         import time
@@ -765,22 +801,36 @@ class collection_guard:
         try:
             _lock_within(self.ops, self.directory, mode, deadline, folder, busy, 0.02)
             try:
+                info = self.ops.fstat(self.directory)
+            except OSError as error:
+                raise _failure("inspect collection guard", folder, error) from None
+            self.identities = {folder: (info.st_dev, info.st_ino)}
+            try:
                 self.descriptor = self.ops.open(self.root.path / GUARD_NAME,
-                                                os.O_RDWR | os.O_CREAT | os.O_CLOEXEC, 0o600)
+                                                os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW
+                                                | os.O_NONBLOCK | os.O_CLOEXEC, 0o600)
+                info = self.ops.fstat(self.descriptor)
+                _regular(self.root.path / GUARD_NAME, info)
+                self.identities[self.root.path / GUARD_NAME] = (info.st_dev, info.st_ino)
             except OSError as error:
                 raise _failure("open collection guard", self.root.path / GUARD_NAME,
                                error) from None
             _lock_within(self.ops, self.descriptor, mode, deadline, self.root.path / GUARD_NAME,
                          busy, 0.02)
+            self.check("guard:acquired")
         except BaseException:
             if self.descriptor is not None:
                 self.ops.close(self.descriptor)
             self.ops.close(self.directory)
             self.descriptor = self.directory = None
             raise
+        if not hasattr(_HELD, "guards"):
+            _HELD.guards = []
+        _HELD.guards.append(self)
         return self
 
     def __exit__(self, *exc):
+        _HELD.guards = [held for held in _HELD.guards if held is not self]
         try:
             self.ops.flock(self.descriptor, fcntl.LOCK_UN)
             self.ops.flock(self.directory, fcntl.LOCK_UN)

@@ -1865,6 +1865,21 @@ may write private temporary files outside the state root, as documented in
 
 ## Lock ordering checks (18.03)
 
+Task 32.06 adds `test_collection_guard.py` and its process worker. Run it with
+`test_retention_maintenance` and `test_lock_ordering`. It checks a guard name
+removed or replaced after `flock`, failure cleanup of both descriptors,
+capture/staging-pin refusal before durable publication, and safe lazy creation.
+Two-process barriers remove and replace `collect.lock` while maintenance holds
+it exclusively, after revalidation and before unlink. Current captures wait on
+the directory lock; a file-only compatibility client deduplicates and stages
+before the collector resumes. The collector must conflict, leave its intent,
+and preserve that new capture's bytes through an exact retry. The file-only
+client uses production CLI capture with only the directory-lock call disabled,
+representing the pre-32.03 protocol; it is not a new platform claim.
+SIGKILL before/after acquisition, publication and unlink checks proves retry/replay, and a
+packing conflict proves recovery retains both maintenance and pack intents.
+The prior committed runtime is the negative control for the same race tests.
+
 Run `test_lock_ordering.py`. Racers are real `ledgislate` processes, started
 while the test holds the writer lock as a barrier, then released. Each race
 round retains a JSON trace of every racer's exit status, error code, published

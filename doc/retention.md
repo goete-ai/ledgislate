@@ -337,12 +337,18 @@ with `retention derive`. A plan is named by the digest of its content
 
 `maintenance apply` treats the plan as a request, not a reservation:
 
-- **Coordination.** Apply takes a collection guard (`collect.lock`)
-  exclusively. Captures, which store bytes and record their use, and staging
-  holds take the guard shared. So an object cannot be deleted between a
+- **Coordination.** Apply takes the `objects/` directory and the legacy
+  `collect.lock` guard exclusively. Captures, which store bytes and record
+  their use, and staging holds take the guard shared. So an object cannot be deleted between a
   capture finding it already present (deduplication) and recording that use.
   A capture that is already running delays apply, which then sees it. A
   capture that starts during apply waits, and then stores its bytes anew.
+  The guard checks both names after locking and before publishing durable
+  state, and maintenance checks again immediately before destructive unlinks
+  of loose payloads, packed representations and cleanup metadata (32.06).
+  A removed or replaced name gives a typed `conflict`, retaining the intent
+  for an exact apply retry. An in-flight guard never recreates its own file;
+  new acquisitions create it lazily only after locking `objects/`.
 - **Revalidation.** Apply refuses outright if the policy changed since the
   plan was made. Otherwise it recomputes the proposal from the current
   generation, attachments, leases and pins at the plan's instant. The
@@ -353,8 +359,9 @@ with `retention derive`. A plan is named by the digest of its content
   visible conflict. Only steps that both the plan and the fresh proposal
   allow are applied. Every other step is reported under `dropped` with its
   reason, for example `held: pin:audit` or an unreferenced new attachment.
-- **Resume.** Before its first destructive step, apply records an intent in
-  `maintenance/PLAN.json`. Interrupted packs are recovered first (16.03).
+- **Resume.** Before its first destructive step, including pack recovery,
+  apply records an intent in `maintenance/PLAN.json`. Interrupted packs are
+  recovered before applying the plan's steps (16.03).
   The tombstone-first deletion (16.05) and packing are idempotent. The
   `maintenance.apply` receipt is published, and only then is the intent
   removed. After a disk failure or a killed process, repeating the exact

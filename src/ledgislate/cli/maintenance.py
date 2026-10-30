@@ -149,8 +149,8 @@ def _apply(ledger, root, plan, request_id) -> dict:
     if (None if policy is None else policy.digest) != plan["policy"]:
         raise Conflict("the retention policy changed since this plan was made; plan again")
     with ledger.collection_guard(root):
-        recovered = ledger.recover_packs(root)
         ledger.write_maintenance_intent(root, plan_id, {"request_id": request, "plan": plan})
+        recovered = ledger.recover_packs(root)
         dropped = []
 
         # Packing is judged against what is due now, before anything is deleted.

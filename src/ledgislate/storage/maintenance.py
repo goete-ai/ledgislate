@@ -12,7 +12,8 @@ import os
 from ledgislate.domain.errors import InvalidRequest
 from ledgislate.domain.identity import canonical_json, parse_canonical
 
-from .files import FileOps, StateRoot, _OS, read_regular, sync_directory, write_durable
+from .files import (FileOps, StateRoot, _OS, read_regular, sync_directory, write_durable,
+                    unlink_guarded)
 from .publication import _exists
 
 
@@ -70,5 +71,5 @@ def read_runs(root: StateRoot, *, ops: FileOps = _OS) -> list[dict]:
 def clear_intent(root: StateRoot, plan: str, *, ops: FileOps = _OS) -> None:
     path = root.path / "maintenance" / _name(plan)
     if _exists(path, ops):
-        ops.unlink(path)
+        unlink_guarded(path, ops=ops)
         sync_directory(root.path / "maintenance", ops=ops)

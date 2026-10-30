@@ -28,7 +28,8 @@ import os
 from ledgislate.domain.errors import Conflict, InvalidRequest, StorageFailure
 from ledgislate.domain.identity import TypedID, parse_canonical, parse_digest, parse_id
 
-from .files import FileOps, StateRoot, _OS, acquire_writer_lock, read_regular, sync_directory, entries
+from .files import (FileOps, StateRoot, _OS, acquire_writer_lock, read_regular,
+                    sync_directory, entries, unlink_guarded)
 from .inspection import record_policy_deletion
 from .publication import _exists, _object_path, pending_intents
 from .representations import drop_packed, sweep_orphan_packs
@@ -86,7 +87,7 @@ def delete_payloads(root: StateRoot, captures, *, policy: str, ops: FileOps = _O
         for item in reclaim:
             path = _object_path(root, parse_digest(item))
             try:
-                ops.unlink(path)
+                unlink_guarded(path, ops=ops)
                 removed_loose.append(item)
             except FileNotFoundError:
                 pass
@@ -128,7 +129,7 @@ def purge_metadata(root: StateRoot, capture, *, referenced: set[str],
         for folder in ("staging", "tombstones", "derivations", "withdrawals"):
             path = root.path / folder / name
             if _exists(path, ops):
-                ops.unlink(path)
+                unlink_guarded(path, ops=ops)
                 sync_directory(root.path / folder, ops=ops)
                 removed.append(folder)
     return {"capture": str(capture), "removed": removed,

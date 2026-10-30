@@ -22,7 +22,8 @@ from ledgislate.domain.records import Envelope, UnknownSchema, decode_envelope, 
 
 from .format import admit_version
 from .files import (Checkpoint, FileOps, StateRoot, _OS, _TEMP_PREFIX as TEMP_PREFIX,
-                    acquire_writer_lock, read_regular, sync_directory, write_durable)
+                    acquire_writer_lock, read_regular, sync_directory, write_durable,
+                    unlink_guarded)
 
 STORE_SCHEMA = 1
 ROOT_NAME = "root.json"
@@ -337,7 +338,7 @@ def sweep_temporaries(root: StateRoot, ops: FileOps = _OS, *, everything: bool =
                 for name in files:
                     if name.startswith(TEMP_PREFIX):
                         try:
-                            ops.unlink(Path(folder) / name)
+                            unlink_guarded(Path(folder) / name, ops=ops)
                         except FileNotFoundError:
                             pass
         except OSError as error:
@@ -356,7 +357,7 @@ def sweep_temporaries(root: StateRoot, ops: FileOps = _OS, *, everything: bool =
             stale = [name for name in names if name.startswith(TEMP_PREFIX) and ours(name)]
             for name in stale:
                 try:
-                    ops.unlink(folder / name)
+                    unlink_guarded(folder / name, ops=ops)
                 except FileNotFoundError:
                     pass
             if stale:
@@ -447,7 +448,7 @@ def publish_locked(root: StateRoot, batch: Batch, *, ops: FileOps = _OS,
                   staging=staging)
     hit("before:cleanup")
     try:
-        ops.unlink(root.path / "pending" / intent_name)
+        unlink_guarded(root.path / "pending" / intent_name, ops=ops)
     except OSError as error:
         raise StorageFailure(f"cannot remove completed intent: {error.strerror}") from None
     sync_directory(root.path / "pending", ops=ops)

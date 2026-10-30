@@ -451,8 +451,10 @@ exists.
   its publication, and everyone else waits for it. `writer_active`, the
   in-flight probe, takes a shared non-blocking lock on the root directory,
   and on `lock` when present. Writers never recreate `lock`.
-  `collect.lock` is still created on first use, as earlier versions did, so
-  they stay coordinated with captures and maintenance. `recover` recreates
+  `collect.lock` is still created on first use, after taking the `objects/`
+  directory lock, as earlier versions did. Losing only that file does not
+  require `recover`; no held guard recreates its own missing name (32.06).
+  `recover` recreates
   the files for earlier versions when `lock` is gone (32.02). Roots created
   before 32.03 work unchanged, with no format change or upgrade step
   ([state files](state-files.md#writer-lock)).
@@ -460,9 +462,19 @@ exists.
   inodes: the root directory and `objects/`, then the two files. `flock`
   conflicts between any two descriptors, even within one process, so the
   locks are independent of each other and exclusive among writers.
-- **A held guard is not re-checked against its legacy file name.** A
-  `collect.lock` replaced while an earlier version's maintenance holds it
-  could let that version run beside a capture. That is 32.06.
+- **A replaced collection guard (32.06).** After taking both locks, the
+  guard checks that `objects/` and `collect.lock` still name their locked
+  inodes. Captures and staging pins re-check before publishing durable
+  state. Exclusive maintenance re-checks immediately before every destructive
+  unlink, including loose objects, pack members/locators, pack recovery and
+  intent cleanup. A removed or replaced name is a typed `conflict`; the
+  operation stops instead of continuing beside an older file-only client.
+  Maintenance records its intent before pack recovery too, and leaves it
+  for the exact `maintenance apply` retry. Once that guard releases, a new
+  acquisition may recreate the missing legacy file under the directory
+  lock. Explicit retention pins still serialize with tombstones under the
+  writer lock. These advisory checks coordinate cooperating clients; they
+  do not contain a hostile process replacing names between system calls.
 - **A replaced writer lock file (32.02).** Every durable write under the
   writer lock re-checks, with one `lstat`, that the legacy `lock` name still
   holds the locked inode. It refuses with `conflict` if another file

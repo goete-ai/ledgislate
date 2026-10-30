@@ -39,7 +39,7 @@ from ledgislate.domain.identity import (ObjectID, canonical_json, digest_bytes,
                                         parse_canonical, parse_digest)
 
 from .files import (CHUNK, FileOps, StateRoot, _OS, acquire_writer_lock, read_regular,
-                    stream_regular, sync_directory, write_durable, entries)
+                    stream_regular, sync_directory, write_durable, entries, unlink_guarded)
 from .publication import _exists, _object_path, pending_intents
 
 CODEC = "zlib"
@@ -294,7 +294,7 @@ def pack_objects(root: StateRoot, digests, *, pack: str, ops: FileOps = _OS,
     except LedgislateError:
         # Nothing was published (the temporary file is gone): release ownership.
         # A process that dies here instead leaves the intent for recovery.
-        ops.unlink(_intent_path(root, pack))
+        unlink_guarded(_intent_path(root, pack), ops=ops)
         raise
     hit("after:write")
     _phase(root, pack, "written", members, ops)
@@ -318,7 +318,7 @@ def pack_objects(root: StateRoot, digests, *, pack: str, ops: FileOps = _OS,
             _remove_loose(root, parse_digest(name), ops)
             hit("after:unlink")
         sync_directory(root.path / "objects" / "sha256", ops=ops)
-        ops.unlink(_intent_path(root, pack))
+        unlink_guarded(_intent_path(root, pack), ops=ops)
         sync_directory(root.path / "packs", ops=ops)
     return {"pack": pack, "members": [{"object": name, "size": m["size"], "stored": m["length"]}
                                       for name, m in members.items()],
@@ -371,11 +371,11 @@ def recover_packs(root: StateRoot, *, ops: FileOps = _OS, wait: float = 0.0) -> 
                     locator = _locator_path(root, parse_digest(member_name))
                     if _exists(locator, ops) and _locator(root, parse_digest(member_name),
                                                           ops)["pack"] == pack:
-                        ops.unlink(locator)
+                        unlink_guarded(locator, ops=ops)
                 if _exists(_pack_path(root, pack), ops):
-                    ops.unlink(_pack_path(root, pack))
+                    unlink_guarded(_pack_path(root, pack), ops=ops)
                 rolled_back.append(pack)
-            ops.unlink(folder / name)
+            unlink_guarded(folder / name, ops=ops)
         sync_directory(folder, ops=ops)
     return {"finished": finished, "rolled_back": rolled_back}
 
@@ -399,7 +399,7 @@ def _phase(root, pack, phase, members, ops) -> None:
 
 def _remove_loose(root, digest, ops) -> None:
     try:
-        ops.unlink(_object_path(root, digest))
+        unlink_guarded(_object_path(root, digest), ops=ops)
     except FileNotFoundError:
         pass
     except OSError as error:
@@ -481,13 +481,13 @@ def drop_packed(root: StateRoot, digests, *, ops: FileOps = _OS,
                         {"schema": 1, "object": name, "pack": replacement, "codec": CODEC,
                          **member}), replace=True, token="locator", ops=ops)
             for name in doomed:
-                ops.unlink(_locator_path(root, parse_digest(name)))
+                unlink_guarded(_locator_path(root, parse_digest(name)), ops=ops)
                 dropped.append(name)
             sync_directory(folder, ops=ops)
             if _exists(_pack_path(root, pack), ops):
-                ops.unlink(_pack_path(root, pack))
+                unlink_guarded(_pack_path(root, pack), ops=ops)
             if replacement is not None:
-                ops.unlink(_intent_path(root, replacement))
+                unlink_guarded(_intent_path(root, replacement), ops=ops)
             sync_directory(root.path / "packs", ops=ops)
     return dropped
 
@@ -528,7 +528,7 @@ def sweep_orphan_packs(root: StateRoot, *, ops: FileOps = _OS,
                    if n.endswith(".intent.json")}
         for name in entries(folder):
             if name.endswith(".pack") and name[:-5] not in named and name[:-5] not in intents:
-                ops.unlink(folder / name)
+                unlink_guarded(folder / name, ops=ops)
                 removed.append(name[:-5])
         if removed:
             sync_directory(folder, ops=ops)

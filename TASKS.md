@@ -3263,7 +3263,7 @@ Make a lost lock file a recognized, recoverable storage state instead of a repor
 
 <a id="todo-32-06"></a>
 
-- [ ] **32.06 — Refuse a collection guard whose lock file was replaced while held**
+- [x] **32.06 — Refuse a collection guard whose lock file was replaced while held**
 
 <!-- task: {"requires": ["32.02"], "after": [], "priority": 100, "unit": null, "labels": ["lock-resilience"]} -->
 
