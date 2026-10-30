@@ -110,6 +110,49 @@ class Bundle(unittest.TestCase):
             self.assertTrue(validator.validate(root)['ok'])
             with self.assertRaisesRegex(ValueError,'Seed sequence mismatch'):
                 validator.validate(root,initial_scaffold=True)
+    def test_retained_review_items_need_no_delivery_contract_or_sequence(self):
+        with bundle_fixture(initial=True) as root:
+            with (root/'TASKS.md').open('a',encoding='utf-8') as stream:
+                for ident,disposition in (('99.01','unplanned'),('99.02','rejected')):
+                    metadata={'requires':['01.04'],'after':[], 'priority':25,
+                              'unit':None,'disposition':disposition}
+                    stream.write(f'\n- [ ] **{ident} — Retained review item**\n\n'
+                                 '<!-- task: '+json.dumps(metadata)+' -->\n\n'
+                                 'Proposal retained for its planning decision.\n')
+            report=validator.validate(root)
+            self.assertEqual((report['tasks'],report['planned_tasks'],report['retained_tasks']),
+                             (134,132,2))
+            # A planned item must have a complete contract; retaining it does
+            # not let a later planning decision bypass that obligation.
+            replace_catalogue(root,'"disposition": "unplanned"','"disposition": "planned"')
+            with self.assertRaisesRegex(ValueError,'Missing task contract: 99.01/'):
+                validator.validate(root)
+    def test_review_items_do_not_weaken_planned_graph_checks(self):
+        tasks={'a':{'metadata':{'requires':['review'],'after':[]}},
+               'review':{'metadata':{'requires':[],'after':[],'disposition':'unplanned'}}}
+        self.assertEqual(validator.check_graph(tasks,{'s':['a']}),0)
+        with self.assertRaisesRegex(ValueError,'Some tasks have no sequence'):
+            validator.check_graph(tasks,{})
+        with self.assertRaisesRegex(ValueError,'Unknown or duplicate sequence member'):
+            validator.check_graph(tasks,{'s':['a','missing']})
+        with self.assertRaisesRegex(ValueError,'Unknown or duplicate sequence member'):
+            validator.check_graph(tasks,{'s':['a','review'],'t':['review']})
+        tasks['review']['metadata']['requires']=['missing']
+        with self.assertRaisesRegex(ValueError,'Unknown graph dependency'):
+            validator.check_graph(tasks,{'s':['a']})
+    def test_unknown_planning_disposition_is_refused(self):
+        tasks={'review':{'metadata':{'requires':[],'after':[],'disposition':'later'}}}
+        with self.assertRaisesRegex(ValueError,'Unknown planning disposition: review'):
+            validator.check_graph(tasks,{})
+    def test_retained_sequence_member_is_not_a_delivery_gate_member(self):
+        tasks={i:{'metadata':{'requires':[],'after':[]}}
+               for i in ('99.01','99.02','G99.1')}
+        tasks['99.02']['metadata']['disposition']='unplanned'
+        sequences={'s':['99.01','99.02','G99.1']}
+        self.assertEqual(validator.check_graph(tasks,sequences),1)
+        tasks['99.01']['metadata']['requires']=['G99.1']
+        with self.assertRaisesRegex(ValueError,'Cyclic implementation graph'):
+            validator.check_graph(tasks,sequences)
     def test_missing_contract_is_rejected(self):
         with bundle_fixture(initial=True) as root:
             replace_catalogue(root,'**Acceptance criteria:**','**Removed acceptance criteria:**')

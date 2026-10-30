@@ -20,7 +20,7 @@ readiness for an action are separate facts.
 
 ## Current scope
 
-Version **0.1.1** is under active development. The CLI and public Python API
+Version **0.1.2** is under active development. The CLI and public Python API
 already support local qualification workflows:
 
 - Capture staged Git or explicit file-set candidates and freeze their gate policy.

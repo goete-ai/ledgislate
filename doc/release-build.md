@@ -35,9 +35,9 @@ Create the annotated tag on the intended committed source, then build its
 detached worktree outside the development checkout:
 
 ```sh
-git tag -a v0.1.1 COMMIT -m 'Ledgislate 0.1.1'
-git worktree add --detach /absolute/releases/v0.1.1 'v0.1.1^{commit}'
-python3 -B tools/build_release.py --source-root /absolute/releases/v0.1.1 \
+git tag -a v0.1.2 COMMIT -m 'Ledgislate 0.1.2'
+git worktree add --detach /absolute/releases/v0.1.2 'v0.1.2^{commit}'
+python3 -B tools/build_release.py --source-root /absolute/releases/v0.1.2 \
   --output-dir /absolute/new/release --build-python /path/to/build-venv/bin/python
 ```
 
@@ -52,10 +52,10 @@ sdist or the installed wheel.
 
 Before promoting, require `report.json` to say `passed: true`, no tracked source
 changes, HEAD equal to the peeled tag, and the installed smoke version equal to
-the tag's version. Only then create `stable` at `v0.1.1^{commit}` (or advance it
+the tag's version. Only then create `stable` at `v0.1.2^{commit}` (or advance it
 to a later verified tag). Check that the tag object is `tag` with `git cat-file
--t refs/tags/v0.1.1`, and compare `git rev-parse stable` with `git rev-parse
-'v0.1.1^{commit}'`. Do not commit on `stable`. Keep the full build report and
+-t refs/tags/v0.1.2`, and compare `git rev-parse stable` with `git rev-parse
+'v0.1.2^{commit}'`. Do not commit on `stable`. Keep the full build report and
 artifact checksums outside Git. These local refs do not imply that a remote
 release or a new platform row has been published.
 

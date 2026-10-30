@@ -15,7 +15,7 @@ Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed 
 **Planned pending tasks:** 4.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
-**Current:** no task selected.
+**Current:** [32.05](TASKS.md#todo-32-05) — Let consumers pin a released Ledgislate and check root compatibility at startup. Begin implementation
 
 ## Recommended next work
 

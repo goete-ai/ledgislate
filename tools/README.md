@@ -133,7 +133,12 @@ commands for future changes, not the generator.
 
 `validate_bundle.py` checks maintained root catalogue/graph, crosswalk, documents,
 reference fixtures and JSON examples, reporting actual task completions. Its
-`--initial-scaffold` option checks the archival all-pending seed contract instead.
+delivery contract and sequence checks apply to planned work. Retained unplanned
+and rejected items are counted separately; their dispositions, dependency references
+and any sequence membership still receive structural checks. Native Queuetie
+remains responsible for readiness and planning decisions.
+
+Use `--initial-scaffold` to check the archival all-pending seed contract instead.
 It does not replace native Queuetie validation or qualify a Ledgislate runtime.
 
 `run_bootstrap_checks.py` verifies task 00.01's package from source and an isolated

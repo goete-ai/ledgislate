@@ -76,26 +76,38 @@ def catalogue(path: Path):
     return tasks, sequences
 
 
+def planned(tasks: dict) -> dict:
+    for ident, task in tasks.items():
+        if task['metadata'].get('disposition', 'planned') not in ('planned', 'unplanned', 'rejected'):
+            raise ValueError('Unknown planning disposition: '+ident)
+    return {i:t for i,t in tasks.items()
+            if t['metadata'].get('disposition', 'planned') == 'planned'}
+
+
 def check_graph(tasks: dict, sequences: dict) -> int:
-    edges = {i:set(t['metadata']['requires']+t['metadata']['after']) for i,t in tasks.items()}
+    delivery = planned(tasks)
+    delivery_ids = set(delivery)
+    declared = {i:set(t['metadata']['requires']+t['metadata']['after']) for i,t in tasks.items()}
+    if any(deps-set(tasks) for deps in declared.values()):
+        raise ValueError('Unknown graph dependency')
+    edges = {i:deps & delivery_ids for i,deps in declared.items() if i in delivery}
     membership = set()
     for name, members in sequences.items():
         for ident in members:
             if ident not in tasks or ident in membership:
                 raise ValueError(f'Unknown or duplicate sequence member: {name}/{ident}')
             membership.add(ident)
-        for before, after in zip(members, members[1:]):
+        active = [i for i in members if i in delivery]
+        for before, after in zip(active, active[1:]):
             edges[after].add(before)
-    if membership != set(tasks):
+    if membership & delivery_ids != delivery_ids:
         raise ValueError('Some tasks have no sequence')
-    for ident in tasks:
+    for ident in delivery:
         if ident.startswith('G'):
             group=ident[1:].split('.')[0]
-            edges[ident].update(i for i in tasks if i.startswith(group+'.'))
-    if any(set(deps)-set(tasks) for deps in edges.values()):
-        raise ValueError('Unknown graph dependency')
+            edges[ident].update(i for i in delivery if i.startswith(group+'.'))
     missing={i:len(deps) for i,deps in edges.items()}
-    dependants={i:[] for i in tasks}
+    dependants={i:[] for i in delivery}
     for i,deps in edges.items():
         for dep in deps: dependants[dep].append(i)
     frontier=[i for i,count in missing.items() if not count]; visited=0
@@ -104,7 +116,7 @@ def check_graph(tasks: dict, sequences: dict) -> int:
         for other in dependants[ident]:
             missing[other]-=1
             if not missing[other]:frontier.append(other)
-    if visited!=len(tasks):raise ValueError('Cyclic implementation graph')
+    if visited!=len(delivery):raise ValueError('Cyclic implementation graph')
     return sum(map(len,edges.values()))
 
 
@@ -117,7 +129,8 @@ def validate(root: Path=ROOT, *, initial_scaffold: bool=False) -> dict:
         if not (root/name).is_file():raise ValueError(f'Missing file: {name}')
     tasks,sequences=catalogue(root/'TASKS.md')
     if not tasks or not sequences:raise ValueError('Missing task catalogue or sequences')
-    for ident,task in tasks.items():
+    delivery=planned(tasks)
+    for ident,task in delivery.items():
         for label in ('Implementation scope','Acceptance criteria',
                       'Verification and completion evidence','Dependencies and boundaries'):
             section=re.search(r'^\*\*'+re.escape(label)+r':\*\*(.*?)(?=^\*\*|\Z)',
@@ -189,7 +202,8 @@ def validate(root: Path=ROOT, *, initial_scaffold: bool=False) -> dict:
     return {'schema':1,'ok':True,
             'scope':('initial design/scaffold structure only' if initial_scaffold
                      else 'maintained design/task structure only'),
-            'tasks':len(tasks),'implementation_items':sum(not i.startswith('G') for i in tasks),
+            'tasks':len(tasks),'planned_tasks':len(delivery),'retained_tasks':len(tasks)-len(delivery),
+            'implementation_items':sum(not i.startswith('G') for i in tasks),
             'acceptance_gates':sum(i.startswith('G') for i in tasks),'sequences':len(sequences),
             'completed':sum(t['complete'] for t in tasks.values()),
             'graph_edges':edges,'requirements':len(requirements),

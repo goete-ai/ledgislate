@@ -9,7 +9,7 @@ filesystem.
 ## Install a pinned release (32.05)
 
 The runtime needs Python 3.11 or later and nothing outside the standard
-library. Use an immutable annotated version tag, such as `v0.1.1`, and the
+library. Use an immutable annotated version tag, such as `v0.1.2`, and the
 wheel produced from that tag by the [release build](release-build.md).
 The `stable` branch names a verified tagged commit; consumers pin the tag,
 since `stable` can advance. Record the tag, peeled commit and wheel checksum
@@ -20,15 +20,15 @@ the development checkout. Do not use an editable install or set `PYTHONPATH`
 to a working tree:
 
 ```sh
-python3 -m venv "$HOME/.local/share/ledgislate/installs/v0.1.1"
-"$HOME/.local/share/ledgislate/installs/v0.1.1/bin/python" -m pip install \
+python3 -m venv "$HOME/.local/share/ledgislate/installs/v0.1.2"
+"$HOME/.local/share/ledgislate/installs/v0.1.2/bin/python" -m pip install \
   --isolated --no-index --no-deps \
-  /path/to/ledgislate-0.1.1-py3-none-any.whl
-env -u PYTHONPATH "$HOME/.local/share/ledgislate/installs/v0.1.1/bin/ledgislate" --version
-env -u PYTHONPATH "$HOME/.local/share/ledgislate/installs/v0.1.1/bin/ledgislate" capabilities --json
+  /path/to/ledgislate-0.1.2-py3-none-any.whl
+env -u PYTHONPATH "$HOME/.local/share/ledgislate/installs/v0.1.2/bin/ledgislate" --version
+env -u PYTHONPATH "$HOME/.local/share/ledgislate/installs/v0.1.2/bin/ledgislate" capabilities --json
 ```
 
-The version must be `ledgislate 0.1.1` for `v0.1.1`. Invoke that absolute console
+The version must be `ledgislate 0.1.2` for `v0.1.2`. Invoke that absolute console
 path in automation; `env -u PYTHONPATH` prevents an inherited development path
 from shadowing the installation. The public Python API can likewise run with
 the environment's `bin/python -I`. Moving or editing the development checkout

@@ -3249,7 +3249,7 @@ Make a lost lock file a recognized, recoverable storage state instead of a repor
 
 - [ ] **32.05 — Let consumers pin a released Ledgislate and check root compatibility at startup**
 
-<!-- task: {"requires": ["02.06", "20.02"], "after": [], "priority": 100, "unit": null, "labels": ["release"]} -->
+<!-- task: {"requires": ["02.06", "20.02", "32.04"], "after": [], "priority": 100, "unit": null, "labels": ["release"]} -->
 
 **Implementation scope:** The consumer whose root lost its lock runs Ledgislate from this checkout's live working tree (`PYTHONPATH=.../ledgislate/src`) while the tree is being edited: three storage commits landed the evening before the loss and the tree carried uncommitted changes when the failure occurred. No causal link was shown, but any mid-edit state is immediately live for every consumer. Publish tagged versions (annotated Git tags that agree with `ledgislate --version`), keep a stable branch that only ever points at a tagged commit, and document in `doc/handoff.md` how a consumer installs from a tag (the 20.02 frozen or source distribution) rather than running the checkout. At startup, refuse a root whose `format.json` names a newer format than the code supports, naming both versions, before any write.
 

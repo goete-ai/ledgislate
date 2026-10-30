@@ -207,7 +207,7 @@ def main() -> None:
             )
             info = runtime_info()
             assert isinstance(info, RuntimeInfo)
-            assert info.version == ledgislate.__version__ == "0.1.1"
+            assert info.version == ledgislate.__version__ == "0.1.2"
             assert info.capabilities == ("help", "version", "capabilities")
             assert isinstance(info.capabilities, tuple)
             try:

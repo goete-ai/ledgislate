@@ -79,7 +79,7 @@ class Bootstrap(unittest.TestCase):
 
     def test_public_api_values_and_typed_errors(self):
         result = self.probe("api")
-        self.assertEqual(result["version"], "0.1.1")
+        self.assertEqual(result["version"], "0.1.2")
         self.assertEqual(result["capabilities"], CAPABILITIES)
         self.assertEqual(result["attempts"], [])
         self.assertEqual(result["stdout"], "")
@@ -128,7 +128,7 @@ class Bootstrap(unittest.TestCase):
                     result = self.run_process([*entry, *argv])
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertEqual(result.stderr, "")
-                    self.assertEqual(result.stdout, "ledgislate 0.1.1\n")
+                    self.assertEqual(result.stdout, "ledgislate 0.1.2\n")
         self.assertEqual(list(self.cwd.iterdir()), [])
 
     def test_capabilities_advertise_only_available_operations(self):
@@ -138,13 +138,13 @@ class Bootstrap(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stderr, "")
                 self.assertEqual(result.stdout,
-                                 "ledgislate 0.1.1\nCapabilities: "
+                                 "ledgislate 0.1.2\nCapabilities: "
                                  + ", ".join(ENTRY_CAPABILITIES) + "\n")
 
     def test_machine_outputs_match_the_public_api(self):
         expected = {
-            "version": {"version": "0.1.1"},
-            "capabilities": {"version": "0.1.1", "capabilities": ENTRY_CAPABILITIES},
+            "version": {"version": "0.1.2"},
+            "capabilities": {"version": "0.1.2", "capabilities": ENTRY_CAPABILITIES},
         }
         for kind, entry in self.entry_points():
             for command, value in expected.items():
@@ -246,7 +246,7 @@ class Bootstrap(unittest.TestCase):
                 result = self.run_process([*entry, "--json", "--", "version"])
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stderr, "")
-                self.assert_success_envelope(result.stdout, "version", {"version": "0.1.1"})
+                self.assert_success_envelope(result.stdout, "version", {"version": "0.1.2"})
             with self.subTest(entry=kind, json_after_separator=True):
                 result = self.run_process([*entry, "version", "--", "--json"])
                 self.assertEqual(result.returncode, 2, result)
