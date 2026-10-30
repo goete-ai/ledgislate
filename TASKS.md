@@ -3247,7 +3247,7 @@ Make a lost lock file a recognized, recoverable storage state instead of a repor
 
 <a id="todo-32-05"></a>
 
-- [ ] **32.05 — Let consumers pin a released Ledgislate and check root compatibility at startup**
+- [x] **32.05 — Let consumers pin a released Ledgislate and check root compatibility at startup**
 
 <!-- task: {"requires": ["02.06", "20.02", "32.04"], "after": [], "priority": 100, "unit": null, "labels": ["release"]} -->
 
