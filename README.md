@@ -117,6 +117,9 @@ PYTHONPATH=src python3 -B -m ledgislate capabilities --json
 
 This example creates a temporary source directory and a separate ledger. It
 qualifies a manual review of one file without changing a Git repository.
+Because the ledger is in a temporary directory, `init` and `status` warn that
+the operating system may delete it; keep real state roots elsewhere, such as
+`~/.local/state/ledgislate/<name>` ([state root location](doc/operations.md#state-root-location)).
 
 ```sh
 demo_root="$(mktemp -d)"

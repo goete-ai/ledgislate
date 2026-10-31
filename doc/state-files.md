@@ -18,6 +18,43 @@ override `allow_inside_source=True` additionally requires the root's relative
 path in `candidate_excludes`, and the returned `StateRoot` carries a warning
 that the state is excluded from candidate inputs and cannot qualify itself.
 
+### Temporary directories (32.08)
+
+A root inside a directory the operating system cleans automatically is
+reported, never refused. The directories are `/tmp`, `/private/tmp`,
+`/var/tmp`, `/private/var/tmp`, the per-user `$TMPDIR` (`/var/folders/.../T`
+on macOS) and `tempfile.gettempdir()`. Symbolic links are resolved first, so
+`/tmp/x` and `/private/tmp/x` are the same place, and an alias elsewhere that
+leads into one of them is reported too. A misconfigured `TMPDIR=/` is ignored.
+
+These cleaners delete files by age, and a state root has files that are never
+read again: the legacy lock files, old transactions and manifests, finished
+cases and their evidence. On 2026-10-27 to 10-29 macOS `tmp_cleaner` deleted
+all of them from a consumer's root in `/tmp` (32.01, 32.04, 32.07).
+
+`init`, `status`, `verify` and `diagnose` add a `temporary_root` field to their
+result: `null` for a root elsewhere, otherwise the resolved `path`, the
+temporary `directory`, its `kind` (`system`, `per_user` or `platform`), the
+`cleaning` that applies (macOS `tmp_cleaner` or `dirhelper` after three days;
+systemd-tmpfiles or the distribution's defaults on Linux), a `suggested`
+location `~/.local/state/ledgislate/<name>` and the `warning` text. In human
+mode the warning is also written once to standard error. Outcomes, exit
+statuses and the root's files are unchanged.
+
+**Opt-out.** `LEDGISLATE_ALLOW_TEMPORARY_ROOT=1` accepts the location: the
+field is still reported, with `allowed: true`, `opt_out:
+"LEDGISLATE_ALLOW_TEMPORARY_ROOT=1"` and `warning: null`, and nothing is
+written to standard error. Other values do not opt out.
+
+**Decision.** The report is a field of `result`, outside the frozen schema-1
+envelope (`schema`, `command`, `ok`, `outcome`, `result`, `error`,
+`publication`), and `--json` keeps standard error empty. Existing tests and
+tools that create roots in temporary directories therefore keep their exact
+envelopes and pass unchanged, without the opt-out; the opt-out is for people
+and tools that want the human-mode warning silenced while keeping the record.
+See [operations](operations.md#state-root-location) and
+`tests/test_temporary_roots.py`.
+
 ## Reads
 
 `read_regular(path, limit=None)` inspects the name without following links,

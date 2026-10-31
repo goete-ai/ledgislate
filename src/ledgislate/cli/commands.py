@@ -29,6 +29,8 @@ from ledgislate.services.policy import capture_policy, create_qualification
 from ledgislate.domain.refresh import freeze_policy
 from ledgislate.services import commit_capture
 
+from .locations import temporary_root
+
 COMMANDS = ("init", "begin", "select", "cases", "run", "import-report", "result", "commit-modes")
 ENVIRONMENT = "LEDGISLATE_STATE_ROOT"
 
@@ -379,10 +381,11 @@ def _run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         parser.add_argument("--allow-inside-source", action="store_true")
         parser.add_argument("--exclude", action="append", default=[])
         args = parser.parse_args(argv)
-        return ledger.create_root(state_root(args.state_root),
-                                  source_roots=tuple(args.source_root),
-                                  allow_inside_source=args.allow_inside_source,
-                                  excludes=tuple(args.exclude)), 0
+        created = ledger.create_root(state_root(args.state_root),
+                                     source_roots=tuple(args.source_root),
+                                     allow_inside_source=args.allow_inside_source,
+                                     excludes=tuple(args.exclude))
+        return {**created, "temporary_root": temporary_root(created["state_root"])}, 0
     if command == "cases":
         parser.add_argument("--repository")
         parser.add_argument("--index")
@@ -1360,7 +1363,8 @@ def run_inspection(command: str, argv: list[str], ledger) -> tuple[dict, int]:
                 **capture_limit_fields(ledger, root), **budget_fields(ledger, root),
                 **metadata_fields(ledger, root), "missing_runtime": list(assessment.missing_runtime),
                 "total": len(rows), "matched": len(matched), "displayed": len(matched),
-                "gates": matched}, 0
+                "gates": matched,
+                "temporary_root": temporary_root(state_root(args.state_root))}, 0
 
     if command == "history":
         from ledgislate.services.withdrawals import with_withdrawals
@@ -2244,6 +2248,7 @@ def run_verify(argv: list[str], ledger) -> tuple[dict, int]:
     _check_scope(args)
     root = ledger.admit_root(state_root(args.state_root))
     report = ledger.verify_integrity(root, args.payloads, args.recent, _progress(args))
+    report = {**report, "temporary_root": temporary_root(state_root(args.state_root))}
     return report, 0 if report["ok"] else 1
 
 
@@ -2320,6 +2325,7 @@ def run_repair(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         _check_scope(args)
         report = ledger.diagnose_state(root, args.payloads, args.grace, args.recent,
                                        _progress(args))
+        report = {**report, "temporary_root": temporary_root(state_root(args.state_root))}
         return report, 1 if report["attention"] else 0
     if command == "recover":
         return ledger.recover_state(root, args.reclaim_staging, args.grace), 0

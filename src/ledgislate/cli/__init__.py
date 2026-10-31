@@ -437,6 +437,10 @@ def _ledger_command(args: list[str], ledger, json_output: bool) -> int:
         warning = weight_warning(result)
         if warning is not None:  # Best effort: published work is never repeated for it.
             _report(sys.stderr, warning)
+        located = result.get("temporary_root") if isinstance(result, dict) else None
+        if isinstance(located, dict) and located.get("warning"):  # 32.08: advisory only.
+            _report(sys.stderr, "ledgislate: warning: temporary_root: "
+                    + escape(located["warning"]))
     _automatic_maintenance(command, observed, json_output, budget)
     return status
 

@@ -3325,7 +3325,7 @@ Add one explicit, recorded operation, for example `ledgislate accept-loss --conf
 
 <a id="todo-32-08"></a>
 
-- [ ] **32.08 — Warn when a state root is inside an automatically cleaned temporary directory**
+- [x] **32.08 — Warn when a state root is inside an automatically cleaned temporary directory**
 
 <!-- task: {"requires": ["32.03"], "after": [], "priority": 100, "unit": null, "labels": ["lock-resilience"]} -->
 

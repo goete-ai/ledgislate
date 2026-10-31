@@ -1,5 +1,18 @@
 # Verification strategy
 
+## Temporary state root checks (32.08)
+
+Run `test_temporary_roots`. It creates real roots under `/tmp`,
+`/private/tmp`, `/var/tmp` and the per-user `$TMPDIR`, an alias through a
+symbolic link, and roots elsewhere that are not reported. The macOS and Linux
+cleaning descriptions are selected explicitly, so both are checked on either
+host; the macOS-only paths are skipped elsewhere. Real `init`, `verify` and
+`diagnose` processes and an in-process `status` compare outcomes, exit
+statuses, envelopes and files with and without
+`LEDGISLATE_ALLOW_TEMPORARY_ROOT=1`, including a failing `verify`. Rerun
+`test_cli_envelopes` and the other CLI modules: their expected envelopes must
+pass unchanged.
+
 ## Loss acknowledgement checks (32.07)
 
 Run `test_loss_acknowledgement` with real Git and a Python 3.11+ interpreter.

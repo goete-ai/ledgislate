@@ -9545,3 +9545,27 @@ Checks actually run (raw outputs outside the checkout under ~/.local/state/ledgi
 
 Limitations: consumer accept-loss/full-verify/diagnose ran on frozen candidate-005 runtime; the final runtime (45d7bec2…) differs only by releasing dead current-case locals (other 152 runtime files byte-identical, integrity AST identical modulo del statements), and its own verify --recent 0 passed on the clone. The lost prefix is acknowledged, not verified. No platform release row or exact-artifact qualification was run or claimed. Moving roots out of temporary directories is separate work.
 <!-- /task-completion: 32.07 cycle=3bf93e7621a24b779fc1e58fd68e90f5 ce8f3653e71c045d3d19b040d7c3ce8ec9e310d843ad6c764d21caf0cf81b823 -->
+
+<a id="todo-32-08"></a>
+## 32.08 — Warn when a state root is inside an automatically cleaned temporary directory
+
+### Completion recorded 2026-10-31T01:03:39+00:00
+
+Canonical task: [32.08](TASKS.md#todo-32-08). Recorded at HEAD `35f56c04c020d59ef128249edc4a505bd012498d`.
+
+<!-- task-completion: 32.08 cycle=11aac4012fb049c8b591b290a2186347 bab56bbd8cae6d61bff64b4333d0d035c49897587a7c755f0bc7bd6e27229463 -->
+32.08 — Warn when a state root is inside an automatically cleaned temporary directory.
+
+Implementation: new src/ledgislate/cli/locations.py (temporary_root) resolves symbolic links, then matches the root against /tmp, /private/tmp, /var/tmp, /private/var/tmp, $TMPDIR and tempfile.gettempdir() (deepest match wins; TMPDIR=/ ignored). init, status, verify and diagnose add a result field temporary_root: null for a root elsewhere, otherwise path, directory, kind (system/per_user/platform), cleaning (macOS tmp_cleaner or dirhelper; systemd-tmpfiles or distribution defaults on Linux), suggested ~/.local/state/ledgislate/<name>, allowed, opt_out and warning. Human mode writes the warning once to stderr. Outcomes, exit statuses and root files are unchanged; nothing is refused, moved or deleted. LEDGISLATE_ALLOW_TEMPORARY_ROOT=1 is recorded in the field (allowed=true, opt_out set, warning null) and silences stderr.
+Decision (doc/state-files.md): the field lives inside result, outside the frozen schema-1 envelope keys, and --json stderr stays empty, so existing tests keep their exact envelopes without any change or opt-out. Docs: doc/state-files.md (Temporary directories), doc/operations.md (State root location), doc/cli.md, doc/testing.md, README demo note.
+
+Checks actually run (CPython 3.11.17 on macOS via tools/run_checks.py; raw output in /Users/nate/.local/state/ledgislate-task-runs/32.08-temporary-roots-20261031):
+- focused-004: 301 tests in 26 modules, 300 passed, 1 failed; inputs and tracker unchanged. Modules: test_temporary_roots (10 new tests: real roots under /tmp, /private/tmp, /var/tmp, $TMPDIR and the platform dir; Linux wording on real /tmp and /var/tmp roots; symlink alias both ways; negatives; opt-out; real init/verify/diagnose processes in JSON and human mode with and without opt-out and unchanged files; in-process status; failing verify keeps exit 1), cli_envelopes, cli_input, bootstrap, cli_inspection, cli_recording, cli_workspace, storage_integrity, storage_repair, missing_lock, loss_acknowledgement, api_v1, scripting_equivalence, handoff, end_to_end_workflows, hostile_inputs, storage_backups, lock_recreation, automatic_maintenance, budget_reporting, integrity_gate, check_reporting, documentation_audit, architecture_links/cli/imports. The one failure is the SIGINT subtest of test_cli_envelopes.Processes.test_signals_exit_with_signal_derived_status: the nohup launch ignores SIGINT, so the fake ledger returned None. Stored as failed: qual_9f4fef85733ff83e316696f4d859c431 / cap_e95213e79d87df0df212891e0b59bf2a.
+- signals-005 (foreground, same inputs): test_cli_envelopes.Processes and the integrated G08.1 test_cli_gate, 3/3 passed. Stored: qual_7b1300aa4cf83a5caf7a0998aea314e6 / cap_7c99015ef36961eefc03cfc7ebe530b3.
+- All 1,191 input files of both runs were rechecked against the working tree before completion; only task-state.json differs (progress note), and no source, test or doc file changed.
+- Negative control: predecessor 35f56c0 init/verify/diagnose on a real /private/tmp root exit 0 with empty stderr and no temporary_root field; the candidate warns and reports it (predecessor/negative.log).
+- tools/check_architecture.py, tools/validate_bundle.py, git diff --check and queuetie check --strict-evidence --generated pass.
+- Earlier attempts focused-001, focused-002 and docs-001 failed because of my own input selection, a mid-run tracker note and the same nohup SIGINT artifact. They are kept and do not count as passes.
+
+Limitations: macOS host only. The Linux cleaning description is checked by selecting system="linux" on real /tmp and /var/tmp roots, with no Linux host run (Linux VMs need owner permission). No platform or release qualification is claimed. On macOS, /var/tmp is described only as possibly cleaned, because tmp_cleaner's configuration covers /tmp.
+<!-- /task-completion: 32.08 cycle=11aac4012fb049c8b591b290a2186347 bab56bbd8cae6d61bff64b4333d0d035c49897587a7c755f0bc7bd6e27229463 -->

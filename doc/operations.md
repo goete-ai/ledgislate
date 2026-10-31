@@ -19,6 +19,26 @@ space evidence uses, set a retention
 writes; held evidence is never removed to meet it. Check `maintenance runs`
 or `status` for failed or interrupted runs.
 
+## State root location
+
+Keep a state root where nothing deletes old files, for example
+`~/.local/state/ledgislate/<name>`. Do not put it in `/tmp`, `/var/tmp` or the
+per-user `$TMPDIR`: macOS `tmp_cleaner` deletes files under `/tmp` whose
+access, modification and change times are all older than three days, macOS
+`dirhelper` cleans the per-user directory, and Linux systemd-tmpfiles or
+distribution defaults clean `/tmp` and `/var/tmp`. Lock files and old history
+are never read, so they disappear first; one consumer lost history,
+41 finished cases and 109 evidence payloads this way (see 32.07 for
+acknowledging such losses).
+
+Since 32.08, `init`, `status`, `verify` and `diagnose` report such a root in
+their `temporary_root` result field and, in human mode, on standard error. The
+report changes no outcome or exit status and moves nothing. To move a root,
+take a [backup](#backups-and-disaster-recovery-1704) and restore it at the new
+location. Set `LEDGISLATE_ALLOW_TEMPORARY_ROOT=1` for deliberately short-lived
+roots such as test fixtures; the field records the opt-out. See
+[state roots](state-files.md#temporary-directories-3208).
+
 ## Pending action
 
 First distinguish external outcome from ledger outcome. When Git already succeeded,

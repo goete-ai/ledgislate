@@ -240,6 +240,13 @@ publications, packs and, with `--reclaim-staging`, abandoned staging) and
 `rebuild` (republishes the projections records derive; a lost projection needs
 `--restore-earlier CASE --accept-loss`). See
 [diagnosis, recovery and rebuild](storage-and-recovery.md#diagnosis-recovery-and-rebuild-1702).
+Task 32.08 adds a `temporary_root` field to the results of `init`, `status`,
+`verify` and `diagnose`: `null`, or the resolved root inside an automatically
+cleaned temporary directory with the cleaning that applies and a suggested
+location. Human mode also warns on standard error; outcomes and exit statuses
+are unchanged. `LEDGISLATE_ALLOW_TEMPORARY_ROOT=1` records an opt-out and
+silences the warning. See
+[temporary directories](state-files.md#temporary-directories-3208).
 Task 32.07 adds `accept-loss --dry-run [--progress]` and
 `accept-loss --confirm-history-loss [--plan-digest DIGEST] [--request-id ID]`.
 It records exact unrecoverable missing history, finished cases and payloads,
