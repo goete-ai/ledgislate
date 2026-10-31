@@ -146,11 +146,14 @@ def _export(root: StateRoot, cases, metadata_only: bool, sink, ops: FileOps) -> 
     head = read_root(root, ops=ops)
     if head is None:
         raise InvalidRequest("an empty store has nothing to export")
+    from .losses import audit_receipts
+    history = transactions(root, ops=ops)
+    acknowledgements = audit_receipts(history)
     book = load_cases(root)
     known = {str(c.id): c for c in book.cases}
     names = sorted(known) if cases is None else sorted(dict.fromkeys(cases))
     unknown = [n for n in names if n not in known]
-    if unknown or not names:
+    if unknown or (not names and not (cases is None and acknowledgements)):
         raise InvalidRequest("export names at least one recorded case"
                              + (f"; unknown: {', '.join(unknown)}" if unknown else ""))
     view = snapshot(root, history=False, verify_objects=False, ops=ops)
@@ -212,7 +215,7 @@ def _export(root: StateRoot, cases, metadata_only: bool, sink, ops: FileOps) -> 
         path = root.path / "policy" / f"{digest.hex}.json"
         if _exists(path, ops):
             members[f"policies/{digest.hex}.json"] = read_regular(path, ops=ops)
-    first = transactions(root, ops=ops)[0]
+    first = history[0]
     manifest = {
         "schema": 1, "format": FORMAT,
         "source": {"store": str(first.generation), "generation": str(head.generation),
@@ -221,6 +224,7 @@ def _export(root: StateRoot, cases, metadata_only: bool, sink, ops: FileOps) -> 
         "cases": {n: {"projection": str(digest_bytes(members[f"cases/{n}.json"])), "context": known[n].context,
                       "state": known[n].state} for n in names},
         "captures": sorted(captures), "absent_payloads": dict(sorted(absent.items())),
+        "source_loss_acknowledgements": acknowledgements,
         "inventory": {name: ({"sha256": data.digest.hex, "size": data.size}
                              if isinstance(data, _Streamed)
                              else {"sha256": digest_bytes(data).hex, "size": len(data)})
@@ -323,6 +327,9 @@ def read_archive(data: bytes) -> tuple[dict, dict[str, bytes]]:
     for key in ("source", "scope", "cases", "captures", "absent_payloads", "inventory"):
         if key not in manifest:
             raise InvalidRequest(f"MANIFEST.json lacks {key}")
+    from .losses import validate
+    for receipt in manifest.get("source_loss_acknowledgements", []):
+        validate(receipt)
     inventory = manifest["inventory"]
     if type(inventory) is not dict or set(inventory) != set(members):
         raise InvalidRequest("the archive members differ from its integrity inventory")
@@ -480,7 +487,8 @@ def import_receipt(plan: dict) -> dict:
                              "context": case.context}
                          for q, (case, d) in sorted(plan["new"].items())},
             "already_present": plan["present"],
-            "absent_payloads": manifest["absent_payloads"]}
+            "absent_payloads": manifest["absent_payloads"],
+            "source_loss_acknowledgements": manifest.get("source_loss_acknowledgements", [])}
 
 
 def import_provenance(envelopes, *, absent=None) -> dict:

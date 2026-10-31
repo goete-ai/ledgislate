@@ -58,6 +58,7 @@ class _Report:
         self.counts: dict[str, int] = {}
         self.losses: list[dict] = []
         self.absent: dict[str, str] = {}
+        self.history_start = None
 
     def problem(self, kind: str, subject: str, name: str, detail: str) -> None:
         row = {"kind": kind, "subject": subject, "name": name, "detail": detail}
@@ -106,40 +107,54 @@ def _verify(root, *, payloads, recent, progress, ops, indexes):
         # by verifying again once it finishes (G18.1).
         result["in_flight"], result["pending"] = result["pending"], []
     history = _History(root, head, report, ops, indexes)
+    from .losses import summary
+    accepted = summary(history.envelopes())
     step("generations", len(history))
-    _records(history, report)
+    _records(history, report, accepted["references"])
     step("records", len(history))
     from .repair import acknowledged_losses
     acknowledged = acknowledged_losses(history.envelopes(), into=indexes.index())
+    acknowledged.update(accepted["projections"])
     first = 0 if recent is None else max(0, len(history) - 1 - recent)
     cases = _Cases(len(history) - first, indexes)
     _projections(root, history.manifests(first), report, ops, acknowledged, cases,
                  progress=lambda phase, generation, size: step(phase, generation, size),
-                 indexes=indexes)
+                 indexes=indexes, missing_only=accepted["projections"])
     captures = _capture_records(root, report, ops, indexes)
+    for capture in sorted(accepted["captures"]):
+        if capture not in captures:
+            report.problem("missing", "capture", capture,
+                           "retained by a loss acknowledgement receipt")
     tombstoned = _tombstones(root, report, ops, indexes)
     _derivations(root, captures, report, ops, indexes)
     step("captures")
     cases.report(history.last, captures, report, progress=lambda phase, _: step(phase))
     from .portable import import_provenance
     provenance = import_provenance(history.envelopes(), absent=indexes.index())
+    provenance["absent_payloads"].update(dict.fromkeys(accepted["payloads"],
+                                                     "acknowledged_loss"))
     _imports(root, history.last, provenance, report)
     deleted, awaiting = _evidence(root, history.envelopes(), captures, tombstoned, payloads,
-                                  report, ops, provenance["absent_payloads"], indexes=indexes)
+                                  report, ops, provenance["absent_payloads"], indexes=indexes,
+                                  acknowledged_payloads=accepted["payloads"])
     step("evidence")
     if payloads:
         _all_payloads(root, report, ops, indexes)
         step("payloads")
-    whole = len(history) == result["sequence"]
+    whole = len(history) == result["sequence"] - (report.history_start.sequence - 1
+                                                  if report.history_start else 0)
     complete = payloads and whole and first == 0
     result.update(
         ok=not report.problems and not result["pending"],
-        scope={"history": "complete" if whole else "partial",
+        scope={"history": ("acknowledged suffix" if report.history_start else "complete")
+               if whole else "partial",
                "projections_checked": "every generation" if first == 0 else
                f"the head and {len(history) - 1 - first} earlier generation(s)",
                "payloads": "all retained representations read" if payloads
                else "presence only", "complete": complete, **report.counts},
         problems=report.problems, acknowledged_losses=report.losses,
+        loss_acknowledgements=accepted["receipts"],
+        verifiable_history_start=report.history_start.encoded() if report.history_start else None,
         lock_recreations=_lock_recreations(root, ops),
         declared_absent=dict(sorted(report.absent.items())),
         deleted_by_policy=sorted(deleted),
@@ -215,7 +230,7 @@ def _walk(root, head, report, ops):
     """
     from ledgislate.domain.records import decode_envelope
     from .publication import RootPointer, _transaction_name
-    pointer, following, walked, last = head, None, 0, None
+    pointer, following, walked, last, boundary = head, None, 0, None, None
     while pointer is not None:
         name = _transaction_name(pointer.sequence, pointer.operation)
         path = root.path / "transactions" / name
@@ -251,10 +266,26 @@ def _walk(root, head, report, ops):
                                     else str(envelope.previous_generation)):
             report.problem("corrupt", "manifest", f"{pointer.generation}.json",
                            "names a different previous generation than its transaction")
+        from .losses import history_start
+        try:
+            declared = history_start(envelope)
+        except (LedgislateError, KeyError, TypeError, ValueError) as error:
+            report.problem("corrupt", "transaction", name,
+                           f"invalid loss acknowledgement: {error}")
+            break
+        if declared is not None and boundary is None:
+            boundary = declared
         yield pointer, envelope, manifest
         walked, last = walked + 1, envelope
         report.count("generations")
         following = envelope
+        if boundary is not None and pointer.sequence == boundary.sequence:
+            if pointer != boundary:
+                report.problem("corrupt", "manifest", f"{pointer.generation}.json",
+                               "acknowledged history boundary differs from the chain")
+            else:
+                report.history_start = boundary
+            break
         if envelope.previous_generation is None:
             break
         previous = root.path / "generations" / f"{envelope.previous_generation}.json"
@@ -271,12 +302,13 @@ def _walk(root, head, report, ops):
     if last is not None and last.previous_generation is None and last.sequence != 1:
         report.problem("corrupt", "transaction", str(last.operation),
                        "the first generation is not sequence 1")
-    if walked != head.sequence and not report.problems:
+    expected = head.sequence - (report.history_start.sequence - 1 if report.history_start else 0)
+    if walked != expected and not report.problems:
         report.problem("missing", "transaction", "history",
                        "history ends before the first generation")
 
 
-def _records(history, report) -> None:
+def _records(history, report, acknowledged=()) -> None:
     """Record identities, references and qualification records against manifests."""
     known = history.pointers.owner.index()
     previous_policies: set = set()
@@ -303,8 +335,9 @@ def _records(history, report) -> None:
                 key = json.dumps([reference.kind, reference.id])
                 target = local.get(key, known.get(key))
                 if target is None:
-                    report.problem("missing", "reference", f"{reference.kind} {reference.id}",
-                                   f"dangling reference from {record.kind} {record.id}")
+                    if (reference.kind, reference.id, str(reference.digest)) not in acknowledged:
+                        report.problem("missing", "reference", f"{reference.kind} {reference.id}",
+                                       f"dangling reference from {record.kind} {record.id}")
                 elif target != str(reference.digest):
                     report.problem("corrupt", "reference", f"{reference.kind} {reference.id}",
                                    "reference digest differs from its record")
@@ -321,7 +354,7 @@ def _records(history, report) -> None:
 # --- projections and cases -------------------------------------------------------
 
 def _projections(root, manifests, report, ops, acknowledged, cases, progress=None,
-                 indexes=None):
+                 indexes=None, missing_only=()):
     """Every projection any generation names, read once; returns their digests.
 
     A projection a recorded repair decision accepted as lost (17.02) is listed
@@ -382,7 +415,8 @@ def _projections(root, manifests, report, ops, acknowledged, cases, progress=Non
             if text not in seen:
                 seen.add(text)
                 report.count("projections")
-                if text in acknowledged:
+                if text in acknowledged and (text not in missing_only or not _exists(
+                        root.path / "projections" / f"{parse_digest(text).hex}.json", ops)):
                     report.losses.append({"case": acknowledged[text], "projection": text})
                     cases.skip(text)
                 else:
@@ -540,11 +574,16 @@ class _Cases:
             value = self.reread(name, text)  # One decoded case at a time (32.04).
             case = None if value is None else self._decode(name, value)
             if case is None:
+                del value, case
                 continue
             report.count("cases")
             _bindings(name, case, captures, report)
             if progress is not None:
                 progress("cases", None)
+            # Release this case before reading/decoding the next. Otherwise
+            # assignment keeps the previous large value and case alive while
+            # constructing their replacements, doubling the live case data.
+            del value, case
 
 
 def _marks(case) -> tuple:
@@ -699,13 +738,14 @@ def _imports(root, last, provenance, report) -> None:
 
 
 def _evidence(root, envelopes, captures, tombstoned, payloads, report, ops,
-              declared_absent=None, *, indexes):
+              declared_absent=None, *, indexes, acknowledged_payloads=None):
     """Objects every live capture and record needs; deleted ones are not missing.
 
     A payload an import declared absent (a metadata-only or partial export,
     17.03) is reported under `declared_absent`, not as a missing object.
     """
     declared_absent = declared_absent or {}
+    acknowledged_payloads = acknowledged_payloads or {}
     from ledgislate.domain.errors import IntegrityFailure
     from .representations import read_object, representation, verify_object
     holders = indexes.index()  # Object -> whether all its storing captures are tombstoned.
@@ -716,11 +756,14 @@ def _evidence(root, envelopes, captures, tombstoned, payloads, report, ops,
 
     def check(digest, subject, name):
         where = representation(root, digest, ops=ops)
-        if where is None and str(digest) in declared_absent:
+        needs = f"needed by {subject} {name}"
+        accepted = (str(digest) not in acknowledged_payloads
+                    or needs in acknowledged_payloads[str(digest)])
+        if where is None and str(digest) in declared_absent and accepted:
             report.absent[str(digest)] = declared_absent[str(digest)]
             return None
         if where is None:
-            report.problem("missing", "object", str(digest), f"needed by {subject} {name}")
+            report.problem("missing", "object", str(digest), needs)
             return None
         if not payloads:
             return where

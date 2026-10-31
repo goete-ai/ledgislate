@@ -75,6 +75,8 @@ OPTIONS: dict[str, tuple[str, ...]] = {
     "diagnose": ("--payloads", "--grace", "--recent", "--progress"),
     "recover": ("--reclaim-staging", "--grace"),
     "rebuild": ("--restore-earlier", "--accept-loss", "--dry-run", "--request-id"),
+    "accept-loss": ("--confirm-history-loss", "--dry-run", "--plan-digest", "--request-id",
+                    "--progress"),
     "migrate-cases": ("--request-id",),
     "export": ("--qualification", "--all", "--metadata-only", "--output"),
     "import": ("--archive", "--attach", "--repository", "--index", "--context", "--request-id"),
@@ -119,7 +121,7 @@ SUBCOMMANDS = {"attempt": ("start", "finish", "show"), "result": ("evaluate", "s
                "action": ("prepare", "verify", "cancel", "observe", "finalize",
                           "diagnose", "reconcile", "uses")}
 FLAGS = frozenset({"--json", "--allow-inside-source", "--no-select", "--no-adopt",
-                   "--payloads", "--progress",
+                   "--payloads", "--progress", "--confirm-history-loss",
                    "--predecessor-policy", "--archived", "--edit",
                    "--all", "--dry-run", "--resolution", "--no-commit", "--continue", "--abort", "--not-ready", "--preview", "--granular", "--auto-select", "--allow-workspace"})
 PATHS = frozenset({"--state-root", "--source-root", "--repository", "--index", "--catalogue",

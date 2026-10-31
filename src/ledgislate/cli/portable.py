@@ -84,6 +84,7 @@ def _result(request, recorded) -> dict:
             "source": recorded["source"], "scope": recorded["scope"],
             "imported": recorded["imported"], "already_present": recorded["already_present"],
             "absent_payloads": recorded["absent_payloads"],
+            "source_loss_acknowledgements": recorded.get("source_loss_acknowledgements", []),
             "note": "imported cases stay imported and read-only; they are not selected for "
                     "any local repository"}
 

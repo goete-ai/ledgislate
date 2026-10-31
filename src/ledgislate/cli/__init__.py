@@ -85,6 +85,7 @@ ledger commands (state root: --state-root or LEDGISLATE_STATE_ROOT):
   diagnose      list everything needing attention and its explicit repair (read-only)
   recover       finish recognized interrupted publications and packs; --reclaim-staging
   rebuild       republish the projections records derive; lost ones need --restore-earlier
+  accept-loss   record exact missing history, finished cases and payloads; --dry-run
   export        write a portable archive of cases, evidence and an integrity inventory
   import        validate and import an archive; imported cases stay imported and read-only
   backup        write a coherent, verified copy of one generation into a new directory
@@ -153,7 +154,7 @@ _NEGATIVE = {"check": "not_ready", "rules.test": "mismatch",
              "import-report": "not_qualified", "result.evaluate": "not_qualified",
              "result.select": "not_ready", "git.commit": "not_finalized",
              "git.merge": "not_finalized", "verify": "integrity_problems",
-             "diagnose": "attention_needed"}
+             "diagnose": "attention_needed", "accept-loss": "losses_refused"}
 _SUBCOMMANDS = {"attempt": ("start", "finish", "show"), "result": ("evaluate", "select"), "rules": ("test",), "request": ("resolve",),
                 "evidence": ("withdraw",),
                 "policy": ("refresh",), "git": ("commit", "merge"),
@@ -441,7 +442,7 @@ def _ledger_command(args: list[str], ledger, json_output: bool) -> int:
 
 
 # Maintenance-family and inspection commands never start automatic maintenance.
-_NO_AUTOMATIC = frozenset({"maintenance", "retention", "recover", "rebuild", "restore",
+_NO_AUTOMATIC = frozenset({"maintenance", "retention", "recover", "rebuild", "restore", "accept-loss",
                            "backup", "export", "import", "verify", "diagnose", "hooks", "init",
                            "completion", "rebind", "migrate-cases"})
 

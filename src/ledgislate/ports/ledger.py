@@ -154,6 +154,13 @@ class Ledger(Protocol):
     def recover_state(self, root: object, reclaim_staging: bool, grace: int) -> dict:
         """Resolve recognized interrupted publications and packs; optionally reclaim staging."""
 
+    def loss_preview(self, root: object, progress=None) -> dict:
+        """Exact proposed loss receipt and refusals, without changing the root."""
+
+    def accept_loss(self, root: object, operation: object, confirm: bool,
+                    expected: str | None, progress=None) -> dict:
+        """Acknowledge exact missing files once; preserve cases and evidence availability."""
+
     def rebuild_preview(self, root: object, restore: list, accept_loss: bool) -> dict:
         """What a projection rebuild would publish, or the decision it still needs."""
 

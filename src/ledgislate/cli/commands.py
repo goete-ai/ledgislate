@@ -359,6 +359,8 @@ def _run(command: str, argv: list[str], ledger) -> tuple[dict, int]:
         return run_maintenance(argv, ledger)
     if command == "verify":
         return run_verify(argv, ledger)
+    if command == "accept-loss":
+        return run_accept_loss(argv, ledger)
     if command in ("diagnose", "recover", "rebuild"):
         return run_repair(command, argv, ledger)
     if command == "migrate-cases":
@@ -2188,7 +2190,7 @@ def run_policy(argv: list[str], ledger) -> tuple[dict, int]:
 
 COMMANDS = COMMANDS + ("link", "hooks", "rewrite", "retention", "maintenance", "verify",
                          "diagnose", "recover", "rebuild", "export", "import",
-                         "backup", "restore", "rebind", "migrate-cases")
+                         "backup", "restore", "rebind", "migrate-cases", "accept-loss")
 
 
 def run_link(argv: list[str], ledger) -> tuple[dict, int]:
@@ -2243,6 +2245,25 @@ def run_verify(argv: list[str], ledger) -> tuple[dict, int]:
     root = ledger.admit_root(state_root(args.state_root))
     report = ledger.verify_integrity(root, args.payloads, args.recent, _progress(args))
     return report, 0 if report["ok"] else 1
+
+
+def run_accept_loss(argv: list[str], ledger) -> tuple[dict, int]:
+    """Acknowledge exact missing payloads without making absent evidence available."""
+    parser = _parser("accept-loss")
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--confirm-history-loss", action="store_true")
+    parser.add_argument("--plan-digest")
+    parser.add_argument("--request-id")
+    parser.add_argument("--progress", action="store_true")
+    args = parser.parse_args(argv)
+    root = ledger.admit_root(state_root(args.state_root))
+    if args.dry_run:
+        result = ledger.loss_preview(root, _progress(args))
+        return result, 0 if result["can_accept"] else 1
+    request = _request(args, ledger)
+    result = ledger.accept_loss(root, operation_for("accept-loss:" + request),
+                                args.confirm_history_loss, args.plan_digest, _progress(args))
+    return {"request_id": request, **result}, 0
 
 
 def _scope_options(parser) -> None:

@@ -104,6 +104,7 @@ def _chain(root: StateRoot, head: RootPointer, ops: FileOps, problems: list[Prob
     receipts, envelopes = [], []
     pointer: RootPointer | None = head
     following: Envelope | None = None
+    boundary = None
     while pointer is not None and (limit is None or len(envelopes) < limit):
         name = _transaction_name(pointer.sequence, pointer.operation)
         data = _content(root.path / "transactions" / name, pointer.transaction, "transaction",
@@ -119,6 +120,13 @@ def _chain(root: StateRoot, head: RootPointer, ops: FileOps, problems: list[Prob
         receipts.append(pointer)
         envelopes.append(envelope)
         following = envelope
+        from .losses import history_start
+        boundary = boundary or history_start(envelope)
+        if boundary is not None and pointer.sequence == boundary.sequence:
+            if pointer != boundary:
+                problems.append(Problem("corrupt", "manifest", str(pointer.generation),
+                                        "acknowledged history boundary differs from the chain"))
+            break
         if envelope.previous_generation is None:
             break
         try:
@@ -222,10 +230,19 @@ def snapshot(root: StateRoot, *, history: bool = True, verify_objects: bool = Tr
     receipts, envelopes = _chain(root, pointer, ops, problems, None if history else 1)
     if verify_objects:
         seen, deleted = set(), _deleted_by_policy(root)
+        from .losses import summary
+        acknowledged = summary(envelopes)["payloads"]
+        from .portable import import_provenance
+        deleted.update(import_provenance(envelopes)["absent_payloads"])
         for envelope in envelopes:
             for record in envelope.records:
                 for reference in record.references:
                     if reference.kind == "object" and reference.digest not in seen:
+                        needs = f"needed by record {record.kind} {record.id}"
+                        if needs in acknowledged.get(str(reference.digest), []):
+                            from .representations import representation
+                            if representation(root, reference.digest, ops=ops) is None:
+                                continue  # Do not hide another, later reference to it.
                         seen.add(reference.digest)
                         _verify_object(root, reference.digest, ops, problems, deleted)
     return Snapshot(pointer, envelopes[0] if envelopes else None, tuple(projections),
@@ -239,7 +256,10 @@ def transactions(root: StateRoot, *, ops: FileOps = _OS) -> tuple[Envelope, ...]
         return ()
     problems: list[Problem] = []
     receipts, envelopes = _chain(root, pointer, ops, problems)
-    if problems or len(envelopes) != pointer.sequence:
+    from .losses import history_start
+    boundary = next((p for e in envelopes if (p := history_start(e)) is not None), None)
+    expected = pointer.sequence - (boundary.sequence - 1 if boundary else 0)
+    if problems or len(envelopes) != expected:
         detail = problems[0] if problems else "history ends before the first generation"
         raise IntegrityFailure(f"transaction history is not intact: {detail}")
     return tuple(reversed(envelopes))

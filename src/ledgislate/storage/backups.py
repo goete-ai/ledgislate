@@ -84,7 +84,7 @@ def create_backup(root: StateRoot, destination, *, now: int, ops: FileOps = _OS,
             copy = _Copy(root, target, ops)
             needed, absent = _copy_generation(root, head, copy, ops)
             hit("after:generation")
-            _copy_annotations(root, copy, needed, ops)
+            _copy_annotations(root, copy, needed, ops, absent=absent)
             _copy_objects(root, copy, needed, absent, ops)
             hit("after:objects")
             write_durable(target.path, ROOT_NAME, canonical_json(head.encoded()),
@@ -178,12 +178,22 @@ def _copy_generation(root, head, copy, ops) -> tuple[set, set]:
     # Nothing decoded is kept: a node copied already is not walked again (31.05).
     files, history = Files(root, ops=ops, budget=0), set()
     needed, absent, walked = set(), set(), 0
+    from .losses import summary
+    from .integrity import _History
+    from .inspection_index import Indexes
+    with Indexes(root.path) as indexes:
+        verified = _History(root, head, report, ops, indexes)
+        acknowledged = summary(verified.envelopes())
+    absent.update(acknowledged["payloads"])
     for pointer, envelope, manifest in _walk(root, head, report, ops):
         copy.file(f"transactions/{_transaction_name(envelope.sequence, envelope.operation)}",
                   pointer.transaction)
         copy.file(f"generations/{manifest['generation']}.json", pointer.manifest)
         for text in manifest["projections"].values():
             digest = parse_digest(text)
+            if text in acknowledged["projections"] and not _exists(
+                    root.path / "projections" / f"{digest.hex}.json", ops):
+                continue
             data = copy.file(f"projections/{digest.hex}.json", digest, keep=True)
             if data is not None:
                 _copy_history(root, data, copy, files, history)
@@ -193,7 +203,8 @@ def _copy_generation(root, head, copy, ops) -> tuple[set, set]:
             needed |= {r.digest for r in record.references if r.kind == "object"}
         absent |= set(import_provenance((envelope,))["absent_payloads"])
         walked += 1
-    if report.problems or walked != head.sequence:
+    expected = head.sequence - (report.history_start.sequence - 1 if report.history_start else 0)
+    if report.problems or walked != expected:
         first = report.problems[0] if report.problems else {"detail": "history has a gap"}
         raise IntegrityFailure(f"backup refused: the history is not intact ({first['detail']})")
     return needed, absent
@@ -219,7 +230,7 @@ def _copy_history(root, data, copy, files, history) -> None:
     history |= reached
 
 
-def _copy_annotations(root, copy, needed, ops) -> None:
+def _copy_annotations(root, copy, needed, ops, *, absent=()) -> None:
     """Capture records, annotations and configuration; adds what live captures need."""
     from .evidence import parse_capture_record
     from .representations import read_object
@@ -238,6 +249,10 @@ def _copy_annotations(root, copy, needed, ops) -> None:
                                       parse_id(capture, "capture"))
         needed.add(record.object)
         if record.kind == "directory":
+            if str(record.object) in absent and not _exists(_object_path(root, record.object), ops):
+                from .representations import representation
+                if representation(root, record.object, ops=ops) is None:
+                    continue
             data = read_object(root, record.object, ops=ops)
             if data is None:
                 raise IntegrityFailure(f"backup refused: the manifest of {capture} is "

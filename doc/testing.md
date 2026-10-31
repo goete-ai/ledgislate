@@ -1,5 +1,23 @@
 # Verification strategy
 
+## Loss acknowledgement checks (32.07)
+
+Run `test_loss_acknowledgement` with real Git and a Python 3.11+ interpreter.
+The public CLI fixtures remove a history prefix, every projection of a finished
+case, and historical payloads, separately and together. They compare read-only
+previews, before/after verify and diagnose outcomes, retained bytes, open-case
+state/selections, exact retry and changed-plan conflicts, refused alteration
+and missing open-case projections, acknowledged open-case payloads that stay
+unavailable, and backup/restore/portable receipt preservation. Run affected
+integrity, repair, backup, portable, bootstrap and CLI metadata regressions.
+
+The task additionally requires a coherent separate clone of
+`~/.local/state/ledgislate/swift-outlining`: retain its actual before count,
+accept-loss outcome and after verification count, plus a predecessor negative
+control. Never acknowledge or delete files in the live consumer root for this
+check. A raw clone of a damaged root is not a verified backup. Do not replace
+this consumer check with fixture results or reuse counts from another head.
+
 ## Separate kinds of evidence
 
 The delivered scaffold checks native Queuetie consistency, plan graph/crosswalk,

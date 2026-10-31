@@ -9,18 +9,17 @@ If you know there are other more important tasks to do first, do that instead; r
 Later recommendations assume preceding work completes; they never assume future commits.
 Short forecasts group deferred alternatives by clock: commits, UTC dates, mixed waits, then indefinite waits; each group uses its actual remaining lifetime.
 
-**Remaining required tasks:** 2.
+**Remaining required tasks:** 1.
 **Excluded optional tasks:** 0.
 **Planning dispositions (live):** 188 planned; 1 unplanned; 0 rejected.
-**Planned pending tasks:** 2.
+**Planned pending tasks:** 1.
 This generated snapshot may lag commits or UTC date boundaries. Run `queuetie plan` for live deferral status.
 
 **Current:** no task selected.
 
 ## Recommended next work
 
-1. [32.07](TASKS.md#todo-32-07) — Acknowledge unrecoverable losses so a damaged root verifies clean (ready now).
-2. [32.08](TASKS.md#todo-32-08) — Warn when a state root is inside an automatically cleaned temporary directory (ready now).
+1. [32.08](TASKS.md#todo-32-08) — Warn when a state root is inside an automatically cleaned temporary directory (ready now).
 
 ## Deferrals
 
@@ -236,9 +235,9 @@ No remaining items.
 
 ### integrity-cost — Integrity checking at large-root scale
 
-1/2 complete.
+2/2 complete.
 
-- [32.07](TASKS.md#todo-32-07) — Acknowledge unrecoverable losses so a damaged root verifies clean
+No remaining items.
 
 ### release-pinning — Consumers on released Ledgislate versions
 

@@ -78,6 +78,12 @@ def previous_source() -> Path:
 def comparable(report: dict) -> dict:
     """A report without the scope entry 32.04 adds."""
     report = json.loads(json.dumps(report))
+    # 32.07 adds explicit audit fields; legacy roots must keep all earlier
+    # findings, counts and scopes identical to the predecessor.
+    report.pop("loss_acknowledgements", None)
+    report.pop("verifiable_history_start", None)
+    if "integrity_scope" in report:
+        report.pop("declared_absent", None)
     report.get("scope", report.get("integrity_scope", {})).pop("projections_checked", None)
     if "integrity_scope" in report:
         report["integrity_scope"].pop("projections_checked", None)
@@ -223,8 +229,11 @@ class Bounded(IntegrityFixture):
         stored._RECORDS.clear()
         gc.collect()
         # A full collection also empties CPython's bounded tuple free lists.
-        # Warm those and lazy imports before tracing, then clear application
+        # Warm those and lazy imports with two passes before tracing. One pass
+        # can leave allocation pools growing during the measured pass, varying
+        # the small metadata allowance by a few KiB on Python 3.11. Clear application
         # caches so a retaining reader cannot hide behind a previous call.
+        run()
         run()
         stored._DECODED.clear()
         stored._RECORDS.clear()

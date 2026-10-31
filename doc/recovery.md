@@ -115,6 +115,16 @@ its own transaction and manifest, whatever the history length.
 
 ## Limits
 
+For files that cannot be restored, use
+[`accept-loss`](storage-and-recovery.md#explicit-acknowledgement-of-unrecoverable-losses-3207).
+Inspect its read-only `--dry-run`, then apply with `--confirm-history-loss`
+and the returned `--plan-digest`. It publishes an exact acknowledgement of a
+lost history prefix, wholly lost finished cases and missing historical
+payloads, including missing evidence used by open cases. Altered files,
+missing open-case projections and unknown case state refuse the operation.
+Acknowledged payloads stay unavailable. This accepts an audit loss; it neither reconstructs evidence nor
+qualifies an action. Backups and portable exports retain the receipt.
+
 Recovery covers ledger state only: it never reruns
 Git or any external command. Verified on one local filesystem; other platforms
 are release-matrix rows.

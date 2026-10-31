@@ -34,7 +34,7 @@ COMMAND_IDS = ("init", "begin", "select", "cases", "attempt.start", "attempt.fin
                "request.resolve", "apply", "stage", "policy.refresh", "link", "hooks.status",
                "rewrite.import", "retention.holds", "maintenance.plan", "verify",
                "diagnose", "recover", "rebuild", "export", "import", "backup", "restore",
-               "rebind", "close", "migrate-cases",
+               "rebind", "close", "migrate-cases", "accept-loss",
                "git.commit")
 MUTATIONS = {"begin", "select", "attempt.start", "attempt.finish", "record", "done",
              "refresh", "reset", "apply", "run", "import-report", "result.evaluate", "result.select",
@@ -148,6 +148,7 @@ class Envelopes(RecordingFixture):
             "rebind": ("rebind", *here),
             "close": ("close", "--qualification", "qual_" + "c" * 32, "--reason", "enveloped"),
             "migrate-cases": ("migrate-cases", "--request-id", "migrated"),
+            "accept-loss": ("accept-loss", "--dry-run"),
             "git.commit": ("git", "commit", *here, "--request-id", "wrapped", "--",
                            "--quiet", "-m", "enveloped"),
         }

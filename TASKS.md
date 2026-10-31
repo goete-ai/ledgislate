@@ -3285,7 +3285,7 @@ Make a lost lock file a recognized, recoverable storage state instead of a repor
 
 <a id="todo-32-07"></a>
 
-- [ ] **32.07 — Acknowledge unrecoverable losses so a damaged root verifies clean**
+- [x] **32.07 — Acknowledge unrecoverable losses so a damaged root verifies clean**
 
 <!-- task: {"requires": ["32.04"], "after": [], "priority": 100, "unit": null, "labels": ["integrity-cost"]} -->
 
@@ -3301,19 +3301,19 @@ Make a lost lock file a recognized, recoverable storage state instead of a repor
 Add one explicit, recorded operation, for example `ledgislate accept-loss --confirm-history-loss [--request-id ID]` with `--dry-run`, that publishes a single receipt acknowledging exactly what is missing at that moment. It reuses the existing integrity check to find the losses, and covers:
 - **a lost history prefix:** the oldest generation whose transaction and manifest are intact becomes the recorded start of verifiable history; the receipt names it and the generations lost before it;
 - **cases with no surviving version:** they are removed from the projection map of the published generation, and the receipt keeps each case's ID, context, last known state and lost projection digests; their case-index and capture-index facts follow;
-- **missing payloads:** each missing object, recorded with what needed it, so it is reported like an import's declared-absent payload.
+- **missing payloads:** each missing object, recorded with what needed it, so it is reported like an import's declared-absent payload. This includes payloads referenced by current open cases; their disappearance can be explicitly acknowledged without restoring or fabricating the bytes.
 
-`verify` and `diagnose` then report the root `ok`, list the acknowledged losses in their own fields, and still report as problems anything missing that the receipt does not name, or anything lost later. Corrupt (altered) files are never acknowledged this way; neither are files a current open case needs, and a dry run lists those as refusals. Backups, export and restore carry the receipt. Nothing is deleted or rewritten: the operation only publishes.
+`verify` and `diagnose` then report the root `ok`, list the acknowledged losses in their own fields, and still report as problems anything missing that the receipt does not name, or anything lost later. Corrupt (altered) files and missing current open-case projections/state are never acknowledged this way, and a dry run lists those as refusals. Missing evidence payloads may be acknowledged even when an open case references them. The receipt names their exact dependencies; case state, selections and surviving evidence remain unchanged. Acknowledged absence never makes the payload available, qualifies a result or clears a gate. Backups, export and restore carry the receipt. Nothing is deleted or rewritten: the operation only publishes.
 
 **Acceptance criteria:**
 - On a copy of a root with each kind of loss, one `accept-loss` makes `verify` and `diagnose` report `ok` with every acknowledged loss listed, while a further deletion afterwards is again a problem.
 - An exact retry replays the receipt; a changed set of losses since a dry run conflicts.
-- Open cases, their selections and their evidence are unchanged and still verify.
-- Altered or open-case files are refused.
+- Open case state, selections and surviving evidence are unchanged and still verify. Missing payloads used by open cases can be acknowledged, remain unavailable to evidence/readiness checks, and do not create a passing result or gate clearance.
+- Altered files and missing current open-case projections/state are refused; missing evidence payloads referenced by open cases are accepted only in the exact recorded loss set.
 - On a clone of the consumer root at `~/.local/state/ledgislate/swift-outlining`, the operation acknowledges the losses found there and `verify` then reports `ok`.
 
 **Verification and completion evidence:**
-- Focused tests for each kind of loss, the dry run, refusals, retry and conflict.
+- Focused tests for each kind of loss, the dry run, refusals, retry and conflict, including open-case payload acknowledgement with unchanged case/selection and unavailable evidence.
 - `verify`/`diagnose` before and after on fixture roots.
 - Backup and restore of an acknowledged root.
 - The run on a clone of the consumer root, with its before and after counts, in the completion record.

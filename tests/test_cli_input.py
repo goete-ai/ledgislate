@@ -281,7 +281,7 @@ class Completion(unittest.TestCase):
         lines = script("fish").splitlines()
         for name in ("progress", "payloads"):
             rows = [line for line in lines if f"-l {name}" in line]
-            self.assertEqual(len(rows), 2)
+            self.assertEqual(len(rows), 3 if name == "progress" else 2)
             for row in rows:
                 self.assertNotIn(" -x", row)
                 self.assertNotIn(" -r", row)

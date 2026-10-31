@@ -283,6 +283,79 @@ rebuild, including `--dry-run`, as unrecognized corruption to restore from a
 backup: for example an altered policy revision, a damaged capture or object,
 or an unknown schema.
 
+### Explicit acknowledgement of unrecoverable losses (32.07)
+
+```sh
+ledgislate accept-loss --state-root /absolute/root --dry-run --progress --json
+ledgislate accept-loss --state-root /absolute/root --confirm-history-loss \
+  --plan-digest sha256:DIGEST_FROM_DRY_RUN --request-id accept-reviewed-losses --json
+```
+
+`accept-loss` records a decision about missing files. It restores no evidence
+and grants no qualification. The dry run uses the full integrity checker,
+including hashing retained payloads, and returns `receipt`, `plan_digest`,
+`problem_count` and `refusals`. It leaves the state root unchanged. Refusals
+exit 1 (`losses_refused`); applying a refused plan fails without publication.
+There is no presence-only or recent-generation shortcut for accepting loss.
+
+Applying requires `--confirm-history-loss`. Supply the dry run's
+`--plan-digest` to bind that decision to its exact losses and root; a changed
+set, restored file or intervening publication conflicts. Without a digest,
+the command checks and accepts the losses found during that invocation.
+The same request ID and options replay the original receipt, even if further
+damage subsequently occurs. A new decision needs a new request ID.
+Applying takes the collection guard exclusively, then the writer lock, so a
+capture cannot restore a missing payload between inspection and publication.
+Other captures and writers wait for the operation; the dry run remains read-only.
+
+One ordinary generation publication records an `integrity.accept_loss`
+receipt with the preceding root pointer and:
+
+- the exact transaction/manifest pointer at the start of the intact history
+  suffix, the preceding lost sequence interval, and known earlier generation
+  identities; unknown identities are not invented;
+- each wholly lost, finished, unselected case's ID, context, last known
+  `closed_finalized` state, current digest and all known lost projection
+  digests. Its matching derived case index is labelled as the source of its
+  last known facts. Unknown state, an open or selected case, or an earlier
+  surviving projection refuses removal;
+- every missing payload digest and the exact capture, directory or record
+  that needed it, plus exact dangling record references across a lost prefix.
+
+The new projection map omits the wholly lost cases. Case and capture index
+queries follow that map; existing cache files need not be removed. Surviving
+capture identities are retained as receipt audit references when case ownership
+was lost. They do not become orphan staging merely because those cases were
+removed; a later missing capture record is still an integrity problem. These
+references assert no invented case ownership and confer no gate clearance.
+Surviving
+cases, their selections and surviving evidence, policies, projections and history files
+are preserved. Missing payloads used by open cases can be explicitly
+acknowledged too: the receipt records their exact capture/directory/record
+dependencies and verification reports declared absence. Evidence inspection
+and readiness still see unavailable bytes; no result or gate is cleared by
+the acknowledgement. The command refuses altered files and missing open-case
+projections/state. A surviving earlier projection needs an
+explicit rebuild/restore decision instead.
+
+`verify` and `diagnose` list native receipts under `loss_acknowledgements`,
+the history boundary under `verifiable_history_start`, lost projection
+digests under `acknowledged_losses`, and missing payloads under
+`declared_absent` with reason `acknowledged_loss`. They still check every
+surviving byte in their declared scope. A history scope of
+`acknowledged suffix` says that the lost prefix was accepted, not verified;
+`complete` with `--payloads` means the retained suffix was fully checked.
+Further missing files, altered returned files and new references outside the
+receipt remain problems. An acknowledgement never makes absent evidence
+available or clears a gate.
+
+Backups preserve the native receipt and retained suffix, omit only the exact
+acknowledged absent files, and must still pass full payload verification.
+Restore preserves the acknowledgement while recording its own publication.
+Portable exports and import receipts carry `source_loss_acknowledgements` as
+source audit information: an imported receipt never shortens local history or
+waives local integrity checks.
+
 ## Portable export and import (17.03)
 
 ```sh

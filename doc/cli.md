@@ -240,6 +240,14 @@ publications, packs and, with `--reclaim-staging`, abandoned staging) and
 `rebuild` (republishes the projections records derive; a lost projection needs
 `--restore-earlier CASE --accept-loss`). See
 [diagnosis, recovery and rebuild](storage-and-recovery.md#diagnosis-recovery-and-rebuild-1702).
+Task 32.07 adds `accept-loss --dry-run [--progress]` and
+`accept-loss --confirm-history-loss [--plan-digest DIGEST] [--request-id ID]`.
+It records exact unrecoverable missing history, finished cases and payloads,
+and refuses altered files or missing open-case projections. Missing payloads
+can be acknowledged even when open cases use them; their evidence remains
+unavailable. A dry-run digest detects changed
+losses or root state; exact retries replay one receipt. See
+[loss acknowledgement](storage-and-recovery.md#explicit-acknowledgement-of-unrecoverable-losses-3207).
 Task 31.02 adds `migrate-cases [--request-id ID]`, which upgrades the root to
 storage format 2 and moves its cases to history entries as one repeatable,
 oracle-checked publication ([migrating cases](storage-versions.md#migrating-cases-3102)).

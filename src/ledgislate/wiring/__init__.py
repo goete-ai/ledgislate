@@ -546,6 +546,18 @@ class FileLedger:
                 "restored": plan["restored"], "lost": plan["lost"],
                 "changed": bool(plan["changes"])}
 
+    def loss_preview(self, root, progress=None):
+        from ledgislate.storage.losses import plan
+        return plan(root, progress=progress)
+
+    def accept_loss(self, root, operation, confirm, expected, progress=None):
+        from ledgislate.storage.losses import accept
+        result = accept(root, operation, confirm=confirm, expected=expected,
+                        progress=progress, wait=_writer_wait())
+        self.publications.append({"state": "replayed" if result["replayed"] else "published",
+                                  "generation": result["generation"], "sequence": result["sequence"]})
+        return result
+
     def rebuild_projections(self, root, operation, restore, accept_loss):
         from ledgislate.storage.repair import rebuild_projections
         return rebuild_projections(root, operation, restore_earlier=restore,

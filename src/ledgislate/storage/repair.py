@@ -105,6 +105,9 @@ def diagnose(root: StateRoot, *, now: int, payloads: bool = False, grace: int = 
             "attention": bool(findings), "findings": findings,
             "integrity_scope": report["scope"],
             "acknowledged_losses": report.get("acknowledged_losses", []),
+            "loss_acknowledgements": report.get("loss_acknowledgements", []),
+            "verifiable_history_start": report.get("verifiable_history_start"),
+            "declared_absent": report.get("declared_absent", {}),
             # A live writer's publication is reported, not offered for recovery (G18.1).
             "publication_in_flight": in_flight or bool(report.get("in_flight")),
             "note": "diagnosis is read-only: it writes and repairs nothing, and only "
@@ -230,6 +233,12 @@ def _orphan_staging(root, *, now, grace, ops, indexes):
         for case in _cases_one_at_a_time(root, ops=ops, only=missing, strict=True):
             facts[str(case.id)] = case_facts(case)
         named = set(references_from(facts))
+        if head is not None:
+            from .integrity import _History, _Report
+            from .losses import receipts
+            history = _History(root, head, _Report(), ops, indexes)
+            for receipt in receipts(history.envelopes()):
+                named.update(receipt.get("retained_captures", []))
     except LedgislateError:
         return []
     held = indexes.index()
@@ -335,13 +344,19 @@ def _rebuild_plan(root, *, restore_earlier, accept_loss, ops, report, keep, inde
             + ("; ..." if len(other) > 3 else "") + "; restore those files from a backup")
     walked = _Report()
     history = _History(root, head, walked, ops, indexes)  # One envelope at a time (32.04).
-    if walked.problems or len(history) != head.sequence:
+    expected = head.sequence - (walked.history_start.sequence - 1 if walked.history_start else 0)
+    if walked.problems or len(history) != expected:
         detail = (walked.problems[0]["detail"] if walked.problems
                   else "history ends before the first generation")
         raise IntegrityFailure(f"rebuild refused: the authoritative history is damaged "
                                f"(transaction history is not intact: {detail}); restore it "
                                "from a backup")
     named: dict[str, list] = {}
+    if walked.history_start is not None:
+        # The accepted boundary's verified manifest is the baseline for cases
+        # whose original qualification records were in the lost prefix.
+        named.update({case: [parse_digest(text)] for case, text in _manifest(
+            root, walked.history_start, ops)["projections"].items()})
     for envelope in history.envelopes():
         for record in envelope.records:
             if record.kind == "qualification":
@@ -351,6 +366,10 @@ def _rebuild_plan(root, *, restore_earlier, accept_loss, ops, report, keep, inde
                     named.setdefault(case, []).append(digest)
                 else:
                     named[case] = [digest]
+        from .losses import receipts
+        for receipt in receipts((envelope,)):
+            for case in receipt["cases"]:
+                named.pop(case, None)
     current = _manifest(root, head, ops)["projections"]
     unknown = sorted(set(current) - set(named))
     if unknown:
